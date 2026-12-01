@@ -13,6 +13,10 @@ jwt:
 app:
   storage:
     dir: ./storage-test
+  backup:
+    dir: ./backups-test
+    retention-jours: 30
+    pg-dump-path: pg_dump
   mail:
     from: test@ecole.test
   sms:
