@@ -17,6 +17,11 @@ export const APP_ROUTE: Route[] = [
                     import('./dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTE),
             },
             {
+                path: 'mon-compte',
+                loadChildren: () =>
+                    import('./mon-compte/mon-compte.routes').then((m) => m.MON_COMPTE_ROUTE),
+            },
+            {
                 path: 'espace-enseignant/tableau-de-bord',
                 loadChildren: () =>
                     import('./espace-enseignant/tableau-de-bord/tableau-de-bord-enseignant.routes').then((m) => m.ESPACE_ENSEIGNANT_TABLEAU_DE_BORD_ROUTE),

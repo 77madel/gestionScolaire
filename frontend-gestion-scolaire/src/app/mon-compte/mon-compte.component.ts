@@ -1,0 +1,122 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { MonCompteService, Role, UtilisateurDto } from '@core';
+import Swal from 'sweetalert2';
+
+/** Profil de l'utilisateur connecté (tous rôles) : coordonnées + changement de mot de passe. */
+@Component({
+  selector: 'app-mon-compte',
+  standalone: true,
+  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  templateUrl: './mon-compte.component.html',
+  styleUrls: ['./mon-compte.component.scss'],
+})
+export class MonCompteComponent implements OnInit {
+  profil: UtilisateurDto | null = null;
+  chargement = true;
+  erreur = '';
+  readonly Role = Role;
+
+  libellesRole: Record<Role, string> = {
+    [Role.ADMINISTRATEUR]: 'Administrateur',
+    [Role.SECRETARIAT]: 'Secrétariat',
+    [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
+    [Role.ENSEIGNANT]: 'Enseignant',
+    [Role.ELEVE]: 'Élève',
+    [Role.PARENT]: 'Parent',
+  };
+
+  formProfil!: UntypedFormGroup;
+  enregistrementProfil = false;
+  erreurProfil = '';
+
+  formMotDePasse!: UntypedFormGroup;
+  enregistrementMotDePasse = false;
+  erreurMotDePasse = '';
+
+  constructor(
+    private fb: UntypedFormBuilder,
+    private monCompteService: MonCompteService
+  ) {}
+
+  ngOnInit(): void {
+    this.formProfil = this.fb.group({
+      nom: ['', Validators.required],
+      prenom: ['', Validators.required],
+      email: [''],
+      telephone: [''],
+    });
+
+    this.formMotDePasse = this.fb.group({
+      ancienMotDePasse: ['', Validators.required],
+      nouveauMotDePasse: ['', [Validators.required, Validators.minLength(8)]],
+      confirmationMotDePasse: ['', Validators.required],
+    });
+
+    this.charger();
+  }
+
+  charger(): void {
+    this.chargement = true;
+    this.erreur = '';
+    this.monCompteService.consulter().subscribe({
+      next: (profil) => {
+        this.profil = profil;
+        this.formProfil.patchValue(profil);
+        this.chargement = false;
+      },
+      error: () => {
+        this.erreur = 'Impossible de charger votre profil.';
+        this.chargement = false;
+      },
+    });
+  }
+
+  enregistrerProfil(): void {
+    if (this.formProfil.invalid) {
+      this.formProfil.markAllAsTouched();
+      return;
+    }
+    this.enregistrementProfil = true;
+    this.erreurProfil = '';
+    this.monCompteService.modifier(this.formProfil.value).subscribe({
+      next: (profil) => {
+        this.profil = profil;
+        this.enregistrementProfil = false;
+        Swal.fire({ icon: 'success', title: 'Profil mis à jour', timer: 1500, showConfirmButton: false });
+      },
+      error: (err) => {
+        this.enregistrementProfil = false;
+        this.erreurProfil = err?.message || 'Échec de la mise à jour du profil.';
+      },
+    });
+  }
+
+  enregistrerMotDePasse(): void {
+    if (this.formMotDePasse.invalid) {
+      this.formMotDePasse.markAllAsTouched();
+      return;
+    }
+    const { ancienMotDePasse, nouveauMotDePasse, confirmationMotDePasse } = this.formMotDePasse.value;
+    if (nouveauMotDePasse !== confirmationMotDePasse) {
+      this.erreurMotDePasse = 'La confirmation ne correspond pas au nouveau mot de passe.';
+      return;
+    }
+
+    this.enregistrementMotDePasse = true;
+    this.erreurMotDePasse = '';
+    this.monCompteService.changerMotDePasse({ ancienMotDePasse, nouveauMotDePasse }).subscribe({
+      next: () => {
+        this.enregistrementMotDePasse = false;
+        this.formMotDePasse.reset();
+        Swal.fire({ icon: 'success', title: 'Mot de passe modifié', timer: 1500, showConfirmButton: false });
+      },
+      error: (err) => {
+        this.enregistrementMotDePasse = false;
+        this.erreurMotDePasse = err?.message || 'Échec du changement de mot de passe.';
+      },
+    });
+  }
+}

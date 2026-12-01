@@ -1,0 +1,102 @@
+<section class="main-content mon-compte">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item">
+      <h5 class="page-title m-b-0">Mon profil</h5>
+    </li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mon profil</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement">
+      <span class="spinner-border" role="status"></span>
+    </div>
+
+    <div class="row" *ngIf="!chargement && profil">
+
+      <!-- Informations du compte -->
+      <div class="col-lg-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h6 class="card-title mb-3">Informations</h6>
+
+            <div class="mb-3">
+              <label class="form-label text-muted small">Identifiant de connexion</label>
+              <input type="text" class="form-control" [value]="profil.login" disabled readonly>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-muted small">Rôle</label>
+              <input type="text" class="form-control" [value]="libellesRole[profil.role]" disabled readonly>
+            </div>
+
+            <div class="alert alert-danger py-1 px-2 small" *ngIf="erreurProfil">{{ erreurProfil }}</div>
+
+            <form [formGroup]="formProfil" (ngSubmit)="enregistrerProfil()" novalidate>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Nom *</label>
+                  <input type="text" class="form-control" formControlName="nom"
+                         [class.is-invalid]="formProfil.get('nom')?.invalid && formProfil.get('nom')?.touched">
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Prénom *</label>
+                  <input type="text" class="form-control" formControlName="prenom"
+                         [class.is-invalid]="formProfil.get('prenom')?.invalid && formProfil.get('prenom')?.touched">
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">E-mail</label>
+                <input type="email" class="form-control" formControlName="email">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Téléphone</label>
+                <input type="text" class="form-control" formControlName="telephone">
+              </div>
+              <button type="submit" class="btn btn-primary" [disabled]="enregistrementProfil">
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrementProfil"></span>
+                Enregistrer
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Changement de mot de passe -->
+      <div class="col-lg-6 mb-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h6 class="card-title mb-3">Mot de passe</h6>
+
+            <div class="alert alert-danger py-1 px-2 small" *ngIf="erreurMotDePasse">{{ erreurMotDePasse }}</div>
+
+            <form [formGroup]="formMotDePasse" (ngSubmit)="enregistrerMotDePasse()" novalidate>
+              <div class="mb-3">
+                <label class="form-label">Mot de passe actuel *</label>
+                <input type="password" class="form-control" formControlName="ancienMotDePasse"
+                       [class.is-invalid]="formMotDePasse.get('ancienMotDePasse')?.invalid && formMotDePasse.get('ancienMotDePasse')?.touched">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Nouveau mot de passe *</label>
+                <input type="password" class="form-control" formControlName="nouveauMotDePasse"
+                       [class.is-invalid]="formMotDePasse.get('nouveauMotDePasse')?.invalid && formMotDePasse.get('nouveauMotDePasse')?.touched">
+                <div class="form-text">8 caractères minimum.</div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Confirmer le nouveau mot de passe *</label>
+                <input type="password" class="form-control" formControlName="confirmationMotDePasse"
+                       [class.is-invalid]="formMotDePasse.get('confirmationMotDePasse')?.invalid && formMotDePasse.get('confirmationMotDePasse')?.touched">
+              </div>
+              <button type="submit" class="btn btn-primary" [disabled]="enregistrementMotDePasse">
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrementMotDePasse"></span>
+                Modifier le mot de passe
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
