@@ -81,7 +81,24 @@
                 <label class="form-label">Nouveau mot de passe *</label>
                 <input type="password" class="form-control" formControlName="nouveauMotDePasse"
                        [class.is-invalid]="formMotDePasse.get('nouveauMotDePasse')?.invalid && formMotDePasse.get('nouveauMotDePasse')?.touched">
-                <div class="form-text">8 caractères minimum.</div>
+                <ul class="liste-criteres-mdp">
+                  <li [class.liste-criteres-mdp__ok]="critereLongueur">
+                    <i-feather [name]="critereLongueur ? 'check-circle' : 'circle'" class="icon-14"></i-feather>
+                    8 caractères minimum
+                  </li>
+                  <li [class.liste-criteres-mdp__ok]="critereMajuscule">
+                    <i-feather [name]="critereMajuscule ? 'check-circle' : 'circle'" class="icon-14"></i-feather>
+                    Une majuscule
+                  </li>
+                  <li [class.liste-criteres-mdp__ok]="critereChiffre">
+                    <i-feather [name]="critereChiffre ? 'check-circle' : 'circle'" class="icon-14"></i-feather>
+                    Un chiffre
+                  </li>
+                  <li [class.liste-criteres-mdp__ok]="critereSpecial">
+                    <i-feather [name]="critereSpecial ? 'check-circle' : 'circle'" class="icon-14"></i-feather>
+                    Un caractère spécial
+                  </li>
+                </ul>
               </div>
               <div class="mb-3">
                 <label class="form-label">Confirmer le nouveau mot de passe *</label>

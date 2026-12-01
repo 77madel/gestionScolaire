@@ -1,15 +1,24 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { FeatherModule } from 'angular-feather';
 import { MonCompteService, Role, UtilisateurDto } from '@core';
 import Swal from 'sweetalert2';
+
+/** Mêmes critères que ChangerMonMotDePasseDto côté backend (8 car. min, majuscule, chiffre, caractère spécial). */
+function motDePasseRobusteValidator(control: AbstractControl): ValidationErrors | null {
+  const valeur: string = control.value ?? '';
+  const robuste =
+    valeur.length >= 8 && /[A-Z]/.test(valeur) && /[0-9]/.test(valeur) && /[^A-Za-z0-9]/.test(valeur);
+  return robuste ? null : { motDePasseFaible: true };
+}
 
 /** Profil de l'utilisateur connecté (tous rôles) : coordonnées + changement de mot de passe. */
 @Component({
   selector: 'app-mon-compte',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule, FeatherModule],
   templateUrl: './mon-compte.component.html',
   styleUrls: ['./mon-compte.component.scss'],
 })
@@ -51,7 +60,7 @@ export class MonCompteComponent implements OnInit {
 
     this.formMotDePasse = this.fb.group({
       ancienMotDePasse: ['', Validators.required],
-      nouveauMotDePasse: ['', [Validators.required, Validators.minLength(8)]],
+      nouveauMotDePasse: ['', [Validators.required, motDePasseRobusteValidator]],
       confirmationMotDePasse: ['', Validators.required],
     });
 
@@ -92,6 +101,26 @@ export class MonCompteComponent implements OnInit {
         this.erreurProfil = err?.message || 'Échec de la mise à jour du profil.';
       },
     });
+  }
+
+  private get valeurNouveauMotDePasse(): string {
+    return this.formMotDePasse?.get('nouveauMotDePasse')?.value ?? '';
+  }
+
+  get critereLongueur(): boolean {
+    return this.valeurNouveauMotDePasse.length >= 8;
+  }
+
+  get critereMajuscule(): boolean {
+    return /[A-Z]/.test(this.valeurNouveauMotDePasse);
+  }
+
+  get critereChiffre(): boolean {
+    return /[0-9]/.test(this.valeurNouveauMotDePasse);
+  }
+
+  get critereSpecial(): boolean {
+    return /[^A-Za-z0-9]/.test(this.valeurNouveauMotDePasse);
   }
 
   enregistrerMotDePasse(): void {

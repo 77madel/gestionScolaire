@@ -1,0 +1,27 @@
+.liste-criteres-mdp {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #8a94a6;
+    transition: color 0.15s ease;
+
+    i-feather {
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+  }
+
+  li.liste-criteres-mdp__ok {
+    color: #2e7d32;
+    font-weight: 500;
+  }
+}
