@@ -1,0 +1,181 @@
+package com.gestionscolaire.security;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+/**
+ * Règles d'accès par rôle. Politique générale :
+ * - lecture (GET) : ouverte à tout utilisateur authentifié, quel que soit son rôle
+ *   (limitation assumée : pas de filtrage "un parent ne voit que son enfant" - à ajouter
+ *   plus tard via @PreAuthorize avec vérification de propriété si besoin) ;
+ * - écriture (POST/PUT/DELETE) : restreinte aux rôles métier concernés par le module.
+ */
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+@RequiredArgsConstructor
+public class SecurityConfig {
+
+    private final CustomUserDetailsService userDetailsService;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAuthenticationEntryPoint authenticationEntryPoint;
+    private final CustomAccessDeniedHandler accessDeniedHandler;
+
+    private static final String ADMIN = "ADMINISTRATEUR";
+    private static final String SECRETARIAT = "SECRETARIAT";
+    private static final String PEDAGOGIQUE = "RESPONSABLE_PEDAGOGIQUE";
+    private static final String ENSEIGNANT = "ENSEIGNANT";
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler))
+            .authorizeHttpRequests(auth -> auth
+                // --- Public ---
+                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+
+                // --- Administration & utilisateurs : réservé à l'administrateur ---
+                .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
+                .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(ADMIN)
+
+                // --- Années scolaires : changer l'année active impacte tout l'établissement ---
+                .requestMatchers(HttpMethod.POST, "/api/annees-scolaires/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/annees-scolaires/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/annees-scolaires/**").hasRole(ADMIN)
+
+                // --- Périodes : la date limite de saisie des notes ne doit être modifiable que par la
+                // direction - cf. NOT-05 (la modifier équivaut à déverrouiller la saisie pour toute l'école).
+                .requestMatchers(HttpMethod.POST, "/api/periodes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.PUT, "/api/periodes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.DELETE, "/api/periodes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                // --- Inscription & scolarité : administration + secrétariat ---
+                .requestMatchers(HttpMethod.POST, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
+                        "/api/cartes-eleves/**", "/api/paiements-scolarite/**", "/api/sorties-eleves/**",
+                        "/api/pieces-justificatives/**")
+                        .hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers(HttpMethod.PUT, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
+                        "/api/paiements-scolarite/**")
+                        .hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers(HttpMethod.DELETE, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
+                        "/api/paiements-scolarite/**", "/api/pieces-justificatives/**")
+                        .hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
+                .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
+                        "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
+                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        .hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.PUT, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
+                        "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/salles/**",
+                        "/api/creneaux-edt/**", "/api/enseignants/**")
+                        .hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.DELETE, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
+                        "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
+                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        .hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                // --- Absences : administration, secrétariat, enseignants (appel) ---
+                .requestMatchers(HttpMethod.POST, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers(HttpMethod.DELETE, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)
+
+                // --- Lettres d'avertissement (absences répétées) : administration, secrétariat ---
+                .requestMatchers(HttpMethod.POST, "/api/lettres-avertissement/**").hasAnyRole(ADMIN, SECRETARIAT)
+
+                // --- Incidents disciplinaires : administration, secrétariat, enseignants, pédagogie ---
+                .requestMatchers(HttpMethod.POST, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.DELETE, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+
+                // --- Notes & bulletins : administration + enseignants ---
+                // Dérogation exceptionnelle de date limite de saisie : réservée à la direction, jamais à
+                // l'enseignant lui-même - cf. NOT-05. Règle plus spécifique, déclarée avant la règle générale
+                // ci-dessous (Spring Security retient la première règle qui correspond à la requête).
+                .requestMatchers(HttpMethod.POST, "/api/evaluations/*/deroger").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
+                        "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
+                        .hasAnyRole(ADMIN, ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**", "/api/bulletin-matiere/**",
+                        "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
+                        .hasAnyRole(ADMIN, ENSEIGNANT)
+                .requestMatchers(HttpMethod.DELETE, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
+                        "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
+                        .hasAnyRole(ADMIN, ENSEIGNANT)
+
+                // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---
+                .requestMatchers(HttpMethod.POST, "/api/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+
+                // --- Lecture : ouverte à tout utilisateur authentifié ---
+                .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+
+                // --- Tout le reste : authentifié par défaut ---
+                .anyRequest().authenticated()
+            )
+            .authenticationProvider(authenticationProvider())
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    /**
+     * CORS permissif pour faciliter le développement (Swagger UI, futur front-end).
+     * À restreindre à des origines précises avant mise en production.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+}

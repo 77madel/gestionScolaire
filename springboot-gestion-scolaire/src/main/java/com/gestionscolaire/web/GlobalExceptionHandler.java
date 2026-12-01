@@ -1,0 +1,98 @@
+package com.gestionscolaire.web;
+
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Convertit les exceptions métier en réponses HTTP cohérentes pour tous les contrôleurs.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(404, "Ressource introuvable", ex.getMessage()));
+    }
+
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthentication(org.springframework.security.core.AuthenticationException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiError.of(401, "Authentification échouée", "Login ou mot de passe incorrect."));
+    }
+
+    /** Sans ce mapping, un refus d'accès (ex. @PreAuthorize) tombait dans handleGeneric et renvoyait 500 - cf. COM-03. */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiError.of(403, "Accès refusé", "Vous n'êtes pas autorisé à accéder à cette ressource."));
+    }
+
+    @ExceptionHandler(RegleGestionException.class)
+    public ResponseEntity<ApiError> handleRegleGestion(RegleGestionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of(409, "Règle de gestion non respectée", ex.getMessage()));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleMaxUploadSize(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiError.of(413, "Fichier trop volumineux", "Le fichier dépasse la taille maximale autorisée (20 Mo)."));
+    }
+
+    @ExceptionHandler(java.io.UncheckedIOException.class)
+    public ResponseEntity<ApiError> handleUncheckedIO(java.io.UncheckedIOException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(404, "Fichier introuvable",
+                        "Le fichier attendu n'existe plus sur le serveur (répertoire de stockage modifié ou fichier supprimé)."));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiError.of(400, "Requête invalide", ex.getMessage()));
+    }
+
+    /**
+     * Violation d'une contrainte SQL (CHECK, UNIQUE, clé étrangère...). Sans ce mapping, le message
+     * d'erreur brut de PostgreSQL (nom de table/colonne, contrainte interne) était renvoyé tel quel au
+     * frontend. On traduit les contraintes connues en message utilisateur et on masque le reste.
+     */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrityViolation(org.springframework.dao.DataIntegrityViolationException ex) {
+        String cause = ex.getMostSpecificCause().getMessage();
+        String message = "Les données saisies ne respectent pas une règle de l'application.";
+        if (cause != null) {
+            if (cause.contains("ck_annee_scolaire_dates")) {
+                message = "La date de fin doit être postérieure à la date de début.";
+            } else if (cause.contains("ck_creneau_heures")) {
+                message = "L'heure de fin doit être postérieure à l'heure de début.";
+            } else if (cause.contains("Duplicate") || cause.contains("duplicate") || cause.contains("unique constraint")) {
+                message = "Cette valeur existe déjà et doit être unique.";
+            }
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of(409, "Donnée invalide", message));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(f -> f.getField() + " : " + f.getDefaultMessage())
+                .reduce((a, b) -> a + " ; " + b)
+                .orElse("Données invalides");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiError.of(400, "Validation échouée", message));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> handleGeneric(Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiError.of(500, "Erreur interne", ex.getMessage()));
+    }
+}

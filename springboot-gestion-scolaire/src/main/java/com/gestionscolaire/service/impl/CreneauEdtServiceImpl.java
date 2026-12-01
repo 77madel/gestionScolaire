@@ -1,0 +1,266 @@
+package com.gestionscolaire.service.impl;
+
+import com.gestionscolaire.dto.ParametresGenerationEdtDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.*;
+import com.gestionscolaire.model.enums.JourSemaine;
+import com.gestionscolaire.repository.AffectationEnseignantRepository;
+import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.repository.ClasseRepository;
+import com.gestionscolaire.repository.CreneauEdtRepository;
+import com.gestionscolaire.repository.SalleRepository;
+import com.gestionscolaire.service.CreneauEdtService;
+import com.gestionscolaire.service.MatiereNiveauService;
+import com.gestionscolaire.service.ResultatGenerationEdt;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Empêche automatiquement les conflits (même professeur, même salle ou même classe
+ * sur deux créneaux simultanés) - cf. règle de gestion EDT-02. Permet aussi de générer
+ * automatiquement l'emploi du temps hebdomadaire d'une classe - cf. EDT-01.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class CreneauEdtServiceImpl implements CreneauEdtService {
+
+    private final CreneauEdtRepository creneauEdtRepository;
+    private final ClasseRepository classeRepository;
+    private final AnneeScolaireRepository anneeScolaireRepository;
+    private final AffectationEnseignantRepository affectationEnseignantRepository;
+    private final SalleRepository salleRepository;
+    private final MatiereNiveauService matiereNiveauService;
+
+    @Override
+    public CreneauEdt creer(CreneauEdt creneau) {
+        verifierAbsenceDeConflit(creneau, null);
+        return creneauEdtRepository.save(creneau);
+    }
+
+    @Override
+    public CreneauEdt modifier(UUID id, CreneauEdt creneau) {
+        findById(id);
+        creneau.setId(id);
+        verifierAbsenceDeConflit(creneau, id);
+        return creneauEdtRepository.save(creneau);
+    }
+
+    private void verifierAbsenceDeConflit(CreneauEdt creneau, UUID excludeId) {
+        UUID anneeId = creneau.getAnneeScolaire().getId();
+
+        if (!creneauEdtRepository.findConflitsEnseignant(
+                creneau.getEnseignant().getId(), creneau.getJourSemaine(), anneeId,
+                creneau.getHeureDebut(), creneau.getHeureFin(), excludeId).isEmpty()) {
+            throw new RegleGestionException("Conflit détecté : l'enseignant a déjà cours sur ce créneau.");
+        }
+
+        if (!creneauEdtRepository.findConflitsSalle(
+                creneau.getSalle().getId(), creneau.getJourSemaine(), anneeId,
+                creneau.getHeureDebut(), creneau.getHeureFin(), excludeId).isEmpty()) {
+            throw new RegleGestionException("Conflit détecté : la salle est déjà occupée sur ce créneau.");
+        }
+
+        if (!creneauEdtRepository.findConflitsClasse(
+                creneau.getClasse().getId(), creneau.getJourSemaine(), anneeId,
+                creneau.getHeureDebut(), creneau.getHeureFin(), excludeId).isEmpty()) {
+            throw new RegleGestionException("Conflit détecté : la classe a déjà cours sur ce créneau.");
+        }
+    }
+
+    // ---------- Génération automatique de l'emploi du temps (EDT-01) ----------
+
+    private record Slot(JourSemaine jour, LocalTime debut, LocalTime fin) {}
+
+    @Override
+    public ResultatGenerationEdt genererPourClasse(UUID classeId, UUID anneeScolaireId, ParametresGenerationEdtDto parametres) {
+        Classe classe = classeRepository.findById(classeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
+        AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(anneeScolaireId)
+                .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", anneeScolaireId));
+
+        List<Slot> candidats = construireCandidats(parametres);
+        List<Salle> toutesLesSalles = salleRepository.findAll();
+
+        // Occupation actuelle de toute l'école pour l'année, pour ne jamais créer de conflit
+        // avec un créneau déjà existant (classe/enseignant/salle), ni entre deux matières
+        // générées dans cette même passe.
+        List<CreneauEdt> creneauxExistants = creneauEdtRepository.findByAnneeScolaireId(anneeScolaireId);
+        Set<Slot> classeOccupee = new HashSet<>();
+        Map<UUID, Set<Slot>> enseignantOccupe = new HashMap<>();
+        Map<UUID, Set<Slot>> salleOccupee = new HashMap<>();
+        for (CreneauEdt c : creneauxExistants) {
+            Slot s = new Slot(c.getJourSemaine(), c.getHeureDebut(), c.getHeureFin());
+            if (c.getClasse().getId().equals(classeId)) {
+                classeOccupee.add(s);
+            }
+            enseignantOccupe.computeIfAbsent(c.getEnseignant().getId(), k -> new HashSet<>()).add(s);
+            salleOccupee.computeIfAbsent(c.getSalle().getId(), k -> new HashSet<>()).add(s);
+        }
+
+        Map<UUID, Enseignant> enseignantParMatiere = new HashMap<>();
+        for (AffectationEnseignant affectation : affectationEnseignantRepository
+                .findByClasseIdAndAnneeScolaireId(classeId, anneeScolaireId)) {
+            enseignantParMatiere.putIfAbsent(affectation.getMatiere().getId(), affectation.getEnseignant());
+        }
+
+        UUID filiereId = classe.getFiliere() != null ? classe.getFiliere().getId() : null;
+        List<MatiereNiveau> matieres = matiereNiveauService.findApplicables(classe.getNiveau().getId(), filiereId);
+
+        List<CreneauEdt> creneauxCrees = new ArrayList<>();
+        List<String> avertissements = new ArrayList<>();
+
+        for (MatiereNiveau mn : matieres) {
+            Matiere matiere = mn.getMatiere();
+            Enseignant enseignant = enseignantParMatiere.get(matiere.getId());
+            if (enseignant == null) {
+                avertissements.add(matiere.getLibelle() + " : aucun enseignant affecté à cette classe pour cette matière, créneaux non générés.");
+                continue;
+            }
+
+            int nbCreneauxVoulus = calculerNombreCreneaux(mn.getVolumeHoraireHebdo(), parametres.dureeCreneauMinutes());
+            int places = 0;
+            Set<Slot> slotsEnseignant = enseignantOccupe.computeIfAbsent(enseignant.getId(), k -> new HashSet<>());
+
+            for (Slot slot : candidats) {
+                if (places >= nbCreneauxVoulus) break;
+                if (classeOccupee.contains(slot) || slotsEnseignant.contains(slot)) continue;
+
+                Salle salleLibre = trouverSalleLibre(slot, salleOccupee, toutesLesSalles);
+                if (salleLibre == null) continue;
+
+                CreneauEdt nouveau = CreneauEdt.builder()
+                        .classe(classe)
+                        .matiere(matiere)
+                        .enseignant(enseignant)
+                        .salle(salleLibre)
+                        .anneeScolaire(anneeScolaire)
+                        .jourSemaine(slot.jour())
+                        .heureDebut(slot.debut())
+                        .heureFin(slot.fin())
+                        .build();
+                creneauxCrees.add(nouveau);
+
+                classeOccupee.add(slot);
+                slotsEnseignant.add(slot);
+                salleOccupee.computeIfAbsent(salleLibre.getId(), k -> new HashSet<>()).add(slot);
+                places++;
+            }
+
+            if (places < nbCreneauxVoulus) {
+                avertissements.add(matiere.getLibelle() + " : seulement " + places + "/" + nbCreneauxVoulus
+                        + " créneau(x) ont pu être placés (plus de créneau disponible sans conflit).");
+            }
+        }
+
+        creneauEdtRepository.saveAll(creneauxCrees);
+        return new ResultatGenerationEdt(creneauxCrees, avertissements);
+    }
+
+    /** Ordre tranche-majeure/jour-mineure : étale naturellement chaque matière sur des jours différents. */
+    private List<Slot> construireCandidats(ParametresGenerationEdtDto parametres) {
+        List<LocalTime[]> tranches = new ArrayList<>();
+        ajouterTranches(tranches, parametres.heureDebutMatin(), parametres.heureFinMatin(), parametres.dureeCreneauMinutes());
+        if (parametres.heureDebutApresMidi() != null && parametres.heureFinApresMidi() != null) {
+            ajouterTranches(tranches, parametres.heureDebutApresMidi(), parametres.heureFinApresMidi(), parametres.dureeCreneauMinutes());
+        }
+
+        List<Slot> candidats = new ArrayList<>();
+        for (LocalTime[] tranche : tranches) {
+            for (JourSemaine jour : parametres.jours()) {
+                candidats.add(new Slot(jour, tranche[0], tranche[1]));
+            }
+        }
+        return candidats;
+    }
+
+    private void ajouterTranches(List<LocalTime[]> tranches, LocalTime debut, LocalTime fin, int dureeMinutes) {
+        LocalTime courant = debut;
+        while (!courant.plusMinutes(dureeMinutes).isAfter(fin)) {
+            tranches.add(new LocalTime[]{courant, courant.plusMinutes(dureeMinutes)});
+            courant = courant.plusMinutes(dureeMinutes);
+        }
+    }
+
+    private int calculerNombreCreneaux(BigDecimal volumeHoraireHebdo, int dureeCreneauMinutes) {
+        BigDecimal minutesTotal = volumeHoraireHebdo.multiply(BigDecimal.valueOf(60));
+        BigDecimal nb = minutesTotal.divide(BigDecimal.valueOf(dureeCreneauMinutes), 0, RoundingMode.HALF_UP);
+        return Math.max(nb.intValue(), 0);
+    }
+
+    private Salle trouverSalleLibre(Slot slot, Map<UUID, Set<Slot>> salleOccupee, List<Salle> toutesLesSalles) {
+        for (Salle salle : toutesLesSalles) {
+            if (!salleOccupee.getOrDefault(salle.getId(), Set.of()).contains(slot)) {
+                return salle;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreneauEdt findById(UUID id) {
+        return creneauEdtRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Créneau emploi du temps", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreneauEdt> findEmploiDuTempsClasse(UUID classeId, UUID anneeScolaireId) {
+        return creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeScolaireId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreneauEdt> findEmploiDuTempsEnseignant(UUID enseignantId, UUID anneeScolaireId) {
+        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireId(enseignantId, anneeScolaireId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreneauEdt> findCreneauxDuJourEnseignant(UUID enseignantId, UUID anneeScolaireId) {
+        JourSemaine jourSemaine = jourSemaineAujourdhui();
+        if (jourSemaine == null) {
+            return List.of();
+        }
+        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireIdAndJourSemaine(enseignantId, anneeScolaireId, jourSemaine);
+    }
+
+    /** Dimanche n'existe pas dans JourSemaine (pas de cours) - cf. ABS-01. */
+    private JourSemaine jourSemaineAujourdhui() {
+        return switch (java.time.LocalDate.now().getDayOfWeek()) {
+            case MONDAY -> JourSemaine.LUNDI;
+            case TUESDAY -> JourSemaine.MARDI;
+            case WEDNESDAY -> JourSemaine.MERCREDI;
+            case THURSDAY -> JourSemaine.JEUDI;
+            case FRIDAY -> JourSemaine.VENDREDI;
+            case SATURDAY -> JourSemaine.SAMEDI;
+            case SUNDAY -> null;
+        };
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreneauEdt> findEmploiDuTempsSalle(UUID salleId, UUID anneeScolaireId) {
+        return creneauEdtRepository.findBySalleIdAndAnneeScolaireId(salleId, anneeScolaireId);
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        findById(id);
+        creneauEdtRepository.deleteById(id);
+    }
+}

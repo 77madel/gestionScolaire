@@ -1,0 +1,136 @@
+package com.gestionscolaire.controller;
+
+import com.gestionscolaire.dto.EtablissementDto;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.service.EtablissementService;
+import com.gestionscolaire.storage.StorageService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/etablissement")
+@RequiredArgsConstructor
+public class EtablissementController {
+
+    private final EtablissementService etablissementService;
+    private final AnneeScolaireRepository anneeScolaireRepository;
+    private final StorageService storageService;
+
+    @GetMapping
+    public ResponseEntity<EtablissementDto> getConfiguration() {
+        return ResponseEntity.ok(toDto(etablissementService.getConfiguration()));
+    }
+
+    @PostMapping
+    public ResponseEntity<EtablissementDto> create(@Valid @RequestBody EtablissementDto dto) {
+        Etablissement cree = etablissementService.create(toEntity(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<EtablissementDto> update(@PathVariable UUID id, @Valid @RequestBody EtablissementDto dto) {
+        return ResponseEntity.ok(toDto(etablissementService.update(id, toEntity(dto))));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        etablissementService.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public EtablissementDto uploaderLogo(@PathVariable UUID id, @RequestParam("fichier") MultipartFile fichier) {
+        return toDto(etablissementService.uploaderLogo(id, fichier));
+    }
+
+    @GetMapping("/{id}/logo")
+    public ResponseEntity<byte[]> telechargerLogo(@PathVariable UUID id) {
+        Etablissement etablissement = etablissementService.findById(id);
+        if (etablissement.getLogo() == null || etablissement.getLogo().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] contenu = storageService.lire(etablissement.getLogo());
+        MediaType type = etablissement.getLogo().toLowerCase().endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).body(contenu);
+    }
+
+    @PostMapping(value = "/{id}/maquette-bulletin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public EtablissementDto uploaderMaquetteBulletin(@PathVariable UUID id, @RequestParam("fichier") MultipartFile fichier) {
+        return toDto(etablissementService.uploaderMaquetteBulletin(id, fichier));
+    }
+
+    @GetMapping("/{id}/maquette-bulletin")
+    public ResponseEntity<byte[]> telechargerMaquetteBulletin(@PathVariable UUID id) {
+        Etablissement etablissement = etablissementService.findById(id);
+        if (etablissement.getBulletinMaquettePdf() == null || etablissement.getBulletinMaquettePdf().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] contenu = storageService.lire(etablissement.getBulletinMaquettePdf());
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(contenu);
+    }
+
+    private Etablissement toEntity(EtablissementDto dto) {
+        Etablissement e = new Etablissement();
+        e.setId(dto.id());
+        e.setNom(dto.nom());
+        e.setLogo(dto.logo());
+        e.setAdresse(dto.adresse());
+        e.setTelephone(dto.telephone());
+        e.setEmail(dto.email());
+        e.setCachet(dto.cachet());
+        if (dto.anneeScolaireActiveId() != null) {
+            anneeScolaireRepository.findById(dto.anneeScolaireActiveId()).ifPresent(e::setAnneeScolaireActive);
+        }
+        e.setCarteCouleurPrimaire(valeurOuDefaut(dto.carteCouleurPrimaire(), "#0B2545"));
+        e.setCarteCouleurSecondaire(valeurOuDefaut(dto.carteCouleurSecondaire(), "#C9A227"));
+        e.setCarteTitre(valeurOuDefaut(dto.carteTitre(), "Carte officielle d'identité scolaire"));
+        e.setCartePiedDePage(valeurOuDefaut(dto.cartePiedDePage(), "ASSIDUITÉ • RESPECT • DISCIPLINE • EXCELLENCE"));
+        e.setCarteAfficherPhoto(dto.carteAfficherPhoto());
+        e.setCarteAfficherQrCode(dto.carteAfficherQrCode());
+        e.setSeuilPassage(dto.seuilPassage() != null ? dto.seuilPassage() : new java.math.BigDecimal("10.00"));
+        e.setBulletinDecimalesMoyenne(dto.bulletinDecimalesMoyenne() != null ? dto.bulletinDecimalesMoyenne() : 2);
+        e.setBulletinAfficherRang(dto.bulletinAfficherRang());
+        e.setBulletinAfficherAssiduite(dto.bulletinAfficherAssiduite());
+        e.setBulletinSeuilFelicitations(dto.bulletinSeuilFelicitations());
+        e.setBulletinSeuilEncouragements(dto.bulletinSeuilEncouragements());
+        e.setBulletinSeuilAvertissement(dto.bulletinSeuilAvertissement());
+        e.setBulletinCoefDevoir(dto.bulletinCoefDevoir() != null ? dto.bulletinCoefDevoir() : new BigDecimal("1.0"));
+        e.setBulletinCoefExamen(dto.bulletinCoefExamen() != null ? dto.bulletinCoefExamen() : new BigDecimal("2.0"));
+        e.setBulletinCoefConduite(dto.bulletinCoefConduite() != null ? dto.bulletinCoefConduite() : new BigDecimal("1.0"));
+        e.setBulletinConduiteNoteBase(dto.bulletinConduiteNoteBase() != null ? dto.bulletinConduiteNoteBase() : new BigDecimal("18.00"));
+        e.setBulletinConduitePenalite(dto.bulletinConduitePenalite() != null ? dto.bulletinConduitePenalite() : new BigDecimal("2.00"));
+        e.setBulletinMaquettePdf(dto.bulletinMaquettePdf());
+        e.setBulletinMaquettePositions(dto.bulletinMaquettePositions());
+        e.setSeuilAlerteAbsencesNonJustifiees(dto.seuilAlerteAbsencesNonJustifiees() != null ? dto.seuilAlerteAbsencesNonJustifiees() : 3);
+        e.setSeuilAlerteRetardsNonJustifies(dto.seuilAlerteRetardsNonJustifies() != null ? dto.seuilAlerteRetardsNonJustifies() : 3);
+        e.setLettreAvertissementModele(dto.lettreAvertissementModele());
+        return e;
+    }
+
+    private String valeurOuDefaut(String valeur, String defaut) {
+        return valeur != null && !valeur.isBlank() ? valeur : defaut;
+    }
+
+    private EtablissementDto toDto(Etablissement e) {
+        return new EtablissementDto(e.getId(), e.getNom(), e.getLogo(), e.getAdresse(), e.getTelephone(),
+                e.getEmail(), e.getCachet(),
+                e.getAnneeScolaireActive() != null ? e.getAnneeScolaireActive().getId() : null,
+                e.getCarteCouleurPrimaire(), e.getCarteCouleurSecondaire(), e.getCarteTitre(),
+                e.getCartePiedDePage(), e.isCarteAfficherPhoto(), e.isCarteAfficherQrCode(), e.getSeuilPassage(),
+                e.getBulletinDecimalesMoyenne(), e.isBulletinAfficherRang(), e.isBulletinAfficherAssiduite(),
+                e.getBulletinSeuilFelicitations(), e.getBulletinSeuilEncouragements(), e.getBulletinSeuilAvertissement(),
+                e.getBulletinCoefDevoir(), e.getBulletinCoefExamen(), e.getBulletinCoefConduite(),
+                e.getBulletinConduiteNoteBase(), e.getBulletinConduitePenalite(),
+                e.getBulletinMaquettePdf(), e.getBulletinMaquettePositions(),
+                e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(),
+                e.getLettreAvertissementModele());
+    }
+}

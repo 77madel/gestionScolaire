@@ -1,0 +1,232 @@
+package com.gestionscolaire.security;
+
+import com.gestionscolaire.model.Classe;
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Enseignant;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.repository.AbsenceRepository;
+import com.gestionscolaire.repository.AffectationEnseignantRepository;
+import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EnseignantRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.TuteurRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+/**
+ * Vérifie qu'un utilisateur authentifié de rôle ÉLÈVE ou PARENT n'accède qu'à
+ * son propre dossier (ou celui de son enfant). Utilisé via @PreAuthorize sur
+ * les endpoints de consultation sensibles. Les rôles du personnel (administration,
+ * secrétariat, enseignant, responsable pédagogique) passent toujours - cette
+ * classe ne restreint que les comptes ÉLÈVE et PARENT.
+ */
+@Component("securityService")
+@RequiredArgsConstructor
+public class SecurityService {
+
+    private final UtilisateurRepository utilisateurRepository;
+    private final EleveRepository eleveRepository;
+    private final TuteurRepository tuteurRepository;
+    private final EnseignantRepository enseignantRepository;
+    private final AffectationEnseignantRepository affectationEnseignantRepository;
+    private final EtablissementRepository etablissementRepository;
+    private final AbsenceRepository absenceRepository;
+    private final BulletinRepository bulletinRepository;
+
+    /** Vrai si le compte authentifié est de rôle ÉLÈVE ou PARENT (jamais le personnel) - cf. COM-03. */
+    public boolean estEleveOuParent(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE") || a.getAuthority().equals("ROLE_PARENT"));
+    }
+
+    public boolean isSelfOrChild(UUID eleveId, Authentication authentication) {
+        if (eleveId == null || authentication == null) {
+            return false;
+        }
+
+        // Le personnel (rôles autres que ELEVE/PARENT) n'est jamais restreint ici :
+        // la règle de rôle au niveau de la route a déjà autorisé l'accès.
+        if (!estEleveOuParent(authentication)) {
+            return true;
+        }
+
+        return utilisateurRepository.findByLogin(authentication.getName())
+                .map(utilisateur -> {
+                    UUID utilisateurId = utilisateur.getId();
+
+                    // Cas ÉLÈVE : le compte est directement rattaché au dossier élève.
+                    boolean estLElevelui = eleveRepository.findById(eleveId)
+                            .map(Eleve::getUtilisateur)
+                            .map(u -> u.getId().equals(utilisateurId))
+                            .orElse(false);
+                    if (estLElevelui) {
+                        return true;
+                    }
+
+                    // Cas PARENT : le compte est rattaché en tant que tuteur de cet élève.
+                    return tuteurRepository.existsByEleveIdAndUtilisateurId(eleveId, utilisateurId);
+                })
+                .orElse(false);
+    }
+
+    /**
+     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID de l'absence (pas par
+     * l'élève) - cf. COM-03. Une absence sans élève rattaché (absence enseignant) n'est jamais
+     * consultable par un compte ÉLÈVE/PARENT ; le personnel passe toujours via hasAnyRole en amont.
+     */
+    public boolean isSelfOrChildAbsence(UUID absenceId, Authentication authentication) {
+        if (absenceId == null) {
+            return false;
+        }
+        return absenceRepository.findById(absenceId)
+                .map(absence -> absence.getEleve() != null
+                        && isSelfOrChild(absence.getEleve().getId(), authentication))
+                .orElse(true);
+    }
+
+    /**
+     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID du bulletin (pas par
+     * l'élève) - cf. COM-03. Pour un compte ÉLÈVE/PARENT, un bulletin encore BROUILLON (moyenne/
+     * appréciations provisoires, pas encore publiées par l'administration) n'est jamais visible,
+     * même s'il s'agit bien de son propre bulletin.
+     */
+    public boolean isSelfOrChildBulletin(UUID bulletinId, Authentication authentication) {
+        if (bulletinId == null) {
+            return false;
+        }
+        return bulletinRepository.findById(bulletinId)
+                .map(bulletin -> {
+                    if (estEleveOuParent(authentication)
+                            && bulletin.getStatut() != com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) {
+                        return false;
+                    }
+                    return isSelfOrChild(bulletin.getEleve().getId(), authentication);
+                })
+                .orElse(true);
+    }
+
+    /**
+     * Vérifie qu'un enseignant ne gère (crée/modifie/supprime) que ses propres cours - espace élève
+     * "Mes cours". L'administration n'est jamais restreinte ici.
+     *
+     * @throws AccessDeniedException si l'enseignant authentifié n'est pas l'auteur de ce cours.
+     */
+    public void verifierProprietaireCours(UUID enseignantProprietaireId) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return;
+        }
+        if (enseignantProprietaireId == null || !enseignant.getId().equals(enseignantProprietaireId)) {
+            throw new AccessDeniedException("Vous ne pouvez gérer que vos propres cours.");
+        }
+    }
+
+    /**
+     * Vérifie qu'un enseignant ne gère (crée/modifie/supprime/corrige) que ses propres devoirs.
+     * L'administration n'est jamais restreinte ici.
+     *
+     * @throws AccessDeniedException si l'enseignant authentifié n'est pas l'auteur de ce devoir.
+     */
+    public void verifierProprietaireDevoir(UUID enseignantProprietaireId) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return;
+        }
+        if (enseignantProprietaireId == null || !enseignant.getId().equals(enseignantProprietaireId)) {
+            throw new AccessDeniedException("Vous ne pouvez gérer que vos propres devoirs.");
+        }
+    }
+
+    /**
+     * Vérifie qu'un utilisateur de rôle ENSEIGNANT ne crée/modifie une évaluation ou une note
+     * que pour une classe/matière à laquelle il est réellement affecté (cf. AffectationEnseignant),
+     * et qu'il n'attribue pas l'évaluation à un autre enseignant - cf. NOT-01. L'administration
+     * n'est jamais restreinte ici (déjà autorisée par la règle de rôle au niveau de la route).
+     *
+     * @throws AccessDeniedException si l'enseignant authentifié n'est pas affecté à cette classe/matière.
+     */
+    public void verifierEnseignantAffecte(UUID enseignantId, UUID classeId, UUID matiereId) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return;
+        }
+        if (enseignantId == null || !enseignant.getId().equals(enseignantId)) {
+            throw new AccessDeniedException("Vous ne pouvez pas saisir une évaluation ou une note au nom d'un autre enseignant.");
+        }
+        verifierAffectationClasseMatiere(enseignant.getId(), classeId, matiereId);
+    }
+
+    /**
+     * Vérifie que l'enseignant authentifié est bien affecté à cette classe/matière (sans comparer
+     * à un enseignant_id de référence) - utilisé pour la saisie d'une appréciation par matière,
+     * où l'on ne connaît que la classe/matière concernées, pas un "auteur" déclaré - cf. NOT-04.
+     *
+     * @throws AccessDeniedException si l'enseignant authentifié n'est pas affecté à cette classe/matière.
+     */
+    public void verifierEnseignantAffecte(UUID classeId, UUID matiereId) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return;
+        }
+        verifierAffectationClasseMatiere(enseignant.getId(), classeId, matiereId);
+    }
+
+    /**
+     * Vérifie que l'enseignant authentifié est le professeur principal de cette classe - seul
+     * habilité à saisir l'appréciation générale du conseil de classe sur le bulletin - cf. NOT-04.
+     * L'administration/la pédagogie ne sont jamais restreintes ici.
+     *
+     * @throws AccessDeniedException si l'enseignant authentifié n'est pas le professeur principal de cette classe.
+     */
+    public void verifierProfesseurPrincipal(Classe classe) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return;
+        }
+        if (classe.getProfesseurPrincipal() == null || !classe.getProfesseurPrincipal().getId().equals(enseignant.getId())) {
+            throw new AccessDeniedException("Seul le professeur principal de cette classe peut saisir l'appréciation générale.");
+        }
+    }
+
+    /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
+    private Enseignant enseignantConnecteSiRestriction() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            throw new AccessDeniedException("Utilisateur non authentifié.");
+        }
+        boolean estEnseignant = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
+        if (!estEnseignant) {
+            return null;
+        }
+
+        Utilisateur utilisateur = utilisateurRepository.findByLogin(authentication.getName())
+                .orElseThrow(() -> new AccessDeniedException("Utilisateur introuvable."));
+        return enseignantRepository.findByUtilisateurId(utilisateur.getId())
+                .orElseThrow(() -> new AccessDeniedException("Aucun profil enseignant n'est lié à ce compte."));
+    }
+
+    private void verifierAffectationClasseMatiere(UUID enseignantId, UUID classeId, UUID matiereId) {
+        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        if (etablissement == null || etablissement.getAnneeScolaireActive() == null) {
+            throw new AccessDeniedException("Aucune année scolaire active n'est configurée.");
+        }
+
+        boolean estAffecte = !affectationEnseignantRepository.findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(
+                enseignantId, classeId, matiereId, etablissement.getAnneeScolaireActive().getId()).isEmpty();
+        if (!estAffecte) {
+            throw new AccessDeniedException("Vous n'êtes pas affecté à cette classe pour cette matière.");
+        }
+    }
+}

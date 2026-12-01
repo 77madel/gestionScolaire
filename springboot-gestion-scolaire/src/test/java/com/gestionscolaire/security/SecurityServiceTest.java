@@ -1,0 +1,118 @@
+package com.gestionscolaire.security;
+
+import com.gestionscolaire.model.Bulletin;
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.enums.StatutBulletin;
+import com.gestionscolaire.repository.AbsenceRepository;
+import com.gestionscolaire.repository.AffectationEnseignantRepository;
+import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EnseignantRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.TuteurRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * Vérifie qu'un compte ÉLÈVE/PARENT ne peut jamais consulter un bulletin encore BROUILLON, même
+ * le sien, et que le personnel n'est jamais restreint par cette règle - cf. COM-03.
+ */
+@ExtendWith(MockitoExtension.class)
+class SecurityServiceTest {
+
+    @Mock
+    private UtilisateurRepository utilisateurRepository;
+
+    @Mock
+    private EleveRepository eleveRepository;
+
+    @Mock
+    private TuteurRepository tuteurRepository;
+
+    @Mock
+    private EnseignantRepository enseignantRepository;
+
+    @Mock
+    private AffectationEnseignantRepository affectationEnseignantRepository;
+
+    @Mock
+    private EtablissementRepository etablissementRepository;
+
+    @Mock
+    private AbsenceRepository absenceRepository;
+
+    @Mock
+    private BulletinRepository bulletinRepository;
+
+    @InjectMocks
+    private SecurityService securityService;
+
+    private Authentication authentificationRole(String role) {
+        Authentication authentication = mock(Authentication.class);
+        List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        doReturn(authorities).when(authentication).getAuthorities();
+        return authentication;
+    }
+
+    @Test
+    void isSelfOrChildBulletin_devraitRefuser_siEleveEtBulletinEncoreBrouillon() {
+        UUID eleveId = UUID.randomUUID();
+        UUID bulletinId = UUID.randomUUID();
+        Eleve eleve = Eleve.builder().id(eleveId).build();
+        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.BROUILLON).build();
+        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
+
+        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentificationRole("ELEVE"));
+
+        assertThat(autorise).isFalse();
+    }
+
+    @Test
+    void isSelfOrChildBulletin_devraitAutoriser_siEleveEtBulletinPublie() {
+        UUID eleveId = UUID.randomUUID();
+        UUID bulletinId = UUID.randomUUID();
+        Eleve eleve = Eleve.builder().id(eleveId).utilisateur(null).build();
+        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.PUBLIE).build();
+        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
+
+        Authentication authentication = authentificationRole("ELEVE");
+        when(authentication.getName()).thenReturn("eleve.test");
+        com.gestionscolaire.model.Utilisateur compte = new com.gestionscolaire.model.Utilisateur();
+        compte.setId(UUID.randomUUID());
+        eleve.setUtilisateur(compte);
+        when(utilisateurRepository.findByLogin("eleve.test")).thenReturn(Optional.of(compte));
+        when(eleveRepository.findById(eleveId)).thenReturn(Optional.of(eleve));
+
+        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentication);
+
+        assertThat(autorise).isTrue();
+    }
+
+    @Test
+    void isSelfOrChildBulletin_devraitAutoriserLePersonnel_memeSiBulletinBrouillon() {
+        UUID bulletinId = UUID.randomUUID();
+        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).build();
+        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.BROUILLON).build();
+        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
+
+        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentificationRole("ENSEIGNANT"));
+
+        assertThat(autorise).isTrue();
+    }
+}

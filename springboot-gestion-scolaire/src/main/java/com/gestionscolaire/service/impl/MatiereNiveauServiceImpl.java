@@ -1,0 +1,79 @@
+package com.gestionscolaire.service.impl;
+
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.MatiereNiveau;
+import com.gestionscolaire.repository.MatiereNiveauRepository;
+import com.gestionscolaire.service.MatiereNiveauService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class MatiereNiveauServiceImpl implements MatiereNiveauService {
+
+    private final MatiereNiveauRepository matiereNiveauRepository;
+
+    @Override
+    public MatiereNiveau create(MatiereNiveau matiereNiveau) {
+        UUID filiereId = matiereNiveau.getFiliere() != null ? matiereNiveau.getFiliere().getId() : null;
+        boolean existeDeja = matiereNiveauRepository.existeCombinaison(
+                matiereNiveau.getMatiere().getId(), matiereNiveau.getNiveau().getId(), filiereId);
+        if (existeDeja) {
+            throw new RegleGestionException(
+                    "Cette matière est déjà configurée pour ce niveau" + (filiereId != null ? " et cette filière." : "."));
+        }
+        return matiereNiveauRepository.save(matiereNiveau);
+    }
+
+    @Override
+    public MatiereNiveau update(UUID id, MatiereNiveau matiereNiveau) {
+        findById(id);
+        matiereNiveau.setId(id);
+        return matiereNiveauRepository.save(matiereNiveau);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MatiereNiveau findById(UUID id) {
+        return matiereNiveauRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Matiere_Niveau", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MatiereNiveau> findByNiveau(UUID niveauId) {
+        return matiereNiveauRepository.findByNiveauId(niveauId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MatiereNiveau> findByMatiere(UUID matiereId) {
+        return matiereNiveauRepository.findByMatiereId(matiereId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MatiereNiveau> findApplicables(UUID niveauId, UUID filiereId) {
+        List<MatiereNiveau> generiques = matiereNiveauRepository.findByNiveauIdAndFiliereIsNull(niveauId);
+        if (filiereId == null) {
+            return generiques;
+        }
+        List<MatiereNiveau> specifiques = matiereNiveauRepository.findByNiveauIdAndFiliereId(niveauId, filiereId);
+        List<MatiereNiveau> combinees = new ArrayList<>(specifiques);
+        combinees.addAll(generiques);
+        return combinees;
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        findById(id);
+        matiereNiveauRepository.deleteById(id);
+    }
+}

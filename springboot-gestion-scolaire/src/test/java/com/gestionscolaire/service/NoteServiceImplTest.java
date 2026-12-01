@@ -1,0 +1,115 @@
+package com.gestionscolaire.service;
+
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.Classe;
+import com.gestionscolaire.model.Enseignant;
+import com.gestionscolaire.model.Evaluation;
+import com.gestionscolaire.model.Matiere;
+import com.gestionscolaire.model.Note;
+import com.gestionscolaire.model.Periode;
+import com.gestionscolaire.repository.NoteRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.service.impl.NoteServiceImpl;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+
+/** Vérifie que la saisie est bloquée après la date limite de la période - cf. NOT-05. */
+@ExtendWith(MockitoExtension.class)
+class NoteServiceImplTest {
+
+    @Mock
+    private NoteRepository noteRepository;
+
+    @Mock
+    private SecurityService securityService;
+
+    @InjectMocks
+    private NoteServiceImpl noteService;
+
+    @Test
+    void saisir_devraitEchouer_siDateLimiteDepassee() {
+        Periode periodeFermee = Periode.builder()
+                .dateLimiteSaisieNotes(LocalDate.now().minusDays(1))
+                .build();
+        Evaluation evaluation = Evaluation.builder().periode(periodeFermee).build();
+        Note note = Note.builder().evaluation(evaluation).valeur(new BigDecimal("15.00")).build();
+
+        assertThatThrownBy(() -> noteService.saisir(note))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("date limite");
+    }
+
+    @Test
+    void saisir_devraitReussir_siPeriodeEncoreOuverte() {
+        Periode periodeOuverte = Periode.builder()
+                .dateLimiteSaisieNotes(LocalDate.now().plusDays(5))
+                .build();
+        Evaluation evaluation = Evaluation.builder().periode(periodeOuverte).build();
+        Note note = Note.builder().evaluation(evaluation).valeur(new BigDecimal("15.00")).build();
+
+        when(noteRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var resultat = noteService.saisir(note);
+
+        org.assertj.core.api.Assertions.assertThat(resultat.getValeur()).isEqualByComparingTo("15.00");
+    }
+
+    @Test
+    void saisir_devraitPropagerLException_siEnseignantNonAffecteALaClasseOuLaMatiere() {
+        Periode periodeOuverte = Periode.builder().dateLimiteSaisieNotes(LocalDate.now().plusDays(5)).build();
+        Enseignant enseignant = new Enseignant();
+        enseignant.setId(UUID.randomUUID());
+        Classe classe = new Classe();
+        classe.setId(UUID.randomUUID());
+        Matiere matiere = new Matiere();
+        matiere.setId(UUID.randomUUID());
+        Evaluation evaluation = Evaluation.builder()
+                .periode(periodeOuverte).enseignant(enseignant).classe(classe).matiere(matiere).build();
+        Note note = Note.builder().evaluation(evaluation).valeur(new BigDecimal("15.00")).build();
+
+        doThrow(new AccessDeniedException("Vous n'êtes pas affecté à cette classe pour cette matière."))
+                .when(securityService).verifierEnseignantAffecte(eq(enseignant.getId()), eq(classe.getId()), eq(matiere.getId()));
+
+        assertThatThrownBy(() -> noteService.saisir(note)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void saisir_devraitReussir_siPeriodeFermeeMaisDerogationEncoreValide() {
+        Periode periodeFermee = Periode.builder().dateLimiteSaisieNotes(LocalDate.now().minusDays(1)).build();
+        Evaluation evaluation = Evaluation.builder()
+                .periode(periodeFermee).dateLimiteDerogation(LocalDate.now().plusDays(2)).build();
+        Note note = Note.builder().evaluation(evaluation).valeur(new BigDecimal("15.00")).build();
+
+        when(noteRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var resultat = noteService.saisir(note);
+
+        org.assertj.core.api.Assertions.assertThat(resultat.getValeur()).isEqualByComparingTo("15.00");
+    }
+
+    @Test
+    void saisir_devraitEchouer_siDerogationElleMemeDepassee() {
+        Periode periodeFermee = Periode.builder().dateLimiteSaisieNotes(LocalDate.now().minusDays(10)).build();
+        Evaluation evaluation = Evaluation.builder()
+                .periode(periodeFermee).dateLimiteDerogation(LocalDate.now().minusDays(1)).build();
+        Note note = Note.builder().evaluation(evaluation).valeur(new BigDecimal("15.00")).build();
+
+        assertThatThrownBy(() -> noteService.saisir(note))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("date limite");
+    }
+}

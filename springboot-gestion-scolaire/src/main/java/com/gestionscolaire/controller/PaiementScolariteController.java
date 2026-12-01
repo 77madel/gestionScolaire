@@ -1,0 +1,63 @@
+package com.gestionscolaire.controller;
+
+import com.gestionscolaire.dto.PaiementScolariteDto;
+import com.gestionscolaire.model.PaiementScolarite;
+import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.service.PaiementScolariteService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/paiements-scolarite")
+@RequiredArgsConstructor
+public class PaiementScolariteController {
+
+    private final PaiementScolariteService paiementScolariteService;
+    private final EleveRepository eleveRepository;
+    private final AnneeScolaireRepository anneeScolaireRepository;
+
+    @GetMapping("/{id}")
+    public PaiementScolariteDto findById(@PathVariable UUID id) {
+        return toDto(paiementScolariteService.findById(id));
+    }
+
+    @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChild(#eleveId, authentication)")
+    public List<PaiementScolariteDto> findByEleveEtAnnee(@RequestParam UUID eleveId, @RequestParam UUID anneeScolaireId) {
+        return paiementScolariteService.findByEleveEtAnnee(eleveId, anneeScolaireId).stream().map(this::toDto).toList();
+    }
+
+    @PostMapping
+    public ResponseEntity<PaiementScolariteDto> enregistrer(@Valid @RequestBody PaiementScolariteDto dto) {
+        PaiementScolarite p = new PaiementScolarite();
+        eleveRepository.findById(dto.eleveId()).ifPresent(p::setEleve);
+        anneeScolaireRepository.findById(dto.anneeScolaireId()).ifPresent(p::setAnneeScolaire);
+        p.setType(dto.type());
+        p.setMontant(dto.montant());
+        p.setDatePaiement(dto.datePaiement());
+        p.setStatut(dto.statut());
+        p.setNumeroRecu(dto.numeroRecu());
+        PaiementScolarite enregistre = paiementScolariteService.enregistrerPaiement(p);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(enregistre));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        paiementScolariteService.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private PaiementScolariteDto toDto(PaiementScolarite p) {
+        return new PaiementScolariteDto(p.getId(), p.getEleve().getId(), p.getAnneeScolaire().getId(),
+                p.getType(), p.getMontant(), p.getDatePaiement(), p.getStatut(), p.getNumeroRecu());
+    }
+}

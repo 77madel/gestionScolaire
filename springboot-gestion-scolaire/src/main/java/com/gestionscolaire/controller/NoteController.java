@@ -1,0 +1,97 @@
+package com.gestionscolaire.controller;
+
+import org.springframework.data.web.PageableDefault;
+
+import org.springframework.data.domain.Pageable;
+
+import org.springframework.data.domain.Page;
+
+import com.gestionscolaire.dto.NoteDto;
+import com.gestionscolaire.model.Note;
+import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EvaluationRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.NoteService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * La saisie est refusée (409) si la date limite de la période est dépassée
+ * - cf. NOT-05 - sauf déverrouillage exceptionnel géré côté administration.
+ */
+@RestController
+@RequestMapping("/api/notes")
+@RequiredArgsConstructor
+public class NoteController {
+
+    private final NoteService noteService;
+    private final EvaluationRepository evaluationRepository;
+    private final EleveRepository eleveRepository;
+    private final UtilisateurRepository utilisateurRepository;
+
+    @GetMapping("/{id}")
+    public NoteDto findById(@PathVariable UUID id) {
+        return toDto(noteService.findById(id));
+    }
+
+    @GetMapping("/evaluation/{evaluationId}")
+    public List<NoteDto> findByEvaluation(@PathVariable UUID evaluationId) {
+        return noteService.findByEvaluation(evaluationId).stream().map(this::toDto).toList();
+    }
+
+    @GetMapping("/eleve/{eleveId}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChild(#eleveId, authentication)")
+    public Page<NoteDto> findByEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
+        return noteService.findByEleve(eleveId, pageable).map(this::toDto);
+    }
+
+    @GetMapping("/moyenne-matiere")
+    public BigDecimal moyenneMatiere(@RequestParam UUID eleveId, @RequestParam UUID matiereId, @RequestParam UUID periodeId) {
+        return noteService.moyenneMatiere(eleveId, matiereId, periodeId);
+    }
+
+    @PostMapping
+    public ResponseEntity<NoteDto> saisir(@Valid @RequestBody NoteDto dto) {
+        Note creee = noteService.saisir(toEntity(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(creee));
+    }
+
+    @PutMapping("/{id}")
+    public NoteDto update(@PathVariable UUID id, @Valid @RequestBody NoteDto dto) {
+        return toDto(noteService.update(id, toEntity(dto)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        noteService.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Note toEntity(NoteDto dto) {
+        Note n = new Note();
+        n.setId(dto.id());
+        evaluationRepository.findById(dto.evaluationId()).ifPresent(n::setEvaluation);
+        eleveRepository.findById(dto.eleveId()).ifPresent(n::setEleve);
+        n.setValeur(dto.valeur());
+        if (dto.saisiParId() != null) {
+            utilisateurRepository.findById(dto.saisiParId()).ifPresent(n::setSaisiPar);
+        }
+        n.setDateSaisie(dto.dateSaisie() != null ? dto.dateSaisie() : LocalDateTime.now());
+        return n;
+    }
+
+    private NoteDto toDto(Note n) {
+        return new NoteDto(n.getId(), n.getEvaluation().getId(), n.getEleve().getId(), n.getValeur(),
+                n.getSaisiPar() != null ? n.getSaisiPar().getId() : null, n.getDateSaisie());
+    }
+}

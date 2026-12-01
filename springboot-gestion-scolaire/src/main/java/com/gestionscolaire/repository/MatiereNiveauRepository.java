@@ -1,0 +1,32 @@
+package com.gestionscolaire.repository;
+
+import com.gestionscolaire.model.MatiereNiveau;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface MatiereNiveauRepository extends JpaRepository<MatiereNiveau, UUID> {
+
+    List<MatiereNiveau> findByNiveauId(UUID niveauId);
+
+    List<MatiereNiveau> findByMatiereId(UUID matiereId);
+
+    Optional<MatiereNiveau> findByMatiereIdAndNiveauId(UUID matiereId, UUID niveauId);
+
+    /** Lignes génériques : s'appliquent à toutes les classes du niveau, quelle que soit leur filière - cf. CLS-04. */
+    List<MatiereNiveau> findByNiveauIdAndFiliereIsNull(UUID niveauId);
+
+    /** Lignes spécifiques à une filière précise du niveau - cf. CLS-04. */
+    List<MatiereNiveau> findByNiveauIdAndFiliereId(UUID niveauId, UUID filiereId);
+
+    @Query("SELECT COUNT(mn) > 0 FROM MatiereNiveau mn WHERE mn.matiere.id = :matiereId AND mn.niveau.id = :niveauId "
+            + "AND ((:filiereId IS NULL AND mn.filiere IS NULL) OR (mn.filiere.id = :filiereId))")
+    boolean existeCombinaison(@Param("matiereId") UUID matiereId, @Param("niveauId") UUID niveauId,
+                              @Param("filiereId") UUID filiereId);
+}

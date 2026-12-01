@@ -1,0 +1,27 @@
+package com.gestionscolaire.dto;
+
+import com.gestionscolaire.model.enums.Role;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/**
+ * DTO de lecture/mise à jour du profil - ne contient jamais le mot de passe
+ * (ni en clair, ni haché). La création passe par UtilisateurCreateDto et le
+ * changement de mot de passe par ChangePasswordDto.
+ */
+public record UtilisateurDto(
+        UUID id,
+        @NotBlank String nom,
+        @NotBlank String prenom,
+        @NotBlank String login,
+        @Email String email,
+        String telephone,
+        @NotNull Role role,
+        Boolean statutActif,
+        LocalDateTime dateCreation,
+        LocalDateTime derniereConnexion
+) {}

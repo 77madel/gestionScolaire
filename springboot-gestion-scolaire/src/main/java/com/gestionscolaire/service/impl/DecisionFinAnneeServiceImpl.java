@@ -1,0 +1,254 @@
+package com.gestionscolaire.service.impl;
+
+import org.springframework.data.domain.Pageable;
+
+import org.springframework.data.domain.Page;
+
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.AnneeScolaire;
+import com.gestionscolaire.model.Bulletin;
+import com.gestionscolaire.model.Classe;
+import com.gestionscolaire.model.DecisionFinAnnee;
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Niveau;
+import com.gestionscolaire.model.Periode;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.StatutAnneeScolaire;
+import com.gestionscolaire.model.enums.StatutDecision;
+import com.gestionscolaire.model.enums.StatutDossier;
+import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.model.enums.TypeDecision;
+import com.gestionscolaire.model.enums.TypeInscription;
+import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.ClasseRepository;
+import com.gestionscolaire.repository.DecisionFinAnneeRepository;
+import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.repository.NiveauRepository;
+import com.gestionscolaire.repository.PeriodeRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.DecisionFinAnneeService;
+import com.gestionscolaire.service.InscriptionService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Implémente la règle de gestion centrale du cahier des charges : un élève ne passe
+ * au niveau supérieur, ne redouble ou ne sort de l'établissement QUE si l'administration
+ * valide explicitement la décision. Tant que valider() n'a pas été appelé, l'élève reste
+ * au statut EN_ATTENTE_DECISION et n'est inscrit dans aucune classe de la nouvelle année.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
+
+    private final DecisionFinAnneeRepository decisionFinAnneeRepository;
+    private final NiveauRepository niveauRepository;
+    private final EleveRepository eleveRepository;
+    private final AnneeScolaireRepository anneeScolaireRepository;
+    private final UtilisateurRepository utilisateurRepository;
+    private final InscriptionRepository inscriptionRepository;
+    private final PeriodeRepository periodeRepository;
+    private final BulletinRepository bulletinRepository;
+    private final EtablissementRepository etablissementRepository;
+    private final ClasseRepository classeRepository;
+    private final InscriptionService inscriptionService;
+
+    private static final BigDecimal SEUIL_PASSAGE_DEFAUT = new BigDecimal("10.00");
+
+    @Override
+    public DecisionFinAnnee proposer(Eleve eleve, UUID anneeScolaireId) {
+        AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(anneeScolaireId)
+                .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", anneeScolaireId));
+
+        PropositionAutomatique proposition = calculerPropositionAutomatique(eleve, anneeScolaireId);
+
+        DecisionFinAnnee decision = DecisionFinAnnee.builder()
+                .eleve(eleve)
+                .anneeScolaire(anneeScolaire)
+                .typeDecision(proposition.type())
+                .niveauPropose(proposition.niveau())
+                .dateProposition(LocalDate.now())
+                .statut(StatutDecision.EN_ATTENTE)
+                .build();
+
+        eleve.setStatutScolarite(StatutScolarite.EN_ATTENTE_DECISION);
+        eleveRepository.save(eleve);
+
+        return decisionFinAnneeRepository.save(decision);
+    }
+
+    /**
+     * Détermine automatiquement passage/redoublement/sortie et le niveau de destination à partir
+     * du bulletin de la période finale et du seuil de passage de l'établissement - cf. INS-09.
+     * Si la période finale, le bulletin ou l'inscription en cours sont introuvables, retombe sur
+     * une proposition neutre (passage, sans niveau) que l'administration devra ajuster elle-même.
+     */
+    private PropositionAutomatique calculerPropositionAutomatique(Eleve eleve, UUID anneeScolaireId) {
+        Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId)
+                .map(inscription -> inscription.getClasse().getNiveau())
+                .orElse(null);
+
+        Periode periodeFinale = niveauActuel != null
+                ? periodeRepository.findByAnneeScolaireIdAndPeriodeFinaleTrue(anneeScolaireId).orElse(null)
+                : null;
+
+        Bulletin bulletin = periodeFinale != null
+                ? bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()).orElse(null)
+                : null;
+
+        if (bulletin == null || bulletin.getMoyenneGenerale() == null) {
+            return new PropositionAutomatique(TypeDecision.PASSAGE, null);
+        }
+
+        BigDecimal seuilPassage = etablissementRepository.findAll().stream()
+                .findFirst()
+                .map(Etablissement::getSeuilPassage)
+                .orElse(SEUIL_PASSAGE_DEFAUT);
+
+        if (bulletin.getMoyenneGenerale().compareTo(seuilPassage) >= 0) {
+            return niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(niveauActuel.getOrdre())
+                    .map(niveauSuperieur -> new PropositionAutomatique(TypeDecision.PASSAGE, niveauSuperieur))
+                    // Pas de niveau supérieur : l'élève termine le cycle le plus élevé de l'établissement.
+                    .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null));
+        }
+
+        return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel);
+    }
+
+    private record PropositionAutomatique(TypeDecision type, Niveau niveau) {}
+
+    /**
+     * Campagne de fin d'année : propose automatiquement une décision pour chaque élève inscrit
+     * et validé dans cette classe, qui n'a pas déjà de décision pour l'année scolaire donnée.
+     */
+    @Override
+    public List<DecisionFinAnnee> proposerPourClasse(UUID classeId, UUID anneeScolaireId) {
+        return inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE).stream()
+                .map(inscription -> inscription.getEleve())
+                .filter(eleve -> decisionFinAnneeRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId).isEmpty())
+                .map(eleve -> proposer(eleve, anneeScolaireId))
+                .toList();
+    }
+
+    @Override
+    public DecisionFinAnnee valider(UUID decisionId, UUID utilisateurValidateurId, UUID niveauValideId) {
+        DecisionFinAnnee decision = findById(decisionId);
+        if (decision.getStatut() == StatutDecision.VALIDEE) {
+            throw new RegleGestionException("Cette décision de fin d'année a déjà été validée.");
+        }
+
+        Utilisateur validateur = utilisateurRepository.findById(utilisateurValidateurId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", utilisateurValidateurId));
+
+        Eleve eleve = decision.getEleve();
+
+        switch (decision.getTypeDecision()) {
+            case PASSAGE, REDOUBLEMENT -> {
+                Niveau niveauValide = niveauRepository.findById(niveauValideId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Niveau", niveauValideId));
+                decision.setNiveauValide(niveauValide);
+                // Le passage/redoublement n'est pas encore effectif : il ne le devient qu'à la validation
+                // explicite de la réinscription elle-même (cf. InscriptionService.validerInscription()).
+                eleve.setStatutScolarite(StatutScolarite.EN_ATTENTE_PASSAGE);
+            }
+            case SORTIE -> eleve.setStatutScolarite(StatutScolarite.SORTI);
+        }
+
+        decision.setStatut(StatutDecision.VALIDEE);
+        decision.setDateValidation(LocalDate.now());
+        decision.setValidePar(validateur);
+
+        eleveRepository.save(eleve);
+        DecisionFinAnnee decisionValidee = decisionFinAnneeRepository.save(decision);
+
+        // Le dossier doit déjà porter le statut VALIDEE en base avant cet appel : le garde-fou
+        // niveau/classe de InscriptionService.inscrire() relit cette même décision pour vérifier
+        // la cohérence de la réinscription.
+        if (decisionValidee.getNiveauValide() != null) {
+            tenterReinscriptionAutomatique(decisionValidee);
+        }
+
+        return decisionValidee;
+    }
+
+    /**
+     * Une fois le passage/redoublement validé, crée automatiquement le nouveau dossier
+     * d'inscription dans une classe du niveau validé, pour l'année scolaire active (si elle est
+     * différente de celle de la décision). Le dossier créé reste "en attente" - il ne devient
+     * effectif pour l'élève qu'après validation explicite de cette inscription elle-même
+     * (cf. InscriptionService.validerInscription()). Si aucune classe n'est disponible (nouvelle
+     * année pas encore activée, niveau sans classe, classes toutes complètes...), ne bloque pas
+     * la validation de la décision : l'élève reste détectable dans la campagne de réinscription
+     * manuelle, qui sert alors de filet de sécurité.
+     */
+    private void tenterReinscriptionAutomatique(DecisionFinAnnee decision) {
+        Eleve eleve = decision.getEleve();
+
+        AnneeScolaire anneeActive = anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE).orElse(null);
+        if (anneeActive == null || anneeActive.getId().equals(decision.getAnneeScolaire().getId())) {
+            return;
+        }
+        if (inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeActive.getId())) {
+            return;
+        }
+
+        Classe classeChoisie = classeRepository
+                .findByNiveauIdAndAnneeScolaireId(decision.getNiveauValide().getId(), anneeActive.getId())
+                .stream()
+                .filter(classe -> inscriptionRepository.countByClasseIdAndEleveStatutScolariteNot(classe.getId(), StatutScolarite.SORTI) < classe.getEffectifMax())
+                .min(Comparator.comparingLong(classe -> inscriptionRepository.countByClasseIdAndEleveStatutScolariteNot(classe.getId(), StatutScolarite.SORTI)))
+                .orElse(null);
+        if (classeChoisie == null) {
+            return;
+        }
+
+        TypeInscription type = decision.getTypeDecision() == TypeDecision.REDOUBLEMENT
+                ? TypeInscription.REDOUBLEMENT
+                : TypeInscription.REINSCRIPTION;
+
+        try {
+            inscriptionService.inscrire(eleve, classeChoisie, type);
+        } catch (RegleGestionException ignoree) {
+            // Création automatique impossible : la campagne de réinscription manuelle reste disponible.
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DecisionFinAnnee findById(UUID id) {
+        return decisionFinAnneeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Décision de fin d'année", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DecisionFinAnnee> findEnAttente(UUID anneeScolaireId) {
+        return decisionFinAnneeRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDecision.EN_ATTENTE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<DecisionFinAnnee> findEnAttente(UUID anneeScolaireId, Pageable pageable) {
+        return decisionFinAnneeRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDecision.EN_ATTENTE, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DecisionFinAnnee> findAReinscrire(UUID anneeScolaireActiveId) {
+        return decisionFinAnneeRepository.findAReinscrire(StatutDecision.VALIDEE,
+                List.of(TypeDecision.PASSAGE, TypeDecision.REDOUBLEMENT), anneeScolaireActiveId);
+    }
+}

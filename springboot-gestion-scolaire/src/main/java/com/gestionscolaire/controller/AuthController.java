@@ -1,0 +1,76 @@
+package com.gestionscolaire.controller;
+
+import com.gestionscolaire.dto.LoginRequestDto;
+import com.gestionscolaire.dto.LoginResponseDto;
+import com.gestionscolaire.dto.RefreshRequestDto;
+import com.gestionscolaire.model.RefreshToken;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.JwtService;
+import com.gestionscolaire.security.RefreshTokenService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
+
+/**
+ * Point d'entrée public unique de l'API : échange login/mot de passe contre un
+ * jeton d'accès (courte durée) + un jeton de rafraîchissement (longue durée,
+ * révocable). Toutes les autres routes exigent ensuite "Authorization: Bearer <token>".
+ */
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+    private final UtilisateurRepository utilisateurRepository;
+
+    @PostMapping("/login")
+    public LoginResponseDto login(@Valid @RequestBody LoginRequestDto dto) {
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(dto.login(), dto.motDePasse()));
+
+        Utilisateur utilisateur = utilisateurRepository.findByLogin(dto.login())
+                .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable après authentification"));
+
+        utilisateur.setDerniereConnexion(LocalDateTime.now());
+        utilisateurRepository.save(utilisateur);
+
+        String accessToken = jwtService.genererToken(utilisateur);
+        RefreshToken refreshToken = refreshTokenService.creer(utilisateur);
+
+        return LoginResponseDto.bearer(accessToken, refreshToken.getToken(),
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+    }
+
+    /**
+     * Échange un refresh token valide contre un nouveau jeton d'accès. Le refresh
+     * token est immédiatement remplacé (rotation) : l'ancien devient inutilisable.
+     */
+    @PostMapping("/refresh")
+    public LoginResponseDto refresh(@Valid @RequestBody RefreshRequestDto dto) {
+        Utilisateur utilisateur = refreshTokenService.valider(dto.refreshToken());
+        RefreshToken nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
+        String accessToken = jwtService.genererToken(utilisateur);
+
+        return LoginResponseDto.bearer(accessToken, nouveauRefreshToken.getToken(),
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+    }
+
+    /** Déconnexion explicite : révoque le refresh token pour qu'il ne soit plus utilisable. */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequestDto dto) {
+        refreshTokenService.revoquer(dto.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+}

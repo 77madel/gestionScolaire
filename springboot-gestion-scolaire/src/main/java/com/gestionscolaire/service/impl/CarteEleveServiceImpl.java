@@ -1,0 +1,132 @@
+package com.gestionscolaire.service.impl;
+
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.CarteEleve;
+import com.gestionscolaire.model.Classe;
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Inscription;
+import com.gestionscolaire.model.enums.StatutCarte;
+import com.gestionscolaire.model.enums.StatutDossier;
+import com.gestionscolaire.pdf.CartePdfGenerator;
+import com.gestionscolaire.repository.CarteEleveRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.repository.NiveauRepository;
+import com.gestionscolaire.service.CarteEleveService;
+import com.gestionscolaire.storage.StorageService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * La génération de la carte n'est jamais une action manuelle isolée : elle est
+ * déclenchée uniquement lorsque l'inscription est VALIDÉE - cf. règle de gestion
+ * "la carte n'est générée que si le dossier est complet et validé". Le PDF (avec
+ * QR code) est généré et sauvegardé sur disque dans la foulée.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class CarteEleveServiceImpl implements CarteEleveService {
+
+    private final CarteEleveRepository carteEleveRepository;
+    private final EtablissementRepository etablissementRepository;
+    private final NiveauRepository niveauRepository;
+    private final InscriptionRepository inscriptionRepository;
+    private final StorageService storageService;
+
+    @Override
+    public CarteEleve genererPourInscription(Inscription inscription) {
+        if (inscription.getStatut() != StatutDossier.VALIDE) {
+            throw new RegleGestionException(
+                    "La carte ne peut être générée que pour un dossier d'inscription validé.");
+        }
+
+        Eleve eleve = inscription.getEleve();
+        List<CarteEleve> existantes = carteEleveRepository.findByEleveIdOrderByNumeroVersionDesc(eleve.getId());
+        int prochaineVersion = existantes.isEmpty() ? 1 : existantes.get(0).getNumeroVersion() + 1;
+
+        CarteEleve carte = CarteEleve.builder()
+                .eleve(eleve)
+                .anneeScolaire(inscription.getAnneeScolaire())
+                .numeroVersion(prochaineVersion)
+                .qrCodeValeur(eleve.getMatricule())
+                .dateEdition(LocalDate.now())
+                .dateValidite(inscription.getAnneeScolaire().getDateFin())
+                .statut(StatutCarte.ACTIVE)
+                .build();
+        carte = carteEleveRepository.save(carte);
+
+        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        String cheminPhotoAbsolu = eleve.getPhoto() != null && !eleve.getPhoto().isBlank()
+                ? storageService.resoudre(eleve.getPhoto()).toString()
+                : null;
+        String cheminLogoAbsolu = etablissement != null && etablissement.getLogo() != null && !etablissement.getLogo().isBlank()
+                ? storageService.resoudre(etablissement.getLogo()).toString()
+                : null;
+
+        // Récupéré via une requête fraîche (et non via inscription.getClasse().getNiveau()) pour éviter
+        // toute LazyInitializationException : la session qui a chargé l'inscription peut déjà être fermée.
+        Classe classe = inscription.getClasse();
+        String nomClasse = classe != null ? classe.getNom() : null;
+        String libelleNiveau = classe != null && classe.getNiveau() != null
+                ? niveauRepository.findById(classe.getNiveau().getId()).map(n -> n.getLibelle()).orElse(null)
+                : null;
+
+        byte[] pdf = CartePdfGenerator.generer(carte, etablissement, nomClasse, libelleNiveau, cheminPhotoAbsolu, cheminLogoAbsolu);
+        String chemin = storageService.sauvegarder("cartes", carte.getId() + ".pdf", pdf);
+        carte.setFichierPdf(chemin);
+
+        return carteEleveRepository.save(carte);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CarteEleve findById(UUID id) {
+        return carteEleveRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Carte élève", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CarteEleve> historique(UUID eleveId) {
+        return carteEleveRepository.findByEleveIdOrderByNumeroVersionDesc(eleveId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CarteEleve dernierePourAnnee(UUID eleveId, UUID anneeScolaireId) {
+        return carteEleveRepository.findByEleveIdAndAnneeScolaireIdAndStatut(eleveId, anneeScolaireId, StatutCarte.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucune carte active pour l'élève " + eleveId));
+    }
+
+    /** Réémet une carte perdue/abîmée : annule l'ancienne et génère une nouvelle version - cf. CRT-06. */
+    @Override
+    public CarteEleve dupliquer(UUID carteExistanteId) {
+        CarteEleve ancienne = findById(carteExistanteId);
+        Eleve eleve = ancienne.getEleve();
+
+        Inscription inscription = inscriptionRepository
+                .findByEleveIdAndAnneeScolaireId(eleve.getId(), ancienne.getAnneeScolaire().getId())
+                .orElseThrow(() -> new RegleGestionException(
+                        "Aucune inscription trouvée pour cet élève sur cette année scolaire : réémission impossible."));
+
+        ancienne.setStatut(StatutCarte.ANNULEE);
+        carteEleveRepository.save(ancienne);
+
+        return genererPourInscription(inscription);
+    }
+
+    @Override
+    public void annuler(UUID id) {
+        CarteEleve carte = findById(id);
+        carte.setStatut(StatutCarte.ANNULEE);
+        carteEleveRepository.save(carte);
+    }
+}

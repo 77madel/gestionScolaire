@@ -1,0 +1,58 @@
+package com.gestionscolaire.model;
+
+import com.gestionscolaire.model.enums.Role;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/**
+ * Compte de connexion à l'application (tous profils confondus).
+ */
+@Entity
+@Table(name = "utilisateur")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Utilisateur {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(updatable = false, nullable = false)
+    private UUID id;
+
+    @Column(nullable = false, length = 100)
+    private String nom;
+
+    @Column(nullable = false, length = 100)
+    private String prenom;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String login;
+
+    @Column(name = "mot_de_passe_hash", nullable = false, length = 255)
+    private String motDePasseHash;
+
+    @Column(unique = true, length = 150)
+    private String email;
+
+    @Column(length = 20)
+    private String telephone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private Role role;
+
+    @Column(name = "statut_actif", nullable = false)
+    @Builder.Default
+    private Boolean statutActif = Boolean.TRUE;
+
+    @Column(name = "date_creation", nullable = false)
+    private LocalDateTime dateCreation;
+
+    @Column(name = "derniere_connexion")
+    private LocalDateTime derniereConnexion;
+}

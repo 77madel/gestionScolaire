@@ -1,0 +1,78 @@
+package com.gestionscolaire.service.impl;
+
+import org.springframework.data.domain.Pageable;
+
+import org.springframework.data.domain.Page;
+
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.Classe;
+import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.repository.ClasseRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.service.ClasseService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ClasseServiceImpl implements ClasseService {
+
+    private final ClasseRepository classeRepository;
+    private final InscriptionRepository inscriptionRepository;
+
+    @Override
+    public Classe create(Classe classe) {
+        return classeRepository.save(classe);
+    }
+
+    @Override
+    public Classe update(UUID id, Classe classe) {
+        findById(id);
+        classe.setId(id);
+        return classeRepository.save(classe);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Classe findById(UUID id) {
+        return classeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Classe", id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Classe> findByAnneeScolaire(UUID anneeScolaireId) {
+        return classeRepository.findByAnneeScolaireId(anneeScolaireId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Classe> findByAnneeScolaire(UUID anneeScolaireId, Pageable pageable) {
+        return classeRepository.findByAnneeScolaireId(anneeScolaireId, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Classe> findByNiveauEtAnnee(UUID niveauId, UUID anneeScolaireId) {
+        return classeRepository.findByNiveauIdAndAnneeScolaireId(niveauId, anneeScolaireId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean peutAccueillirElevesSupplementaires(UUID classeId, int nbElevesSupplementaires) {
+        Classe classe = findById(classeId);
+        long effectifActuel = inscriptionRepository.countByClasseIdAndEleveStatutScolariteNot(classeId, StatutScolarite.SORTI);
+        return (effectifActuel + nbElevesSupplementaires) <= classe.getEffectifMax();
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        findById(id);
+        classeRepository.deleteById(id);
+    }
+}

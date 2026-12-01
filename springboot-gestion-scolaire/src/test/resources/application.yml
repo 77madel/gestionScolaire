@@ -1,0 +1,21 @@
+spring:
+  mail:
+    host: localhost
+    port: 25
+    username: test
+    password: test
+
+jwt:
+  secret: dGVzdC1zZWNyZXQtcG91ci1sZXMtdGVzdHMtdW5pcXVlbWVudC1uZS1qYW1haXMtdXRpbGlzZXItZW4tcHJvZA==
+  expiration-ms: 900000
+  refresh-expiration-ms: 604800000
+
+app:
+  storage:
+    dir: ./storage-test
+  mail:
+    from: test@ecole.test
+  sms:
+    api-url: ""
+    api-key: ""
+    sender: EcoleTest
