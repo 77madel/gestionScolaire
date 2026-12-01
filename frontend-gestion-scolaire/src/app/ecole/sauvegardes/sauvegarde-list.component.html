@@ -1,0 +1,62 @@
+<section class="main-content sauvegardes">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item">
+      <h5 class="page-title m-b-0">Sauvegardes</h5>
+    </li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Sauvegardes</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+      <div class="carte-arrondie__entete">
+        <div>
+          <h6 class="mb-0">Sauvegardes de la base de données</h6>
+          <p class="text-muted small mb-0">
+            Une sauvegarde automatique est effectuée chaque nuit à 1h. Les sauvegardes de plus
+            de 30 jours sont supprimées automatiquement.
+          </p>
+        </div>
+        <button type="button" class="btn-pill btn-pill--plein" [disabled]="declenchementEnCours" (click)="declencher()">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="declenchementEnCours"></span>
+          <i-feather name="database" class="icon-16" *ngIf="!declenchementEnCours"></i-feather>
+          {{ declenchementEnCours ? 'Sauvegarde en cours...' : 'Déclencher une sauvegarde' }}
+        </button>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Fichier</th>
+              <th>Date de création</th>
+              <th>Taille</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let sauvegarde of sauvegardes">
+              <td>{{ sauvegarde.nomFichier }}</td>
+              <td>{{ sauvegarde.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ formatTaille(sauvegarde.tailleOctets) }}</td>
+              <td class="text-end">
+                <button type="button" class="btn-icone" title="Télécharger" (click)="telecharger(sauvegarde)">
+                  <i-feather name="download" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!sauvegardes.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucune sauvegarde pour le moment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement">
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+      </div>
+    </div>
+  </div>
+</section>

@@ -296,6 +296,17 @@
       "badge": "",
       "badgeClass": "",
       "submenu": []
+    },
+    {
+      "path": "/ecole/sauvegardes",
+      "title": "Sauvegardes",
+      "iconType": "feather",
+      "icon": "database",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
     }
   ]
 }

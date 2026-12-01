@@ -65,16 +65,20 @@ class BackupServiceTest {
     }
 
     @Test
-    void executerSauvegarde_creeUnFichierDumpNonVide() throws IOException {
-        backupService.executerSauvegarde();
+    void creerSauvegarde_creeUnFichierDumpNonVideEtListable() throws IOException {
+        var sauvegarde = backupService.creerSauvegarde();
+
+        assertThat(sauvegarde.nomFichier()).endsWith(".dump");
+        assertThat(sauvegarde.tailleOctets()).isGreaterThan(0);
 
         Path dossier = Paths.get(DOSSIER_SAUVEGARDE_TEST);
-        assertThat(dossier).exists();
+        Path dump = dossier.resolve(sauvegarde.nomFichier());
+        assertThat(Files.exists(dump)).isTrue();
+        assertThat(Files.size(dump)).isEqualTo(sauvegarde.tailleOctets());
 
-        try (Stream<Path> fichiers = Files.list(dossier)) {
-            Path dump = fichiers.filter(p -> p.toString().endsWith(".dump")).findFirst().orElse(null);
-            assertThat(dump).isNotNull();
-            assertThat(Files.size(dump)).isGreaterThan(0);
-        }
+        assertThat(backupService.lister()).extracting("nomFichier").contains(sauvegarde.nomFichier());
+
+        byte[] contenu = backupService.lireSauvegarde(sauvegarde.nomFichier());
+        assertThat(contenu.length).isEqualTo((int) sauvegarde.tailleOctets());
     }
 }

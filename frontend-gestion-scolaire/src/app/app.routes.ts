@@ -181,6 +181,11 @@ export const APP_ROUTE: Route[] = [
                 loadChildren: () =>
                     import('./ecole/utilisateurs/utilisateurs.routes').then((m) => m.UTILISATEURS_ROUTE),
             },
+            {
+                path: 'ecole/sauvegardes',
+                loadChildren: () =>
+                    import('./ecole/sauvegardes/sauvegarde-list.routes').then((m) => m.SAUVEGARDES_ROUTE),
+            },
         ],
     },
     {

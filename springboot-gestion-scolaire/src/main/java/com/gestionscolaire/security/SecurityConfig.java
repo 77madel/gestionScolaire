@@ -79,6 +79,7 @@ public class SecurityConfig {
                 // --- Administration & utilisateurs : réservé à l'administrateur ---
                 .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
                 .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
+                .requestMatchers("/api/sauvegardes/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(ADMIN)

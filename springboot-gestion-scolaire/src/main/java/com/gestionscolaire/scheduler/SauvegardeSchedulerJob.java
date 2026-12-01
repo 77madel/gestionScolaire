@@ -17,6 +17,6 @@ public class SauvegardeSchedulerJob {
 
     @Scheduled(cron = "0 0 1 * * *")
     public void sauvegarderQuotidiennement() {
-        backupService.executerSauvegarde();
+        backupService.executerSauvegardePlanifiee();
     }
 }
