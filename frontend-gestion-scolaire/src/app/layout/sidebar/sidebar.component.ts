@@ -18,8 +18,18 @@ import { RouteInfo } from './sidebar.metadata';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
-import { AuthService, Role } from '@core';
+import { AuthService, MonCompteService, Role } from '@core';
 import { SidebarService } from './sidebar.service';
+
+/** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
+const LIBELLES_ROLE: Record<Role, string> = {
+  [Role.ADMINISTRATEUR]: 'Administrateur',
+  [Role.SECRETARIAT]: 'Secrétariat',
+  [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
+  [Role.ENSEIGNANT]: 'Enseignant',
+  [Role.ELEVE]: 'Élève',
+  [Role.PARENT]: 'Parent',
+};
 
 /** Menu réduit pour les comptes ÉLÈVE/PARENT : aucun écran d'administration, uniquement leur espace de consultation - cf. COM-03. */
 const MENU_ELEVE_PARENT: RouteInfo[] = [
@@ -206,7 +216,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     public elementRef: ElementRef,
     private authService: AuthService,
     private router: Router,
-    private sidebarService: SidebarService
+    private sidebarService: SidebarService,
+    private monCompteService: MonCompteService
   ) {
     this.routerObj = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
@@ -258,6 +269,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
     this.initLeftSidebar();
     this.bodyTag = this.document.body;
+
+    this.monCompteService.consulter().subscribe({
+      next: (profil) => {
+        this.userFullName = `${profil.prenom} ${profil.nom}`;
+        this.userType = LIBELLES_ROLE[profil.role];
+      },
+    });
   }
   ngOnDestroy() {
     this.routerObj.unsubscribe();
