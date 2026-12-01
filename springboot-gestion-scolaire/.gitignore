@@ -26,3 +26,6 @@ application-local.properties
 
 # Docker
 docker-compose.override.yml
+
+# Sauvegardes de la base de données (contiennent des données réelles, jamais dans git)
+/backups/
