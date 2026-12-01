@@ -1,0 +1,162 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style no-print">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Fiche d'inscription</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/inscriptions">Inscriptions</a></li>
+    <li class="breadcrumb-item">Fiche</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/inscriptions" class="btn btn-outline-secondary btn-sm me-2">Retour</a>
+      <button class="btn btn-primary btn-sm" (click)="imprimer()" [disabled]="chargement || !!erreur">Imprimer</button>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="alert alert-danger no-print" *ngIf="erreur">{{ erreur }}</div>
+    <p class="text-muted no-print" *ngIf="chargement">Chargement de la fiche...</p>
+
+    <ul class="nav nav-tabs no-print mb-3" *ngIf="!chargement && !erreur">
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="ongletActif === 'fiche'" href="javascript:void(0)" (click)="verOnglet('fiche')">
+          <i class="fas fa-id-card me-1"></i> Fiche
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="ongletActif === 'pieces'" href="javascript:void(0)" (click)="verOnglet('pieces')">
+          <i class="fas fa-paperclip me-1"></i> Pièces justificatives
+          <span class="badge bg-secondary ms-1" *ngIf="pieces.length">{{ pieces.length }}</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="fiche" *ngIf="ongletActif === 'fiche' && !chargement && !erreur && eleve && inscription">
+
+      <div class="fiche-entete">
+        <div class="fiche-etab">
+          <img *ngIf="logoUrl" [src]="logoUrl" alt="logo" class="fiche-logo">
+          <div>
+            <div class="fiche-etab-nom">{{ etablissement?.nom || 'Établissement scolaire' }}</div>
+            <div class="fiche-etab-adresse" *ngIf="etablissement?.adresse">{{ etablissement?.adresse }}</div>
+          </div>
+        </div>
+        <div class="fiche-titre-bloc">
+          <div class="fiche-titre">FICHE D'INSCRIPTION</div>
+          <div class="fiche-date">Édité le {{ dateEdition | date:'dd/MM/yyyy' }}</div>
+        </div>
+      </div>
+      <hr>
+
+      <!-- Identité -->
+      <div class="fiche-section">
+        <h6 class="fiche-section-titre">Identité de l'élève</h6>
+        <div class="fiche-identite">
+          <div class="fiche-photo">
+            <img *ngIf="photoUrl" [src]="photoUrl" alt="Photo de l'élève">
+            <span *ngIf="!photoUrl" class="text-muted small text-center">Aucune<br>photo</span>
+          </div>
+          <table class="fiche-table">
+            <tr><th>Matricule</th><td>{{ eleve.matricule }}</td><th>Sexe</th><td>{{ eleve.sexe === 'M' ? 'Masculin' : 'Féminin' }}</td></tr>
+            <tr><th>Nom</th><td>{{ eleve.nom }}</td><th>Prénom</th><td>{{ eleve.prenom }}</td></tr>
+            <tr><th>Date de naissance</th><td>{{ eleve.dateNaissance | date:'dd/MM/yyyy' }}</td><th>Lieu de naissance</th><td>{{ eleve.lieuNaissance || '—' }}</td></tr>
+            <tr><th>Adresse</th><td colspan="3">{{ eleve.adresse || '—' }}</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Scolarité -->
+      <div class="fiche-section">
+        <h6 class="fiche-section-titre">Scolarité</h6>
+        <table class="fiche-table">
+          <tr><th>Année scolaire</th><td>{{ anneeScolaire?.libelle }}</td><th>Niveau</th><td>{{ niveau?.libelle || '—' }}</td></tr>
+          <tr><th>Classe</th><td>{{ classe?.nom }}</td><th>Type d'inscription</th><td>{{ inscription.type }}</td></tr>
+          <tr><th>Date d'inscription</th><td>{{ inscription.dateInscription | date:'dd/MM/yyyy' }}</td><th>Statut du dossier</th><td>{{ inscription.statut }}</td></tr>
+          <tr *ngIf="inscription.motifStatut"><th>Motif</th><td colspan="3">{{ inscription.motifStatut }}</td></tr>
+        </table>
+      </div>
+
+      <!-- Tuteurs -->
+      <div class="fiche-section">
+        <h6 class="fiche-section-titre">Filiation / tuteurs et contacts</h6>
+        <table class="fiche-table fiche-table-tuteurs" *ngIf="tuteurs.length">
+          <thead>
+            <tr><th>Nom</th><th>Lien</th><th>Téléphone</th><th>Email</th><th>Adresse</th><th>Principal</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of tuteurs">
+              <td>{{ t.prenom }} {{ t.nom }}</td>
+              <td>{{ t.lienParente }}</td>
+              <td>{{ t.telephone }}</td>
+              <td>{{ t.email || '—' }}</td>
+              <td>{{ t.adresse || '—' }}</td>
+              <td>{{ t.tuteurPrincipal ? 'Oui' : '' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-muted" *ngIf="!tuteurs.length">Aucun tuteur enregistré pour cet élève.</p>
+      </div>
+
+      <!-- Signatures -->
+      <div class="fiche-signatures">
+        <div class="fiche-signature-bloc">
+          <div class="fiche-signature-ligne"></div>
+          <div>Signature du responsable légal</div>
+        </div>
+        <div class="fiche-signature-bloc">
+          <div class="fiche-signature-ligne"></div>
+          <div>Signature et cachet de l'administration</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Pièces justificatives : onglet dédié, séparé du document imprimable -->
+    <div class="card no-print" *ngIf="ongletActif === 'pieces' && !chargement && !erreur && inscription">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Pièces justificatives</h5>
+
+        <table class="table table-sm align-middle" *ngIf="pieces.length">
+          <thead>
+            <tr><th>Type</th><th>Fichier</th><th>Ajouté le</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of pieces">
+              <td>{{ libelleTypePiece(p.type) }}</td>
+              <td>{{ p.nomFichierOriginal }}</td>
+              <td>{{ p.dateAjout | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="voirPiece(p)">Voir</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="supprimerPiece(p)">Supprimer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-muted" *ngIf="!pieces.length">Aucune pièce justificative ajoutée pour le moment.</p>
+
+        <hr>
+
+        <h6>Ajouter un document</h6>
+        <div class="alert alert-danger py-1 px-2 small" *ngIf="uploadErreur">{{ uploadErreur }}</div>
+
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label">Type de document</label>
+            <select class="form-select" [(ngModel)]="typeSelectionne">
+              <option [ngValue]="TypePieceJustificative.EXTRAIT_NAISSANCE">Extrait de naissance</option>
+              <option [ngValue]="TypePieceJustificative.BULLETIN_ANTERIEUR">Bulletin antérieur</option>
+              <option [ngValue]="TypePieceJustificative.CERTIFICAT_SCOLARITE">Certificat de scolarité</option>
+              <option [ngValue]="TypePieceJustificative.AUTRE">Autre</option>
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Fichier (PDF, JPEG ou PNG — 5 Mo max)</label>
+            <input type="file" class="form-control" accept=".pdf,image/jpeg,image/png" (change)="onFichierSelectionne($event)">
+          </div>
+          <div class="col-md-3">
+            <button type="button" class="btn btn-primary w-100" [disabled]="!fichierSelectionne || uploadEnCours" (click)="uploaderPiece()">
+              {{ uploadEnCours ? 'Envoi...' : 'Ajouter' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

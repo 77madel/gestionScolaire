@@ -1,0 +1,62 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { EleveDto } from '../models/api/eleve.model';
+import { Page } from '../models/api/page.model';
+import { StatutScolarite } from '../models/api/enums';
+
+@Injectable({ providedIn: 'root' })
+export class EleveService {
+  private readonly base = `${environment.apiUrl}/eleves`;
+
+  constructor(private http: HttpClient) {}
+
+  findAll(options?: { statut?: StatutScolarite; q?: string; page?: number; size?: number; sort?: string }): Observable<Page<EleveDto>> {
+    let params = new HttpParams()
+      .set('page', options?.page ?? 0)
+      .set('size', options?.size ?? 20);
+    if (options?.statut) params = params.set('statut', options.statut);
+    if (options?.q) params = params.set('q', options.q);
+    if (options?.sort) params = params.set('sort', options.sort);
+    return this.http.get<Page<EleveDto>>(this.base, { params });
+  }
+
+  findById(id: string): Observable<EleveDto> {
+    return this.http.get<EleveDto>(`${this.base}/${id}`);
+  }
+
+  /** Dossier élève du compte ÉLÈVE actuellement connecté - cf. COM-03. */
+  moi(): Observable<EleveDto> {
+    return this.http.get<EleveDto>(`${this.base}/moi`);
+  }
+
+  create(eleve: Partial<EleveDto>): Observable<EleveDto> {
+    return this.http.post<EleveDto>(this.base, eleve);
+  }
+
+  update(id: string, eleve: Partial<EleveDto>): Observable<EleveDto> {
+    return this.http.put<EleveDto>(`${this.base}/${id}`, eleve);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  uploaderPhoto(id: string, fichier: File): Observable<EleveDto> {
+    const formData = new FormData();
+    formData.append('fichier', fichier);
+    return this.http.post<EleveDto>(`${this.base}/${id}/photo`, formData);
+  }
+
+  /** L'endpoint est protégé par JWT : on récupère le blob via HttpClient (pas de <img src> direct). */
+  obtenirPhoto(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${id}/photo`, { responseType: 'blob' });
+  }
+
+  /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
+  detecterDoublons(nom: string, prenom: string, dateNaissance: string): Observable<EleveDto[]> {
+    const params = new HttpParams().set('nom', nom).set('prenom', prenom).set('dateNaissance', dateNaissance);
+    return this.http.get<EleveDto[]>(`${this.base}/doublons`, { params });
+  }
+}

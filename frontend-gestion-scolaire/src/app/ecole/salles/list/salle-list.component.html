@@ -1,0 +1,47 @@
+<section class="main-content salles-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Salles</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Salles</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/salles/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouvelle salle
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-salles align-middle mb-0">
+          <thead><tr><th>Salle</th><th>Capacité</th><th>Équipement</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let salle of salles">
+              <td>
+                <div class="classe-cellule">
+                  <div class="classe-cellule__icone"><i-feather name="map-pin" class="icon-16"></i-feather></div>
+                  <span class="classe-cellule__nom">{{ salle.nom }}</span>
+                </div>
+              </td>
+              <td>{{ salle.capacite }}</td>
+              <td>{{ salle.typeEquipement || '-' }}</td>
+              <td class="text-end">
+                <a [routerLink]="['/ecole/salles', salle.id]" class="btn-icone" title="Modifier">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
+                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(salle)" title="Supprimer">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!salles.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucune salle créée.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+    </div>
+  </div>
+</section>

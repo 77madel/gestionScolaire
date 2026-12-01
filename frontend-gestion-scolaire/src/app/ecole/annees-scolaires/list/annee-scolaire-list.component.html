@@ -1,0 +1,102 @@
+<section class="main-content annees-scolaires">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Années scolaires</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Années scolaires</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="row">
+
+      <!-- Liste des années -->
+      <div class="col-lg-7 mb-3">
+        <div class="carte-arrondie">
+          <div class="carte-arrondie__entete">
+            <h6 class="mb-0">Liste des années</h6>
+            <span class="pastille-effectif">{{ annees.length }} année(s)</span>
+          </div>
+
+          <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+          <ng-container *ngIf="!chargement">
+            <div class="annee-ligne" *ngFor="let a of annees" [class.annee-ligne--active]="a.statut === StatutAnneeScolaire.ACTIVE">
+              <div class="annee-ligne__icone" [class.annee-ligne__icone--active]="a.statut === StatutAnneeScolaire.ACTIVE">
+                <i-feather name="calendar" class="icon-20"></i-feather>
+              </div>
+              <div class="annee-ligne__infos">
+                <div class="annee-ligne__libelle">{{ a.libelle }}</div>
+                <div class="annee-ligne__dates">{{ a.dateDebut | date: 'dd/MM/yyyy' }} → {{ a.dateFin | date: 'dd/MM/yyyy' }}</div>
+              </div>
+              <span class="badge-statut badge-statut--vert" *ngIf="a.statut === StatutAnneeScolaire.ACTIVE">Active</span>
+              <span class="badge-statut badge-statut--gris" *ngIf="a.statut === StatutAnneeScolaire.ARCHIVEE">Archivée</span>
+              <div class="annee-ligne__actions">
+                <button type="button" class="btn-icone" title="Modifier" (click)="modifier(a)">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </button>
+                <button type="button" class="btn-icone btn-icone--vert" title="Activer"
+                        [disabled]="a.statut === StatutAnneeScolaire.ACTIVE || activationEnCours === a.id"
+                        (click)="activer(a)">
+                  <span class="spinner-border spinner-border-sm" *ngIf="activationEnCours === a.id"></span>
+                  <i-feather name="check-circle" class="icon-16" *ngIf="activationEnCours !== a.id"></i-feather>
+                </button>
+              </div>
+            </div>
+
+            <p class="text-muted text-center py-4 mb-0" *ngIf="!annees.length">Aucune année scolaire enregistrée.</p>
+          </ng-container>
+
+          <div class="text-center py-4" *ngIf="chargement">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulaire de creation/edition -->
+      <div class="col-lg-5 mb-3">
+        <div class="carte-arrondie">
+          <div class="carte-arrondie__entete">
+            <h6 class="mb-0">{{ anneeEnEdition ? "Modifier l'année scolaire" : 'Nouvelle année scolaire' }}</h6>
+            <div class="formulaire-icone">
+              <i-feather name="plus-circle" class="icon-20"></i-feather>
+            </div>
+          </div>
+
+          <div class="alert alert-danger py-1 px-2 small" *ngIf="formErreur">{{ formErreur }}</div>
+
+          <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+            <div class="mb-3">
+              <label class="form-label">Libellé *</label>
+              <input type="text" class="form-control champ-arrondi" formControlName="libelle" placeholder="Ex: 2025-2026" maxlength="20">
+            </div>
+            <div class="row">
+              <div class="col-6 mb-3">
+                <label class="form-label">Date de début *</label>
+                <input type="date" class="form-control champ-arrondi" formControlName="dateDebut">
+              </div>
+              <div class="col-6 mb-3">
+                <label class="form-label">Date de fin *</label>
+                <input type="date" class="form-control champ-arrondi" formControlName="dateFin">
+              </div>
+            </div>
+
+            <p class="text-muted small" *ngIf="!anneeEnEdition">
+              Une nouvelle année est créée archivée par défaut. Activez-la pour la rendre active.
+            </p>
+            <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
+              La date de fin doit être postérieure à la date de début.
+            </p>
+
+            <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              {{ enregistrement ? 'Enregistrement...' : (anneeEnEdition ? 'Mettre à jour' : 'Créer') }}
+            </button>
+            <button type="button" class="btn-pill btn-pill--contour" *ngIf="anneeEnEdition" (click)="annulerEdition()">
+              Annuler
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

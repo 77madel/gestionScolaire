@@ -1,0 +1,241 @@
+<section class="main-content absences-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Absences</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Absences</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/absences/recapitulatif" class="btn-pill btn-pill--contour me-2">
+        <i-feather name="bar-chart-2" class="icon-16"></i-feather> État d'assiduité
+      </a>
+      <a routerLink="/ecole/absences/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Signaler une absence
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="onglet-segmente mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">
+        <i-feather name="calendar" class="icon-16"></i-feather> Absences
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'incidents'" (click)="verOnglet('incidents')">
+        <i-feather name="alert-triangle" class="icon-16"></i-feather> Incidents disciplinaires
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'lettres'" (click)="verOnglet('lettres')">
+        <i-feather name="mail" class="icon-16"></i-feather> Lettres d'avertissement
+      </button>
+    </div>
+
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="mb-4" *ngIf="!eleveSelectionne">
+        <label class="form-label">Rechercher un élève *</label>
+        <div class="recherche-icone">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                 [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+        </div>
+        <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
+          <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+        </button>
+
+        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
+          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
+            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+            <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+          </button>
+        </div>
+        <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
+      </div>
+
+      <div *ngIf="eleveSelectionne">
+        <div class="eleve-bandeau mb-3">
+          <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
+          <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+          <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="changerEleve()">Changer d'élève</button>
+        </div>
+
+        <!-- Onglet Absences -->
+        <div *ngIf="ongletActif === 'absences'">
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Du</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="debut" (change)="charger()">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Au</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="fin" (change)="charger()">
+            </div>
+          </div>
+
+          <div class="alerte-seuil mb-3" *ngIf="alerte && (alerte.alerteAbsences || alerte.alerteRetards)">
+            <i-feather name="alert-triangle" class="icon-18"></i-feather>
+            <div>
+              <strong>Seuil d'alerte dépassé sur la période sélectionnée</strong>
+              <div *ngIf="alerte.alerteAbsences">
+                {{ alerte.absencesNonJustifiees }} absence(s) non justifiée(s) (seuil : {{ alerte.seuilAbsencesNonJustifiees }}).
+              </div>
+              <div *ngIf="alerte.alerteRetards">
+                {{ alerte.retardsNonJustifies }} retard(s) non justifié(s) (seuil : {{ alerte.seuilRetardsNonJustifies }}).
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+          <div class="table-responsive" *ngIf="!chargement">
+            <table class="table table-absences align-middle mb-0">
+              <thead>
+                <tr><th>Date</th><th>Type</th><th>Statut</th><th>Motif</th><th class="text-end">Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let absence of absences">
+                  <td>{{ absence.date | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ absence.type === 'ABSENCE' ? 'Absence' : 'Retard' }}</td>
+                  <td>
+                    <span class="badge-statut badge-statut--rouge" *ngIf="absence.statutJustification === 'NON_JUSTIFIE'">Non justifié</span>
+                    <span class="badge-statut badge-statut--vert" *ngIf="absence.statutJustification === 'JUSTIFIE'">Justifié</span>
+                    <span class="badge-statut badge-statut--orange" *ngIf="absence.statutJustification === 'EN_ATTENTE'">En attente</span>
+                  </td>
+                  <td>
+                    {{ absence.motif || '-' }}
+                    <span class="badge-statut badge-statut--bleu ms-1" *ngIf="absence.typeMotif">{{ libelleTypeMotif(absence.typeMotif) }}</span>
+                    <button type="button" class="btn-icone btn-icone--inline" *ngIf="absence.documentJustificatif" (click)="voirJustificatif(absence)" title="Voir la pièce jointe">
+                      <i-feather name="paperclip" class="icon-14"></i-feather>
+                    </button>
+                  </td>
+                  <td class="text-end">
+                    <div class="actions-absence">
+                      <button type="button" class="btn-action btn-action--vert" *ngIf="absence.statutJustification !== 'JUSTIFIE'"
+                              [disabled]="justificationEnCours === absence.id" (click)="justifier(absence)">
+                        <span class="spinner-border spinner-border-sm" *ngIf="justificationEnCours === absence.id"></span>
+                        <i-feather name="check" class="icon-14" *ngIf="justificationEnCours !== absence.id"></i-feather>
+                        Justifier
+                      </button>
+                      <a class="btn-icone" [routerLink]="['/ecole/absences', absence.id, 'modifier']" title="Modifier">
+                        <i-feather name="edit-2" class="icon-16"></i-feather>
+                      </a>
+                      <button type="button" class="btn-icone" [disabled]="uploadJustificatifEnCours === absence.id"
+                              (click)="declencherChoixFichier(absence, fichierJustificatif)" [title]="absence.documentJustificatif ? 'Remplacer la pièce' : 'Joindre une pièce'">
+                        <span class="spinner-border spinner-border-sm" *ngIf="uploadJustificatifEnCours === absence.id"></span>
+                        <i-feather name="upload" class="icon-16" *ngIf="uploadJustificatifEnCours !== absence.id"></i-feather>
+                      </button>
+                      <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(absence)" title="Supprimer">
+                        <i-feather name="trash-2" class="icon-16"></i-feather>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="!absences.length">
+                  <td colspan="5" class="text-center text-muted py-4">Aucune absence sur cette période.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <input type="file" #fichierJustificatif class="d-none" accept=".pdf,image/jpeg,image/png" (change)="onFichierJustificatifSelectionne($event)">
+        </div>
+
+        <!-- Onglet Incidents -->
+        <div *ngIf="ongletActif === 'incidents'">
+          <p class="text-muted small">Chaque incident, comme chaque absence non justifiée, diminue la note de conduite de l'élève sur sa période (cf. paramétrage des bulletins).</p>
+
+          <div class="row mb-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Période</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="chargerIncidents()">
+                <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDateIncident">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Motif</label>
+              <input type="text" class="form-control champ-arrondi" placeholder="Ex. Bagarre en récréation" [(ngModel)]="nouveauMotifIncident">
+            </div>
+            <div class="col-md-2">
+              <button type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enregistrementIncidentEnCours || !nouveauMotifIncident.trim()" (click)="ajouterIncident()">
+                <span class="spinner-border spinner-border-sm" *ngIf="enregistrementIncidentEnCours"></span>
+                Ajouter
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center py-4" *ngIf="chargementIncidents"><span class="spinner-border spinner-border-sm"></span></div>
+
+          <div class="table-responsive" *ngIf="!chargementIncidents">
+            <table class="table table-absences align-middle mb-0">
+              <thead>
+                <tr><th>Date</th><th>Motif</th><th class="text-end">Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let incident of incidents">
+                  <td>{{ incident.date | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ incident.motif }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerIncident(incident)" title="Supprimer">
+                      <i-feather name="trash-2" class="icon-16"></i-feather>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!incidents.length">
+                  <td colspan="3" class="text-center text-muted py-4">Aucun incident enregistré pour cet élève.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Onglet Lettres -->
+        <div *ngIf="ongletActif === 'lettres'">
+          <p class="text-muted small">
+            Le texte proposé reprend le modèle de l'établissement et les compteurs d'absences/retards non justifiés de
+            l'élève sur la période sélectionnée dans l'onglet « Absences » (du {{ debut }} au {{ fin }}). Il reste
+            modifiable avant génération du PDF.
+          </p>
+
+          <div class="mb-3">
+            <button type="button" class="btn-pill btn-pill--plein" [disabled]="genererLettreEnCours" (click)="nouvelleLettre()">
+              <span class="spinner-border spinner-border-sm" *ngIf="genererLettreEnCours"></span>
+              <i-feather name="plus" class="icon-16" *ngIf="!genererLettreEnCours"></i-feather> Nouvelle lettre d'avertissement
+            </button>
+          </div>
+
+          <div class="text-center py-4" *ngIf="chargementLettres"><span class="spinner-border spinner-border-sm"></span></div>
+
+          <div class="table-responsive" *ngIf="!chargementLettres">
+            <table class="table table-absences align-middle mb-0">
+              <thead>
+                <tr><th>Générée le</th><th>Période</th><th>Abs. non just.</th><th>Retards non just.</th><th class="text-end">Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let lettre of lettres">
+                  <td>{{ lettre.dateGeneration | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ lettre.dateDebut | date: 'dd/MM/yyyy' }} → {{ lettre.dateFin | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ lettre.absencesNonJustifiees }}</td>
+                  <td>{{ lettre.retardsNonJustifies }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn-action btn-action--vert" [disabled]="telechargementLettreEnCours === lettre.id"
+                            (click)="telechargerLettre(lettre)">
+                      <span class="spinner-border spinner-border-sm" *ngIf="telechargementLettreEnCours === lettre.id"></span>
+                      <i-feather name="download" class="icon-14" *ngIf="telechargementLettreEnCours !== lettre.id"></i-feather>
+                      Télécharger
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!lettres.length">
+                  <td colspan="5" class="text-center text-muted py-4">Aucune lettre d'avertissement générée pour cet élève.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

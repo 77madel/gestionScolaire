@@ -1,0 +1,147 @@
+<section class="main-content devoirs-enseignant-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Devoirs</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Devoirs</li>
+    <li class="breadcrumb-item ms-auto">
+      <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirFormulaire()">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouveau devoir
+      </button>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <!-- Formulaire de création -->
+    <div class="carte-arrondie mb-3" style="background:#f8f9fc;" *ngIf="afficherFormulaire">
+      <h6 class="mb-3">Nouveau devoir</h6>
+      <div class="alert alert-danger" *ngIf="erreurFormulaire">{{ erreurFormulaire }}</div>
+
+      <div class="row mb-3">
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Classe / Matière *</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="affectationIndex">
+            <option value="" disabled>Sélectionner</option>
+            <option *ngFor="let affectation of affectations; let i = index" [value]="i">
+              {{ nomClasse(affectation.classeId) }} — {{ libelleMatiere(affectation.matiereId) }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Titre *</label>
+          <input type="text" class="form-control champ-arrondi" [(ngModel)]="titre" placeholder="Ex. Exercices chapitre 3">
+        </div>
+      </div>
+      <div class="row mb-3">
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Date limite</label>
+          <input type="datetime-local" class="form-control champ-arrondi" [(ngModel)]="dateLimite">
+        </div>
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Fichier de consignes (facultatif)</label>
+          <input type="file" class="form-control champ-arrondi" (change)="fichierConsigneSelectionne($event)">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Consignes</label>
+        <textarea class="form-control champ-arrondi" rows="3" [(ngModel)]="consignes" placeholder="Décrivez le travail attendu..."></textarea>
+      </div>
+
+      <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement" (click)="creerDevoir()">
+        <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+        Créer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annulerFormulaire()">Annuler</button>
+    </div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="carte-arrondie mb-3" *ngFor="let devoir of devoirs">
+      <div class="devoir-entete" (click)="basculerDevoir(devoir)">
+        <div class="devoir-entete__icone"><i-feather name="file-text" class="icon-20"></i-feather></div>
+        <div class="devoir-entete__texte">
+          <h6 class="mb-0">{{ devoir.titre }}</h6>
+          <span class="text-muted small">{{ nomClasse(devoir.classeId) }} — {{ libelleMatiere(devoir.matiereId) }}</span>
+        </div>
+        <span class="badge-annee" *ngIf="devoir.dateLimite">Limite : {{ devoir.dateLimite | date:'dd/MM/yyyy HH:mm' }}</span>
+        <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(devoir); $event.stopPropagation()" title="Supprimer">
+          <i-feather name="trash-2" class="icon-16"></i-feather>
+        </button>
+        <i-feather name="chevron-down" class="icon-16 devoir-entete__chevron" [class.devoir-entete__chevron--ouvert]="devoirOuvertId === devoir.id"></i-feather>
+      </div>
+
+      <div class="devoir-contenu" *ngIf="devoirOuvertId === devoir.id">
+        <p class="text-muted" *ngIf="devoir.consignes">{{ devoir.consignes }}</p>
+
+        <div class="text-center py-3" *ngIf="chargementSoumissions"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div *ngIf="!chargementSoumissions">
+          <p class="text-muted text-center py-3 mb-0" *ngIf="!lignesSoumissions.length">Aucun élève n'a encore soumis sa réponse.</p>
+
+          <div class="soumission-carte" *ngFor="let ligne of lignesSoumissions">
+            <div class="soumission-carte__entete">
+              <div class="eleve-cellule">
+                <div class="eleve-cellule__avatar">{{ initiales(ligne.soumission.eleveNomComplet) }}</div>
+                <span class="eleve-cellule__nom">{{ ligne.soumission.eleveNomComplet }}
+                  <span class="eleve-cellule__matricule d-block">{{ ligne.soumission.eleveMatricule }}</span>
+                </span>
+              </div>
+              <span class="badge-statut" [class.badge-statut--vert]="ligne.soumission.statut === StatutSoumission.CORRIGE" [class.badge-statut--orange]="ligne.soumission.statut === StatutSoumission.SOUMIS">
+                {{ ligne.soumission.statut === StatutSoumission.CORRIGE ? 'Corrigé' : 'Soumis' }}
+              </span>
+            </div>
+
+            <div class="soumission-carte__meta">
+              Soumis le {{ ligne.soumission.dateSoumission | date:'dd/MM/yyyy HH:mm' }}
+              <span *ngIf="ligne.soumission.note != null"> · Note : <strong>{{ ligne.soumission.note }}</strong></span>
+            </div>
+            <p class="soumission-carte__appreciation" *ngIf="ligne.soumission.appreciation">{{ ligne.soumission.appreciation }}</p>
+
+            <div class="soumission-carte__actions">
+              <button type="button" class="btn-pill btn-pill--contour" (click)="voirReponse(ligne.soumission)">
+                <i-feather name="eye" class="icon-16"></i-feather> Voir la réponse
+              </button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerReponse(ligne.soumission)">
+                <i-feather name="download" class="icon-16"></i-feather> Télécharger
+              </button>
+              <button type="button" class="btn-pill btn-pill--plein" (click)="basculerCorrection(ligne)">
+                <i-feather name="edit-3" class="icon-16"></i-feather> {{ ligne.soumission.statut === StatutSoumission.CORRIGE ? 'Modifier la correction' : 'Corriger' }}
+              </button>
+            </div>
+
+            <div class="correction-form" *ngIf="ligne.afficherCorrection">
+              <div class="alert alert-danger py-2" *ngIf="ligne.erreur">{{ ligne.erreur }}</div>
+              <div class="row">
+                <div class="col-md-3 mb-2">
+                  <label class="form-label">Note (/20)</label>
+                  <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="ligne.note">
+                </div>
+                <div class="col-md-5 mb-2">
+                  <label class="form-label">Appréciation</label>
+                  <input type="text" class="form-control champ-arrondi" [(ngModel)]="ligne.appreciation" placeholder="Ex. Bon travail...">
+                </div>
+                <div class="col-md-4 mb-2">
+                  <label class="form-label">Fichier corrigé (facultatif)</label>
+                  <input type="file" class="form-control champ-arrondi" (change)="fichierCorrigeSelectionne($event, ligne)">
+                </div>
+              </div>
+              <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="ligne.enregistrement" (click)="corriger(ligne)">
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="ligne.enregistrement"></span>
+                Enregistrer la correction
+              </button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="basculerCorrection(ligne)">Annuler</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="carte-arrondie text-center text-muted py-5" *ngIf="!chargement && !devoirs.length">
+      <i-feather name="file-text" class="icon-32 mb-2"></i-feather>
+      <p class="mb-0">Vous n'avez pas encore créé de devoir.</p>
+    </div>
+
+  </div>
+</section>

@@ -1,0 +1,87 @@
+<section class="main-content mes-cours-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Mes cours</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mes cours</li>
+    <li class="breadcrumb-item ms-auto">
+      <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirFormulaire()">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouveau cours
+      </button>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <!-- Formulaire de création -->
+    <div class="carte-arrondie mb-3" style="background:#f8f9fc;" *ngIf="afficherFormulaire">
+      <h6 class="mb-3">Nouveau cours</h6>
+      <div class="alert alert-danger" *ngIf="erreurFormulaire">{{ erreurFormulaire }}</div>
+
+      <div class="row mb-3">
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Classe / Matière *</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="affectationIndex">
+            <option value="" disabled>Sélectionner</option>
+            <option *ngFor="let affectation of affectations; let i = index" [value]="i">
+              {{ nomClasse(affectation.classeId) }} — {{ libelleMatiere(affectation.matiereId) }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-6 mb-2">
+          <label class="form-label">Titre *</label>
+          <input type="text" class="form-control champ-arrondi" [(ngModel)]="titre" placeholder="Ex. Les fonctions affines">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea class="form-control champ-arrondi" rows="2" [(ngModel)]="description" placeholder="Résumé du cours (facultatif)..."></textarea>
+      </div>
+
+      <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement" (click)="creerCours()">
+        <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+        Créer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annulerFormulaire()">Annuler</button>
+    </div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="row" *ngIf="!chargement">
+      <div class="col-md-4 mb-3" *ngFor="let c of cours">
+        <div class="carte-arrondie h-100 cours-carte">
+          <div class="cours-carte__entete">
+            <div class="cours-carte__icone"><i-feather name="book-open" class="icon-20"></i-feather></div>
+            <span class="badge-statut" [class.badge-statut--vert]="c.actif" [class.badge-statut--gris]="!c.actif">
+              {{ c.actif ? 'Actif' : 'Inactif' }}
+            </span>
+          </div>
+          <h6 class="cours-carte__titre">{{ c.titre }}</h6>
+          <p class="text-muted small mb-2">{{ nomClasse(c.classeId) }} — {{ libelleMatiere(c.matiereId) }}</p>
+          <p class="cours-carte__description" *ngIf="c.description">{{ c.description }}</p>
+
+          <div class="cours-carte__actions">
+            <a [routerLink]="['/espace-enseignant/mes-cours', c.id]" class="btn-pill btn-pill--contour">
+              <i-feather name="folder" class="icon-16"></i-feather> Gérer les fichiers
+            </a>
+            <button type="button" class="btn-icone" (click)="basculerActif(c)" [title]="c.actif ? 'Désactiver' : 'Activer'">
+              <i-feather [name]="c.actif ? 'eye-off' : 'eye'" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(c)" title="Supprimer">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12" *ngIf="!cours.length">
+        <div class="carte-arrondie text-center text-muted py-5">
+          <i-feather name="book-open" class="icon-32 mb-2"></i-feather>
+          <p class="mb-0">Vous n'avez pas encore créé de cours.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

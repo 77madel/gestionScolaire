@@ -1,0 +1,98 @@
+<section class="main-content journal-absences">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Journal d'absences</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-eleve/emploi-du-temps"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mes absences</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    <div class="alert alert-danger" *ngIf="erreur && !chargement">{{ erreur }}</div>
+
+    <div *ngIf="!chargement || resume">
+
+      <!-- Tuiles de resume -->
+      <div class="row mb-3" *ngIf="resume">
+        <div class="col-4">
+          <div class="tuile-resume tuile-resume--neutre">
+            <div class="tuile-resume__valeur">{{ resume.total }}</div>
+            <div class="tuile-resume__libelle">Total</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="tuile-resume tuile-resume--vert">
+            <div class="tuile-resume__valeur">{{ resume.justifiees }}</div>
+            <div class="tuile-resume__libelle">Justifiées</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="tuile-resume tuile-resume--rouge">
+            <div class="tuile-resume__valeur">{{ resume.nonJustifiees }}</div>
+            <div class="tuile-resume__libelle">Non justifiées</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtres -->
+      <div class="row mb-3 g-2">
+        <div class="col-6">
+          <select class="form-select" [(ngModel)]="matiereIdFiltre" (ngModelChange)="changerFiltre()">
+            <option value="">Toutes les matières</option>
+            <option *ngFor="let m of matieres" [value]="m.id">{{ m.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <select class="form-select" [(ngModel)]="periodeIdFiltre" (ngModelChange)="changerFiltre()">
+            <option value="">Toute l'année</option>
+            <option *ngFor="let p of periodes" [value]="p.id">{{ p.libelle }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Liste des absences -->
+      <div class="text-center text-muted py-5" *ngIf="!chargement && !absences.length">
+        <i-feather name="check-circle" class="icon-32 mb-2"></i-feather>
+        <p class="mb-0">Aucune absence sur cette sélection.</p>
+      </div>
+
+      <div *ngFor="let absence of absences; trackBy: trackByAbsenceId"
+           [id]="'absence-' + absence.id"
+           class="absence-carte"
+           [class.absence-carte--surlignee]="absence.id === absenceIdSurlignee">
+        <div class="absence-carte__entete">
+          <span class="absence-carte__matiere">{{ absence.matiereLibelle || 'Non précisé' }}</span>
+          <span class="badge-statut badge-statut--vert" *ngIf="estJustifiee(absence)">Justifiée</span>
+          <span class="badge-statut badge-statut--orange" *ngIf="estEnAttente(absence)">En attente</span>
+          <span class="badge-statut badge-statut--rouge" *ngIf="!estJustifiee(absence) && !estEnAttente(absence)">Non justifiée</span>
+        </div>
+        <div class="absence-carte__meta">
+          {{ absence.date | date: 'dd/MM/yyyy' }}
+          <ng-container *ngIf="absence.creneauLibelle"> · {{ absence.creneauLibelle }}</ng-container>
+          <ng-container *ngIf="absence.enseignantNomComplet"> · {{ absence.enseignantNomComplet }}</ng-container>
+        </div>
+        <div class="absence-carte__motif" *ngIf="absence.motif">{{ absence.motif }}</div>
+      </div>
+
+      <!-- Recapitulatif par matiere -->
+      <div class="card mt-4" *ngIf="totalParMatiereLignes.length">
+        <div class="card-body">
+          <h6 class="mb-3">Récapitulatif par matière</h6>
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr><th>Matière</th><th class="text-end">Nombre d'absences</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ligne of totalParMatiereLignes">
+                <td>{{ ligne.matiere }}</td>
+                <td class="text-end">{{ ligne.nombre }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</section>

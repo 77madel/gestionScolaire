@@ -1,0 +1,25 @@
+.eleve-photo-apercu {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border: 1px solid #d9dde5;
+  border-radius: 6px;
+  background: #f1f2f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+:host-context(.dark) {
+  .eleve-photo-apercu {
+    border-color: #979da6;
+    background: #1c1f25;
+  }
+}

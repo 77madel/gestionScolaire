@@ -1,0 +1,165 @@
+<section class="main-content affectations-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Affectations des enseignants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Affectations des enseignants</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="onglet-segmente mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'par-enseignant'" (click)="verOnglet('par-enseignant')">
+        <i-feather name="user" class="icon-16"></i-feather> Par enseignant
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'par-classe'" (click)="verOnglet('par-classe')">
+        <i-feather name="grid" class="icon-16"></i-feather> Par classe
+      </button>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'par-enseignant'">
+
+      <div class="mb-4" *ngIf="!enseignantSelectionne">
+        <label class="form-label">Rechercher un enseignant</label>
+        <div class="recherche-icone">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                 [(ngModel)]="rechercheEnseignant" (keyup.enter)="rechercherEnseignant()">
+        </div>
+        <button class="btn-pill btn-pill--contour mt-2" (click)="rechercherEnseignant()">Rechercher</button>
+
+        <div class="resultats-eleves mt-2" *ngIf="resultatsEnseignants.length">
+          <button type="button" class="resultat-eleve" *ngFor="let enseignant of resultatsEnseignants" (click)="selectionnerEnseignant(enseignant)">
+            <span class="resultat-eleve__avatar">{{ initiales(enseignant.prenom, enseignant.nom) }}</span>
+            <span>{{ enseignant.prenom }} {{ enseignant.nom }} <span class="text-muted" *ngIf="enseignant.specialite"> — {{ enseignant.specialite }}</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="enseignantSelectionne">
+        <div class="eleve-bandeau mb-3">
+          <span class="eleve-bandeau__avatar">{{ initiales(enseignantSelectionne.prenom, enseignantSelectionne.nom) }}</span>
+          <span class="eleve-bandeau__nom">{{ enseignantSelectionne.prenom }} {{ enseignantSelectionne.nom }}
+            <span class="text-muted" *ngIf="enseignantSelectionne.specialite" style="font-weight: 400;"> — {{ enseignantSelectionne.specialite }}</span>
+          </span>
+          <div class="ms-auto d-flex gap-2">
+            <button class="btn-pill btn-pill--contour" (click)="imprimerFicheCharge()">
+              <i-feather name="printer" class="icon-16"></i-feather> Fiche de charge
+            </button>
+            <button class="btn-pill btn-pill--contour" (click)="changerEnseignant()">
+              <i-feather name="refresh-cw" class="icon-16"></i-feather> Changer
+            </button>
+          </div>
+        </div>
+
+        <p class="text-muted small">Un même enseignant peut être affecté à plusieurs classes et matières - cf. CLS-05.</p>
+
+        <div class="mb-3" *ngIf="enseignantSelectionne?.volumeHoraireMax != null">
+          <span class="badge-statut" [class.badge-statut--rouge]="depasseLaCharge" [class.badge-statut--bleu]="!depasseLaCharge">
+            Charge horaire : {{ totalVolumeHoraire }} h / {{ enseignantSelectionne!.volumeHoraireMax }} h maximum
+            <span *ngIf="depasseLaCharge"> — charge maximale dépassée</span>
+          </span>
+        </div>
+
+        <div class="row mb-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label">Classe</label>
+            <select class="form-select champ-arrondi" [(ngModel)]="nouvelleClasseId">
+              <option value="" disabled>Sélectionner une classe</option>
+              <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Matière</label>
+            <select class="form-select champ-arrondi" [(ngModel)]="nouvelleMatiereId">
+              <option value="" disabled>Sélectionner une matière</option>
+              <option *ngFor="let matiere of matieres" [value]="matiere.id">{{ matiere.libelle }}</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Vol. horaire/sem.</label>
+            <input type="number" class="form-control champ-arrondi" min="0.5" step="0.5" [(ngModel)]="nouveauVolumeHoraire">
+          </div>
+          <div class="col-md-2">
+            <button class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="!nouvelleClasseId || !nouvelleMatiereId || enregistrementEnCours" (click)="ajouterAffectation()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrementEnCours"></span>
+              Affecter
+            </button>
+          </div>
+        </div>
+
+        <div class="text-center py-4" *ngIf="chargementAffectations"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div class="table-responsive" *ngIf="!chargementAffectations">
+          <table class="table table-affectations align-middle mb-0">
+            <thead>
+              <tr><th>Classe</th><th>Matière</th><th>Vol. horaire/sem.</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let affectation of affectationsEnseignant">
+                <td>{{ nomClasse(affectation.classeId) }}</td>
+                <td>{{ libelleMatiere(affectation.matiereId) }}</td>
+                <td>{{ affectation.volumeHoraire }} h</td>
+                <td class="text-end">
+                  <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerAffectation(affectation)" title="Retirer">
+                    <i-feather name="trash-2" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!affectationsEnseignant.length">
+                <td colspan="4" class="text-center text-muted py-4">Aucune affectation pour cet enseignant cette année.</td>
+              </tr>
+            </tbody>
+            <tfoot *ngIf="affectationsEnseignant.length">
+              <tr>
+                <th colspan="2" class="text-end">Total charge horaire</th>
+                <th>{{ totalVolumeHoraire }} h</th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'par-classe'">
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeFiltre" (change)="changerClasseFiltre()">
+            <option value="" disabled>Sélectionner une classe</option>
+            <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargementAffectationsClasse"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="table-responsive" *ngIf="!chargementAffectationsClasse && classeFiltre">
+        <table class="table table-affectations align-middle mb-0">
+          <thead>
+            <tr><th>Enseignant</th><th>Matière</th><th>Vol. horaire/sem.</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let affectation of affectationsClasse">
+              <td>
+                <div class="eleve-cellule">
+                  <div class="eleve-cellule__avatar">{{ initialesEnseignant(affectation.enseignantId) }}</div>
+                  <span class="eleve-cellule__nom">{{ nomEnseignant(affectation.enseignantId) }}</span>
+                </div>
+              </td>
+              <td>{{ libelleMatiere(affectation.matiereId) }}</td>
+              <td>{{ affectation.volumeHoraire }} h</td>
+            </tr>
+            <tr *ngIf="!affectationsClasse.length">
+              <td colspan="3" class="text-center text-muted py-4">Aucun enseignant affecté à cette classe.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-muted" *ngIf="!classeFiltre">Sélectionnez une classe pour voir les enseignants qui y interviennent.</p>
+    </div>
+  </div>
+</section>

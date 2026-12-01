@@ -1,0 +1,106 @@
+<section class="main-content cours-detail">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ cours?.titre || 'Cours' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mes cours</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div *ngIf="!chargement && cours">
+
+      <!-- En-tête -->
+      <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-2">
+        <div>
+          <a routerLink="/espace-eleve/cours" class="cours-detail__retour">
+            <i-feather name="arrow-left" class="icon-16"></i-feather> Retour à mes cours
+          </a>
+          <h4 class="mt-2 mb-1">{{ cours.titre }}</h4>
+          <div class="text-muted">{{ cours.enseignantNomComplet }} · {{ cours.matiere }}</div>
+        </div>
+      </div>
+
+      <!-- Description repliable -->
+      <div class="card mb-3">
+        <div class="card-body py-2">
+          <button type="button" class="cours-detail__accordeon" (click)="descriptionOuverte = !descriptionOuverte">
+            <span>Description du cours</span>
+            <i-feather name="chevron-down" class="icon-16" [class.cours-detail__chevron--ouvert]="descriptionOuverte"></i-feather>
+          </button>
+          <p class="text-muted mt-2 mb-0" *ngIf="descriptionOuverte">{{ cours.description || 'Aucune description.' }}</p>
+        </div>
+      </div>
+
+      <!-- Structure du cours -->
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <i-feather name="file-text" class="icon-18"></i-feather>
+              <h6 class="mb-0">Structure du cours</h6>
+              <span class="cours-detail__badge-total">{{ cours.nbChapitres }} chapitres ({{ cours.nbSupports }} supports)</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="basculerTri()">
+              <i-feather name="arrow-down" class="icon-14"></i-feather>
+              Trier par ordre {{ ordreDecroissant ? '(décroissant)' : '(croissant)' }}
+            </button>
+          </div>
+
+          <div class="cours-detail__recherche mb-3">
+            <i-feather name="search" class="icon-16 cours-detail__recherche-icone"></i-feather>
+            <input type="text" class="form-control" placeholder="Rechercher un chapitre ou un support..." [(ngModel)]="recherche" (ngModelChange)="onRechercheChange()">
+          </div>
+
+          <!-- Section principale (racine) -->
+          <div class="arbo-racine" (click)="basculerRacine()">
+            <i-feather name="folder" class="icon-18"></i-feather>
+            <span>Section principale</span>
+            <i-feather name="chevron-down" class="icon-16 ms-auto" [class.cours-detail__chevron--ouvert]="racineOuverte"></i-feather>
+          </div>
+
+          <div class="arbo-contenu" *ngIf="racineOuverte">
+            <p class="text-muted text-center py-3" *ngIf="!chapitresAffiches.length">Aucun chapitre ne correspond à votre recherche.</p>
+            <ng-container *ngFor="let chapitre of chapitresAffiches; trackBy: trackByChapitreId">
+              <ng-container *ngTemplateOutlet="chapitreTpl; context: { chapitre: chapitre, niveau: 0 }"></ng-container>
+            </ng-container>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<!-- Template récursif pour un chapitre (et ses sous-chapitres) -->
+<ng-template #chapitreTpl let-chapitre="chapitre" let-niveau="niveau">
+  <div class="arbo-dossier" [class.arbo-dossier--ouvert]="estOuvert(chapitre.id)" [style.marginLeft.px]="niveau * 20">
+    <div class="arbo-dossier__entete" (click)="basculerChapitre(chapitre.id)">
+      <i-feather name="folder" class="icon-16 arbo-dossier__icone"></i-feather>
+      <span class="arbo-dossier__titre">{{ chapitre.titre }}</span>
+      <span class="arbo-dossier__compte">({{ chapitre.nbSupports }} sup.)</span>
+      <i-feather name="chevron-down" class="icon-14 ms-auto" [class.cours-detail__chevron--ouvert]="estOuvert(chapitre.id)"></i-feather>
+    </div>
+
+    <div class="arbo-dossier__contenu" *ngIf="estOuvert(chapitre.id)">
+      <div class="arbo-support" *ngFor="let support of chapitre.supports">
+        <span class="arbo-support__cliquable" (click)="voirSupport(support)">
+          <i-feather [name]="iconePourType(support.type)" class="icon-14"></i-feather>
+          <span>{{ support.titre }}</span>
+        </span>
+        <button type="button" class="arbo-support__telecharger" *ngIf="support.type !== TypeSupport.LIEN"
+                (click)="telechargerSupport(support); $event.stopPropagation()" title="Télécharger">
+          <i-feather name="download" class="icon-14"></i-feather>
+        </button>
+      </div>
+
+      <ng-container *ngFor="let sousChapitre of chapitre.sousChapitres; trackBy: trackByChapitreId">
+        <ng-container *ngTemplateOutlet="chapitreTpl; context: { chapitre: sousChapitre, niveau: niveau + 1 }"></ng-container>
+      </ng-container>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,96 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto } from '@core';
+
+@Component({
+  selector: 'app-classe-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './classe-form.component.html',
+})
+export class ClasseFormComponent implements OnInit {
+  form!: UntypedFormGroup;
+  modeEdition = false;
+  classeId: string | null = null;
+  enregistrement = false;
+  erreur = '';
+  niveaux: NiveauDto[] = [];
+  enseignants: EnseignantDto[] = [];
+  filieres: FiliereDto[] = [];
+  private anneeScolaireId = '';
+
+  constructor(
+    private fb: UntypedFormBuilder,
+    private classeService: ClasseService,
+    private niveauService: NiveauService,
+    private enseignantService: EnseignantService,
+    private filiereService: FiliereService,
+    private anneeScolaireService: AnneeScolaireService,
+    private route: ActivatedRoute,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.form = this.fb.group({
+      nom: ['', Validators.required],
+      niveauId: ['', Validators.required],
+      effectifMax: [40, [Validators.required, Validators.min(1)]],
+      professeurPrincipalId: [''],
+      filiereId: [''],
+    });
+
+    this.niveauService.findAll().subscribe({ next: (n) => (this.niveaux = n) });
+    this.enseignantService.findAll({ size: 200 }).subscribe({ next: (p) => (this.enseignants = p.content) });
+    this.filiereService.findAll().subscribe({ next: (f) => (this.filieres = f) });
+    this.anneeScolaireService.findActive().subscribe({ next: (a) => (this.anneeScolaireId = a.id) });
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id && id !== 'nouveau') {
+      this.modeEdition = true;
+      this.classeId = id;
+      this.classeService.findById(id).subscribe({
+        next: (classe) => {
+          this.anneeScolaireId = classe.anneeScolaireId;
+          this.form.patchValue({
+            nom: classe.nom,
+            niveauId: classe.niveauId,
+            effectifMax: classe.effectifMax,
+            professeurPrincipalId: classe.professeurPrincipalId ?? '',
+            filiereId: classe.filiereId ?? '',
+          });
+        },
+        error: () => (this.erreur = 'Impossible de charger la classe.'),
+      });
+    }
+  }
+
+  enregistrer(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.enregistrement = true;
+    this.erreur = '';
+
+    const payload = {
+      ...this.form.value,
+      professeurPrincipalId: this.form.value.professeurPrincipalId || null,
+      filiereId: this.form.value.filiereId || null,
+      anneeScolaireId: this.anneeScolaireId,
+    };
+
+    const operation = this.modeEdition
+      ? this.classeService.update(this.classeId as string, payload)
+      : this.classeService.create(payload);
+
+    operation.subscribe({
+      next: () => this.router.navigate(['/ecole/classes']),
+      error: (err) => {
+        this.enregistrement = false;
+        this.erreur = err?.message || "Échec de l'enregistrement.";
+      },
+    });
+  }
+}

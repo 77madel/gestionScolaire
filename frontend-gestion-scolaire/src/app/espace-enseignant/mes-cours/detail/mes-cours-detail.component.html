@@ -1,0 +1,109 @@
+<section class="main-content mes-cours-detail-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ cours?.titre || 'Cours' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/espace-enseignant/mes-cours">Mes cours</a></li>
+    <li class="breadcrumb-item">{{ cours?.titre }}</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <ng-container *ngIf="!chargement && cours">
+
+      <div class="carte-arrondie mb-3">
+        <span class="badge-annee">{{ nomClasse }} — {{ libelleMatiere }}</span>
+        <p class="text-muted mt-2 mb-0" *ngIf="cours.description">{{ cours.description }}</p>
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-2">Nouveau chapitre</h6>
+        <div class="d-flex gap-2 flex-wrap">
+          <input type="text" class="form-control champ-arrondi" style="max-width: 360px;" [(ngModel)]="nouveauChapitreTitre"
+                 placeholder="Ex. Chapitre 1 : Introduction" (keyup.enter)="ajouterChapitre()">
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="!nouveauChapitreTitre.trim() || ajoutChapitreEnCours" (click)="ajouterChapitre()">
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="ajoutChapitreEnCours"></span>
+            <i-feather name="plus" class="icon-16" *ngIf="!ajoutChapitreEnCours"></i-feather>
+            Ajouter
+          </button>
+        </div>
+      </div>
+
+      <div class="carte-arrondie mb-3" *ngFor="let ligne of lignes">
+        <div class="chapitre-entete">
+          <h6 class="mb-0">{{ ligne.chapitre.titre }}</h6>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">
+              <i-feather name="upload" class="icon-16"></i-feather> Ajouter un fichier
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerChapitre(ligne)" title="Supprimer le chapitre">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulaire d'ajout de support -->
+        <div class="ajout-support" *ngIf="ligne.afficherAjout">
+          <div class="alert alert-danger py-2" *ngIf="ligne.erreurAjout">{{ ligne.erreurAjout }}</div>
+          <div class="row">
+            <div class="col-md-5 mb-2">
+              <label class="form-label">Titre *</label>
+              <input type="text" class="form-control champ-arrondi" [(ngModel)]="ligne.nouveauTitre" placeholder="Ex. Support de cours">
+            </div>
+            <div class="col-md-3 mb-2">
+              <label class="form-label">Type *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="ligne.nouveauType">
+                <option *ngFor="let type of typesSupport" [value]="type">{{ libelleType(type) }}</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-2" *ngIf="ligne.nouveauType !== TypeSupport.LIEN">
+              <label class="form-label">Fichier *</label>
+              <input type="file" class="form-control champ-arrondi" (change)="fichierSelectionne($event, ligne)">
+            </div>
+            <div class="col-md-4 mb-2" *ngIf="ligne.nouveauType === TypeSupport.LIEN">
+              <label class="form-label">URL *</label>
+              <input type="url" class="form-control champ-arrondi" [(ngModel)]="ligne.nouvelleUrl" placeholder="https://...">
+            </div>
+          </div>
+          <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="ligne.ajoutEnCours" (click)="ajouterSupport(ligne)">
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="ligne.ajoutEnCours"></span>
+            Envoyer
+          </button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">Annuler</button>
+        </div>
+
+        <div class="text-center py-3" *ngIf="ligne.chargementSupports"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div class="support-liste" *ngIf="!ligne.chargementSupports">
+          <div class="support-ligne" *ngFor="let support of ligne.supports">
+            <div class="support-ligne__icone"><i-feather [name]="iconeType(support.type)" class="icon-16"></i-feather></div>
+            <div class="support-ligne__texte">
+              <span class="support-ligne__titre">{{ support.titre }}</span>
+              <span class="support-ligne__meta">{{ libelleType(support.type) }}</span>
+            </div>
+            <button type="button" class="btn-icone" (click)="voirSupport(support)" title="Voir">
+              <i-feather name="eye" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone" *ngIf="support.type !== TypeSupport.LIEN" (click)="telechargerSupport(support)" title="Télécharger">
+              <i-feather name="download" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerSupport(ligne, support)" title="Supprimer">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+          <p class="text-muted small mb-0" *ngIf="!ligne.supports.length">Aucun fichier dans ce chapitre.</p>
+        </div>
+      </div>
+
+      <div class="carte-arrondie text-center text-muted py-5" *ngIf="!lignes.length">
+        <i-feather name="folder" class="icon-32 mb-2"></i-feather>
+        <p class="mb-0">Aucun chapitre pour le moment. Ajoutez-en un ci-dessus pour commencer à déposer des fichiers.</p>
+      </div>
+
+    </ng-container>
+
+  </div>
+</section>

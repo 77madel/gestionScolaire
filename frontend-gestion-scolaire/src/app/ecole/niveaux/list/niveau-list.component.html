@@ -1,0 +1,49 @@
+<section class="main-content niveaux-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Niveaux</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Niveaux</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/niveaux/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouveau niveau
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-niveaux align-middle mb-0">
+          <thead>
+            <tr><th>Ordre</th><th>Niveau</th><th>Cycle</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let niveau of niveaux">
+              <td><span class="pastille-effectif">{{ niveau.ordre }}</span></td>
+              <td>
+                <div class="classe-cellule">
+                  <div class="classe-cellule__icone"><i-feather name="layers" class="icon-16"></i-feather></div>
+                  <span class="classe-cellule__nom">{{ niveau.libelle }}</span>
+                </div>
+              </td>
+              <td>{{ niveau.cycle || '-' }}</td>
+              <td class="text-end">
+                <a [routerLink]="['/ecole/niveaux', niveau.id]" class="btn-icone" title="Modifier">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
+                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(niveau)" title="Supprimer">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!niveaux.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucun niveau créé.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+    </div>
+  </div>
+</section>

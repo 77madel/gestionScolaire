@@ -1,0 +1,11 @@
+/* You can add global styles to this file, and also import other style files */
+
+// À l'impression, seul le contenu de la page (router-outlet) doit apparaître :
+// l'en-tête et les deux barres latérales de l'habillage général sont masqués.
+@media print {
+  app-header,
+  app-sidebar,
+  app-right-sidebar {
+    display: none !important;
+  }
+}

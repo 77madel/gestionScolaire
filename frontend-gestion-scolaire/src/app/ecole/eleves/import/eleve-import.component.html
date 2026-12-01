@@ -1,0 +1,90 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Import d'élèves</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/eleves">Élèves</a></li>
+    <li class="breadcrumb-item">Import</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="card">
+      <div class="card-body">
+
+        <p class="text-muted">
+          Importez une liste d'élèves (et leur tuteur principal, en option) depuis un fichier Excel.
+        </p>
+
+        <div class="d-flex gap-2 flex-wrap mb-3">
+          <button class="btn btn-outline-secondary btn-sm" (click)="telechargerModele()">
+            Télécharger le modèle
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Fichier Excel</label>
+          <input type="file" class="form-control" accept=".xlsx,.xls,.csv" (change)="onFichierSelectionne($event)">
+        </div>
+
+        <p class="text-muted" *ngIf="analyseEnCours">Analyse du fichier en cours...</p>
+
+        <ng-container *ngIf="!analyseEnCours && lignes.length">
+          <div class="alert alert-info">
+            <strong>{{ nomFichier }}</strong> —
+            {{ lignes.length }} ligne(s), {{ lignesValides.length }} valide(s), {{ lignesInvalides.length }} invalide(s)
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm table-striped">
+              <thead>
+                <tr>
+                  <th>Ligne</th>
+                  <th>Nom</th>
+                  <th>Prénom</th>
+                  <th>Naissance</th>
+                  <th>Sexe</th>
+                  <th>Tuteur</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let l of lignes" [class.table-danger]="l.erreurs.length">
+                  <td>{{ l.ligne }}</td>
+                  <td>{{ l.nom }}</td>
+                  <td>{{ l.prenom }}</td>
+                  <td>{{ l.dateNaissance || '—' }}</td>
+                  <td>{{ l.sexe || '—' }}</td>
+                  <td>{{ l.tuteurNom ? (l.tuteurPrenom + ' ' + l.tuteurNom) : '—' }}</td>
+                  <td>
+                    <span class="text-danger small" *ngIf="l.erreurs.length">{{ l.erreurs.join(' ; ') }}</span>
+                    <span class="badge bg-light-secondary text-secondary" *ngIf="!l.erreurs.length && l.statut === 'A_IMPORTER'">À importer</span>
+                    <span class="badge bg-light-warning text-warning" *ngIf="l.statut === 'EN_COURS'">En cours...</span>
+                    <span class="badge bg-light-success text-success" *ngIf="l.statut === 'IMPORTE'">Importé</span>
+                    <span class="text-danger small" *ngIf="l.statut === 'ECHEC'">Échec : {{ l.message }}</span>
+                    <span class="badge bg-light-warning text-warning ms-1" *ngIf="l.doublonPotentiel" title="Un élève similaire existe peut-être déjà">⚠ Doublon possible</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex align-items-center gap-3 mt-3">
+            <button class="btn btn-primary" [disabled]="!lignesValides.length || importEnCours" (click)="lancerImport()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="importEnCours"></span>
+              Importer {{ lignesValides.length }} élève(s)
+            </button>
+            <span class="text-muted" *ngIf="importEnCours">{{ progression }} / {{ lignesValides.length }}</span>
+          </div>
+
+          <div class="alert alert-success mt-3" *ngIf="importTermine && echecs === 0">
+            {{ reussites }} élève(s) importé(s) avec succès.
+            <a routerLink="/ecole/eleves" class="ms-2">Voir la liste</a>
+          </div>
+          <div class="alert alert-warning mt-3" *ngIf="importTermine && echecs > 0">
+            {{ reussites }} réussite(s), {{ echecs }} échec(s).
+          </div>
+        </ng-container>
+
+      </div>
+    </div>
+  </div>
+</section>

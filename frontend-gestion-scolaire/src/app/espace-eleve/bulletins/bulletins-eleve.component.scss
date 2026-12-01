@@ -1,0 +1,10 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.table-bulletins-eleve {
+  @extend .table-generique;
+}
+
+.icon-32 {
+  width: 32px;
+  height: 32px;
+}

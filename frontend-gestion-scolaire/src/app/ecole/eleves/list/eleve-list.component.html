@@ -1,0 +1,168 @@
+<section class="main-content eleves-liste">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item">
+      <h5 class="page-title m-b-0">Élèves</h5>
+    </li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Élèves</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/eleves/import" class="btn-pill btn-pill--contour me-2">
+        <i-feather name="upload" class="icon-16"></i-feather> Importer Excel
+      </a>
+      <a routerLink="/ecole/eleves/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouvel élève
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <!-- Export -->
+    <div class="carte-arrondie mb-3">
+      <div class="carte-arrondie__entete">
+        <div class="d-flex align-items-center gap-2">
+          <div class="formulaire-icone">
+            <i-feather name="download" class="icon-20"></i-feather>
+          </div>
+          <h6 class="mb-0">Export</h6>
+        </div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Niveau</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportNiveauId" (change)="exportClasseId = ''">
+            <option value="">Tous les niveaux</option>
+            <option *ngFor="let niveau of niveaux" [value]="niveau.id">{{ niveau.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportClasseId">
+            <option value="">Toutes les classes</option>
+            <option *ngFor="let classe of classesPourExport" [value]="classe.id">{{ classe.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Statut</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportStatut">
+            <option value="">Tous les statuts</option>
+            <option [value]="StatutScolarite.ACTIF">Actif</option>
+            <option [value]="StatutScolarite.EN_ATTENTE_DECISION">En attente de décision</option>
+            <option [value]="StatutScolarite.EN_ATTENTE_PASSAGE">En attente de passage</option>
+            <option [value]="StatutScolarite.REDOUBLANT">Redoublant</option>
+            <option [value]="StatutScolarite.SORTI">Sorti</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2 d-flex align-items-end gap-2">
+          <button type="button" class="btn-export btn-export--pdf flex-fill justify-content-center" (click)="exporterPdf()">
+            <i-feather name="file-text" class="icon-16"></i-feather> PDF
+          </button>
+          <button type="button" class="btn-export btn-export--excel flex-fill justify-content-center" (click)="exporterExcel()">
+            <i-feather name="grid" class="icon-16"></i-feather> Excel
+          </button>
+        </div>
+      </div>
+      <p class="text-muted small mb-0">L'export tient compte des filtres ci-dessus.</p>
+    </div>
+
+    <!-- Liste -->
+    <div class="carte-arrondie">
+
+      <div class="row mb-3">
+        <div class="col-md-5 mb-2">
+          <div class="recherche-icone">
+            <i-feather name="search" class="icon-16"></i-feather>
+            <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher un élève (nom, prénom, matricule)..."
+                   [(ngModel)]="recherche" (keyup.enter)="rechercher()">
+          </div>
+        </div>
+        <div class="col-md-4 mb-2">
+          <select class="form-select champ-arrondi" [(ngModel)]="statutFiltre" (change)="rechercher()">
+            <option value="">Tous les statuts</option>
+            <option [value]="StatutScolarite.ACTIF">Actif</option>
+            <option [value]="StatutScolarite.EN_ATTENTE_DECISION">En attente de décision</option>
+            <option [value]="StatutScolarite.EN_ATTENTE_PASSAGE">En attente de passage</option>
+            <option [value]="StatutScolarite.REDOUBLANT">Redoublant</option>
+            <option [value]="StatutScolarite.SORTI">Sorti</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <button type="button" class="btn-pill btn-pill--contour w-100 justify-content-center" (click)="rechercher()">
+            <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+          </button>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-eleves align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Élève</th>
+              <th>Sexe</th>
+              <th>Date de naissance</th>
+              <th>Statut</th>
+              <th>Redoublements</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let eleve of eleves">
+              <td>
+                <div class="eleve-cellule">
+                  <div class="eleve-cellule__avatar">{{ initiales(eleve) }}</div>
+                  <div>
+                    <div class="eleve-cellule__nom">{{ eleve.nom }} {{ eleve.prenom }}</div>
+                    <div class="eleve-cellule__matricule">{{ eleve.matricule }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ eleve.sexe }}</td>
+              <td>{{ eleve.dateNaissance | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <span class="badge-statut badge-statut--vert" *ngIf="eleve.statutScolarite === 'ACTIF'">Actif</span>
+                <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_DECISION'">En attente de décision</span>
+                <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_PASSAGE'">En attente de passage</span>
+                <span class="badge-statut badge-statut--bleu" *ngIf="eleve.statutScolarite === 'REDOUBLANT'">Redoublant</span>
+                <span class="badge-statut badge-statut--gris" *ngIf="eleve.statutScolarite === 'SORTI'">Sorti</span>
+              </td>
+              <td>
+                <span class="badge-statut badge-statut--bleu" *ngIf="eleve.nombreRedoublements">{{ eleve.nombreRedoublements }}</span>
+                <span class="text-muted" *ngIf="!eleve.nombreRedoublements">-</span>
+              </td>
+              <td class="text-end">
+                <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
+                <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!eleves.length">
+              <td colspan="6" class="text-center text-muted py-4">Aucun élève ne correspond à cette recherche.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement">
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2" *ngIf="!chargement && totalElements">
+        <span class="pastille-effectif">{{ totalElements }} élève(s) — page {{ page + 1 }} / {{ totalPages }}</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-icone" [disabled]="page === 0" (click)="pagePrecedente()" title="Précédent">
+            <i-feather name="chevron-left" class="icon-16"></i-feather>
+          </button>
+          <button type="button" class="btn-icone" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()" title="Suivant">
+            <i-feather name="chevron-right" class="icon-16"></i-feather>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

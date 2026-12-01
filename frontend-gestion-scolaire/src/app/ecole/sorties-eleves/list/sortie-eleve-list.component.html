@@ -1,0 +1,90 @@
+<section class="main-content sorties-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Sorties d'élèves</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Sorties d'élèves</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="mb-4" *ngIf="!eleveSelectionne">
+        <label class="form-label">Rechercher un élève *</label>
+        <div class="recherche-icone">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                 [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+        </div>
+        <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
+          <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+        </button>
+
+        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
+          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
+            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+            <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+          </button>
+        </div>
+        <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
+      </div>
+
+      <div *ngIf="eleveSelectionne">
+        <div class="eleve-bandeau mb-3">
+          <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
+          <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+          <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="changerEleve()">Changer d'élève</button>
+        </div>
+
+        <div class="text-center py-4" *ngIf="chargementSortie"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div class="sortie-carte" *ngIf="!chargementSortie && sortie">
+          <div class="sortie-carte__icone"><i-feather name="log-out" class="icon-20"></i-feather></div>
+          <div class="flex-grow-1">
+            <h6 class="mb-2">Sortie déjà enregistrée</h6>
+            <div class="sortie-ligne"><span class="sortie-ligne__lib">Motif</span><span class="badge-statut badge-statut--bleu">{{ libelleMotif(sortie.motif) }}</span></div>
+            <div class="sortie-ligne"><span class="sortie-ligne__lib">Date de sortie</span><span>{{ sortie.dateSortie | date: 'dd/MM/yyyy' }}</span></div>
+            <div class="sortie-ligne">
+              <span class="sortie-ligne__lib">Document justificatif</span>
+              <button type="button" class="btn-pill btn-pill--contour" *ngIf="sortie.documentJustificatif" (click)="voirDocument()">
+                <i-feather name="paperclip" class="icon-16"></i-feather> {{ sortie.nomFichierOriginal || 'Voir le document' }}
+              </button>
+              <span class="text-muted" *ngIf="!sortie.documentJustificatif">Aucun document joint.</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!chargementSortie && aucuneSortie">
+          <h6 class="mb-3">Enregistrer la sortie de cet élève</h6>
+
+          <div class="row mb-3">
+            <div class="col-md-5 mb-2">
+              <label class="form-label">Motif *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="motif">
+                <option value="DIPLOME">Fin de cursus / diplômé</option>
+                <option value="DEMISSION">Démission</option>
+                <option value="TRANSFERT">Transfert vers un autre établissement</option>
+                <option value="EXCLUSION">Exclusion</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label class="form-label">Date de sortie *</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="dateSortie">
+            </div>
+            <div class="col-md-3 mb-2">
+              <label class="form-label">Document justificatif</label>
+              <input type="file" class="form-control champ-arrondi" accept="application/pdf,image/jpeg,image/png" (change)="fichierSelectionne($event)">
+            </div>
+          </div>
+
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours" (click)="enregistrer()">
+            <span class="spinner-border spinner-border-sm" *ngIf="enregistrementEnCours"></span>
+            <i-feather name="check" class="icon-16" *ngIf="!enregistrementEnCours"></i-feather> Enregistrer la sortie
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

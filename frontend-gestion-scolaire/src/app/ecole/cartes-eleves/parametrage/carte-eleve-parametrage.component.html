@@ -1,0 +1,152 @@
+<div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+<div class="alert alert-success" *ngIf="succes">Paramétrage de la carte enregistré avec succès.</div>
+<p class="text-muted" *ngIf="chargement">Chargement du paramétrage...</p>
+
+<div class="row g-4" *ngIf="!chargement && form">
+  <!-- Formulaire -->
+  <div class="col-lg-6">
+    <div class="carte-arrondie">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="formulaire-icone">
+          <i-feather name="sliders" class="icon-20"></i-feather>
+        </div>
+        <h5 class="card-title mb-0">Apparence de la carte élève</h5>
+      </div>
+      <p class="text-muted small mb-4">
+        Ces réglages s'appliquent à toutes les cartes générées pour votre établissement
+        (aperçu à l'écran et PDF imprimé).
+      </p>
+
+        <!-- Logo de l'établissement -->
+        <div class="mb-4">
+          <label class="form-label">Logo de l'établissement</label>
+          <div class="d-flex align-items-center gap-3">
+            <div class="logo-apercu">
+              <img *ngIf="logoPreviewUrl" [src]="logoPreviewUrl" alt="Logo de l'établissement">
+              <span *ngIf="!logoPreviewUrl" class="text-muted small text-center">Aucun<br>logo</span>
+            </div>
+            <div class="flex-grow-1">
+              <input type="file" accept="image/jpeg, image/png" class="form-control"
+                     (change)="onLogoSelectionne($event)">
+              <div class="alert alert-danger mt-2 py-1 px-2 small" *ngIf="logoErreur">{{ logoErreur }}</div>
+              <button type="button" class="btn-pill btn-pill--contour mt-2"
+                      (click)="televerserLogo()" [disabled]="!logoSelectionne || logoEnCours">
+                {{ logoEnCours ? 'Envoi...' : 'Enregistrer le logo' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="enregistrer()">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">Couleur primaire (bandeau)</label>
+              <div class="input-group">
+                <input type="color" class="form-control form-control-color" formControlName="carteCouleurPrimaire">
+                <input type="text" class="form-control" formControlName="carteCouleurPrimaire">
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Couleur secondaire (accents)</label>
+              <div class="input-group">
+                <input type="color" class="form-control form-control-color" formControlName="carteCouleurSecondaire">
+                <input type="text" class="form-control" formControlName="carteCouleurSecondaire">
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Titre sous le nom de l'établissement</label>
+              <input type="text" class="form-control" formControlName="carteTitre" maxlength="80">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Texte du pied de page (slogan)</label>
+              <input type="text" class="form-control" formControlName="cartePiedDePage" maxlength="120">
+            </div>
+
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="afficherPhoto" formControlName="carteAfficherPhoto">
+                <label class="form-check-label" for="afficherPhoto">Afficher la photo de l'élève</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="afficherQr" formControlName="carteAfficherQrCode">
+                <label class="form-check-label" for="afficherQr">Afficher le QR code de vérification</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement">
+              <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+              {{ enregistrement ? 'Enregistrement...' : 'Enregistrer' }}
+            </button>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="reinitialiser()" [disabled]="enregistrement">
+              Réinitialiser les valeurs par défaut
+            </button>
+          </div>
+        </form>
+    </div>
+  </div>
+
+  <!-- Aperçu live -->
+  <div class="col-lg-6">
+    <div class="carte-arrondie h-100">
+      <h5 class="card-title mb-3">Aperçu</h5>
+
+        <div class="carte-eleve carte-apercu"
+             [style.--carte-c1]="apercu?.carteCouleurPrimaire"
+             [style.--carte-c2]="apercu?.carteCouleurSecondaire">
+
+          <div class="ce-entete">
+            <div class="ce-logo" *ngIf="logoPreviewUrl; else logoDefaut">
+              <img [src]="logoPreviewUrl" alt="logo">
+            </div>
+            <ng-template #logoDefaut><div class="ce-logo ce-logo-defaut">&#127891;</div></ng-template>
+            <div class="ce-etab">
+              <div class="ce-etab-nom">{{ apercu?.nom || 'Établissement scolaire' }}</div>
+              <div class="ce-etab-titre" *ngIf="apercu?.carteTitre">{{ apercu?.carteTitre }}</div>
+              <div class="ce-etab-sous">Année scolaire 2025-2026</div>
+            </div>
+            <div class="ce-badge">CARTE VALIDE</div>
+          </div>
+          <div class="ce-vague"></div>
+
+          <div class="ce-corps">
+            <div class="ce-photo" *ngIf="apercu?.carteAfficherPhoto !== false">
+              <span>AB</span>
+            </div>
+
+            <div class="ce-infos">
+              <div class="ce-nom">Awa Bamba</div>
+              <div class="ce-role">ÉLÈVE — 6ème A</div>
+              <hr>
+              <div class="ce-ligne"><span class="ce-lib">Niveau</span><span>6ème</span></div>
+              <div class="ce-ligne"><span class="ce-lib">Né(e) le</span><span>12/05/2013</span></div>
+              <div class="ce-ligne"><span class="ce-lib">Validité</span><span>30/06/2026</span></div>
+            </div>
+
+            <div class="ce-qr" *ngIf="apercu?.carteAfficherQrCode !== false">
+              <div class="ce-qr-placeholder">QR</div>
+              <div class="ce-qr-lib">SCANNER POUR VÉRIFIER</div>
+            </div>
+          </div>
+
+          <div class="ce-pied">
+            <div class="ce-matricule">
+              <span>MATRICULE</span>
+              <strong>ECL-2026-0001</strong>
+            </div>
+            <div class="ce-signature">Signature de la direction</div>
+          </div>
+          <div class="ce-slogan" *ngIf="apercu?.cartePiedDePage">{{ apercu?.cartePiedDePage }}</div>
+        </div>
+
+        <p class="text-muted small mt-3 mb-0">
+          Aperçu avec des données fictives — la mise en page réelle peut légèrement varier selon la photo et le texte de chaque élève.
+        </p>
+    </div>
+  </div>
+</div>

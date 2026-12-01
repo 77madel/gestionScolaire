@@ -1,0 +1,185 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import {
+  AffectationEnseignantDto,
+  AffectationEnseignantService,
+  AnneeScolaireService,
+  AuthService,
+  ClasseService,
+  ClasseDto,
+  PeriodeService,
+  PeriodeDto,
+  MatiereService,
+  MatiereDto,
+  EnseignantService,
+  EnseignantDto,
+  EvaluationService,
+  ParametrageEvaluationDto,
+  ParametrageEvaluationService,
+  Role,
+  TypeEvaluation,
+} from '@core';
+
+@Component({
+  selector: 'app-evaluation-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './evaluation-form.component.html',
+})
+export class EvaluationFormComponent implements OnInit {
+  form!: UntypedFormGroup;
+  classes: ClasseDto[] = [];
+  periodes: PeriodeDto[] = [];
+  matieres: MatiereDto[] = [];
+  enseignants: EnseignantDto[] = [];
+  enregistrement = false;
+  erreur = '';
+  readonly TypeEvaluation = TypeEvaluation;
+
+  /** Enseignant connecté : ses classes/matières sont restreintes à ses affectations réelles - cf. NOT-01. */
+  estEnseignant = false;
+  enseignantConnecte: EnseignantDto | null = null;
+  private affectations: AffectationEnseignantDto[] = [];
+  classesDisponibles: ClasseDto[] = [];
+  matieresDisponibles: MatiereDto[] = [];
+
+  /** Barème/coefficient configurés par niveau/matière, utilisés pour pré-remplir le formulaire - cf. NOT-02. */
+  private parametrages: ParametrageEvaluationDto[] = [];
+
+  constructor(
+    private fb: UntypedFormBuilder,
+    private anneeScolaireService: AnneeScolaireService,
+    private classeService: ClasseService,
+    private periodeService: PeriodeService,
+    private matiereService: MatiereService,
+    private enseignantService: EnseignantService,
+    private affectationEnseignantService: AffectationEnseignantService,
+    private evaluationService: EvaluationService,
+    private parametrageEvaluationService: ParametrageEvaluationService,
+    private authService: AuthService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.form = this.fb.group({
+      classeId: ['', Validators.required],
+      matiereId: ['', Validators.required],
+      enseignantId: ['', Validators.required],
+      periodeId: ['', Validators.required],
+      typeEvaluation: [TypeEvaluation.DEVOIR, Validators.required],
+      date: [new Date().toISOString().substring(0, 10), Validators.required],
+      bareme: [20, [Validators.required, Validators.min(1)]],
+      coefficient: [1, [Validators.required, Validators.min(0.5)]],
+    });
+
+    const session = this.authService.sessionValue;
+    this.estEnseignant = session?.role === Role.ENSEIGNANT;
+
+    this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
+
+    this.anneeScolaireService.findActive().subscribe({
+      next: (annee) => {
+        this.periodeService.findByAnneeScolaire(annee.id).subscribe({ next: (p) => (this.periodes = p) });
+
+        if (this.estEnseignant && session) {
+          this.enseignantService.findParUtilisateur(session.userId).subscribe({
+            next: (enseignant) => {
+              this.enseignantConnecte = enseignant;
+              this.form.patchValue({ enseignantId: enseignant.id });
+              this.affectationEnseignantService.findByEnseignant(enseignant.id, annee.id).subscribe({
+                next: (affectations) => {
+                  this.affectations = affectations;
+                  this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({
+                    next: (page) => {
+                      const classeIds = new Set(affectations.map((a) => a.classeId));
+                      this.classesDisponibles = page.content.filter((c) => classeIds.has(c.id));
+                    },
+                  });
+                },
+              });
+            },
+            error: () => (this.erreur = "Aucun profil enseignant n'est lié à votre compte."),
+          });
+        } else {
+          this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({
+            next: (page) => {
+              this.classes = page.content;
+              this.classesDisponibles = page.content;
+            },
+          });
+          this.enseignantService.findAll({ size: 200 }).subscribe({ next: (p) => (this.enseignants = p.content) });
+        }
+      },
+      error: () => (this.erreur = "Aucune année scolaire active n'est configurée côté serveur."),
+    });
+  }
+
+  /** Les matières proposées pour un enseignant dépendent de la classe choisie (il n'enseigne pas forcément toutes ses matières dans toutes ses classes). */
+  changerClasse(): void {
+    this.form.patchValue({ matiereId: '' });
+    this.parametrages = [];
+    if (!this.estEnseignant) {
+      this.matieresDisponibles = this.matieres;
+      return;
+    }
+    const classeId = this.form.value.classeId;
+    const matiereIds = new Set(this.affectations.filter((a) => a.classeId === classeId).map((a) => a.matiereId));
+    this.matieresDisponibles = this.matieres.filter((m) => matiereIds.has(m.id));
+  }
+
+  /** Charge le barème/coefficient paramétrés pour le niveau de la classe choisie et la matière sélectionnée - cf. NOT-02. */
+  changerMatiere(): void {
+    const classeId = this.form.value.classeId;
+    const matiereId = this.form.value.matiereId;
+    const niveauId = this.classesDisponibles.find((c) => c.id === classeId)?.niveauId;
+    if (!niveauId || !matiereId) {
+      this.parametrages = [];
+      return;
+    }
+    this.parametrageEvaluationService.findByNiveauEtMatiere(niveauId, matiereId).subscribe({
+      next: (parametrages) => {
+        this.parametrages = parametrages;
+        this.appliquerParametrageParDefaut();
+      },
+      error: () => (this.parametrages = []),
+    });
+  }
+
+  /**
+   * Pré-remplit barème/coefficient à partir du paramétrage niveau/matière (cf. NOT-02) si défini pour ce type,
+   * sinon suggère un coefficient usuel (composition/examen comptent plus qu'un devoir). Reste modifiable au cas par cas.
+   */
+  appliquerParametrageParDefaut(): void {
+    const type = this.form.value.typeEvaluation as TypeEvaluation;
+    const parametrage = this.parametrages.find((p) => p.typeEvaluation === type);
+    if (parametrage) {
+      this.form.patchValue({ bareme: parametrage.bareme, coefficient: parametrage.coefficient });
+      return;
+    }
+    const suggestions: Record<TypeEvaluation, number> = {
+      [TypeEvaluation.DEVOIR]: 1,
+      [TypeEvaluation.COMPOSITION]: 2,
+      [TypeEvaluation.EXAMEN]: 3,
+    };
+    this.form.patchValue({ bareme: 20, coefficient: suggestions[type] });
+  }
+
+  enregistrer(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.enregistrement = true;
+    this.erreur = '';
+
+    this.evaluationService.create(this.form.value).subscribe({
+      next: () => this.router.navigate(['/ecole/evaluations']),
+      error: (err) => {
+        this.enregistrement = false;
+        this.erreur = err?.message || "Échec de l'enregistrement.";
+      },
+    });
+  }
+}

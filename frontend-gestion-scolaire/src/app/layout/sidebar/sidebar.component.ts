@@ -1,0 +1,309 @@
+import {
+  Router,
+  NavigationEnd,
+  RouterLink,
+  RouterLinkActive,
+} from '@angular/router';
+import { DOCUMENT, NgClass } from '@angular/common';
+import {
+  Component,
+  Inject,
+  ElementRef,
+  OnInit,
+  Renderer2,
+  HostListener,
+  OnDestroy,
+} from '@angular/core';
+import { RouteInfo } from './sidebar.metadata';
+import { TranslateModule } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { NgScrollbar } from 'ngx-scrollbar';
+import { AuthService, Role } from '@core';
+import { SidebarService } from './sidebar.service';
+
+/** Menu réduit pour les comptes ÉLÈVE/PARENT : aucun écran d'administration, uniquement leur espace de consultation - cf. COM-03. */
+const MENU_ELEVE_PARENT: RouteInfo[] = [
+  {
+    path: '/espace-eleve/dossier',
+    title: 'Dossier',
+    iconType: 'feather',
+    icon: 'user',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-eleve/emploi-du-temps',
+    title: 'Emploi du temps',
+    iconType: 'feather',
+    icon: 'clock',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-eleve/absences',
+    title: 'Absences',
+    iconType: 'feather',
+    icon: 'calendar',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-eleve/bulletins',
+    title: 'Bulletins',
+    iconType: 'feather',
+    icon: 'file-text',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+];
+
+/** "Mes cours" (espace e-learning) est réservé au rôle ÉLÈVE, pas au compte PARENT. */
+const MENU_MES_COURS: RouteInfo = {
+  path: '/espace-eleve/cours',
+  title: 'Mes cours',
+  iconType: 'feather',
+  icon: 'book-open',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
+/** "Devoirs" (dépôt de réponse) est réservé au rôle ÉLÈVE, pas au compte PARENT. */
+const MENU_DEVOIRS_ELEVE: RouteInfo = {
+  path: '/espace-eleve/devoirs',
+  title: 'Devoirs',
+  iconType: 'feather',
+  icon: 'edit-3',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
+/** Menu réduit pour les comptes ENSEIGNANT : uniquement les écrans utiles à leur activité de classe. */
+const MENU_ENSEIGNANT: RouteInfo[] = [
+  {
+    path: '/espace-enseignant/tableau-de-bord',
+    title: 'Tableau de bord',
+    iconType: 'feather',
+    icon: 'home',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-enseignant/emploi-du-temps',
+    title: 'Emploi du temps',
+    iconType: 'feather',
+    icon: 'clock',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/ecole/appel',
+    title: 'Appel',
+    iconType: 'feather',
+    icon: 'check-square',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/ecole/evaluations',
+    title: 'Évaluations',
+    iconType: 'feather',
+    icon: 'edit-3',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/ecole/notes',
+    title: 'Saisie des notes',
+    iconType: 'feather',
+    icon: 'check-square',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-enseignant/mes-cours',
+    title: 'Mes cours',
+    iconType: 'feather',
+    icon: 'folder',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/espace-enseignant/devoirs',
+    title: 'Devoirs',
+    iconType: 'feather',
+    icon: 'edit-3',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+];
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.sass'],
+  imports: [
+    RouterLink,
+    NgScrollbar,
+    RouterLinkActive,
+    NgClass,
+    FeatherModule,
+    TranslateModule,
+  ],
+})
+export class SidebarComponent implements OnInit, OnDestroy {
+  public sidebarItems!: RouteInfo[];
+  public innerHeight?: number;
+  public bodyTag!: HTMLElement;
+  listMaxHeight?: string;
+  listMaxWidth?: string;
+  userFullName?: string;
+  userImg?: string;
+  userType?: string;
+  headerHeight = 60;
+  currentRoute?: string;
+  routerObj;
+  constructor(
+    @Inject(DOCUMENT) private document: Document,
+    private renderer: Renderer2,
+    public elementRef: ElementRef,
+    private authService: AuthService,
+    private router: Router,
+    private sidebarService: SidebarService
+  ) {
+    this.routerObj = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        // close sidebar on mobile screen after menu select
+        this.renderer.removeClass(this.document.body, 'overlay-open');
+        this.sidebbarClose();
+      }
+    });
+  }
+  @HostListener('window:resize', ['$event'])
+  windowResizecall() {
+    if (window.innerWidth < 1025) {
+      this.renderer.removeClass(this.document.body, 'side-closed');
+    }
+    this.setMenuHeight();
+    this.checkStatuForResize(false);
+  }
+  @HostListener('document:mousedown', ['$event'])
+  onGlobalClick(event: Event): void {
+    if (!this.elementRef.nativeElement.contains(event.target)) {
+      this.renderer.removeClass(this.document.body, 'overlay-open');
+      this.sidebbarClose();
+    }
+  }
+  callToggleMenu(event: Event, length: number) {
+    if (length > 0) {
+      const parentElement = (event.target as HTMLInputElement).closest('li');
+      const activeClass = parentElement?.classList.contains('active');
+
+      if (activeClass) {
+        this.renderer.removeClass(parentElement, 'active');
+      } else {
+        this.renderer.addClass(parentElement, 'active');
+      }
+    }
+  }
+  ngOnInit() {
+    const role = this.authService.sessionValue?.role;
+    if (role === Role.ELEVE) {
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE];
+    } else if (role === Role.PARENT) {
+      this.sidebarItems = MENU_ELEVE_PARENT;
+    } else if (role === Role.ENSEIGNANT) {
+      this.sidebarItems = MENU_ENSEIGNANT;
+    } else if (this.authService.sessionValue) {
+      this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
+        this.sidebarItems = routes.filter((sidebarItem) => sidebarItem);
+      });
+    }
+    this.initLeftSidebar();
+    this.bodyTag = this.document.body;
+  }
+  ngOnDestroy() {
+    this.routerObj.unsubscribe();
+  }
+  initLeftSidebar() {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const _this = this;
+    // Set menu height
+    _this.setMenuHeight();
+    _this.checkStatuForResize(true);
+  }
+  setMenuHeight() {
+    this.innerHeight = window.innerHeight;
+    const height = this.innerHeight - this.headerHeight;
+    this.listMaxHeight = height + '';
+    this.listMaxWidth = '500px';
+  }
+  isOpen() {
+    return this.bodyTag.classList.contains('overlay-open');
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  checkStatuForResize(firstTime: boolean) {
+    if (window.innerWidth < 1025) {
+      this.renderer.addClass(this.document.body, 'sidebar-gone');
+    } else {
+      this.renderer.removeClass(this.document.body, 'sidebar-gone');
+    }
+  }
+  mouseHover() {
+    const body = this.elementRef.nativeElement.closest('body');
+    if (body.classList.contains('submenu-closed')) {
+      this.renderer.addClass(this.document.body, 'side-closed-hover');
+      this.renderer.removeClass(this.document.body, 'submenu-closed');
+    }
+  }
+  mouseOut() {
+    const body = this.elementRef.nativeElement.closest('body');
+    if (body.classList.contains('side-closed-hover')) {
+      this.renderer.removeClass(this.document.body, 'side-closed-hover');
+      this.renderer.addClass(this.document.body, 'submenu-closed');
+    }
+  }
+
+  sidebbarClose() {
+    if (window.innerWidth < 1025) {
+      this.renderer.addClass(this.document.body, 'sidebar-gone');
+    }
+  }
+}

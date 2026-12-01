@@ -1,0 +1,5 @@
+@import '../../_ui-ecole.scss';
+
+.table-utilisateurs {
+  @extend .table-generique;
+}

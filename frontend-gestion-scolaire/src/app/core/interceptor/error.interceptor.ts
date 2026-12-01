@@ -1,0 +1,69 @@
+import { Injectable } from '@angular/core';
+import {
+  HttpRequest,
+  HttpHandler,
+  HttpEvent,
+  HttpInterceptor,
+  HttpErrorResponse,
+} from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, throwError } from 'rxjs';
+import { catchError, finalize, map, shareReplay, switchMap } from 'rxjs/operators';
+import { AuthService } from '../service/auth.service';
+import { environment } from '../../../environments/environment';
+
+/**
+ * Sur une 401 venant de l'API (jeton d'accès expiré, durée de vie 15 min côté backend),
+ * tente un rafraîchissement automatique via /api/auth/refresh puis rejoue la requête
+ * d'origine. Si le rafraîchissement échoue aussi (refresh token expiré/révoqué/absent),
+ * déconnecte et renvoie vers l'écran de connexion - dans tous les cas la requête
+ * appelante reçoit une réponse (succès ou erreur), jamais un blocage silencieux.
+ */
+@Injectable()
+export class ErrorInterceptor implements HttpInterceptor {
+  /** Partagé entre toutes les requêtes en 401 simultanées : un seul appel /refresh réel. */
+  private rafraichissement$: Observable<string> | null = null;
+
+  constructor(private authService: AuthService, private router: Router) {}
+
+  intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    return next.handle(request).pipe(
+      catchError((erreur: HttpErrorResponse) => {
+        const estRequeteApi = request.url.startsWith(environment.apiUrl);
+        const estRouteAuth = request.url.includes('/auth/login') || request.url.includes('/auth/refresh');
+
+        if (erreur.status === 401 && estRequeteApi && !estRouteAuth) {
+          return this.rafraichirPuisRejouer(request, next);
+        }
+
+        const message = erreur.error?.message || erreur.statusText || 'Erreur inconnue';
+        return throwError(() => new Error(message));
+      })
+    );
+  }
+
+  private rafraichirPuisRejouer(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    if (!this.rafraichissement$) {
+      this.rafraichissement$ = this.authService.refresh().pipe(
+        map((reponse) => reponse.token),
+        catchError((erreurRefresh) => {
+          this.authService.logout();
+          this.router.navigate(['/authentication/signin']);
+          return throwError(() => erreurRefresh);
+        }),
+        // Un seul appel HTTP réel, son résultat (succès ou échec) est partagé par
+        // toutes les requêtes qui attendaient ; le cycle suivant repart à zéro.
+        shareReplay(1),
+        finalize(() => (this.rafraichissement$ = null))
+      );
+    }
+
+    return this.rafraichissement$.pipe(
+      switchMap((token) => next.handle(this.cloneAvecToken(request, token)))
+    );
+  }
+
+  private cloneAvecToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
+    return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+  }
+}

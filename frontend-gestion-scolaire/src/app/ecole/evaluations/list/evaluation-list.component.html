@@ -1,0 +1,76 @@
+<section class="main-content evaluations-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Évaluations</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/evaluations/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouvelle évaluation
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="row mb-3">
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeId" (change)="charger()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une classe</option>
+            <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Période</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="charger()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une période</option>
+            <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargementEvaluations"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="table-responsive" *ngIf="!chargementEvaluations && classeId && periodeId">
+        <table class="table table-evaluations align-middle mb-0">
+          <thead>
+            <tr><th>Matière</th><th>Type</th><th>Date</th><th>Barème</th><th>Coefficient</th><th>Saisie</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let evaluation of evaluations">
+              <td>{{ libelleMatiere(evaluation.matiereId) }}</td>
+              <td>{{ evaluation.typeEvaluation }}</td>
+              <td>{{ evaluation.date }}</td>
+              <td>{{ evaluation.bareme }}</td>
+              <td>{{ evaluation.coefficient }}</td>
+              <td>
+                <span class="badge-statut badge-statut--orange" *ngIf="evaluation.dateLimiteDerogation"
+                      title="Dérogation accordée par la direction">Dérogation au {{ evaluation.dateLimiteDerogation }}</span>
+              </td>
+              <td class="text-end">
+                <a [routerLink]="['/ecole/notes']" [queryParams]="{ evaluationId: evaluation.id }" class="btn-pill btn-pill--contour me-1">
+                  <i-feather name="edit-3" class="icon-16"></i-feather> Saisir les notes
+                </a>
+                <button type="button" class="btn-icone" *ngIf="estDirection" (click)="accorderDerogation(evaluation)" title="Déverrouiller la date limite">
+                  <i-feather name="unlock" class="icon-16"></i-feather>
+                </button>
+                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(evaluation)" title="Supprimer">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!evaluations.length">
+              <td colspan="7" class="text-center text-muted py-4">Aucune évaluation pour cette classe et cette période.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-muted" *ngIf="!classeId || !periodeId">Sélectionnez une classe et une période pour voir les évaluations.</p>
+
+    </div>
+  </div>
+</section>

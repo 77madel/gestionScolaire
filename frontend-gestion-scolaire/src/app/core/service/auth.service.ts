@@ -1,0 +1,87 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { LoginRequest, LoginResponse, RefreshRequest, SessionUtilisateur } from '../models/api/auth.model';
+
+const CLE_STOCKAGE = 'gs_session';
+
+/**
+ * Authentification réelle contre l'API Spring Boot (JWT + refresh token).
+ * La session (token, refreshToken, identité) est conservée dans le localStorage
+ * pour survivre à un rechargement de page.
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class AuthService {
+  private sessionSubject: BehaviorSubject<SessionUtilisateur | null>;
+  public session$: Observable<SessionUtilisateur | null>;
+
+  constructor(private http: HttpClient) {
+    this.sessionSubject = new BehaviorSubject<SessionUtilisateur | null>(this.lireSessionStockee());
+    this.session$ = this.sessionSubject.asObservable();
+  }
+
+  private lireSessionStockee(): SessionUtilisateur | null {
+    const brut = localStorage.getItem(CLE_STOCKAGE);
+    return brut ? (JSON.parse(brut) as SessionUtilisateur) : null;
+  }
+
+  public get sessionValue(): SessionUtilisateur | null {
+    return this.sessionSubject.value;
+  }
+
+  public get token(): string | null {
+    return this.sessionSubject.value?.token ?? null;
+  }
+
+  public get estConnecte(): boolean {
+    return !!this.sessionSubject.value?.token;
+  }
+
+  login(login: string, motDePasse: string): Observable<LoginResponse> {
+    const requete: LoginRequest = { login, motDePasse };
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, requete).pipe(
+      tap((reponse) => this.enregistrerSession(reponse))
+    );
+  }
+
+  /** Échange le refresh token contre un nouveau jeton d'accès (rotation côté backend). */
+  refresh(): Observable<LoginResponse> {
+    const refreshToken = this.sessionSubject.value?.refreshToken;
+    if (!refreshToken) {
+      // Erreur renvoyée via l'Observable (pas de "throw" synchrone) pour que
+      // catchError()/interceptors en aval puissent la traiter normalement.
+      return throwError(() => new Error('Aucun refresh token disponible.'));
+    }
+    const requete: RefreshRequest = { refreshToken };
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/refresh`, requete).pipe(
+      tap((reponse) => this.enregistrerSession(reponse))
+    );
+  }
+
+  logout(): void {
+    const refreshToken = this.sessionSubject.value?.refreshToken;
+    localStorage.removeItem(CLE_STOCKAGE);
+    this.sessionSubject.next(null);
+    if (refreshToken) {
+      // Révocation best-effort : on ne bloque pas la déconnexion locale si ça échoue.
+      this.http.post(`${environment.apiUrl}/auth/logout`, { refreshToken } as RefreshRequest).subscribe({
+        error: () => {},
+      });
+    }
+  }
+
+  private enregistrerSession(reponse: LoginResponse): void {
+    const session: SessionUtilisateur = {
+      token: reponse.token,
+      refreshToken: reponse.refreshToken,
+      userId: reponse.userId,
+      login: reponse.login,
+      role: reponse.role,
+    };
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify(session));
+    this.sessionSubject.next(session);
+  }
+}

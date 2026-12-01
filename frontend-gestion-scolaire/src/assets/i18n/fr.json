@@ -1,0 +1,77 @@
+{
+  "HEADER":{
+    "SEARCH": {
+      "TEXT": "Rechercher.."
+    }
+  },
+  "MENUITEMS": {
+    "USER":{
+      "POST": "Responsable"
+    },
+    "MAIN": {
+      "TEXT": "-- Principal"
+    },
+    "HOME": {
+      "TEXT": "Accueil",
+      "LIST": {
+        "DASHBOARD1": "Tableau de bord 1",
+        "DASHBOARD2": "Tableau de bord 2"
+      }
+    },
+    "ADVANCE-TABLE": {
+      "TEXT": "Tableau avancé"
+    },
+    "APPS": {
+      "TEXT": "-- Applications"
+    },
+    "CALENDAR": {
+      "TEXT": "Calendrier"
+    },
+    "EMAIL": {
+      "TEXT": "E-mail",
+      "LIST": {
+        "INBOX": "Boîte de réception",
+        "COMPOSE": "Nouveau message",
+        "READ": "Lire le message"
+      }
+    },
+    "MORE-APPS": {
+      "TEXT": "Plus d'applications",
+      "LIST": {
+        "CHAT": "Discussion",
+        "BLOG": "Blog",
+        "CONTACT-GRID": "Contacts"
+      }
+    },
+    "COMPONENTS": {
+      "TEXT": "-- Composants"
+    },
+    "WIDGETS": {
+      "TEXT": "Widgets",
+      "LIST": {
+        "CHART-WIDGET": "Widget graphique",
+        "DATA-WIDGET": "Widget de données"
+      }
+    },
+    "FORMS": {
+      "TEXT": "Formulaires",
+      "LIST": {
+        "BASIC": "Formulaire simple",
+        "ADVANCE": "Contrôles avancés",
+        "EXAMPLE": "Exemples de formulaire",
+        "VALIDATION": "Validation de formulaire",
+        "WIZARD": "Assistant",
+        "INPUT-MASK": "Masque de saisie",
+        "SELECT-ITEM": "Sélection",
+        "EDITORS": "Éditeurs"
+      }
+    },
+    "TABLES": {
+      "TEXT": "Tableaux",
+      "LIST": {
+        "BASIC": "Tableaux simples",
+        "ADVANCE": "Tableaux avancés"
+      }
+    }
+  }
+}

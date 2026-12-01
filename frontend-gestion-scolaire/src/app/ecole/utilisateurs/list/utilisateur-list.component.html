@@ -1,0 +1,75 @@
+<section class="main-content utilisateurs-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Utilisateurs</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Utilisateurs</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/utilisateurs/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="user-plus" class="icon-16"></i-feather> Nouvel utilisateur
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="row mb-3">
+        <div class="col-md-4 mb-2">
+          <select class="form-select champ-arrondi" [(ngModel)]="roleFiltre" (change)="filtrer()">
+            <option value="">Tous les rôles</option>
+            <option [value]="Role.ADMINISTRATEUR">Administrateur</option>
+            <option [value]="Role.SECRETARIAT">Secrétariat</option>
+            <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
+            <option [value]="Role.ENSEIGNANT">Enseignant</option>
+            <option [value]="Role.PARENT">Parent</option>
+            <option [value]="Role.ELEVE">Élève</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-utilisateurs align-middle mb-0">
+          <thead><tr><th>Utilisateur</th><th>Login</th><th>Rôle</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let utilisateur of utilisateurs">
+              <td>
+                <div class="eleve-cellule">
+                  <div class="eleve-cellule__avatar">{{ initiales(utilisateur) }}</div>
+                  <span class="eleve-cellule__nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>
+                </div>
+              </td>
+              <td>{{ utilisateur.login }}</td>
+              <td><span class="badge-statut badge-statut--bleu">{{ utilisateur.role }}</span></td>
+              <td>
+                <span class="badge-statut badge-statut--vert" *ngIf="utilisateur.statutActif">Actif</span>
+                <span class="badge-statut badge-statut--gris" *ngIf="!utilisateur.statutActif">Désactivé</span>
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn-action" [class.btn-action--orange]="utilisateur.statutActif" [class.btn-action--vert]="!utilisateur.statutActif"
+                        (click)="basculerActivation(utilisateur)">
+                  {{ utilisateur.statutActif ? 'Désactiver' : 'Activer' }}
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!utilisateurs.length">
+              <td colspan="5" class="text-center text-muted py-4">Aucun utilisateur trouvé.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!chargement && totalElements">
+        <span class="text-muted">{{ totalElements }} utilisateur(s) - page {{ page + 1 }} / {{ totalPages }}</span>
+        <div>
+          <button class="btn-pill btn-pill--contour me-2" [disabled]="page === 0" (click)="pagePrecedente()">Précédent</button>
+          <button class="btn-pill btn-pill--contour" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()">Suivant</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

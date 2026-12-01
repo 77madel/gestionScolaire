@@ -1,0 +1,52 @@
+<section class="main-content bulletins-eleve-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Bulletins</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-eleve/emploi-du-temps"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mes bulletins</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="row mb-3" *ngIf="estParent && enfants.length > 1">
+      <div class="col-md-5">
+        <label class="form-label">Enfant</label>
+        <select class="form-select champ-arrondi" [ngModel]="eleveId" (ngModelChange)="selectionnerEnfant($event)">
+          <option *ngFor="let enfant of enfants" [value]="enfant.eleveId">{{ enfant.eleveNomComplet }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="carte-arrondie" *ngIf="!chargement && eleve">
+      <div class="table-responsive" *ngIf="bulletins.length">
+        <table class="table table-bulletins-eleve align-middle mb-0">
+          <thead>
+            <tr><th>Statut</th><th>Moyenne générale</th><th>Rang</th><th class="text-end">Action</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let bulletin of bulletins">
+              <td><span class="badge-statut badge-statut--vert">Publié</span></td>
+              <td>{{ bulletin.moyenneGenerale ?? '-' }}</td>
+              <td>{{ bulletin.rang ?? '-' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn-pill btn-pill--contour" [disabled]="!bulletin.fichierPdf"
+                        (click)="telechargerBulletin(bulletin)">
+                  <i-feather name="download" class="icon-16"></i-feather> PDF
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center text-muted py-5" *ngIf="!bulletins.length">
+        <i-feather name="file-text" class="icon-32 mb-2"></i-feather>
+        <p class="mb-0">Aucun bulletin publié pour le moment.</p>
+      </div>
+    </div>
+
+  </div>
+</section>

@@ -1,0 +1,43 @@
+@import '../../../ecole/_ui-ecole.scss';
+
+.cours-carte {
+  display: flex;
+  flex-direction: column;
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  &__icone {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e8f1ff;
+    color: #2c3a55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__titre {
+    font-weight: 700;
+    color: #1f2633;
+    margin-bottom: 0.2rem;
+  }
+
+  &__description {
+    font-size: 0.85rem;
+    color: #6c757d;
+    flex-grow: 1;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+  }
+}

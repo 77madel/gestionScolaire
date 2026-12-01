@@ -1,0 +1,53 @@
+<section class="main-content fil-actualite">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Fil d'actualité</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Journal</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="fil-actualite__conteneur">
+
+      <div class="d-flex align-items-center justify-content-end mb-3">
+        <a href="javascript:void(0)" class="fil-actualite__tout-lire" (click)="toutMarquerLu()">
+          <i-feather name="check-circle" class="icon-14"></i-feather> Tout marquer comme lu
+        </a>
+      </div>
+
+      <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+      <div class="alert alert-danger" *ngIf="erreur && !chargement">{{ erreur }}</div>
+      <div class="text-center text-muted py-5" *ngIf="!chargement && !erreur && !groupes.length">
+        <i-feather name="inbox" class="icon-32 mb-2"></i-feather>
+        <p class="mb-0">Aucune notification.</p>
+      </div>
+
+      <ng-container *ngIf="!chargement && !erreur">
+        <div *ngFor="let groupe of groupes; trackBy: trackByGroupe" class="fil-actualite__groupe">
+          <div class="fil-actualite__separateur">
+            <i-feather name="calendar" class="icon-14"></i-feather>
+            <span>{{ groupe.libelle }}</span>
+          </div>
+
+          <div *ngFor="let notification of groupe.items; trackBy: trackByNotification" class="notif-carte"
+               (click)="marquerLueSeulement(notification)">
+            <div class="notif-carte__entete">
+              <span class="notif-carte__titre">{{ notification.titre }}</span>
+              <span class="notif-carte__pastille" *ngIf="!notification.lue"></span>
+            </div>
+            <div class="notif-carte__heure">{{ notification.dateCreation | date: 'HH:mm' }}</div>
+            <p class="notif-carte__message">{{ notification.message }}</p>
+            <button type="button" class="notif-carte__bouton" (click)="ouvrirJournal(notification, $event)" *ngIf="notification.lienCible">
+              OUVRIR LE JOURNAL <i-feather name="arrow-right" class="icon-14"></i-feather>
+            </button>
+          </div>
+        </div>
+
+        <div class="text-center py-3" *ngIf="chargementPlus">
+          <span class="spinner-border spinner-border-sm"></span>
+        </div>
+        <div #sentinelle class="fil-actualite__sentinelle"></div>
+      </ng-container>
+
+    </div>
+  </div>
+</section>

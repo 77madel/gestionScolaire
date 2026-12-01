@@ -1,0 +1,92 @@
+<section class="main-content devoirs-eleve-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Devoirs</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-eleve/emploi-du-temps"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mes devoirs</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="carte-arrondie mb-3" *ngFor="let ligne of lignes">
+      <div class="devoir-entete">
+        <div class="devoir-entete__icone"><i-feather name="file-text" class="icon-20"></i-feather></div>
+        <div class="devoir-entete__texte">
+          <h6 class="mb-0">{{ ligne.devoir.titre }}</h6>
+          <span class="text-muted small">{{ ligne.devoir.matiere }} — {{ ligne.devoir.enseignantNomComplet }}</span>
+        </div>
+        <span class="badge-statut badge-statut--rouge" *ngIf="estEnRetard(ligne.devoir)">En retard</span>
+        <span class="badge-annee" *ngIf="ligne.devoir.dateLimite">Limite : {{ ligne.devoir.dateLimite | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+
+      <p class="text-muted mt-2" *ngIf="ligne.devoir.consignes">{{ ligne.devoir.consignes }}</p>
+
+      <div class="mb-3" *ngIf="ligne.devoir.aFichierConsigne">
+        <button type="button" class="btn-pill btn-pill--contour me-2" (click)="voirConsigne(ligne.devoir)">
+          <i-feather name="eye" class="icon-16"></i-feather> Voir les consignes
+        </button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerConsigne(ligne.devoir)">
+          <i-feather name="download" class="icon-16"></i-feather> Télécharger
+        </button>
+      </div>
+
+      <!-- Statut de la soumission -->
+      <div class="statut-soumission" *ngIf="ligne.devoir.soumissionId">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+          <span class="badge-statut" [class.badge-statut--vert]="ligne.devoir.statut === StatutSoumission.CORRIGE" [class.badge-statut--orange]="ligne.devoir.statut === StatutSoumission.SOUMIS">
+            {{ ligne.devoir.statut === StatutSoumission.CORRIGE ? 'Corrigé' : 'Soumis' }}
+          </span>
+          <span class="text-muted small">le {{ ligne.devoir.dateSoumission | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="voirReponse(ligne.devoir)">
+            <i-feather name="eye" class="icon-16"></i-feather> Voir ma réponse
+          </button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerReponse(ligne.devoir)">
+            <i-feather name="download" class="icon-16"></i-feather> Télécharger ma réponse
+          </button>
+        </div>
+
+        <div class="correction-recue" *ngIf="ligne.devoir.statut === StatutSoumission.CORRIGE">
+          <div class="correction-recue__note" *ngIf="ligne.devoir.note != null">Note : {{ ligne.devoir.note }} / 20</div>
+          <p class="correction-recue__appreciation" *ngIf="ligne.devoir.appreciation">{{ ligne.devoir.appreciation }}</p>
+          <div class="mt-2" *ngIf="ligne.devoir.aFichierCorrige">
+            <button type="button" class="btn-pill btn-pill--contour me-2" (click)="voirCorrige(ligne.devoir)">
+              <i-feather name="eye" class="icon-16"></i-feather> Voir le corrigé
+            </button>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerCorrige(ligne.devoir)">
+              <i-feather name="download" class="icon-16"></i-feather> Télécharger le corrigé
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dépôt / nouveau dépôt -->
+      <div class="depot-form">
+        <div class="alert alert-danger py-2" *ngIf="ligne.erreur">{{ ligne.erreur }}</div>
+        <label class="form-label">{{ ligne.devoir.soumissionId ? 'Remplacer ma réponse' : 'Soumettre ma réponse' }}</label>
+        <div class="d-flex flex-wrap gap-2">
+          <input type="file" class="form-control champ-arrondi" style="max-width: 320px;" (change)="fichierSelectionne($event, ligne)">
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="ligne.enregistrement" (click)="soumettre(ligne)">
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="ligne.enregistrement"></span>
+            <i-feather name="upload" class="icon-16" *ngIf="!ligne.enregistrement"></i-feather>
+            {{ ligne.devoir.soumissionId ? 'Remplacer' : 'Soumettre' }}
+          </button>
+        </div>
+        <p class="text-muted small mt-1 mb-0" *ngIf="ligne.devoir.soumissionId">
+          Déposer un nouveau fichier remplacera votre réponse actuelle et annulera la correction déjà reçue.
+        </p>
+      </div>
+    </div>
+
+    <div class="carte-arrondie text-center text-muted py-5" *ngIf="!chargement && !lignes.length">
+      <i-feather name="file-text" class="icon-32 mb-2"></i-feather>
+      <p class="mb-0">Aucun devoir pour le moment.</p>
+    </div>
+
+  </div>
+</section>

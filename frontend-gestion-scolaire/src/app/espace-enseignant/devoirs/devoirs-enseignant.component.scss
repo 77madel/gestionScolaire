@@ -1,0 +1,88 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.devoir-entete {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  cursor: pointer;
+
+  &__icone {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e8f1ff;
+    color: #2c3a55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__texte {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .badge-annee {
+    flex-shrink: 0;
+  }
+
+  &__chevron {
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+    margin-left: auto;
+
+    &--ouvert {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.devoir-contenu {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eef0f4;
+}
+
+.soumission-carte {
+  background: #f8f9fc;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.75rem;
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  &__meta {
+    font-size: 0.8rem;
+    color: #8a94a6;
+    margin-top: 0.4rem;
+  }
+
+  &__appreciation {
+    font-size: 0.85rem;
+    color: #3d4451;
+    font-style: italic;
+    margin: 0.5rem 0 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+}
+
+.correction-form {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-top: 0.75rem;
+}

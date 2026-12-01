@@ -1,0 +1,181 @@
+.icon-14 {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-16 {
+  width: 16px;
+  height: 16px;
+}
+
+.icon-18 {
+  width: 18px;
+  height: 18px;
+}
+
+.cours-detail {
+  &__retour {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #6c757d;
+    font-size: 0.85rem;
+    text-decoration: none;
+
+    &:hover {
+      color: #2c3a55;
+    }
+  }
+
+  &__accordeon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: none;
+    border: none;
+    font-weight: 600;
+    padding: 0.25rem 0;
+  }
+
+  &__chevron--ouvert {
+    transform: rotate(180deg);
+    transition: transform 0.15s ease;
+  }
+
+  &__badge-total {
+    background: #f1f3f7;
+    color: #495057;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 50px;
+  }
+
+  &__recherche {
+    position: relative;
+    max-width: 420px;
+
+    input {
+      border-radius: 50px;
+      padding-left: 2.5rem;
+    }
+
+    &-icone {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #8a94a6;
+    }
+  }
+}
+
+.arbo-racine {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  color: #2c3a55;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+
+  &:hover {
+    background: #f8f9fb;
+  }
+}
+
+.arbo-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 0.75rem;
+}
+
+.arbo-dossier {
+  &__entete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+
+    &:hover {
+      background: #f8f9fb;
+    }
+  }
+
+  &__icone {
+    color: #2c3a55;
+  }
+
+  &__titre {
+    font-weight: 600;
+  }
+
+  &__compte {
+    color: #8a94a6;
+    font-size: 0.78rem;
+  }
+
+  &--ouvert > &__entete {
+    background: #f1f3f7;
+  }
+
+  &__contenu {
+    padding-left: 1.6rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+.arbo-support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  color: #495057;
+  font-size: 0.9rem;
+
+  &:hover {
+    background: #eef2f8;
+  }
+
+  &__cliquable {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-grow: 1;
+    cursor: pointer;
+
+    &:hover {
+      color: #2c3a55;
+    }
+  }
+
+  &__telecharger {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    color: #8a94a6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: #e1e8f5;
+      color: #2c3a55;
+    }
+  }
+}

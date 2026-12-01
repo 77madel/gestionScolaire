@@ -1,0 +1,52 @@
+<section class="main-content filieres-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Filières</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Filières</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/filieres/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouvelle filière
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+      <p class="text-muted">
+        Une filière permet de distinguer, au sein d'un même niveau, des classes avec des matières et des
+        volumes horaires différents (ex. Terminale D - Scientifique vs Terminale A - Littéraire).
+      </p>
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-filieres align-middle mb-0">
+          <thead>
+            <tr><th>Filière</th><th>Code</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let filiere of filieres">
+              <td>
+                <div class="classe-cellule">
+                  <div class="classe-cellule__icone"><i-feather name="git-branch" class="icon-16"></i-feather></div>
+                  <span class="classe-cellule__nom">{{ filiere.libelle }}</span>
+                </div>
+              </td>
+              <td><span class="badge-statut badge-statut--bleu" *ngIf="filiere.code">{{ filiere.code }}</span><span class="text-muted" *ngIf="!filiere.code">-</span></td>
+              <td class="text-end">
+                <a [routerLink]="['/ecole/filieres', filiere.id]" class="btn-icone" title="Modifier">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
+                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(filiere)" title="Supprimer">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!filieres.length">
+              <td colspan="3" class="text-center text-muted py-4">Aucune filière créée.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+    </div>
+  </div>
+</section>

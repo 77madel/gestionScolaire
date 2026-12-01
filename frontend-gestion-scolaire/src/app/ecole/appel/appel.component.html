@@ -1,0 +1,106 @@
+<section class="main-content appel-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Appel</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Appel</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      <div class="text-center py-4" *ngIf="chargementInitial"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <ng-container *ngIf="!chargementInitial">
+
+        <!-- Sélection de l'enseignant (admin/secrétariat/pédagogie uniquement) -->
+        <div class="row mb-3" *ngIf="!estEnseignant">
+          <div class="col-md-5">
+            <label class="form-label">Enseignant</label>
+            <select class="form-select champ-arrondi" [(ngModel)]="enseignantId" (change)="changerEnseignant()">
+              <option value="" disabled>Sélectionner un enseignant</option>
+              <option *ngFor="let e of enseignants" [value]="e.id">{{ e.nom }} {{ e.prenom }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Liste "mes cours du jour" -->
+        <div *ngIf="!creneauSelectionne && (estEnseignant || enseignantId)">
+          <h6 class="mb-3">Mes cours du jour</h6>
+          <div class="text-center py-3" *ngIf="chargementCreneaux"><span class="spinner-border spinner-border-sm"></span></div>
+
+          <ng-container *ngIf="!chargementCreneaux">
+            <div class="creneau-carte" *ngFor="let c of creneauxDuJour">
+              <div class="creneau-carte__icone">
+                <i-feather name="clock" class="icon-20"></i-feather>
+              </div>
+              <div class="creneau-carte__infos">
+                <div class="creneau-carte__heure">{{ c.heureDebut.substring(0,5) }} - {{ c.heureFin.substring(0,5) }}</div>
+                <div class="creneau-carte__detail">
+                  {{ libelleClasse(c.classeId) }} — {{ libelleMatiere(c.matiereId) }}
+                  <span class="text-muted">(Salle {{ libelleSalle(c.salleId) }})</span>
+                </div>
+              </div>
+              <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirAppel(c)">
+                <i-feather name="check-square" class="icon-16"></i-feather> Faire l'appel
+              </button>
+            </div>
+            <p class="text-muted small mb-0" *ngIf="!creneauxDuJour.length">Aucun cours prévu aujourd'hui.</p>
+          </ng-container>
+        </div>
+
+        <p class="text-muted" *ngIf="!estEnseignant && !enseignantId">
+          Sélectionnez un enseignant pour voir ses cours du jour.
+        </p>
+
+        <!-- Prise d'appel pour le créneau sélectionné -->
+        <div *ngIf="creneauSelectionne">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h6 class="mb-0">
+              Appel — {{ libelleClasse(creneauSelectionne.classeId) }} — {{ libelleMatiere(creneauSelectionne.matiereId) }}
+              ({{ creneauSelectionne.heureDebut.substring(0,5) }} - {{ creneauSelectionne.heureFin.substring(0,5) }})
+            </h6>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="fermerAppel()">
+              <i-feather name="arrow-left" class="icon-16"></i-feather> Retour
+            </button>
+          </div>
+
+          <div class="text-center py-3" *ngIf="chargementRoster"><span class="spinner-border spinner-border-sm"></span></div>
+
+          <p class="text-muted small" *ngIf="!chargementRoster">
+            Chaque statut est enregistré immédiatement : le bouton cliqué reste actif pour l'élève concerné.
+          </p>
+
+          <div *ngIf="!chargementRoster">
+            <div class="appel-ligne" *ngFor="let ligne of lignes">
+              <div class="appel-ligne__eleve">
+                <div class="appel-ligne__avatar">{{ initiales(ligne) }}</div>
+                <span class="appel-ligne__nom">{{ ligne.eleve ? (ligne.eleve.prenom + ' ' + ligne.eleve.nom) : '…' }}</span>
+              </div>
+
+              <div class="appel-ligne__statuts">
+                <button type="button" class="btn-statut btn-statut--vert" [class.btn-statut--actif]="ligne.statut === 'PRESENT'"
+                        [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'PRESENT')">Présent</button>
+                <button type="button" class="btn-statut btn-statut--rouge" [class.btn-statut--actif]="ligne.statut === 'ABSENT'"
+                        [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'ABSENT')">Absent</button>
+                <button type="button" class="btn-statut btn-statut--orange" [class.btn-statut--actif]="ligne.statut === 'RETARD'"
+                        [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'RETARD')">Retard</button>
+              </div>
+
+              <input type="text" class="form-control form-control-sm champ-arrondi appel-ligne__motif" *ngIf="ligne.statut !== 'PRESENT'"
+                     [(ngModel)]="ligne.motif" placeholder="Motif (optionnel)" (blur)="modifierMotif(ligne)">
+
+              <span class="spinner-border spinner-border-sm text-muted" *ngIf="ligne.enregistrement"></span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="fermerAppel()">
+            <i-feather name="arrow-left" class="icon-16"></i-feather> Retour à mes cours
+          </button>
+        </div>
+
+      </ng-container>
+
+    </div>
+  </div>
+</section>

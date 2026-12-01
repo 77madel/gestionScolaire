@@ -1,0 +1,57 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.devoir-entete {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+
+  &__icone {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e8f1ff;
+    color: #2c3a55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__texte {
+    flex-grow: 1;
+    min-width: 0;
+  }
+}
+
+.statut-soumission {
+  background: #f8f9fc;
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.correction-recue {
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  margin-top: 0.5rem;
+
+  &__note {
+    font-weight: 700;
+    color: #2c3a55;
+  }
+
+  &__appreciation {
+    font-size: 0.85rem;
+    color: #3d4451;
+    font-style: italic;
+    margin: 0.4rem 0 0;
+  }
+}
+
+.depot-form {
+  background: #f8f9fc;
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+}

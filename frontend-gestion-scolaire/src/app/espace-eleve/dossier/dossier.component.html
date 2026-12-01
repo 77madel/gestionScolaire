@@ -1,0 +1,72 @@
+<section class="main-content dossier-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Dossier</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-eleve/emploi-du-temps"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mon dossier</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="row mb-3" *ngIf="estParent && enfants.length > 1">
+      <div class="col-md-5">
+        <label class="form-label">Enfant</label>
+        <select class="form-select champ-arrondi" [ngModel]="eleveId" (ngModelChange)="selectionnerEnfant($event)">
+          <option *ngFor="let enfant of enfants" [value]="enfant.eleveId">{{ enfant.eleveNomComplet }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="carte-arrondie" *ngIf="!chargement && eleve">
+      <div class="dossier-entete">
+        <div class="dossier-entete__avatar">{{ initiales() }}</div>
+        <div>
+          <h5 class="dossier-entete__nom">{{ eleve.prenom }} {{ eleve.nom }}</h5>
+          <span class="badge-statut" [ngClass]="'badge-statut--' + badgeStatut()">{{ eleve.statutScolarite }}</span>
+        </div>
+      </div>
+
+      <div class="dossier-grille">
+        <div class="dossier-champ">
+          <div class="dossier-champ__icone"><i-feather name="hash" class="icon-16"></i-feather></div>
+          <div>
+            <div class="dossier-champ__libelle">Matricule</div>
+            <div class="dossier-champ__valeur">{{ eleve.matricule }}</div>
+          </div>
+        </div>
+        <div class="dossier-champ">
+          <div class="dossier-champ__icone"><i-feather name="grid" class="icon-16"></i-feather></div>
+          <div>
+            <div class="dossier-champ__libelle">Classe</div>
+            <div class="dossier-champ__valeur">{{ classeNom || '-' }}</div>
+          </div>
+        </div>
+        <div class="dossier-champ">
+          <div class="dossier-champ__icone"><i-feather name="calendar" class="icon-16"></i-feather></div>
+          <div>
+            <div class="dossier-champ__libelle">Date de naissance</div>
+            <div class="dossier-champ__valeur">{{ eleve.dateNaissance }}</div>
+          </div>
+        </div>
+        <div class="dossier-champ">
+          <div class="dossier-champ__icone"><i-feather name="map-pin" class="icon-16"></i-feather></div>
+          <div>
+            <div class="dossier-champ__libelle">Lieu de naissance</div>
+            <div class="dossier-champ__valeur">{{ eleve.lieuNaissance || '-' }}</div>
+          </div>
+        </div>
+        <div class="dossier-champ">
+          <div class="dossier-champ__icone"><i-feather name="home" class="icon-16"></i-feather></div>
+          <div>
+            <div class="dossier-champ__libelle">Adresse</div>
+            <div class="dossier-champ__valeur">{{ eleve.adresse || '-' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

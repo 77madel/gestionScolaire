@@ -1,0 +1,500 @@
+<section class="main-content bulletins-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Bulletins</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Bulletins</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="onglet-segmente mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'bulletins'" (click)="verOnglet('bulletins')">
+        <i-feather name="file-text" class="icon-16"></i-feather> Bulletins
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'niveau'" (click)="verOnglet('niveau')">
+        <i-feather name="layers" class="icon-16"></i-feather> Génération par niveau
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'parametrage'" (click)="verOnglet('parametrage')">
+        <i-feather name="settings" class="icon-16"></i-feather> Paramétrage
+      </button>
+    </div>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'bulletins'">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="row mb-3">
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une classe</option>
+            <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Période</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une période</option>
+            <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="classeId && periodeId">
+
+        <!-- Génération en masse pour toute la classe -->
+        <div class="mb-4 d-flex align-items-center flex-wrap gap-2">
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="generationMasseEnCours" (click)="genererPourClasse()">
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="generationMasseEnCours"></span>
+            <i-feather name="zap" class="icon-16" *ngIf="!generationMasseEnCours"></i-feather>
+            Générer les bulletins de la classe
+          </button>
+          <span class="text-muted small">Ignore automatiquement les élèves qui ont déjà un bulletin pour cette période.</span>
+        </div>
+
+        <!-- Génération d'un nouveau bulletin, élève par élève (cas particulier) -->
+        <div class="mb-4">
+          <label class="form-label">Générer (ou régénérer) le bulletin d'un élève en particulier</label>
+          <div class="recherche-icone">
+            <i-feather name="search" class="icon-16"></i-feather>
+            <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                   [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+          </div>
+          <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">Rechercher</button>
+
+          <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
+            <button type="button" class="resultat-eleve justify-content-between"
+                    *ngFor="let eleve of resultatsEleves" [disabled]="generationEnCours" (click)="genererPour(eleve)">
+              <span class="d-flex align-items-center gap-2">
+                <span class="resultat-eleve__avatar">{{ initialesEleve(eleve) }}</span>
+                {{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}
+              </span>
+              <span class="badge-statut badge-statut--bleu">Générer</span>
+            </button>
+          </div>
+        </div>
+
+        <h6 class="mt-3 mb-2">Classement de la classe</h6>
+
+        <div class="text-center py-4" *ngIf="chargementBulletins"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div class="table-responsive" *ngIf="!chargementBulletins">
+          <table class="table table-bulletins align-middle mb-0">
+            <thead>
+              <tr>
+                <th *ngIf="etablissement?.bulletinAfficherRang !== false">Rang</th><th>Élève</th><th>Moyenne</th><th *ngIf="etablissement?.bulletinAfficherAssiduite !== false">Assiduité</th><th>Conduite</th><th>Statut</th><th>Version</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let bulletin of bulletins">
+                <tr>
+                  <td *ngIf="etablissement?.bulletinAfficherRang !== false">{{ bulletin.rang ?? '-' }}</td>
+                  <td>
+                    <div class="eleve-cellule">
+                      <div class="eleve-cellule__avatar">{{ initiales(bulletin.eleveId) }}</div>
+                      <span class="eleve-cellule__nom">{{ nomEleve(bulletin.eleveId) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ bulletin.moyenneGenerale ?? '-' }}</td>
+                  <td *ngIf="etablissement?.bulletinAfficherAssiduite !== false">{{ bulletin.tauxAssiduite ?? '-' }}%</td>
+                  <td>{{ bulletin.noteConduite ?? '-' }}</td>
+                  <td>
+                    <span class="badge-statut badge-statut--gris" *ngIf="bulletin.statut === 'BROUILLON'">Brouillon</span>
+                    <span class="badge-statut badge-statut--vert" *ngIf="bulletin.statut === 'PUBLIE'">Publié</span>
+                  </td>
+                  <td><span class="pastille-compte">v{{ bulletin.version }}</span></td>
+                  <td class="text-end">
+                    <button type="button" class="btn-icone" (click)="voirDetail(bulletin)" title="Détail">
+                      <i-feather name="list" class="icon-16"></i-feather>
+                    </button>
+                    <button type="button" class="btn-icone" (click)="telecharger(bulletin)" [disabled]="!bulletin.fichierPdf" title="Télécharger le PDF">
+                      <i-feather name="download" class="icon-16"></i-feather>
+                    </button>
+                    <button type="button" class="btn-icone btn-icone--vert" *ngIf="bulletin.statut === 'BROUILLON'" (click)="publier(bulletin)" title="Publier">
+                      <i-feather name="check" class="icon-16"></i-feather>
+                    </button>
+                    <button type="button" class="btn-icone" *ngIf="bulletin.statut === 'PUBLIE'" (click)="nouvelleVersion(bulletin)" title="Corriger">
+                      <i-feather name="edit-2" class="icon-16"></i-feather>
+                    </button>
+                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(bulletin)" title="Supprimer">
+                      <i-feather name="trash-2" class="icon-16"></i-feather>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="bulletinDetailId === bulletin.id">
+                  <td colspan="7" style="background:#f8f9fc;">
+                    <div class="text-center py-2" *ngIf="chargementDetail"><span class="spinner-border spinner-border-sm"></span></div>
+                    <table class="table table-sm table-bulletins mb-0" *ngIf="!chargementDetail">
+                      <thead>
+                        <tr><th>Matière</th><th>Moyenne</th><th>Coefficient</th><th style="width: 320px">Appréciation</th><th></th></tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let ligne of lignesDetail">
+                          <td>
+                            {{ libelleMatiere(ligne.matiereId) }}
+                            <div class="text-muted small" *ngIf="ligne.notesDetail">Notes : {{ ligne.notesDetail }}</div>
+                          </td>
+                          <td>{{ ligne.moyenneMatiere ?? '-' }}</td>
+                          <td>{{ ligne.coefficient ?? '-' }}</td>
+                          <td>
+                            <input type="text" class="form-control form-control-sm champ-arrondi" [(ngModel)]="ligne.appreciationMatiere"
+                                   [ngModelOptions]="{standalone: true}" [disabled]="bulletin.statut === 'PUBLIE'"
+                                   placeholder="Ex. Bon trimestre, poursuivre les efforts...">
+                          </td>
+                          <td>
+                            <button type="button" class="btn-pill btn-pill--contour" *ngIf="bulletin.statut !== 'PUBLIE'"
+                                    [disabled]="appreciationMatiereEnCours === ligne.id" (click)="enregistrerAppreciationMatiere(ligne)">
+                              <span class="spinner-border spinner-border-sm" *ngIf="appreciationMatiereEnCours === ligne.id"></span>
+                              <span *ngIf="appreciationMatiereEnCours !== ligne.id">Enregistrer</span>
+                            </button>
+                          </td>
+                        </tr>
+                        <tr *ngIf="!lignesDetail.length">
+                          <td colspan="5" class="text-center text-muted">Aucune note enregistrée pour ce bulletin.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div class="mt-3" *ngIf="!chargementDetail && bulletin.decisionConseilFinale">
+                      <span class="badge-statut badge-statut--bleu">
+                        Décision du conseil de classe : {{ bulletin.decisionConseilFinale }}
+                      </span>
+                    </div>
+
+                    <div class="mt-3" *ngIf="!chargementDetail">
+                      <label class="form-label">Appréciation générale du conseil de classe</label>
+                      <textarea class="form-control form-control-sm champ-arrondi" rows="2" [(ngModel)]="bulletin.appreciationGenerale"
+                                [ngModelOptions]="{standalone: true}" [disabled]="bulletin.statut === 'PUBLIE'"
+                                placeholder="Réservée au professeur principal de la classe..."></textarea>
+                      <button type="button" class="btn-pill btn-pill--contour mt-2" *ngIf="bulletin.statut !== 'PUBLIE'"
+                              [disabled]="appreciationGeneraleEnCours === bulletin.id" (click)="enregistrerAppreciationGenerale(bulletin)">
+                        <span class="spinner-border spinner-border-sm" *ngIf="appreciationGeneraleEnCours === bulletin.id"></span>
+                        <span *ngIf="appreciationGeneraleEnCours !== bulletin.id">Enregistrer</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </ng-container>
+              <tr *ngIf="!bulletins.length">
+                <td colspan="7" class="text-center text-muted py-4">Aucun bulletin généré pour cette classe et cette période.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="text-muted" *ngIf="!classeId || !periodeId">Sélectionnez une classe et une période.</p>
+
+    </div>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'niveau'">
+      <h6 class="mb-2">Génération en lot pour un niveau entier</h6>
+      <p class="text-muted small">Génère le bulletin de chaque élève validé, pour toutes les classes du niveau sélectionné. Une classe en échec n'empêche pas la génération des autres - cf. NOT-08.</p>
+
+      <div class="row mb-3">
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Niveau</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="niveauId">
+            <option value="" disabled>Sélectionner un niveau</option>
+            <option *ngFor="let niveau of niveaux" [value]="niveau.id">{{ niveau.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-md-5 mb-2">
+          <label class="form-label">Période</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="periodeNiveauId">
+            <option value="" disabled>Sélectionner une période</option>
+            <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn-pill btn-pill--plein mb-4" [disabled]="!niveauId || !periodeNiveauId || generationNiveauEnCours" (click)="genererPourNiveau()">
+        <span class="spinner-border spinner-border-sm me-1" *ngIf="generationNiveauEnCours"></span>
+        Générer pour tout le niveau
+      </button>
+
+      <div class="table-responsive" *ngIf="resultatsNiveau.length">
+        <table class="table table-sm table-bulletins">
+          <thead>
+            <tr><th>Classe</th><th>Bulletins générés</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let resultat of resultatsNiveau">
+              <td>{{ resultat.classeNom }}</td>
+              <td>{{ resultat.nombreGeneres }}</td>
+              <td>
+                <span class="badge-statut badge-statut--vert" *ngIf="!resultat.erreur">OK</span>
+                <span class="badge-statut badge-statut--rouge" *ngIf="resultat.erreur" [title]="resultat.erreur">Échec : {{ resultat.erreur }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'parametrage'">
+      <h6 class="mb-3">Paramétrage du calcul des bulletins</h6>
+
+      <div class="text-center py-4" *ngIf="chargementReglages"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div *ngIf="!chargementReglages && etablissement">
+        <div class="alert alert-danger" *ngIf="reglagesErreur">{{ reglagesErreur }}</div>
+        <div class="alert alert-success" *ngIf="reglagesSucces">Paramétrage enregistré avec succès.</div>
+
+        <div class="row mb-3">
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Décimales de la moyenne générale</label>
+            <input type="number" class="form-control champ-arrondi" min="0" max="4" [(ngModel)]="etablissement.bulletinDecimalesMoyenne">
+            <small class="text-muted">Nombre de chiffres après la virgule (0 à 4).</small>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6 mb-2 form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="afficherRang" [(ngModel)]="etablissement.bulletinAfficherRang">
+            <label class="form-check-label" for="afficherRang">Afficher le rang sur le bulletin</label>
+          </div>
+          <div class="col-md-6 mb-2 form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="afficherAssiduite" [(ngModel)]="etablissement.bulletinAfficherAssiduite">
+            <label class="form-check-label" for="afficherAssiduite">Afficher le taux d'assiduité sur le bulletin</label>
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Poids des devoirs et des examens</h6>
+        <p class="text-muted small">Ces coefficients s'appliquent à toutes les évaluations de ce type pour calculer la moyenne de chaque matière (en plus du coefficient propre à chaque évaluation).</p>
+
+        <div class="row mb-3">
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Coefficient Devoir</label>
+            <input type="number" class="form-control champ-arrondi" min="0" step="0.5" [(ngModel)]="etablissement.bulletinCoefDevoir">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Coefficient Examen</label>
+            <input type="number" class="form-control champ-arrondi" min="0" step="0.5" [(ngModel)]="etablissement.bulletinCoefExamen">
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Note de conduite</h6>
+        <p class="text-muted small">Calculée automatiquement à partir des absences non justifiées et des incidents disciplinaires de l'élève sur la période (cf. onglet "Incidents disciplinaires" des absences).</p>
+
+        <div class="row mb-3">
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Note de départ (/20)</label>
+            <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.5" [(ngModel)]="etablissement.bulletinConduiteNoteBase">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Pénalité par absence non justifiée / incident</label>
+            <input type="number" class="form-control champ-arrondi" min="0" step="0.5" [(ngModel)]="etablissement.bulletinConduitePenalite">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Coefficient dans la moyenne générale</label>
+            <input type="number" class="form-control champ-arrondi" min="0" step="0.5" [(ngModel)]="etablissement.bulletinCoefConduite">
+            <small class="text-muted">0 = la note de conduite ne compte pas dans la moyenne générale.</small>
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Maquette PDF personnalisée</h6>
+        <p class="text-muted small">Si l'établissement a déjà la maquette (mise en page) de son bulletin en PDF, chargez-la ici : le bulletin sera généré par-dessus, aux positions indiquées ci-dessous. Sans maquette chargée, la mise en page générique du logiciel est utilisée.</p>
+
+        <div class="row mb-3 align-items-end">
+          <div class="col-md-5">
+            <label class="form-label">Fichier PDF de la maquette</label>
+            <input type="file" class="form-control champ-arrondi" accept="application/pdf" (change)="maquetteFichierSelectionne($event)">
+          </div>
+          <div class="col-md-3">
+            <button type="button" class="btn-pill btn-pill--contour w-100 justify-content-center" [disabled]="!maquetteFichier || televersementMaquetteEnCours" (click)="televerserMaquette()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="televersementMaquetteEnCours"></span>
+              Charger la maquette
+            </button>
+          </div>
+          <div class="col-md-4">
+            <button type="button" class="btn-pill btn-pill--contour w-100 justify-content-center" [disabled]="!etablissement.bulletinMaquettePdf" (click)="voirMaquette()">Voir la maquette actuelle</button>
+          </div>
+        </div>
+        <p class="small" [class.text-success]="etablissement.bulletinMaquettePdf" [class.text-muted]="!etablissement.bulletinMaquettePdf">
+          {{ etablissement.bulletinMaquettePdf ? 'Une maquette est actuellement chargée.' : 'Aucune maquette chargée pour le moment.' }}
+        </p>
+
+        <div class="table-responsive" *ngIf="etablissement.bulletinMaquettePdf">
+          <p class="text-muted small mb-2">Coordonnées en points PDF (origine en bas à gauche de la page A4 - 595 x 842 points). Ouvrez la maquette ci-dessus pour repérer les emplacements, puis ajustez et enregistrez ; régénérez un bulletin pour vérifier le résultat.</p>
+          <table class="table table-sm table-bulletins align-middle">
+            <thead>
+              <tr><th>Champ</th><th>Actif</th><th>X</th><th>Y</th><th>Taille</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nom et prénom de l'élève</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.eleveNomPrenom.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveNomPrenom.x" [disabled]="!maquette.eleveNomPrenom.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveNomPrenom.y" [disabled]="!maquette.eleveNomPrenom.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveNomPrenom.taille" [disabled]="!maquette.eleveNomPrenom.actif"></td>
+              </tr>
+              <tr>
+                <td>Matricule</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.eleveMatricule.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveMatricule.x" [disabled]="!maquette.eleveMatricule.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveMatricule.y" [disabled]="!maquette.eleveMatricule.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.eleveMatricule.taille" [disabled]="!maquette.eleveMatricule.actif"></td>
+              </tr>
+              <tr>
+                <td>Classe</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.classe.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.classe.x" [disabled]="!maquette.classe.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.classe.y" [disabled]="!maquette.classe.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.classe.taille" [disabled]="!maquette.classe.actif"></td>
+              </tr>
+              <tr>
+                <td>Période</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.periode.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.periode.x" [disabled]="!maquette.periode.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.periode.y" [disabled]="!maquette.periode.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.periode.taille" [disabled]="!maquette.periode.actif"></td>
+              </tr>
+              <tr>
+                <td>Moyenne générale</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.moyenneGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.moyenneGenerale.x" [disabled]="!maquette.moyenneGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.moyenneGenerale.y" [disabled]="!maquette.moyenneGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.moyenneGenerale.taille" [disabled]="!maquette.moyenneGenerale.actif"></td>
+              </tr>
+              <tr>
+                <td>Rang</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.rang.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.rang.x" [disabled]="!maquette.rang.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.rang.y" [disabled]="!maquette.rang.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.rang.taille" [disabled]="!maquette.rang.actif"></td>
+              </tr>
+              <tr>
+                <td>Taux d'assiduité</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.tauxAssiduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tauxAssiduite.x" [disabled]="!maquette.tauxAssiduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tauxAssiduite.y" [disabled]="!maquette.tauxAssiduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tauxAssiduite.taille" [disabled]="!maquette.tauxAssiduite.actif"></td>
+              </tr>
+              <tr>
+                <td>Note de conduite</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.noteConduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.noteConduite.x" [disabled]="!maquette.noteConduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.noteConduite.y" [disabled]="!maquette.noteConduite.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.noteConduite.taille" [disabled]="!maquette.noteConduite.actif"></td>
+              </tr>
+              <tr>
+                <td>Décision du conseil</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.decisionConseil.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.decisionConseil.x" [disabled]="!maquette.decisionConseil.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.decisionConseil.y" [disabled]="!maquette.decisionConseil.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.decisionConseil.taille" [disabled]="!maquette.decisionConseil.actif"></td>
+              </tr>
+              <tr>
+                <td>Appréciation générale</td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="maquette.appreciationGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.appreciationGenerale.x" [disabled]="!maquette.appreciationGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.appreciationGenerale.y" [disabled]="!maquette.appreciationGenerale.actif"></td>
+                <td><input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.appreciationGenerale.taille" [disabled]="!maquette.appreciationGenerale.actif"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="text-muted small mb-2">Tableau des matières (une ligne par matière, répétée vers le bas depuis le point de départ) :</p>
+          <div class="row mb-3 align-items-end">
+            <div class="col-md-2 form-check form-switch">
+              <input type="checkbox" class="form-check-input" id="maquetteTableActif" [(ngModel)]="maquette.tableMatieres.actif">
+              <label class="form-check-label" for="maquetteTableActif">Actif</label>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">X (matière)</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.x" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Y de départ</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.yDepart" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Hauteur de ligne</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.hauteurLigne" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">X (moyenne)</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.colMoyenneX" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">X (coefficient)</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.colCoefficientX" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-2">
+              <label class="form-label">X (appréciation)</label>
+              <input type="number" class="form-control form-control-sm champ-arrondi" [(ngModel)]="maquette.tableMatieres.colAppreciationX" [disabled]="!maquette.tableMatieres.actif">
+            </div>
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Mentions automatiques du conseil de classe</h6>
+        <p class="text-muted small">Renseignez les seuils de moyenne générale (/20) à partir desquels une mention est automatiquement attribuée au bulletin. Laissez vide pour désactiver une mention.</p>
+
+        <div class="row mb-3">
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Seuil Félicitations</label>
+            <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="etablissement.bulletinSeuilFelicitations">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Seuil Encouragements</label>
+            <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="etablissement.bulletinSeuilEncouragements">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Seuil Avertissement (en dessous de)</label>
+            <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="etablissement.bulletinSeuilAvertissement">
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Seuils d'alerte d'assiduité</h6>
+        <p class="text-muted small">Nombre d'absences/retards non justifiés sur une période à partir duquel une alerte est signalée pour un élève - cf. ABS-05.</p>
+
+        <div class="row mb-3">
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Seuil absences non justifiées</label>
+            <input type="number" class="form-control champ-arrondi" min="1" step="1" [(ngModel)]="etablissement.seuilAlerteAbsencesNonJustifiees">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Seuil retards non justifiés</label>
+            <input type="number" class="form-control champ-arrondi" min="1" step="1" [(ngModel)]="etablissement.seuilAlerteRetardsNonJustifies">
+          </div>
+        </div>
+
+        <hr>
+
+        <h6 class="mt-3 mb-2">Modèle de lettre d'avertissement (absences répétées)</h6>
+        <p class="text-muted small">
+          Texte proposé par défaut lors de l'édition d'une lettre d'avertissement (modifiable au cas par cas avant génération).
+          Laissez vide pour utiliser le modèle générique. Placeholders disponibles :
+          <code>{{ '{eleve}' }}</code>, <code>{{ '{classe}' }}</code>, <code>{{ '{absencesNonJustifiees}' }}</code>,
+          <code>{{ '{retardsNonJustifies}' }}</code>, <code>{{ '{debut}' }}</code>, <code>{{ '{fin}' }}</code> - cf. ABS-08.
+        </p>
+        <div class="mb-3">
+          <textarea class="form-control champ-arrondi" rows="8" [(ngModel)]="etablissement.lettreAvertissementModele"
+                    placeholder="Laissez vide pour le modèle générique par défaut..."></textarea>
+        </div>
+
+        <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementReglages" (click)="enregistrerReglages()">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrementReglages"></span>
+          Enregistrer le paramétrage
+        </button>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="!chargementReglages && !etablissement && reglagesErreur">{{ reglagesErreur }}</div>
+    </div>
+
+  </div>
+</section>

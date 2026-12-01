@@ -1,0 +1,301 @@
+{
+  "routes": [
+    {
+      "path": "",
+      "title": "MENUITEMS.MAIN.TEXT",
+      "iconType": "",
+      "icon": "",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/dashboard/main",
+      "title": "Tableau de bord",
+      "iconType": "feather",
+      "icon": "monitor",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "",
+      "title": "SCOLARITÉ",
+      "iconType": "",
+      "icon": "",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/annees-scolaires",
+      "title": "Années scolaires",
+      "iconType": "feather",
+      "icon": "calendar",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/eleves",
+      "title": "Élèves",
+      "iconType": "feather",
+      "icon": "users",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/tuteurs",
+      "title": "Tuteurs",
+      "iconType": "feather",
+      "icon": "phone",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/inscriptions",
+      "title": "Inscriptions",
+      "iconType": "feather",
+      "icon": "clipboard",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/cartes-eleves",
+      "title": "Cartes élèves",
+      "iconType": "feather",
+      "icon": "credit-card",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/appel",
+      "title": "Appel",
+      "iconType": "feather",
+      "icon": "check-square",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/absences",
+      "title": "Absences",
+      "iconType": "feather",
+      "icon": "calendar",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/decisions-fin-annee",
+      "title": "Décisions de fin d'année",
+      "iconType": "feather",
+      "icon": "flag",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/sorties-eleves",
+      "title": "Sorties d'élèves",
+      "iconType": "feather",
+      "icon": "log-out",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "",
+      "title": "ORGANISATION PÉDAGOGIQUE",
+      "iconType": "",
+      "icon": "",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/classes",
+      "title": "Classes",
+      "iconType": "feather",
+      "icon": "grid",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/niveaux",
+      "title": "Niveaux",
+      "iconType": "feather",
+      "icon": "layers",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/filieres",
+      "title": "Filières",
+      "iconType": "feather",
+      "icon": "git-branch",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/affectations-enseignants",
+      "title": "Affectations enseignants",
+      "iconType": "feather",
+      "icon": "user-check",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/matieres",
+      "title": "Matières",
+      "iconType": "feather",
+      "icon": "book-open",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/enseignants",
+      "title": "Enseignants",
+      "iconType": "feather",
+      "icon": "user-check",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/salles",
+      "title": "Salles",
+      "iconType": "feather",
+      "icon": "map-pin",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/emploi-du-temps",
+      "title": "Emploi du temps",
+      "iconType": "feather",
+      "icon": "clock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "",
+      "title": "ÉVALUATIONS",
+      "iconType": "",
+      "icon": "",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/evaluations",
+      "title": "Évaluations",
+      "iconType": "feather",
+      "icon": "edit-3",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/notes",
+      "title": "Saisie des notes",
+      "iconType": "feather",
+      "icon": "check-square",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/bulletins",
+      "title": "Bulletins",
+      "iconType": "feather",
+      "icon": "file-text",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "",
+      "title": "ADMINISTRATION",
+      "iconType": "",
+      "icon": "",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/utilisateurs",
+      "title": "Utilisateurs",
+      "iconType": "feather",
+      "icon": "shield",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    }
+  ]
+}

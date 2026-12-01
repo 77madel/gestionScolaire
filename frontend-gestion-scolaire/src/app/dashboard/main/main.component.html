@@ -1,0 +1,209 @@
+<section class="main-content dashboard-direction">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item">
+      <h5 class="page-title m-b-0">Tableau de bord</h5>
+    </li>
+    <li class="breadcrumb-item bcrumb-1">
+      <a routerLink="/dashboard/main">
+        <i class="fas fa-home font-17"></i></a>
+    </li>
+    <li class="breadcrumb-item">Tableau de bord</li>
+    <li class="breadcrumb-item ms-auto" *ngIf="anneeLibelle">
+      <span class="badge-annee">Année scolaire {{ anneeLibelle }}</span>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <!-- Indicateurs clés -->
+    <div class="row">
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3" *ngFor="let carte of cartes">
+        <div class="kpi-carte">
+          <div class="kpi-carte__icone" [style.background]="carte.fond" [style.color]="carte.couleur">
+            <i-feather [name]="carte.icone" class="icon-22"></i-feather>
+          </div>
+          <div class="kpi-carte__texte">
+            <div class="kpi-carte__valeur">
+              <ng-container *ngIf="!chargement; else chargeSpinner">{{ carte.valeur }}</ng-container>
+              <ng-template #chargeSpinner><span class="spinner-border spinner-border-sm" role="status"></span></ng-template>
+            </div>
+            <div class="kpi-carte__titre">{{ carte.titre }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau de bord de direction - cf. STA-01 (effectifs, taux d'absentéisme, taux de réussite), STA-03 (export) -->
+    <ng-container *ngIf="estDirection">
+
+      <div class="direction-entete">
+        <div>
+          <h4 class="mb-0">Tableau de bord de direction</h4>
+          <p class="text-muted mb-0 font-13">Effectifs, taux d'absentéisme et taux de réussite de l'établissement</p>
+        </div>
+        <div class="direction-entete__actions">
+          <button type="button" class="btn-export btn-export--pdf" (click)="exporterPdf()">
+            <i-feather name="file-text" class="icon-16"></i-feather> PDF
+          </button>
+          <button type="button" class="btn-export btn-export--excel" (click)="exporterExcel()">
+            <i-feather name="grid" class="icon-16"></i-feather> Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="erreurStats">{{ erreurStats }}</div>
+
+      <div class="text-center py-5" *ngIf="chargementStats">
+        <span class="spinner-border" role="status"></span>
+      </div>
+
+      <div class="row" *ngIf="!chargementStats && tableauBord">
+        <div class="col-lg-6 col-xl-5 mb-3">
+          <div class="carte-arrondie h-100">
+            <div class="carte-arrondie__entete">
+              <h6 class="mb-0">Effectifs par niveau</h6>
+              <span class="pastille-effectif">{{ tableauBord.effectifTotal }} élèves</span>
+            </div>
+            <p class="text-muted text-center py-4 mb-0" *ngIf="!tableauBord.effectifsParNiveau.length">
+              Aucune classe pour cette année scolaire.
+            </p>
+            <apx-chart *ngIf="tableauBord.effectifsParNiveau.length"
+                       [series]="effectifsChartOptions.series"
+                       [chart]="effectifsChartOptions.chart"
+                       [plotOptions]="effectifsChartOptions.plotOptions"
+                       [dataLabels]="effectifsChartOptions.dataLabels"
+                       [colors]="effectifsChartOptions.colors"
+                       [grid]="effectifsChartOptions.grid"
+                       [xaxis]="effectifsChartOptions.xaxis">
+            </apx-chart>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-xl-3 col-md-6 mb-3">
+          <div class="carte-arrondie h-100 text-center">
+            <h6 class="mb-0">Taux d'absentéisme</h6>
+            <p class="text-muted font-12 mb-0">{{ tableauBord.totalAbsencesNonJustifiees }} absences non justifiées</p>
+            <apx-chart [series]="tauxAbsenteismeGauge.series"
+                       [chart]="tauxAbsenteismeGauge.chart"
+                       [plotOptions]="tauxAbsenteismeGauge.plotOptions"
+                       [labels]="tauxAbsenteismeGauge.labels"
+                       [colors]="tauxAbsenteismeGauge.colors"
+                       [states]="tauxAbsenteismeGauge.states">
+            </apx-chart>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-xl-4 col-md-6 mb-3">
+          <div class="carte-arrondie h-100 text-center">
+            <h6 class="mb-0">Taux de réussite</h6>
+            <p class="text-muted font-12 mb-0">{{ tableauBord.totalDecisionsValidees }} décisions validées</p>
+            <apx-chart [series]="tauxReussiteGauge.series"
+                       [chart]="tauxReussiteGauge.chart"
+                       [plotOptions]="tauxReussiteGauge.plotOptions"
+                       [labels]="tauxReussiteGauge.labels"
+                       [colors]="tauxReussiteGauge.colors"
+                       [states]="tauxReussiteGauge.states">
+            </apx-chart>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" *ngIf="!chargementStats && tableauBord && tableauBord.effectifsParClasse.length">
+        <div class="col-12 mb-3">
+          <div class="carte-arrondie">
+            <h6 class="mb-3">Effectifs par classe</h6>
+            <div class="row">
+              <div class="col-lg-4 col-md-6 mb-3" *ngFor="let ligne of tableauBord.effectifsParClasse">
+                <div class="classe-carte">
+                  <div class="classe-carte__entete">
+                    <span class="classe-carte__nom">{{ ligne.classeNom }}</span>
+                    <span class="classe-carte__niveau">{{ ligne.niveauLibelle }}</span>
+                  </div>
+                  <div class="classe-carte__barre">
+                    <div class="classe-carte__barre-remplie" [style.width.%]="tauxOccupation(ligne)"></div>
+                  </div>
+                  <div class="classe-carte__stats">
+                    {{ ligne.effectif }} / {{ ligne.effectifMax ?? '—' }} élèves
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <div class="row">
+      <!-- Décisions de fin d'année en attente -->
+      <div class="col-lg-6 col-md-12 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6 class="mb-3">Décisions de fin d'année en attente</h6>
+          <div class="table-responsive" *ngIf="!chargement">
+            <table class="table table-striped mb-0" *ngIf="decisionsEnAttente.length; else aucuneDecision">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Date de proposition</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let decision of decisionsEnAttente">
+                  <td>{{ libelleTypeDecision(decision.typeDecision) }}</td>
+                  <td>{{ decision.dateProposition || '-' }}</td>
+                  <td><span class="badge-statut badge-statut--orange">En attente</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #aucuneDecision>
+              <p class="text-muted mb-0">Aucune décision en attente.</p>
+            </ng-template>
+          </div>
+          <div class="text-center py-4" *ngIf="chargement">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Derniers élèves inscrits -->
+      <div class="col-lg-6 col-md-12 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6 class="mb-3">Derniers élèves inscrits</h6>
+          <div class="table-responsive" *ngIf="!chargement">
+            <table class="table table-striped mb-0" *ngIf="derniersEleves.length; else aucunEleve">
+              <thead>
+                <tr>
+                  <th>Matricule</th>
+                  <th>Nom</th>
+                  <th>Prénom</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let eleve of derniersEleves">
+                  <td>{{ eleve.matricule }}</td>
+                  <td>{{ eleve.nom }}</td>
+                  <td>{{ eleve.prenom }}</td>
+                  <td>
+                    <span class="badge-statut badge-statut--vert" *ngIf="eleve.statutScolarite === 'ACTIF'">Actif</span>
+                    <span class="badge-statut badge-statut--gris" *ngIf="eleve.statutScolarite !== 'ACTIF'">{{ eleve.statutScolarite }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #aucunEleve>
+              <p class="text-muted mb-0">Aucun élève inscrit récemment.</p>
+            </ng-template>
+          </div>
+          <div class="text-center py-4" *ngIf="chargement">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

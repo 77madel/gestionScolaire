@@ -1,0 +1,90 @@
+<section class="main-content notes-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Saisie des notes</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Notes</li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/evaluations" class="btn-pill btn-pill--contour">
+        <i-feather name="edit-3" class="icon-16"></i-feather> Gérer les évaluations
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      <div class="alert alert-success" *ngIf="messageSucces">{{ messageSucces }}</div>
+
+      <div class="row mb-3">
+        <div class="col-md-4 mb-2">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une classe</option>
+            <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-4 mb-2">
+          <label class="form-label">Période</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
+            <option value="" disabled>Sélectionner une période</option>
+            <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-md-4 mb-2">
+          <label class="form-label">Évaluation</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="evaluationId" (change)="selectionnerEvaluation()"
+                  [disabled]="!classeId || !periodeId">
+            <option value="" disabled>Sélectionner une évaluation</option>
+            <option *ngFor="let evaluation of evaluations" [value]="evaluation.id">
+              {{ libelleMatiere(evaluation.matiereId) }} - {{ evaluation.typeEvaluation }} ({{ evaluation.date }})
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargementGrille"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="table-responsive" *ngIf="!chargementGrille && evaluationSelectionnee">
+        <span class="badge-annee mb-2 d-inline-block">Barème : /{{ evaluationSelectionnee.bareme }}</span>
+        <table class="table table-notes align-middle mb-0">
+          <thead>
+            <tr><th>Élève</th><th style="width: 160px">Note</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ligne of lignes">
+              <td>
+                <div class="eleve-cellule" *ngIf="ligne.eleve; else chargementNom">
+                  <div class="eleve-cellule__avatar">{{ initiales(ligne.eleve) }}</div>
+                  <span class="eleve-cellule__nom">{{ ligne.eleve.prenom }} {{ ligne.eleve.nom }}
+                    <span class="eleve-cellule__matricule d-block">{{ ligne.eleve.matricule }}</span>
+                  </span>
+                </div>
+                <ng-template #chargementNom>...</ng-template>
+              </td>
+              <td>
+                <input type="number" class="form-control champ-arrondi" [(ngModel)]="ligne.valeur"
+                       [min]="0" [max]="evaluationSelectionnee.bareme" step="0.25">
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn-pill btn-pill--plein" [disabled]="ligne.enregistrement || ligne.valeur === null"
+                        (click)="enregistrerLigne(ligne)">
+                  <span class="spinner-border spinner-border-sm me-1" *ngIf="ligne.enregistrement"></span>
+                  {{ ligne.noteId ? 'Modifier' : 'Enregistrer' }}
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!lignes.length">
+              <td colspan="3" class="text-center text-muted py-4">Aucun élève inscrit dans cette classe.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-muted" *ngIf="!evaluationSelectionnee && !chargementGrille">
+        Sélectionnez une classe, une période puis une évaluation pour saisir les notes.
+      </p>
+
+    </div>
+  </div>
+</section>

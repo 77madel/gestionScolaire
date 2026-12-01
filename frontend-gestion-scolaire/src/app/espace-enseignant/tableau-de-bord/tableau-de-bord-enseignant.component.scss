@@ -1,0 +1,37 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.table-classes-enseignant {
+  @extend .table-generique;
+}
+
+.enseignant-bandeau {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  &__avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #2c3a55;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  &__nom {
+    margin: 0;
+    font-weight: 700;
+    color: #1f2633;
+  }
+}
+
+.actions-rapides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

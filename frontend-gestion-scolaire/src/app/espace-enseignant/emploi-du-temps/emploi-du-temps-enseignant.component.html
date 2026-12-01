@@ -1,0 +1,43 @@
+<section class="main-content edt-enseignant-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Emploi du temps</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Mon emploi du temps</li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <div class="carte-arrondie" *ngIf="!chargement && enseignant">
+      <div class="carte-arrondie__entete">
+        <span class="badge-annee" *ngIf="enseignant.specialite">{{ enseignant.specialite }}</span>
+      </div>
+
+      <p class="text-muted" *ngIf="!creneaux.length">Aucun créneau trouvé pour le moment.</p>
+
+      <div class="row" *ngIf="creneaux.length">
+        <div class="col-md-4 mb-3" *ngFor="let jour of jours">
+          <div class="jour-colonne h-100">
+            <div class="jour-colonne__entete">{{ jour }}</div>
+            <div class="jour-colonne__corps">
+              <div class="creneau-carte" *ngFor="let creneau of creneauxDuJour(jour)">
+                <div class="creneau-carte__heure">
+                  <i-feather name="clock" class="icon-14"></i-feather>
+                  {{ creneau.heureDebut.substring(0,5) }} - {{ creneau.heureFin.substring(0,5) }}
+                </div>
+                <div class="creneau-carte__matiere">{{ libelleMatiere(creneau.matiereId) }}</div>
+                <div class="creneau-carte__detail">{{ nomClasse(creneau.classeId) }}</div>
+                <div class="creneau-carte__detail">Salle {{ nomSalle(creneau.salleId) }}</div>
+              </div>
+              <p class="text-muted small mb-0" *ngIf="!creneauxDuJour(jour).length">Aucun cours.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

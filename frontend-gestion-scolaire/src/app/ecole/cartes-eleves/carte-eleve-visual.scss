@@ -1,0 +1,107 @@
+// Styles visuels de la carte élève, partagés entre la liste (impression) et
+// l'aperçu du paramétrage. Les couleurs sont pilotées par les variables CSS
+// --carte-c1 (primaire) / --carte-c2 (secondaire), injectées depuis le composant
+// à partir du paramétrage de l'établissement ; valeurs ci-dessous = repli par défaut.
+$marine: #0b1f4d;
+$or: #b8923f;
+
+// Toutes les tailles sont en cqw : la carte garde les mêmes proportions quelle que soit sa largeur.
+.carte-eleve {
+  container-type: inline-size;
+  position: relative;
+  // Un peu plus haute que le format badge classique (1.6/1) : laisse la place
+  // au titre du bandeau et au slogan de pied de page sans écraser le reste.
+  aspect-ratio: 1.45 / 1;
+  background: #f1f2f4;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  color: var(--carte-c1, $marine);
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+
+  &.carte-inactive { filter: grayscale(.6); opacity: .85; }
+}
+
+.ce-entete {
+  background: var(--carte-c1, $marine);
+  min-height: 25%;
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  padding: .6cqw 4cqw;
+  color: #fff;
+}
+.ce-logo {
+  width: 11cqw; height: 11cqw; flex: none; border-radius: 0;
+  background: rgba(255, 255, 255, .12); display: flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 6cqw;
+  img { width: 100%; height: 100%; object-fit: contain; }
+}
+.ce-etab { flex: 1; min-width: 0; }
+.ce-etab-nom {
+  font-size: 4.2cqw; font-weight: 800; letter-spacing: .1cqw; line-height: 1.1; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ce-etab-titre {
+  font-size: 1.7cqw; font-style: italic; color: var(--carte-c2, $or); margin-top: .2cqw;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ce-etab-sous { font-size: 2.2cqw; color: var(--carte-c2, $or); font-weight: 600; margin-top: .3cqw; }
+.ce-badge {
+  font-size: 2.1cqw; font-weight: 700; border: .3cqw solid var(--carte-c2, $or); border-radius: 0;
+  padding: 1cqw 1.8cqw; color: #fff; text-align: center; white-space: nowrap;
+  &.ce-badge-ko { border-color: #d9534f; color: #ffb3b0; }
+}
+.ce-vague { height: 1.1cqw; background: linear-gradient(90deg, var(--carte-c1, $marine) 0 35%, var(--carte-c2, $or) 35% 100%); flex: none; }
+
+.ce-corps {
+  flex: 1; display: flex; gap: 3cqw; padding: 2.4cqw 4cqw .6cqw; min-height: 0; overflow: hidden;
+}
+.ce-photo {
+  width: 22cqw; height: 28cqw; flex: none; border: .5cqw solid var(--carte-c1, $marine);
+  overflow: hidden; background: #d9dde5; display: flex; align-items: center; justify-content: center;
+  img { width: 100%; height: 100%; object-fit: cover; }
+  span { font-size: 8cqw; font-weight: 800; color: var(--carte-c1, $marine); opacity: .6; }
+}
+.ce-infos { flex: 1; min-width: 0; }
+.ce-nom {
+  font-size: 5cqw; font-weight: 800; line-height: 1.1; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ce-role {
+  font-size: 2.8cqw; font-weight: 700; color: var(--carte-c2, $or); margin-top: .6cqw;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+hr { border: 0; border-top: .25cqw solid #b9bec9; margin: 1cqw 0; }
+.ce-ligne {
+  display: flex; flex-direction: column; font-size: 2.6cqw; margin-bottom: .6cqw; line-height: 1.1;
+  &:last-child { margin-bottom: 0; }
+  span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.ce-lib { font-size: 2.1cqw; font-weight: 800; letter-spacing: .1cqw; text-transform: uppercase; }
+
+.ce-qr {
+  width: 15cqw; flex: none; text-align: center; align-self: flex-end;
+  img { width: 100%; background: #fff; padding: 1cqw; border: .3cqw solid var(--carte-c1, $marine); box-sizing: border-box; }
+  .ce-qr-lib { font-size: 1.5cqw; font-weight: 700; margin-top: .8cqw; background: var(--carte-c2, $or); color: #fff; padding: .4cqw 0; }
+}
+
+.ce-pied {
+  display: flex; align-items: stretch; justify-content: space-between;
+  background: var(--carte-c1, $marine); color: #fff; padding: 1.1cqw 4cqw;
+}
+.ce-matricule {
+  display: flex; flex-direction: column;
+  span { font-size: 1.8cqw; letter-spacing: .15cqw; opacity: .8; }
+  strong { font-size: 3.6cqw; color: var(--carte-c2, $or); letter-spacing: .1cqw; }
+}
+.ce-signature { align-self: flex-end; font-size: 2cqw; opacity: .8; border-top: .25cqw solid rgba(255, 255, 255, .6); padding-top: .6cqw; }
+
+.ce-slogan {
+  background: var(--carte-c1, $marine); color: var(--carte-c2, $or); text-align: center;
+  font-size: 1.3cqw; font-weight: 700; letter-spacing: .1cqw; padding: .35cqw 2cqw; flex: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-top: 1px solid rgba(255, 255, 255, .15);
+}

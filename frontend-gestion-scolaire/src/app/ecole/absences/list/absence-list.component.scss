@@ -1,0 +1,333 @@
+.icon-14 {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-16 {
+  width: 16px;
+  height: 16px;
+}
+
+.icon-18 {
+  width: 18px;
+  height: 18px;
+}
+
+.carte-arrondie {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+  padding: 1.25rem 1.4rem;
+}
+
+/* ---------- Onglets segmentés ---------- */
+.onglet-segmente {
+  display: inline-flex;
+  background: #f1f3f7;
+  border-radius: 12px;
+  padding: 0.3rem;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+
+  &__bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9px;
+    transition: all 0.15s ease;
+
+    &--actif {
+      background: #fff;
+      color: #2c3a55;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+  }
+}
+
+/* ---------- Boutons ---------- */
+.btn-pill {
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.5rem 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--plein {
+    background: #2c3a55;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      opacity: 0.9;
+      color: #fff;
+    }
+  }
+
+  &--contour {
+    background: #fff;
+    color: #6c757d;
+    border: 1px solid #e1e4ea;
+
+    &:hover:not(:disabled) {
+      background: #f1f3f7;
+      color: #6c757d;
+    }
+  }
+}
+
+.champ-arrondi {
+  border-radius: 10px;
+}
+
+.recherche-icone {
+  position: relative;
+
+  .icon-16 {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8a94a6;
+  }
+}
+
+.champ-recherche {
+  padding-left: 2.4rem;
+}
+
+/* ---------- Résultats de recherche élève ---------- */
+.resultats-eleves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.resultat-eleve {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: #f8f9fc;
+  border: none;
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  font-size: 0.88rem;
+  color: #1f2633;
+  font-weight: 600;
+
+  &:hover {
+    background: #eef1f6;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #2c3a55;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------- Bandeau élève sélectionné ---------- */
+.eleve-bandeau {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #e8f1ff;
+  border-radius: 14px;
+  padding: 0.7rem 1rem;
+  flex-wrap: wrap;
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #2c3a55;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+
+  &__nom {
+    font-weight: 700;
+    color: #1f2633;
+  }
+}
+
+/* ---------- Alerte seuil dépassé ---------- */
+.alerte-seuil {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: #fdecea;
+  color: #d32f2f;
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.86rem;
+
+  .icon-18 {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+}
+
+/* ---------- Tableau ---------- */
+.table-absences {
+  th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #8a94a6;
+    font-weight: 700;
+    border-bottom: 1px solid #eef0f4;
+    padding-bottom: 0.75rem;
+  }
+
+  td {
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid #f5f6f9;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover {
+    background: #fafbfd;
+  }
+}
+
+/* ---------- Badges de statut ---------- */
+.badge-statut {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 50px;
+  white-space: nowrap;
+
+  &--vert {
+    background: #e6f4ea;
+    color: #2e7d32;
+  }
+
+  &--orange {
+    background: #fff4e5;
+    color: #b26a00;
+  }
+
+  &--bleu {
+    background: #e8f1ff;
+    color: #2c5aa0;
+  }
+
+  &--rouge {
+    background: #fdecea;
+    color: #d32f2f;
+  }
+}
+
+/* ---------- Actions d'une ligne d'absence ---------- */
+.actions-absence {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.76rem;
+  padding: 0.35rem 0.6rem;
+  white-space: nowrap;
+  color: #fff;
+
+  &--vert {
+    background: #2e7d32;
+
+    &:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-icone {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 9px;
+  border: 1px solid #e1e4ea;
+  background: #fff;
+  color: #6c757d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #f1f3f7;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &--rouge {
+    color: #d32f2f;
+    border-color: #f8d7da;
+
+    &:hover:not(:disabled) {
+      background: #fdecea;
+    }
+  }
+
+  &--inline {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border: none;
+    background: transparent;
+    color: #2c5aa0;
+
+    &:hover {
+      background: #e8f1ff;
+    }
+  }
+}

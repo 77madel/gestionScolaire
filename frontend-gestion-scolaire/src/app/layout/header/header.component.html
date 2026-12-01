@@ -1,0 +1,139 @@
+<nav class="navbar navbar-expand-lg main-navbar sticky">
+  <div class="form-inline me-auto">
+    <ul class="navbar-nav msr-3">
+      <li>
+        <a data-toggle="sidebar" class="nav-link nav-link-lg
+          collapse-btn" (click)="mobileMenuSidebarOpen($event,'overlay-open')">
+          <i-feather name="menu"></i-feather>
+        </a></li>
+        <li>
+          <form class="form-inline me-auto">
+            <div class="search-element d-flex">
+              <input class="form-control" type="search" placeholder="{{'HEADER.SEARCH.TEXT' | translate}}"
+                aria-label="Search" data-width="200">
+                <button class="btn" type="submit">
+                  <i class="fas fa-search"></i>
+                </button>
+              </div>
+            </form>
+          </li>
+        </ul>
+      </div>
+      <ul class="navbar-nav navbar-right">
+        <li> <a class="nav-link nav-link-lg
+          collapse-btn" (click)="callFullscreen()">
+          <i-feather name="maximize"></i-feather>
+        </a>
+      </li>
+      <li ngbDropdown class="dropdown dropdown-list-toggle"><a ngbDropdownToggle data-toggle="dropdown"
+        class="nav-link nav-link-lg message-toggle remove-caret" style="position: relative;">
+        <i-feather name="mail" class="mailAnim1 collapse-btn"></i-feather>
+        @if (nonLues > 0) {
+          <span class="badge-notif">{{ nonLues > 9 ? '9+' : nonLues }}</span>
+        }
+      </a>
+      <div ngbDropdownMenu class="dropdown-menu dropdown-menu-right dropdown-list header-dropdown pullDown">
+        <div class="dropdown-header">
+          Notifications
+          <div class="float-end">
+            <a href="javascript:void(0)" (click)="toutMarquerLu()">Tout marquer comme lu</a>
+          </div>
+        </div>
+        <ng-scrollbar style="height: 280px" visibility="hover">
+          <div class="dropdown-list-content dropdown-list-message">
+            @for (notification of notifications; track notification.id) {
+              <a href="javascript:void(0)" class="dropdown-item"
+                 [class.dropdown-item-unread]="!notification.lue" (click)="ouvrirNotification(notification)">
+                <span class="dropdown-item-avatar text-white">
+                  <i-feather [name]="iconePourType(notification.type)" class="icon-16"></i-feather>
+                </span>
+                <span class="dropdown-item-desc">
+                  <span class="message-user">{{ notification.titre }}</span>
+                  <span class="time messege-text">{{ notification.message }}</span>
+                  <span class="time">{{ tempsEcoule(notification.dateCreation) }}</span>
+                </span>
+              </a>
+            }
+            @if (!notifications.length) {
+              <p class="text-muted text-center py-4 mb-0">Aucune notification.</p>
+            }
+          </div>
+        </ng-scrollbar>
+      </div>
+      </li>
+      <li class="dropdown dropdown-list-toggle" ngbDropdown>
+        <a data-toggle="dropdown" class="nav-link nav-link-lg lang-toggle remove-caret" ngbDropdownToggle>
+          @if (flagvalue !== undefined) {
+            <img src="{{flagvalue}}" alt="Header Language" height="16">
+            }
+            @if (flagvalue === undefined) {
+              <img src="{{defaultFlag}}" alt="Header Language" height="16">
+              }
+            </a>
+            <div class="dropdown-menu header-dropdown dropdown-menu-right lang-dropdown-list pullDown" ngbDropdownMenu>
+              @for (item of listLang; track item) {
+                <a href="javascript:void(0);" class="dropdown-item lang-item-list"
+                  (click)="setLanguage(item.text, item.lang, item.flag)" [ngClass]="{'active': langStoreValue === item.lang}">
+                  <img src="{{item.flag}}" alt="user-image" class="msr-1" height="12"> <span
+                  class="align-middle">{{item.text}}</span>
+                </a>
+              }
+            </div>
+          </li>
+          <li ngbDropdown class="dropdown dropdown-list-toggle"><a ngbDropdownToggle data-toggle="dropdown"
+            class="nav-link nav-link-lg message-toggle remove-caret" style="position: relative;">
+            <i-feather name="bell" class="bell collapse-btn"></i-feather>
+            @if (nonLues > 0) {
+              <span class="badge-notif">{{ nonLues > 9 ? '9+' : nonLues }}</span>
+            }
+          </a>
+          <div ngbDropdownMenu class="dropdown-menu dropdown-menu-right dropdown-list header-dropdown pullDown">
+            <div class="dropdown-header">
+              Notifications
+              <div class="float-end">
+                <a href="javascript:void(0)" (click)="toutMarquerLu()">Tout marquer comme lu</a>
+              </div>
+            </div>
+            <ng-scrollbar style="height: 280px" visibility="hover">
+              <div class="dropdown-list-content dropdown-list-icons">
+                @for (notification of notifications; track notification.id) {
+                  <a href="javascript:void(0)" class="dropdown-item"
+                     [class.dropdown-item-unread]="!notification.lue" (click)="ouvrirNotification(notification)">
+                    <span class="dropdown-item-icon l-bg-purple text-white">
+                      <i-feather [name]="iconePourType(notification.type)" class="icon-16"></i-feather>
+                    </span>
+                    <span class="dropdown-item-desc">
+                      {{ notification.message }}
+                      <span class="time">{{ tempsEcoule(notification.dateCreation) }}</span>
+                    </span>
+                  </a>
+                }
+                @if (!notifications.length) {
+                  <p class="text-muted text-center py-4 mb-0">Aucune notification.</p>
+                }
+              </div>
+            </ng-scrollbar>
+          </div>
+          </li>
+<li ngbDropdown><a ngbDropdownToggle data-toggle="dropdown"
+  class="nav-link dropdown-toggle nav-link-lg nav-link-user">
+  <img alt="image" src="assets/images/user.png" class="user-img-radious-style collapse-btn"> <span
+  class="d-sm-none d-lg-inline-block"></span></a>
+  <div ngbDropdownMenu class="dropdown-menu dropdown-menu-right header-dropdown pullDown">
+    <div class="dropdown-title">Hello Sarah..</div>
+    <a routerLink="/extra-pages/profile" class="dropdown-item has-icon"> <i class="far
+    fa-user"></i> Profile
+  </a> <a routerLink="/email/inbox" class="dropdown-item has-icon"> <i class="far fa-envelope"></i>
+  Email
+</a> <a href="" onClick="return false;" class="dropdown-item has-icon"> <i class="fas fa-cog"></i>
+Settings
+</a>
+<div class="dropdown-divider"></div>
+<a href="javascript:void(0);" class="dropdown-item has-icon text-danger" (click)="logout()"> <i
+class="fas fa-sign-out-alt"></i>
+Logout
+</a>
+</div>
+</li>
+</ul>
+</nav>

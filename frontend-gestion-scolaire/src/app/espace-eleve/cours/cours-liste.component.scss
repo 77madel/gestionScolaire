@@ -1,0 +1,245 @@
+.cours-liste {
+  &__titre {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  &__recherche {
+    position: relative;
+    max-width: 420px;
+
+    input {
+      border-radius: 50px;
+      padding-left: 2.5rem;
+    }
+
+    &-icone {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #8a94a6;
+    }
+  }
+
+  &__tri {
+    max-width: 200px;
+    border-radius: 50px;
+  }
+}
+
+.icon-14 {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-16 {
+  width: 16px;
+  height: 16px;
+}
+
+.cours-carte {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  }
+
+  &__bandeau {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #2c3a55;
+    color: #fff;
+    padding: 1rem;
+  }
+
+  &__avatar {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__enseignant {
+    flex-grow: 1;
+    min-width: 0;
+
+    &-nom {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &-role {
+      font-size: 0.75rem;
+      opacity: 0.75;
+    }
+  }
+
+  &__badge-matiere {
+    flex-shrink: 0;
+    background: #3f8cff;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 50px;
+    white-space: nowrap;
+  }
+
+  &__corps {
+    padding: 1rem;
+    flex-grow: 1;
+  }
+
+  &__titre {
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+  }
+
+  &__description {
+    color: #6c757d;
+    font-size: 0.85rem;
+    margin-bottom: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__pied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid #eef0f4;
+  }
+
+  &__stats {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  &__pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: #f1f3f7;
+    color: #6c757d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.55rem;
+    border-radius: 50px;
+  }
+
+  &__bouton {
+    border: none;
+    background: linear-gradient(135deg, #3f8cff, #2c3a55);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 50px;
+    white-space: nowrap;
+
+    &:hover {
+      opacity: 0.9;
+    }
+  }
+}
+
+.cours-liste-compacte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cours-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  &__avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    background: #2c3a55;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__infos {
+    flex-grow: 1;
+    min-width: 0;
+  }
+
+  &__titre {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    font-size: 0.78rem;
+    color: #6c757d;
+  }
+
+  &__stats {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  .cours-ligne {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,138 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">État d'assiduité</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/absences">Absences</a></li>
+    <li class="breadcrumb-item">État d'assiduité</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="card">
+      <div class="card-body">
+
+        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link" href="javascript:void(0)" [class.active]="onglet === 'classe'" (click)="changerOnglet('classe')">Par classe</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="javascript:void(0)" [class.active]="onglet === 'eleve'" (click)="changerOnglet('eleve')">Par élève</a>
+          </li>
+        </ul>
+
+        <div class="row mb-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label">Du</label>
+            <input type="date" class="form-control" [(ngModel)]="debut">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Au</label>
+            <input type="date" class="form-control" [(ngModel)]="fin">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Trimestre</label>
+            <select class="form-select" [(ngModel)]="periodeSelectionneeId" (change)="appliquerPeriode()">
+              <option value="">— Choisir —</option>
+              <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+            </select>
+          </div>
+          <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm" (click)="appliquerMoisEnCours()">Ce mois</button>
+            <button class="btn btn-outline-secondary btn-sm" (click)="appliquerAnneeEnCours()">Cette année</button>
+          </div>
+        </div>
+
+        <div *ngIf="onglet === 'classe'" class="row mb-3 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label">Classe *</label>
+            <select class="form-select" [(ngModel)]="classeId">
+              <option value="">— Sélectionner une classe —</option>
+              <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary w-100" [disabled]="chargement" (click)="genererParClasse()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="chargement"></span>
+              Générer
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="onglet === 'eleve'" class="mb-3">
+          <div *ngIf="!eleveSelectionne">
+            <label class="form-label">Rechercher un élève *</label>
+            <input type="text" class="form-control" placeholder="Rechercher par nom ou prénom..."
+                   [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+            <button class="btn btn-outline-secondary btn-sm mt-2" (click)="rechercherEleve()">Rechercher</button>
+
+            <div class="list-group mt-2" *ngIf="resultatsEleves.length">
+              <button type="button" class="list-group-item list-group-item-action"
+                      *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
+                {{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}
+              </button>
+            </div>
+            <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
+          </div>
+
+          <div class="alert alert-info d-flex justify-content-between align-items-center" *ngIf="eleveSelectionne">
+            <span>{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+            <span>
+              <button class="btn btn-sm btn-primary me-2" [disabled]="chargement" (click)="genererParEleve()">
+                <span class="spinner-border spinner-border-sm me-1" *ngIf="chargement"></span>
+                Générer
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" (click)="changerEleve()">Changer</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div *ngIf="!chargement && lignes.length">
+          <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-outline-primary btn-sm" [disabled]="telechargementPdfEnCours" (click)="telechargerPdf()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="telechargementPdfEnCours"></span>
+              Télécharger le PDF
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th>Élève</th>
+                  <th>Abs. justifiées</th>
+                  <th>Abs. non justifiées</th>
+                  <th>Retards justifiés</th>
+                  <th>Retards non justifiés</th>
+                  <th>Taux d'assiduité</th>
+                  <th>Alerte</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let ligne of lignes">
+                  <td>{{ ligne.prenom }} {{ ligne.nom }} — {{ ligne.matricule }}</td>
+                  <td>{{ ligne.absencesJustifiees }}</td>
+                  <td>{{ ligne.absencesNonJustifiees }}</td>
+                  <td>{{ ligne.retardsJustifies }}</td>
+                  <td>{{ ligne.retardsNonJustifies }}</td>
+                  <td>{{ ligne.tauxAssiduite }} %</td>
+                  <td>
+                    <span class="badge bg-light-danger text-danger" *ngIf="ligne.alerteAbsences || ligne.alerteRetards">⚠ Seuil dépassé</span>
+                    <span class="text-muted" *ngIf="!ligne.alerteAbsences && !ligne.alerteRetards">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="text-muted text-center py-4" *ngIf="!chargement && !lignes.length">
+          Sélectionnez une classe ou un élève et une période, puis cliquez sur « Générer ».
+        </p>
+
+      </div>
+    </div>
+  </div>
+</section>

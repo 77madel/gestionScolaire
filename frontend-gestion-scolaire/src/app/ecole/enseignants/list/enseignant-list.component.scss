@@ -1,0 +1,5 @@
+@import '../../_ui-ecole.scss';
+
+.table-enseignants {
+  @extend .table-generique;
+}

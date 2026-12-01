@@ -1,0 +1,87 @@
+.fiche {
+  max-width: 210mm;
+  margin: 0 auto;
+  background: #fff;
+  padding: 10mm;
+  color: #1a1a1a;
+  font-size: 13px;
+}
+
+.fiche-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.fiche-etab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fiche-logo { width: 48px; height: 48px; object-fit: contain; }
+.fiche-etab-nom { font-size: 1.1rem; font-weight: 800; text-transform: uppercase; }
+.fiche-etab-adresse { font-size: 0.8rem; color: #666; }
+.fiche-titre-bloc { text-align: right; }
+.fiche-titre { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.05em; }
+.fiche-date { font-size: 0.8rem; color: #666; }
+
+.fiche-section { margin-top: 18px; }
+.fiche-section-titre {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  border-bottom: 2px solid #1a1a1a;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+.fiche-identite { display: flex; gap: 16px; align-items: flex-start; }
+.fiche-photo {
+  width: 90px;
+  height: 110px;
+  flex: none;
+  border: 1px solid #999;
+  background: #f1f2f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.fiche-table {
+  width: 100%;
+  border-collapse: collapse;
+  th, td {
+    border: 1px solid #ccc;
+    padding: 5px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { width: 18%; background: #f6f6f6; font-weight: 700; white-space: nowrap; }
+}
+.fiche-table-tuteurs th { width: auto; }
+
+.fiche-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 40px;
+}
+.fiche-signature-bloc {
+  flex: 1;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #444;
+}
+.fiche-signature-ligne {
+  border-top: 1px solid #333;
+  margin-bottom: 6px;
+  height: 50px;
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .fiche { padding: 0; font-size: 12px; }
+  @page { size: A4; margin: 12mm; }
+}

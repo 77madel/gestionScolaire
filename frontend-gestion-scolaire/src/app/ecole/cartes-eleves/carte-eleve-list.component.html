@@ -1,0 +1,146 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style no-print">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Cartes élèves</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Cartes élèves</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="onglet-segmente no-print mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'cartes'"
+              (click)="verOnglet('cartes')">
+        <i-feather name="credit-card" class="icon-16"></i-feather> Cartes
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'parametrage'"
+              (click)="verOnglet('parametrage')">
+        <i-feather name="sliders" class="icon-16"></i-feather> Paramétrage
+      </button>
+    </div>
+
+    <app-carte-eleve-parametrage *ngIf="ongletActif === 'parametrage'"></app-carte-eleve-parametrage>
+
+    <ng-container *ngIf="ongletActif === 'cartes'">
+    <div class="alert alert-danger no-print" *ngIf="erreur">{{ erreur }}</div>
+
+    <!-- Barre d'outils -->
+    <div class="carte-arrondie no-print mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Rechercher</label>
+          <div class="recherche-icone">
+            <i-feather name="search" class="icon-16"></i-feather>
+            <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Nom, prénom ou matricule..." [(ngModel)]="recherche">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Niveau</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="niveauFiltre" (change)="changerNiveauFiltre()">
+            <option value="">Tous les niveaux</option>
+            <option *ngFor="let n of niveaux" [value]="n.id">{{ n.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Classe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeFiltre">
+            <option value="">Toutes</option>
+            <option *ngFor="let c of classesPourFiltre" [value]="c.id">{{ c.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2 justify-content-md-end">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="charger()" [disabled]="chargement">
+            <i-feather name="refresh-cw" class="icon-16"></i-feather> Actualiser
+          </button>
+          <button type="button" class="btn-pill btn-pill--plein" (click)="imprimer()" [disabled]="!cartesFiltrees.length">
+            <i-feather name="printer" class="icon-16"></i-feather> Imprimer
+          </button>
+        </div>
+      </div>
+      <p class="text-muted small mt-2 mb-0" *ngIf="niveauFiltre || classeFiltre">
+        "Imprimer" imprime uniquement les cartes correspondant aux filtres ci-dessus (impression en lot par niveau et/ou classe).
+      </p>
+      <p class="mt-3 mb-0" *ngIf="!chargement">
+        <span class="pastille-effectif">{{ cartesFiltrees.length }} élève(s) inscrit(s) — année {{ anneeLibelle }}</span>
+      </p>
+    </div>
+
+    <p class="text-muted no-print" *ngIf="chargement">Chargement des cartes...</p>
+    <div class="carte-arrondie text-center text-muted py-5 no-print" *ngIf="!chargement && !erreur && !cartesFiltrees.length">
+      <i-feather name="inbox" class="icon-32 mb-2"></i-feather>
+      <p class="mb-0">Aucun élève inscrit à afficher.</p>
+    </div>
+
+    <!-- Toutes les cartes, 3 par ligne -->
+    <div class="cartes-grille">
+      <div class="carte-bloc" *ngFor="let l of cartesFiltrees; trackBy: trackById">
+        <div class="carte-eleve" [class.carte-inactive]="!estActive(l)" [attr.id]="'carte-' + l.eleve.id"
+             [style.--carte-c1]="etablissement?.carteCouleurPrimaire"
+             [style.--carte-c2]="etablissement?.carteCouleurSecondaire">
+
+          <div class="ce-entete">
+            <div class="ce-logo" *ngIf="logoDataUrl; else logoDefaut">
+              <img [src]="logoDataUrl" alt="logo">
+            </div>
+            <ng-template #logoDefaut><div class="ce-logo ce-logo-defaut">&#127891;</div></ng-template>
+            <div class="ce-etab">
+              <div class="ce-etab-nom">{{ etablissement?.nom || 'Établissement scolaire' }}</div>
+              <div class="ce-etab-titre" *ngIf="etablissement?.carteTitre">{{ etablissement?.carteTitre }}</div>
+              <div class="ce-etab-sous">Année scolaire {{ anneeLibelle }}</div>
+            </div>
+            <div class="ce-badge" [class.ce-badge-ko]="!estActive(l)">
+              {{ estActive(l) ? 'CARTE VALIDE' : (l.carte ? 'ANNULÉE' : 'NON ÉDITÉE') }}
+            </div>
+          </div>
+          <div class="ce-vague"></div>
+
+          <div class="ce-corps">
+            <div class="ce-photo" *ngIf="etablissement?.carteAfficherPhoto !== false">
+              <img *ngIf="photoSrc(l) as src; else sansPhoto" [src]="src" alt="photo">
+              <ng-template #sansPhoto><span>{{ initiales(l) }}</span></ng-template>
+            </div>
+
+            <div class="ce-infos">
+              <div class="ce-nom">{{ l.eleve.prenom }} {{ l.eleve.nom }}</div>
+              <div class="ce-role">ÉLÈVE — {{ l.classe?.nom }}</div>
+              <hr>
+              <div class="ce-ligne"><span class="ce-lib">Niveau</span><span>{{ l.niveau?.libelle || '—' }}</span></div>
+              <div class="ce-ligne"><span class="ce-lib">Né(e) le</span><span>{{ l.eleve.dateNaissance | date:'dd/MM/yyyy' }}</span></div>
+              <div class="ce-ligne"><span class="ce-lib">Validité</span><span>{{ l.carte ? (l.carte.dateValidite | date:'dd/MM/yyyy') : '—' }}</span></div>
+            </div>
+
+            <div class="ce-qr" *ngIf="etablissement?.carteAfficherQrCode !== false">
+              <img *ngIf="l.qrDataUrl" [src]="l.qrDataUrl" alt="QR">
+              <div class="ce-qr-lib">SCANNER POUR VÉRIFIER</div>
+            </div>
+          </div>
+
+          <div class="ce-pied">
+            <div class="ce-matricule">
+              <span>MATRICULE</span>
+              <strong>{{ l.eleve.matricule }}</strong>
+            </div>
+            <div class="ce-signature">Signature de la direction</div>
+          </div>
+          <div class="ce-slogan" *ngIf="etablissement?.cartePiedDePage">{{ etablissement?.cartePiedDePage }}</div>
+        </div>
+
+        <div class="carte-actions no-print">
+          <button class="btn-action btn-action-primary" (click)="voirPdf(l)" [disabled]="!l.carte || pdfEnCours === l.eleve.id" title="Aperçu PDF">
+            <i class="fas fa-file-pdf"></i>
+          </button>
+          <button class="btn-action" (click)="voirHistorique(l)" title="Historique des versions">
+            <i class="fas fa-history"></i>
+          </button>
+          <button class="btn-action btn-action-warning" (click)="dupliquer(l)"
+                  [disabled]="!estActive(l) || actionEnCours === l.carte?.id" title="Carte perdue ou abîmée : réémettre une nouvelle version">
+            <i class="fas fa-redo"></i>
+          </button>
+          <button class="btn-action btn-action-danger" (click)="annuler(l)"
+                  [disabled]="!estActive(l) || actionEnCours === l.carte?.id" title="Annuler la carte">
+            <i class="fas fa-ban"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    </ng-container>
+  </div>
+</section>

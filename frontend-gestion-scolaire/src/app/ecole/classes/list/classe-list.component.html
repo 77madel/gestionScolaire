@@ -1,0 +1,66 @@
+<section class="main-content classes-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Classes</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Classes</li>
+    <li class="breadcrumb-item ms-auto" *ngIf="anneeLibelle">
+      <span class="badge-annee me-2">Année {{ anneeLibelle }}</span>
+      <a routerLink="/ecole/classes/nouveau" class="btn-pill btn-pill--plein">
+        <i-feather name="plus" class="icon-16"></i-feather> Nouvelle classe
+      </a>
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-classes align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Classe</th>
+              <th>Niveau</th>
+              <th>Filière</th>
+              <th>Effectif max</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let classe of classes">
+              <td>
+                <div class="classe-cellule">
+                  <div class="classe-cellule__icone"><i-feather name="grid" class="icon-16"></i-feather></div>
+                  <span class="classe-cellule__nom">{{ classe.nom }}</span>
+                </div>
+              </td>
+              <td><span class="badge-statut badge-statut--bleu">{{ libelleNiveau(classe.niveauId) }}</span></td>
+              <td>{{ libelleFiliere(classe.filiereId) }}</td>
+              <td>{{ classe.effectifMax }}</td>
+              <td class="text-end">
+                <button type="button" class="btn-icone" (click)="imprimerListe(classe)" title="Éditer la liste nominative de cette classe">
+                  <i-feather name="printer" class="icon-16"></i-feather>
+                </button>
+                <a [routerLink]="['/ecole/classes', classe.id]" class="btn-icone" title="Modifier">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
+                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(classe)" title="Supprimer">
+                  <i-feather name="trash-2" class="icon-16"></i-feather>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!classes.length">
+              <td colspan="5" class="text-center text-muted py-4">Aucune classe pour cette année scolaire.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement">
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+      </div>
+
+    </div>
+  </div>
+</section>

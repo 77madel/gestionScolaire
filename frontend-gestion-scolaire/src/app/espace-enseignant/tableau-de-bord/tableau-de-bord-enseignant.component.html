@@ -1,0 +1,139 @@
+<section class="main-content tableau-bord-enseignant-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Tableau de bord</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Tableau de bord</li>
+    <li class="breadcrumb-item ms-auto" *ngIf="anneeLibelle">
+      <span class="badge-annee">Année scolaire {{ anneeLibelle }}</span>
+    </li>
+  </ul>
+
+  <div class="section-body">
+
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+
+    <ng-container *ngIf="!chargement && enseignant">
+
+      <div class="enseignant-bandeau mb-3">
+        <span class="enseignant-bandeau__avatar">{{ initiales() }}</span>
+        <div>
+          <h5 class="enseignant-bandeau__nom">{{ enseignant.prenom }} {{ enseignant.nom }}</h5>
+          <span class="text-muted" *ngIf="enseignant.specialite">{{ enseignant.specialite }}</span>
+        </div>
+      </div>
+
+      <!-- Indicateurs clés -->
+      <div class="row">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3">
+          <div class="kpi-carte">
+            <div class="kpi-carte__icone" style="background:#e8f1ff; color:#2c5aa0;">
+              <i-feather name="grid" class="icon-22"></i-feather>
+            </div>
+            <div class="kpi-carte__texte">
+              <div class="kpi-carte__valeur">{{ nombreClasses }}</div>
+              <div class="kpi-carte__titre">Classes</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3">
+          <div class="kpi-carte">
+            <div class="kpi-carte__icone" style="background:#e6f4ea; color:#2e7d32;">
+              <i-feather name="book-open" class="icon-22"></i-feather>
+            </div>
+            <div class="kpi-carte__texte">
+              <div class="kpi-carte__valeur">{{ nombreMatieres }}</div>
+              <div class="kpi-carte__titre">Matières</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3">
+          <div class="kpi-carte">
+            <div class="kpi-carte__icone" style="background:#fff4e5; color:#b26a00;">
+              <i-feather name="clock" class="icon-22"></i-feather>
+            </div>
+            <div class="kpi-carte__texte">
+              <div class="kpi-carte__valeur">{{ volumeHoraireTotal }} h</div>
+              <div class="kpi-carte__titre">Charge horaire / semaine</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3">
+          <div class="kpi-carte">
+            <div class="kpi-carte__icone" style="background:#fdecea; color:#d32f2f;">
+              <i-feather name="check-square" class="icon-22"></i-feather>
+            </div>
+            <div class="kpi-carte__texte">
+              <div class="kpi-carte__valeur">{{ creneauxAujourdhui.length }}</div>
+              <div class="kpi-carte__titre">Cours aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions rapides -->
+      <div class="actions-rapides mb-3">
+        <a routerLink="/ecole/appel" class="btn-pill btn-pill--plein">
+          <i-feather name="check-square" class="icon-16"></i-feather> Faire l'appel
+        </a>
+        <a routerLink="/ecole/notes" class="btn-pill btn-pill--contour">
+          <i-feather name="edit-3" class="icon-16"></i-feather> Saisir des notes
+        </a>
+        <a routerLink="/ecole/evaluations" class="btn-pill btn-pill--contour">
+          <i-feather name="file-text" class="icon-16"></i-feather> Mes évaluations
+        </a>
+        <a routerLink="/espace-enseignant/emploi-du-temps" class="btn-pill btn-pill--contour">
+          <i-feather name="calendar" class="icon-16"></i-feather> Emploi du temps
+        </a>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-6 mb-3">
+          <div class="carte-arrondie h-100">
+            <div class="carte-arrondie__entete">
+              <h6 class="mb-0">Mes cours aujourd'hui</h6>
+            </div>
+            <p class="text-muted text-center py-4 mb-0" *ngIf="!creneauxAujourdhui.length">Aucun cours aujourd'hui.</p>
+            <div class="creneau-carte mb-2" *ngFor="let creneau of creneauxAujourdhui">
+              <div class="creneau-carte__heure">
+                <i-feather name="clock" class="icon-14"></i-feather>
+                {{ creneau.heureDebut.substring(0,5) }} - {{ creneau.heureFin.substring(0,5) }}
+              </div>
+              <div class="creneau-carte__matiere">{{ libelleMatiere(creneau.matiereId) }} - {{ nomClasse(creneau.classeId) }}</div>
+              <div class="creneau-carte__detail">Salle {{ nomSalle(creneau.salleId) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 mb-3">
+          <div class="carte-arrondie h-100">
+            <div class="carte-arrondie__entete">
+              <h6 class="mb-0">Mes classes</h6>
+            </div>
+            <div class="table-responsive" *ngIf="lignesClasses.length">
+              <table class="table table-classes-enseignant align-middle mb-0">
+                <thead><tr><th>Classe</th><th>Matière(s)</th><th>Vol. horaire</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let ligne of lignesClasses">
+                    <td>
+                      <div class="classe-cellule">
+                        <div class="classe-cellule__icone"><i-feather name="grid" class="icon-16"></i-feather></div>
+                        <span class="classe-cellule__nom">{{ ligne.nomClasse }}</span>
+                      </div>
+                    </td>
+                    <td>{{ ligne.matieres.join(', ') }}</td>
+                    <td>{{ ligne.volumeHoraire }} h</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-muted text-center py-4 mb-0" *ngIf="!lignesClasses.length">Aucune classe affectée pour cette année.</p>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+  </div>
+</section>

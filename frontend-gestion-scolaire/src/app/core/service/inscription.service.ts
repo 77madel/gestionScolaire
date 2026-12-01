@@ -1,0 +1,65 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { InscriptionDto } from '../models/api/inscription.model';
+import { CarteEleveDto } from '../models/api/carte-eleve.model';
+import { Page } from '../models/api/page.model';
+import { TypeInscription } from '../models/api/enums';
+
+@Injectable({ providedIn: 'root' })
+export class InscriptionService {
+  private readonly base = `${environment.apiUrl}/inscriptions`;
+
+  constructor(private http: HttpClient) {}
+
+  findById(id: string): Observable<InscriptionDto> {
+    return this.http.get<InscriptionDto>(`${this.base}/${id}`);
+  }
+
+  findByClasse(classeId: string, options?: { page?: number; size?: number }): Observable<Page<InscriptionDto>> {
+    const params = new HttpParams()
+      .set('page', options?.page ?? 0)
+      .set('size', options?.size ?? 50);
+    return this.http.get<Page<InscriptionDto>>(`${this.base}/classe/${classeId}`, { params });
+  }
+
+  historiqueEleve(eleveId: string, options?: { page?: number; size?: number }): Observable<Page<InscriptionDto>> {
+    const params = new HttpParams()
+      .set('page', options?.page ?? 0)
+      .set('size', options?.size ?? 20);
+    return this.http.get<Page<InscriptionDto>>(`${this.base}/eleve/${eleveId}/historique`, { params });
+  }
+
+  inscrire(eleveId: string, classeId: string, type: TypeInscription): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(this.base, { eleveId, classeId, type });
+  }
+
+  /** Transfert de classe en cours d'année, tracé dans le journal d'audit - cf. CLS-03. */
+  transferer(id: string, classeId: string, utilisateurId: string, motif?: string): Observable<InscriptionDto> {
+    let params = new HttpParams().set('classeId', classeId).set('utilisateurId', utilisateurId);
+    if (motif) params = params.set('motif', motif);
+    return this.http.post<InscriptionDto>(`${this.base}/${id}/transferer`, {}, { params });
+  }
+
+  /** Valide le dossier et déclenche la génération automatique de la carte d'élève (PDF inclus). */
+  valider(id: string): Observable<CarteEleveDto> {
+    return this.http.post<CarteEleveDto>(`${this.base}/${id}/valider`, {});
+  }
+
+  /** Marque le dossier comme incomplet (pièces manquantes...) avec motif - cf. INS-06. */
+  marquerIncomplet(id: string, motif: string): Observable<InscriptionDto> {
+    const params = new HttpParams().set('motif', motif);
+    return this.http.post<InscriptionDto>(`${this.base}/${id}/incomplet`, {}, { params });
+  }
+
+  /** Rejette le dossier avec motif - cf. INS-06. */
+  rejeter(id: string, motif: string): Observable<InscriptionDto> {
+    const params = new HttpParams().set('motif', motif);
+    return this.http.post<InscriptionDto>(`${this.base}/${id}/rejeter`, {}, { params });
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+}
