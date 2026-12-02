@@ -4,6 +4,8 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.enums.StatutAnneeScolaire;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AnneeScolaireService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.UUID;
 public class AnneeScolaireServiceImpl implements AnneeScolaireService {
 
     private final AnneeScolaireRepository anneeScolaireRepository;
+    private final SecurityService securityService;
 
     @Override
     public AnneeScolaire create(AnneeScolaire anneeScolaire) {
@@ -34,29 +37,32 @@ public class AnneeScolaireServiceImpl implements AnneeScolaireService {
     @Override
     @Transactional(readOnly = true)
     public AnneeScolaire findById(UUID id) {
-        return anneeScolaireRepository.findById(id)
+        AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", id));
+        securityService.verifierMemeEtablissement(anneeScolaire.getEtablissementId());
+        return anneeScolaire;
     }
 
     @Override
     @Transactional(readOnly = true)
     public AnneeScolaire findActive() {
-        return anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE)
+        return anneeScolaireRepository.findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, TenantContext.get())
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune année scolaire active n'est définie"));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AnneeScolaire> findAll() {
-        return anneeScolaireRepository.findAll();
+        return anneeScolaireRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override
     public AnneeScolaire activer(UUID id) {
         AnneeScolaire nouvelle = findById(id);
 
-        // Une seule année active à la fois : l'ancienne (si différente) est automatiquement archivée.
-        anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE)
+        // Une seule année active à la fois PAR ÉTABLISSEMENT : l'ancienne année active du même
+        // établissement (si différente) est automatiquement archivée.
+        anneeScolaireRepository.findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, nouvelle.getEtablissementId())
                 .filter(actuelle -> !actuelle.getId().equals(id))
                 .ifPresent(actuelle -> {
                     actuelle.setStatut(StatutAnneeScolaire.ARCHIVEE);

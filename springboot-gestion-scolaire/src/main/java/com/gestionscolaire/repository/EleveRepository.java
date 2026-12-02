@@ -6,6 +6,8 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -32,7 +34,22 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
     /** Détection de doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
     List<Eleve> findByNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(String nom, String prenom, LocalDate dateNaissance);
 
-    List<Eleve> findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(String nom, String prenom);
+    List<Eleve> findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
+            UUID etablissementId, String nom, String prenom, LocalDate dateNaissance);
 
-    Page<Eleve> findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(String nom, String prenom, Pageable pageable);
+    List<Eleve> findByEtablissementId(UUID etablissementId);
+
+    Page<Eleve> findByEtablissementId(UUID etablissementId, Pageable pageable);
+
+    List<Eleve> findByEtablissementIdAndStatutScolarite(UUID etablissementId, StatutScolarite statutScolarite);
+
+    Page<Eleve> findByEtablissementIdAndStatutScolarite(UUID etablissementId, StatutScolarite statutScolarite, Pageable pageable);
+
+    @Query("SELECT e FROM Eleve e WHERE e.etablissementId = :etablissementId "
+            + "AND (LOWER(e.nom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')))")
+    List<Eleve> rechercherParNom(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle);
+
+    @Query("SELECT e FROM Eleve e WHERE e.etablissementId = :etablissementId "
+            + "AND (LOWER(e.nom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')))")
+    Page<Eleve> rechercherParNom(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle, Pageable pageable);
 }

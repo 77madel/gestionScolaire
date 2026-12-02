@@ -14,6 +14,8 @@ import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.NiveauRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.CarteEleveService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class CarteEleveServiceImpl implements CarteEleveService {
     private final NiveauRepository niveauRepository;
     private final InscriptionRepository inscriptionRepository;
     private final StorageService storageService;
+    private final SecurityService securityService;
 
     @Override
     public CarteEleve genererPourInscription(Inscription inscription) {
@@ -63,7 +66,7 @@ public class CarteEleveServiceImpl implements CarteEleveService {
                 .build();
         carte = carteEleveRepository.save(carte);
 
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         String cheminPhotoAbsolu = eleve.getPhoto() != null && !eleve.getPhoto().isBlank()
                 ? storageService.resoudre(eleve.getPhoto()).toString()
                 : null;
@@ -89,8 +92,10 @@ public class CarteEleveServiceImpl implements CarteEleveService {
     @Override
     @Transactional(readOnly = true)
     public CarteEleve findById(UUID id) {
-        return carteEleveRepository.findById(id)
+        CarteEleve carte = carteEleveRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Carte élève", id));
+        securityService.verifierMemeEtablissement(carte.getEtablissementId());
+        return carte;
     }
 
     @Override

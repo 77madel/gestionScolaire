@@ -27,18 +27,18 @@ public interface TuteurRepository extends JpaRepository<Tuteur, UUID> {
 
     boolean existsByEleveIdAndUtilisateurId(UUID eleveId, UUID utilisateurId);
 
-    /** Liste globale (tous élèves confondus), avec recherche optionnelle sur le tuteur ou l'élève rattaché. */
-    @Query(value = "SELECT t FROM Tuteur t JOIN FETCH t.eleve e WHERE :q IS NULL OR :q = '' "
+    /** Liste de l'établissement courant, avec recherche optionnelle sur le tuteur ou l'élève rattaché. */
+    @Query(value = "SELECT t FROM Tuteur t JOIN FETCH t.eleve e WHERE t.etablissementId = :etablissementId AND (:q IS NULL OR :q = '' "
             + "OR LOWER(t.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(t.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(e.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%'))",
-            countQuery = "SELECT COUNT(t) FROM Tuteur t JOIN t.eleve e WHERE :q IS NULL OR :q = '' "
+            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%')))",
+            countQuery = "SELECT COUNT(t) FROM Tuteur t JOIN t.eleve e WHERE t.etablissementId = :etablissementId AND (:q IS NULL OR :q = '' "
             + "OR LOWER(t.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(t.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(e.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
             + "OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%'))")
-    Page<Tuteur> rechercher(@Param("q") String q, Pageable pageable);
+            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%')))")
+    Page<Tuteur> rechercher(@Param("etablissementId") UUID etablissementId, @Param("q") String q, Pageable pageable);
 }

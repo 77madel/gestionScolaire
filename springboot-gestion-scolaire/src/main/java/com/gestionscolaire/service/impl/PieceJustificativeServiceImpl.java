@@ -7,6 +7,7 @@ import com.gestionscolaire.model.PieceJustificative;
 import com.gestionscolaire.model.enums.TypePieceJustificative;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.PieceJustificativeRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.PieceJustificativeService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     private final PieceJustificativeRepository pieceJustificativeRepository;
     private final InscriptionRepository inscriptionRepository;
     private final StorageService storageService;
+    private final SecurityService securityService;
 
     @Override
     public PieceJustificative uploader(UUID inscriptionId, TypePieceJustificative type, MultipartFile fichier) {
@@ -85,8 +87,10 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     @Override
     @Transactional(readOnly = true)
     public PieceJustificative findById(UUID id) {
-        return pieceJustificativeRepository.findById(id)
+        PieceJustificative piece = pieceJustificativeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pièce justificative", id));
+        securityService.verifierMemeEtablissement(piece.getEtablissementId());
+        return piece;
     }
 
     @Override

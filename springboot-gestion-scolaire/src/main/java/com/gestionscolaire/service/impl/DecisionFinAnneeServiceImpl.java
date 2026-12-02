@@ -31,6 +31,8 @@ import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.repository.PeriodeRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.DecisionFinAnneeService;
 import com.gestionscolaire.service.InscriptionService;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +67,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     private final EtablissementRepository etablissementRepository;
     private final ClasseRepository classeRepository;
     private final InscriptionService inscriptionService;
+    private final SecurityService securityService;
 
     private static final BigDecimal SEUIL_PASSAGE_DEFAUT = new BigDecimal("10.00");
 
@@ -113,8 +116,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
             return new PropositionAutomatique(TypeDecision.PASSAGE, null);
         }
 
-        BigDecimal seuilPassage = etablissementRepository.findAll().stream()
-                .findFirst()
+        BigDecimal seuilPassage = etablissementRepository.findById(TenantContext.get())
                 .map(Etablissement::getSeuilPassage)
                 .orElse(SEUIL_PASSAGE_DEFAUT);
 
@@ -229,8 +231,10 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     @Override
     @Transactional(readOnly = true)
     public DecisionFinAnnee findById(UUID id) {
-        return decisionFinAnneeRepository.findById(id)
+        DecisionFinAnnee decision = decisionFinAnneeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Décision de fin d'année", id));
+        securityService.verifierMemeEtablissement(decision.getEtablissementId());
+        return decision;
     }
 
     @Override

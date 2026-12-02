@@ -62,9 +62,39 @@ résiduel est : un appelant qui transmettrait délibérément un id appartenant 
 établissement obtiendrait quand même les données liées à cet id. À fermer si besoin en ajoutant
 `etablissementId` à ces requêtes dérivées (ex. `findByClasseIdAndAnneeScolaireIdAndEtablissementId`).
 
+## Lot 2 : Élèves, tuteurs, inscriptions, scolarité (fait)
+
+Isolation appliquée pour `AnneeScolaire`, `Eleve`, `Tuteur`, `Inscription`, `CarteEleve`,
+`Absence`, `DecisionFinAnnee`, `SortieEleve`, `PaiementScolarite`, `PieceJustificative` :
+
+- Même méthode que le lot 1 (listes sans filtre → `findByEtablissementId` ; `findById` →
+  `verifierMemeEtablissement`).
+- **Correctif important** : `AnneeScolaireServiceImpl.findActive()` utilisait
+  `findByStatut(ACTIVE)` sans filtre établissement - avec un deuxième établissement, ça pouvait
+  renvoyer l'année active d'un *autre* établissement (comportement non déterministe dès que deux
+  établissements ont chacun une année ACTIVE). Corrigé en `findByStatutAndEtablissementId`.
+  `activer()` n'archive désormais que l'ancienne année active du même établissement.
+- Tous les usages de `etablissementRepository.findAll().stream().findFirst()` dans
+  `CarteEleveServiceImpl`, `AbsenceServiceImpl`, `DecisionFinAnneeServiceImpl` (logo de la carte,
+  seuils d'alerte d'assiduité, seuil de passage) remplacés par
+  `etablissementRepository.findById(TenantContext.get())`.
+- `Tuteur.rechercher` (recherche globale tous élèves confondus) filtré par établissement.
+
+Vérifié avec un second établissement réel : **l'année scolaire active de l'établissement A reste
+inchangée même après création d'une année ACTIVE chez l'établissement B** (le bug qu'aurait
+laissé `findByStatut` seul) ; 403 sur élève/tuteur/année scolaire d'un autre établissement ;
+listes et recherche correctement filtrées ; suite de tests existante verte (2 tests ont dû être
+mis à jour pour mocker `SecurityService`, sans changer ce qu'ils vérifient).
+
+**Limite assumée** : pas de filtre établissement sur les requêtes déjà paramétrées par un id
+parent (`Inscription.findByClasse`, `Absence` par créneau/élève, génération du récapitulatif
+d'assiduité par classe...) - même gap résiduel que le lot 1. `Eleve.genererMatricule()` numérote
+sa séquence sur `count()` global (tous établissements confondus) : un nouvel établissement ne
+repart pas de 1 - cosmétique, pas un problème d'isolation (le matricule est unique par
+établissement grâce à la contrainte composite).
+
 ## Prochains lots
 
-2. Élèves, tuteurs, inscriptions, scolarité
 3. Évaluations, notes, bulletins
 4. Communication, notifications, cartes élèves, sorties
 

@@ -9,6 +9,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.model.enums.TypeInscription;
 import com.gestionscolaire.repository.*;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.DecisionFinAnneeServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,7 @@ class DecisionFinAnneeServiceImplTest {
     @Mock private EtablissementRepository etablissementRepository;
     @Mock private ClasseRepository classeRepository;
     @Mock private InscriptionService inscriptionService;
+    @Mock private SecurityService securityService;
 
     @InjectMocks
     private DecisionFinAnneeServiceImpl decisionFinAnneeService;
@@ -113,7 +115,7 @@ class DecisionFinAnneeServiceImplTest {
                 .thenReturn(Optional.of(periodeFinale));
         when(bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()))
                 .thenReturn(Optional.of(bulletin));
-        when(etablissementRepository.findAll()).thenReturn(List.of(etablissement));
+        when(etablissementRepository.findById(any())).thenReturn(Optional.of(etablissement));
         when(niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(niveauActuel.getOrdre()))
                 .thenReturn(Optional.of(niveauSuperieur));
 
@@ -139,7 +141,7 @@ class DecisionFinAnneeServiceImplTest {
                 .thenReturn(Optional.of(periodeFinale));
         when(bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()))
                 .thenReturn(Optional.of(bulletin));
-        when(etablissementRepository.findAll()).thenReturn(List.of(etablissement));
+        when(etablissementRepository.findById(any())).thenReturn(Optional.of(etablissement));
 
         DecisionFinAnnee decision = decisionFinAnneeService.proposer(eleve, anneeScolaire.getId());
 

@@ -36,6 +36,8 @@ import com.gestionscolaire.service.AbsenceService;
 import com.gestionscolaire.service.AlerteAssiduite;
 import com.gestionscolaire.service.AppelEntree;
 import com.gestionscolaire.service.LigneRecapitulatifAssiduite;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NotificationInterneService;
 import com.gestionscolaire.service.NotificationService;
 import com.gestionscolaire.storage.StorageService;
@@ -77,6 +79,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     private final NotificationService notificationService;
     private final NotificationInterneService notificationInterneService;
     private final ClasseRepository classeRepository;
+    private final SecurityService securityService;
 
     @Override
     public Absence enregistrer(Absence absence) {
@@ -327,8 +330,10 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public Absence findById(UUID id) {
-        return absenceRepository.findById(id)
+        Absence absence = absenceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Absence", id));
+        securityService.verifierMemeEtablissement(absence.getEtablissementId());
+        return absence;
     }
 
     @Override
@@ -383,7 +388,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public AlerteAssiduite evaluerAlerte(UUID eleveId, LocalDate debut, LocalDate fin) {
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         int seuilAbsences = etablissement != null ? etablissement.getSeuilAlerteAbsencesNonJustifiees() : 3;
         int seuilRetards = etablissement != null ? etablissement.getSeuilAlerteRetardsNonJustifies() : 3;
 
@@ -401,7 +406,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     public LigneRecapitulatifAssiduite genererRecapitulatifEleve(UUID eleveId, LocalDate debut, LocalDate fin) {
         Eleve eleve = eleveRepository.findById(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         UUID classeId = etablissement != null && etablissement.getAnneeScolaireActive() != null
                 ? inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleveId, etablissement.getAnneeScolaireActive().getId())
                         .map(i -> i.getClasse().getId()).orElse(null)
@@ -412,7 +417,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<LigneRecapitulatifAssiduite> genererRecapitulatifClasse(UUID classeId, LocalDate debut, LocalDate fin) {
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         return inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE).stream()
                 .map(inscription -> construireLigneRecapitulatif(inscription.getEleve(), classeId, debut, fin, etablissement))
                 .toList();
@@ -424,7 +429,7 @@ public class AbsenceServiceImpl implements AbsenceService {
         Eleve eleve = eleveRepository.findById(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
         LigneRecapitulatifAssiduite ligne = genererRecapitulatifEleve(eleveId, debut, fin);
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         String titre = "Élève : " + eleve.getNom() + " " + eleve.getPrenom() + " (matricule " + eleve.getMatricule() + ")";
         return RecapitulatifAssiduitePdfGenerator.generer(titre, debut, fin, List.of(ligne), etablissement);
     }
@@ -435,7 +440,7 @@ public class AbsenceServiceImpl implements AbsenceService {
         Classe classe = classeRepository.findById(classeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
         List<LigneRecapitulatifAssiduite> lignes = genererRecapitulatifClasse(classeId, debut, fin);
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         return RecapitulatifAssiduitePdfGenerator.generer("Classe : " + classe.getNom(), debut, fin, lignes, etablissement);
     }
 

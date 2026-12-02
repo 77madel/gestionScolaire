@@ -3,6 +3,8 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.repository.TuteurRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.TuteurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,6 +21,7 @@ import java.util.UUID;
 public class TuteurServiceImpl implements TuteurService {
 
     private final TuteurRepository tuteurRepository;
+    private final SecurityService securityService;
 
     @Override
     public Tuteur create(Tuteur tuteur) {
@@ -52,8 +55,10 @@ public class TuteurServiceImpl implements TuteurService {
     @Override
     @Transactional(readOnly = true)
     public Tuteur findById(UUID id) {
-        return tuteurRepository.findById(id)
+        Tuteur tuteur = tuteurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tuteur", id));
+        securityService.verifierMemeEtablissement(tuteur.getEtablissementId());
+        return tuteur;
     }
 
     @Override
@@ -72,7 +77,7 @@ public class TuteurServiceImpl implements TuteurService {
     @Override
     @Transactional(readOnly = true)
     public Page<Tuteur> rechercher(String q, Pageable pageable) {
-        return tuteurRepository.rechercher(q, pageable);
+        return tuteurRepository.rechercher(TenantContext.get(), q, pageable);
     }
 
     @Override

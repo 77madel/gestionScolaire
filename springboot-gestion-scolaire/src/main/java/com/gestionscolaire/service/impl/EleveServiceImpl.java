@@ -9,6 +9,8 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class EleveServiceImpl implements EleveService {
 
     private final EleveRepository eleveRepository;
     private final StorageService storageService;
+    private final SecurityService securityService;
 
     @Override
     public Eleve create(Eleve eleve) {
@@ -51,8 +54,10 @@ public class EleveServiceImpl implements EleveService {
     @Override
     @Transactional(readOnly = true)
     public Eleve findById(UUID id) {
-        return eleveRepository.findById(id)
+        Eleve eleve = eleveRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", id));
+        securityService.verifierMemeEtablissement(eleve.getEtablissementId());
+        return eleve;
     }
 
     @Override
@@ -72,43 +77,44 @@ public class EleveServiceImpl implements EleveService {
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> findAll() {
-        return eleveRepository.findAll();
+        return eleveRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> findByStatutScolarite(StatutScolarite statut) {
-        return eleveRepository.findByStatutScolarite(statut);
+        return eleveRepository.findByEtablissementIdAndStatutScolarite(TenantContext.get(), statut);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> rechercherParNom(String motCle) {
-        return eleveRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(motCle, motCle);
+        return eleveRepository.rechercherParNom(TenantContext.get(), motCle);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> rechercherParNom(String motCle, Pageable pageable) {
-        return eleveRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(motCle, motCle, pageable);
+        return eleveRepository.rechercherParNom(TenantContext.get(), motCle, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> findAll(Pageable pageable) {
-        return eleveRepository.findAll(pageable);
+        return eleveRepository.findByEtablissementId(TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> findByStatutScolarite(StatutScolarite statut, Pageable pageable) {
-        return eleveRepository.findByStatutScolarite(statut, pageable);
+        return eleveRepository.findByEtablissementIdAndStatutScolarite(TenantContext.get(), statut, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance) {
-        return eleveRepository.findByNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(nom, prenom, dateNaissance);
+        return eleveRepository.findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
+                TenantContext.get(), nom, prenom, dateNaissance);
     }
 
     @Override

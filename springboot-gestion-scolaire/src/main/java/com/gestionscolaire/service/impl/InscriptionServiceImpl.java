@@ -20,6 +20,7 @@ import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class InscriptionServiceImpl implements InscriptionService {
     private final ClasseRepository classeRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journalAuditService;
+    private final SecurityService securityService;
 
     @Override
     public Inscription inscrire(Eleve eleve, Classe classe, TypeInscription type) {
@@ -136,8 +138,10 @@ public class InscriptionServiceImpl implements InscriptionService {
     @Override
     @Transactional(readOnly = true)
     public Inscription findById(UUID id) {
-        return inscriptionRepository.findById(id)
+        Inscription inscription = inscriptionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Inscription", id));
+        securityService.verifierMemeEtablissement(inscription.getEtablissementId());
+        return inscription;
     }
 
     /**

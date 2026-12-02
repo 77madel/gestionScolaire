@@ -7,6 +7,7 @@ import com.gestionscolaire.model.SortieEleve;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.SortieEleveRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.SortieEleveService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class SortieEleveServiceImpl implements SortieEleveService {
     private final SortieEleveRepository sortieEleveRepository;
     private final EleveRepository eleveRepository;
     private final StorageService storageService;
+    private final SecurityService securityService;
 
     @Override
     public SortieEleve enregistrerSortie(SortieEleve sortieEleve) {
@@ -91,7 +93,9 @@ public class SortieEleveServiceImpl implements SortieEleveService {
     @Override
     @Transactional(readOnly = true)
     public SortieEleve findById(UUID id) {
-        return sortieEleveRepository.findById(id)
+        SortieEleve sortie = sortieEleveRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sortie élève", id));
+        securityService.verifierMemeEtablissement(sortie.getEtablissementId());
+        return sortie;
     }
 }

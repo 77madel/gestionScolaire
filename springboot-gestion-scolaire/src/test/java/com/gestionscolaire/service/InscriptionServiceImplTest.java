@@ -10,6 +10,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.enums.TypeInscription;
 import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.InscriptionServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,8 @@ class InscriptionServiceImplTest {
     private InscriptionRepository inscriptionRepository;
     @Mock
     private DecisionFinAnneeRepository decisionFinAnneeRepository;
+    @Mock
+    private SecurityService securityService;
 
     @InjectMocks
     private InscriptionServiceImpl inscriptionService;
