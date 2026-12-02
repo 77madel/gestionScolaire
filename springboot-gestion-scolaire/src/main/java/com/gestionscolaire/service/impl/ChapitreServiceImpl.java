@@ -29,8 +29,10 @@ public class ChapitreServiceImpl implements ChapitreService {
     @Override
     @Transactional(readOnly = true)
     public Chapitre findById(UUID id) {
-        return chapitreRepository.findById(id)
+        Chapitre chapitre = chapitreRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Chapitre", id));
+        securityService.verifierMemeEtablissement(chapitre.getEtablissementId());
+        return chapitre;
     }
 
     @Override

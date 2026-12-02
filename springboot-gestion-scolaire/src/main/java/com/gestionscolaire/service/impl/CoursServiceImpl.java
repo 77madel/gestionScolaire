@@ -77,8 +77,10 @@ public class CoursServiceImpl implements CoursService {
     @Override
     @Transactional(readOnly = true)
     public Cours findById(UUID id) {
-        return coursRepository.findById(id)
+        Cours cours = coursRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cours", id));
+        securityService.verifierMemeEtablissement(cours.getEtablissementId());
+        return cours;
     }
 
     @Override

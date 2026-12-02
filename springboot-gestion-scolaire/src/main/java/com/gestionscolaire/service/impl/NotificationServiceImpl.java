@@ -26,6 +26,7 @@ import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.repository.NotificationRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -59,6 +60,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final InscriptionRepository inscriptionRepository;
     private final AnnonceRepository annonceRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final SecurityService securityService;
 
     @Override
     public Notification envoyer(Utilisateur destinataire, TypeNotification type, CanalNotification canal, String contenu) {
@@ -208,7 +210,9 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional(readOnly = true)
     public Notification findById(UUID id) {
-        return notificationRepository.findById(id)
+        Notification notification = notificationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification", id));
+        securityService.verifierMemeEtablissement(notification.getEtablissementId());
+        return notification;
     }
 }

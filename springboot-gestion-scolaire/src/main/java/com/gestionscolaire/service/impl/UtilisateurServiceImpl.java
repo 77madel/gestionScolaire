@@ -8,6 +8,8 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import java.util.UUID;
 public class UtilisateurServiceImpl implements UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final SecurityService securityService;
 
     @Override
     public Utilisateur create(Utilisateur utilisateur) {
@@ -41,39 +44,43 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     @Transactional(readOnly = true)
     public Utilisateur findById(UUID id) {
-        return utilisateurRepository.findById(id)
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", id));
+        securityService.verifierMemeEtablissement(utilisateur.getEtablissementId());
+        return utilisateur;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Utilisateur findByLogin(String login) {
-        return utilisateurRepository.findByLogin(login)
+        Utilisateur utilisateur = utilisateurRepository.findByLogin(login)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec le login " + login));
+        securityService.verifierMemeEtablissement(utilisateur.getEtablissementId());
+        return utilisateur;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Utilisateur> findAll() {
-        return utilisateurRepository.findAll();
+        return utilisateurRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Utilisateur> findByRole(Role role) {
-        return utilisateurRepository.findByRole(role);
+        return utilisateurRepository.findByRoleAndEtablissementId(role, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Utilisateur> findByRole(Role role, Pageable pageable) {
-        return utilisateurRepository.findByRole(role, pageable);
+        return utilisateurRepository.findByRoleAndEtablissementId(role, TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Utilisateur> findAll(Pageable pageable) {
-        return utilisateurRepository.findAll(pageable);
+        return utilisateurRepository.findByEtablissementId(TenantContext.get(), pageable);
     }
 
     @Override

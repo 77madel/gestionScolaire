@@ -13,6 +13,8 @@ import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.LettreAvertissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AbsenceService;
 import com.gestionscolaire.service.LettreAvertissementService;
 import com.gestionscolaire.service.LigneRecapitulatifAssiduite;
@@ -48,6 +50,7 @@ public class LettreAvertissementServiceImpl implements LettreAvertissementServic
     private final InscriptionRepository inscriptionRepository;
     private final EtablissementRepository etablissementRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final SecurityService securityService;
     private final AbsenceService absenceService;
     private final StorageService storageService;
 
@@ -56,7 +59,7 @@ public class LettreAvertissementServiceImpl implements LettreAvertissementServic
     public String genererApercu(UUID eleveId, LocalDate debut, LocalDate fin) {
         Eleve eleve = eleveRepository.findById(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         LigneRecapitulatifAssiduite recap = absenceService.genererRecapitulatifEleve(eleveId, debut, fin);
         Classe classe = classeDeEleve(eleveId, etablissement);
 
@@ -82,7 +85,7 @@ public class LettreAvertissementServiceImpl implements LettreAvertissementServic
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
         Utilisateur saisiPar = utilisateurRepository.findById(saisiParId)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", saisiParId));
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         LigneRecapitulatifAssiduite recap = absenceService.genererRecapitulatifEleve(eleveId, debut, fin);
         Classe classe = classeDeEleve(eleveId, etablissement);
 
@@ -113,8 +116,10 @@ public class LettreAvertissementServiceImpl implements LettreAvertissementServic
     @Override
     @Transactional(readOnly = true)
     public LettreAvertissement findById(UUID id) {
-        return lettreAvertissementRepository.findById(id)
+        LettreAvertissement lettre = lettreAvertissementRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lettre d'avertissement", id));
+        securityService.verifierMemeEtablissement(lettre.getEtablissementId());
+        return lettre;
     }
 
     private Classe classeDeEleve(UUID eleveId, Etablissement etablissement) {

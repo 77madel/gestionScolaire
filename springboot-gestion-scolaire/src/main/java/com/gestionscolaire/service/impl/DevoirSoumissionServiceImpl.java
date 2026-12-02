@@ -40,8 +40,10 @@ public class DevoirSoumissionServiceImpl implements DevoirSoumissionService {
     @Override
     @Transactional(readOnly = true)
     public DevoirSoumission findById(UUID id) {
-        return devoirSoumissionRepository.findById(id)
+        DevoirSoumission soumission = devoirSoumissionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Soumission", id));
+        securityService.verifierMemeEtablissement(soumission.getEtablissementId());
+        return soumission;
     }
 
     @Override

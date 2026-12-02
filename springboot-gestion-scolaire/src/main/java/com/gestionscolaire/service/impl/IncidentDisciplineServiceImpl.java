@@ -3,6 +3,7 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.IncidentDiscipline;
 import com.gestionscolaire.repository.IncidentDisciplineRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.IncidentDisciplineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class IncidentDisciplineServiceImpl implements IncidentDisciplineService {
 
     private final IncidentDisciplineRepository incidentDisciplineRepository;
+    private final SecurityService securityService;
 
     @Override
     public IncidentDiscipline enregistrer(IncidentDiscipline incident) {
@@ -26,8 +28,10 @@ public class IncidentDisciplineServiceImpl implements IncidentDisciplineService 
     @Override
     @Transactional(readOnly = true)
     public IncidentDiscipline findById(UUID id) {
-        return incidentDisciplineRepository.findById(id)
+        IncidentDiscipline incident = incidentDisciplineRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Incident disciplinaire", id));
+        securityService.verifierMemeEtablissement(incident.getEtablissementId());
+        return incident;
     }
 
     @Override

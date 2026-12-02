@@ -119,9 +119,58 @@ qu'ils vérifient).
 les requêtes déjà paramétrées par un id parent (`Evaluation.findByClasseEtPeriode`,
 `Note.findByEleve`, `Bulletin.findByEleve`/`classementClasse`...).
 
-## Prochain lot
+## Lot 4 : Communication, discipline, cours en ligne, comptes (fait)
 
-4. Communication, notifications, cartes élèves, sorties
+Isolation appliquée pour `Notification`, `Utilisateur`, `IncidentDiscipline`,
+`LettreAvertissement`, `Cours`, `Chapitre`, `Support`, `Devoir`, `DevoirSoumission` :
+`findById` de chaque service vérifie désormais `verifierMemeEtablissement`.
 
-Même méthode : filtrer les listes "sans filtre" par `etablissement_id`, appeler
-`verifierMemeEtablissement` dans `findById` de chaque service.
+- **`Utilisateur`** (le plus sensible - écran admin "Gestion des comptes") : `findAll()`,
+  `findByRole()` (avec et sans pagination) ne renvoient plus que les comptes de l'établissement
+  courant (`findByEtablissementId`/`findByRoleAndEtablissementId` ajoutés au repository).
+  `findById` ET `findByLogin` (utilisé par `GET /api/utilisateurs/login/{login}`, un endpoint
+  admin distinct du chemin d'authentification qui interroge le repository directement sans
+  passer par ce service) refusent désormais l'accès à un compte d'un autre établissement.
+  `MonCompteController` (consultation/modification de son propre profil) n'est pas affecté : il
+  résout toujours l'utilisateur connecté via son propre login, donc toujours le même établissement.
+- Derniers `etablissementRepository.findAll().stream().findFirst()` hérités d'avant le
+  multi-établissement, dans `LettreAvertissementServiceImpl.genererApercu`/`generer` (résolution
+  du modèle de lettre et de l'année scolaire active pour la classe de l'élève), remplacés par
+  `etablissementRepository.findById(TenantContext.get())`.
+- `Cours`/`Chapitre`/`Support`/`Devoir`/`DevoirSoumission` (espace "Cours en ligne") avaient déjà
+  `SecurityService` injecté pour restreindre un enseignant à ses propres cours/devoirs
+  (`verifierProprietaireCours`/`verifierProprietaireDevoir`) - ce contrôle reste inchangé et
+  complète (il ne remplace pas) le nouveau contrôle d'établissement sur `findById`, qui lui
+  s'applique à tout rôle (y compris un élève consultant un cours).
+- `NotificationInterne` (messagerie interne élève/enseignant) : déjà sans risque avant ce lot -
+  toujours résolue via l'id du destinataire connecté côté serveur, avec un contrôle de
+  propriétaire explicite dans `marquerLue`. Aucune modification nécessaire.
+- `RefreshToken` : aucune action nécessaire (recherché par jeton aléatoire, pas de liste).
+
+Vérifié avec un second établissement réel : liste `/api/utilisateurs` correctement filtrée dans
+les deux sens (6 comptes préexistants de l'établissement A restent visibles et inchangés,
+l'établissement B n'en voit qu'un, le sien) ; 403 confirmé sur `Utilisateur` (`findById` et
+`findByLogin`), `Notification` et `IncidentDiscipline` d'un autre établissement ; suite de tests
+verte (60 tests, aucune régression, les 2 échecs restants sont les tests Testcontainers déjà
+connus en l'absence de Docker).
+
+**Limite assumée** (même gap résiduel que les lots précédents - requêtes déjà paramétrées par un
+id parent, non filtrées en plus par établissement) : `Cours.findByEnseignant`,
+`Devoir.findByClasseIdAndAnneeScolaireId`, `Support.findByChapitre`, `IncidentDiscipline.findByEleve`.
+
+**Gap non fermé par ce lot, documenté pour référence future** : `NotificationService.envoyerAnnonce`
+et `findAnnonces` (diffusion groupée, table `Annonce`) n'ont pas de contrôle d'établissement - il
+n'existe aujourd'hui aucun contrôleur dédié qui les expose indépendamment de `NotificationServiceImpl`
+(la portée ETABLISSEMENT résout déjà ses destinataires via `anneeScolaireId`, qui doit appartenir
+à l'établissement de l'appelant). `JournalAudit` reste, comme annoncé, dans la catégorie
+"requêtes déjà paramétrées par un id parent" (`findByUtilisateur`, `findByEntite`), non traité.
+
+## Bilan
+
+Les 4 lots couvrent la totalité des ~39 entités métier identifiées. Le déploiement module par
+module de l'isolation applicative (`SecurityService.verifierMemeEtablissement` sur chaque
+`findById`, plus `findByEtablissementId` sur chaque liste "sans filtre") est terminé. Les seules
+limites restantes sont celles documentées lot par lot ci-dessus : des requêtes déjà paramétrées
+par un id parent (classe, élève, période...) qui ne vérifient pas en plus que cet id parent
+appartient bien à l'établissement de l'appelant - un gap résiduel, pas une fuite immédiatement
+exploitable par un utilisateur normal de l'application.

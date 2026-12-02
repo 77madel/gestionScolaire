@@ -41,8 +41,10 @@ public class DevoirServiceImpl implements DevoirService {
     @Override
     @Transactional(readOnly = true)
     public Devoir findById(UUID id) {
-        return devoirRepository.findById(id)
+        Devoir devoir = devoirRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Devoir", id));
+        securityService.verifierMemeEtablissement(devoir.getEtablissementId());
+        return devoir;
     }
 
     @Override

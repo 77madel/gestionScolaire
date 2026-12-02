@@ -25,4 +25,12 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
     Page<Utilisateur> findByRole(Role role, Pageable pageable);
 
     List<Utilisateur> findByRoleAndStatutActifTrue(Role role);
+
+    List<Utilisateur> findByEtablissementId(UUID etablissementId);
+
+    Page<Utilisateur> findByEtablissementId(UUID etablissementId, Pageable pageable);
+
+    List<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId);
+
+    Page<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId, Pageable pageable);
 }

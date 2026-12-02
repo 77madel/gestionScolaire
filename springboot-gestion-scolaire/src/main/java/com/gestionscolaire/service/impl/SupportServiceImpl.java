@@ -112,8 +112,10 @@ public class SupportServiceImpl implements SupportService {
     @Override
     @Transactional(readOnly = true)
     public Support findById(UUID id) {
-        return supportRepository.findById(id)
+        Support support = supportRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Support", id));
+        securityService.verifierMemeEtablissement(support.getEtablissementId());
+        return support;
     }
 
     @Override
