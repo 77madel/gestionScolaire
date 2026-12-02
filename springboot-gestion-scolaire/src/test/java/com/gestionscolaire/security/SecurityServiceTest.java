@@ -11,20 +11,25 @@ import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -68,6 +73,67 @@ class SecurityServiceTest {
         List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
         doReturn(authorities).when(authentication).getAuthorities();
         return authentication;
+    }
+
+    /** verifierMemeEtablissement(Ouest)/verifierMemeEtablissementOuSuperAdmin lisent TenantContext
+     * (ThreadLocal) et SecurityContextHolder (statique) - à nettoyer après chaque test pour ne
+     * pas polluer les tests suivants exécutés sur le même thread. */
+    @AfterEach
+    void nettoyerEtatStatique() {
+        TenantContext.clear();
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void verifierMemeEtablissement_devraitRefuser_siAucunTenantContextResolu() {
+        TenantContext.clear();
+
+        assertThatThrownBy(() -> securityService.verifierMemeEtablissement(UUID.randomUUID()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void verifierMemeEtablissement_devraitRefuser_siLaRessourceAppartientAUnAutreEtablissement() {
+        TenantContext.set(UUID.randomUUID());
+
+        assertThatThrownBy(() -> securityService.verifierMemeEtablissement(UUID.randomUUID()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void verifierMemeEtablissement_devraitAutoriser_siLaRessourceAppartientAuMemeEtablissement() {
+        UUID etablissementId = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+
+        assertThatCode(() -> securityService.verifierMemeEtablissement(etablissementId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void verifierMemeEtablissementOuSuperAdmin_devraitAutoriser_siSuperAdmin_memeSiAucunTenantContextResolu() {
+        TenantContext.clear();
+        SecurityContextHolder.getContext().setAuthentication(authentificationRole("SUPER_ADMIN"));
+
+        assertThatCode(() -> securityService.verifierMemeEtablissementOuSuperAdmin(UUID.randomUUID()))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void verifierMemeEtablissementOuSuperAdmin_devraitRefuser_siPasSuperAdminEtAutreEtablissement() {
+        TenantContext.set(UUID.randomUUID());
+        SecurityContextHolder.getContext().setAuthentication(authentificationRole("ADMINISTRATEUR"));
+
+        assertThatThrownBy(() -> securityService.verifierMemeEtablissementOuSuperAdmin(UUID.randomUUID()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void verifierMemeEtablissementOuSuperAdmin_devraitAutoriser_siPasSuperAdminMaisMemeEtablissement() {
+        UUID etablissementId = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        SecurityContextHolder.getContext().setAuthentication(authentificationRole("ADMINISTRATEUR"));
+
+        assertThatCode(() -> securityService.verifierMemeEtablissementOuSuperAdmin(etablissementId))
+                .doesNotThrowAnyException();
     }
 
     @Test

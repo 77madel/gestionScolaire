@@ -251,3 +251,31 @@ de l'établissement B bloquée (401) immédiatement après désactivation, réta
 suppression réelle de l'établissement B (sa ligne et tout son admin ont disparu, vérifié par
 re-connexion impossible) sans régression sur l'établissement A ; suite de tests verte (60 tests,
 mêmes 2 échecs Docker préexistants).
+
+## Couverture de tests de l'isolation et du rôle plateforme
+
+Toute la logique ci-dessus (lots 1-4, `SUPER_ADMIN`, écran plateforme) n'avait été vérifiée qu'à la
+main via `curl`, sans aucun test automatisé - un refactor ultérieur aurait pu rouvrir une fuite
+cross-tenant sans que la suite de tests le détecte. Ajouté :
+
+- `SecurityServiceTest` : `verifierMemeEtablissement` (refuse sans `TenantContext`, refuse entre
+  deux établissements différents, autorise sur le même) et `verifierMemeEtablissementOuSuperAdmin`
+  (le bypass `SUPER_ADMIN` fonctionne même sans `TenantContext` résolu ; un rôle normal retombe
+  bien sur la vérification stricte).
+- `UtilisateurServiceImplTest` (n'existait pas) : `create`/`update` refusent `role = SUPER_ADMIN` ;
+  `findById`/`findByLogin` refusent dès que le compte trouvé est `SUPER_ADMIN`, sans même appeler
+  `SecurityService` (le rejet est sur le rôle, pas sur l'établissement) ; `findByRole(SUPER_ADMIN)`
+  refusé ; `findAll` délègue bien à `findByEtablissementIdAndRoleNot(etablissementCourant, SUPER_ADMIN)`.
+- `EtablissementServiceImplTest` (n'existait pas) : `findById` délègue bien à
+  `verifierMemeEtablissementOuSuperAdmin` ; `create`/`creerAvecPremierAdmin` activent et horodatent
+  le nouvel établissement, et rattachent le premier admin au bon établissement avec le rôle
+  `ADMINISTRATEUR` ; `update` préserve `statutActif`/`dateCreation` de l'existant même quand l'entité
+  reçue du mapper ne les porte pas (sans ce test, un futur changement du DTO de configuration
+  pourrait silencieusement réactiver/désactiver un établissement) ; `activer`/`desactiver` basculent
+  bien `statutActif`.
+- `CustomUserDetailsServiceTest` (n'existait pas) : connexion désactivée si le compte OU son
+  établissement est désactivé, mais jamais pour `SUPER_ADMIN` même si son établissement technique
+  de rattachement est désactivé ; `UsernameNotFoundException` si le login n'existe pas.
+
+85 tests au total (60 + 25 nouveaux), 0 échec hors des 2 tests Testcontainers déjà connus
+(absence de Docker dans cet environnement).
