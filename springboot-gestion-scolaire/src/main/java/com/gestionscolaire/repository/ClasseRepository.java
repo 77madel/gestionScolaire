@@ -19,4 +19,10 @@ public interface ClasseRepository extends JpaRepository<Classe, UUID> {
     List<Classe> findByNiveauIdAndAnneeScolaireId(UUID niveauId, UUID anneeScolaireId);
 
     List<Classe> findByProfesseurPrincipalId(UUID enseignantId);
+
+    List<Classe> findByAnneeScolaireIdAndEtablissementId(UUID anneeScolaireId, UUID etablissementId);
+
+    Page<Classe> findByAnneeScolaireIdAndEtablissementId(UUID anneeScolaireId, UUID etablissementId, Pageable pageable);
+
+    List<Classe> findByNiveauIdAndAnneeScolaireIdAndEtablissementId(UUID niveauId, UUID anneeScolaireId, UUID etablissementId);
 }

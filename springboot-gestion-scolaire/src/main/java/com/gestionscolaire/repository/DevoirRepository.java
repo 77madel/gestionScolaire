@@ -19,6 +19,9 @@ public interface DevoirRepository extends JpaRepository<Devoir, UUID> {
     @EntityGraph(attributePaths = {"matiere", "classe", "enseignant", "anneeScolaire"})
     List<Devoir> findByEnseignantIdOrderByDateCreationDesc(UUID enseignantId);
 
+    @EntityGraph(attributePaths = {"matiere", "classe", "enseignant", "anneeScolaire"})
+    List<Devoir> findByEnseignantIdAndEtablissementIdOrderByDateCreationDesc(UUID enseignantId, UUID etablissementId);
+
     /** Espace élève : devoirs de la classe de l'élève pour l'année active. */
     @EntityGraph(attributePaths = {"matiere", "classe", "enseignant", "anneeScolaire"})
     List<Devoir> findByClasseIdAndAnneeScolaireIdOrderByDateCreationDesc(UUID classeId, UUID anneeScolaireId);

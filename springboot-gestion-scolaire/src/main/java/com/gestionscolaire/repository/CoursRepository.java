@@ -40,4 +40,7 @@ public interface CoursRepository extends JpaRepository<Cours, UUID> {
 
     @EntityGraph(attributePaths = {"matiere", "classe", "enseignant", "anneeScolaire"})
     List<Cours> findByEnseignantIdOrderByDateCreationDesc(UUID enseignantId);
+
+    @EntityGraph(attributePaths = {"matiere", "classe", "enseignant", "anneeScolaire"})
+    List<Cours> findByEnseignantIdAndEtablissementIdOrderByDateCreationDesc(UUID enseignantId, UUID etablissementId);
 }

@@ -52,7 +52,7 @@ public class NiveauServiceImpl implements NiveauService {
     @Override
     @Transactional(readOnly = true)
     public Optional<Niveau> niveauSuivant(Integer ordreActuel) {
-        return niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(ordreActuel);
+        return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(ordreActuel, TenantContext.get());
     }
 
     @Override

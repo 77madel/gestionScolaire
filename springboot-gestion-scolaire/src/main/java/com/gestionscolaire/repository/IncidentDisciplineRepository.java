@@ -18,5 +18,7 @@ public interface IncidentDisciplineRepository extends JpaRepository<IncidentDisc
 
     List<IncidentDiscipline> findByEleveIdOrderByDateDesc(UUID eleveId);
 
+    List<IncidentDiscipline> findByEleveIdAndEtablissementIdOrderByDateDesc(UUID eleveId, UUID etablissementId);
+
     long countByEleveIdAndPeriodeId(UUID eleveId, UUID periodeId);
 }

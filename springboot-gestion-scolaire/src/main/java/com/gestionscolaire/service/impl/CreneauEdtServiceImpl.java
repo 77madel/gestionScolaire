@@ -11,6 +11,7 @@ import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.SalleRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.CreneauEdtService;
 import com.gestionscolaire.service.MatiereNiveauService;
 import com.gestionscolaire.service.ResultatGenerationEdt;
@@ -91,6 +92,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     public ResultatGenerationEdt genererPourClasse(UUID classeId, UUID anneeScolaireId, ParametresGenerationEdtDto parametres) {
         Classe classe = classeRepository.findById(classeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
         AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(anneeScolaireId)
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", anneeScolaireId));
 
@@ -100,7 +102,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
         // Occupation actuelle de toute l'école pour l'année, pour ne jamais créer de conflit
         // avec un créneau déjà existant (classe/enseignant/salle), ni entre deux matières
         // générées dans cette même passe.
-        List<CreneauEdt> creneauxExistants = creneauEdtRepository.findByAnneeScolaireId(anneeScolaireId);
+        List<CreneauEdt> creneauxExistants = creneauEdtRepository.findByAnneeScolaireIdAndEtablissementId(anneeScolaireId, TenantContext.get());
         Set<Slot> classeOccupee = new HashSet<>();
         Map<UUID, Set<Slot>> enseignantOccupe = new HashMap<>();
         Map<UUID, Set<Slot>> salleOccupee = new HashMap<>();
@@ -224,13 +226,13 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     @Override
     @Transactional(readOnly = true)
     public List<CreneauEdt> findEmploiDuTempsClasse(UUID classeId, UUID anneeScolaireId) {
-        return creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeScolaireId);
+        return creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(classeId, anneeScolaireId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CreneauEdt> findEmploiDuTempsEnseignant(UUID enseignantId, UUID anneeScolaireId) {
-        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireId(enseignantId, anneeScolaireId);
+        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireIdAndEtablissementId(enseignantId, anneeScolaireId, TenantContext.get());
     }
 
     @Override
@@ -240,7 +242,8 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
         if (jourSemaine == null) {
             return List.of();
         }
-        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireIdAndJourSemaine(enseignantId, anneeScolaireId, jourSemaine);
+        return creneauEdtRepository.findByEnseignantIdAndAnneeScolaireIdAndJourSemaineAndEtablissementId(
+                enseignantId, anneeScolaireId, jourSemaine, TenantContext.get());
     }
 
     /** Dimanche n'existe pas dans JourSemaine (pas de cours) - cf. ABS-01. */
@@ -259,7 +262,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     @Override
     @Transactional(readOnly = true)
     public List<CreneauEdt> findEmploiDuTempsSalle(UUID salleId, UUID anneeScolaireId) {
-        return creneauEdtRepository.findBySalleIdAndAnneeScolaireId(salleId, anneeScolaireId);
+        return creneauEdtRepository.findBySalleIdAndAnneeScolaireIdAndEtablissementId(salleId, anneeScolaireId, TenantContext.get());
     }
 
     @Override

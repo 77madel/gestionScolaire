@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.model.JournalAudit;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.JournalAuditRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,24 +42,26 @@ public class JournalAuditServiceImpl implements JournalAuditService {
     @Override
     @Transactional(readOnly = true)
     public List<JournalAudit> findByUtilisateur(UUID utilisateurId) {
-        return journalAuditRepository.findByUtilisateurIdOrderByDateActionDesc(utilisateurId);
+        return journalAuditRepository.findByUtilisateurIdAndEtablissementIdOrderByDateActionDesc(utilisateurId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<JournalAudit> findByEntite(String entiteConcernee, UUID idEntite) {
-        return journalAuditRepository.findByEntiteConcerneeAndIdEntiteOrderByDateActionDesc(entiteConcernee, idEntite);
+        return journalAuditRepository.findByEntiteConcerneeAndIdEntiteAndEtablissementIdOrderByDateActionDesc(
+                entiteConcernee, idEntite, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<JournalAudit> findByUtilisateur(UUID utilisateurId, Pageable pageable) {
-        return journalAuditRepository.findByUtilisateurId(utilisateurId, pageable);
+        return journalAuditRepository.findByUtilisateurIdAndEtablissementId(utilisateurId, TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<JournalAudit> findByEntite(String entiteConcernee, UUID idEntite, Pageable pageable) {
-        return journalAuditRepository.findByEntiteConcerneeAndIdEntite(entiteConcernee, idEntite, pageable);
+        return journalAuditRepository.findByEntiteConcerneeAndIdEntiteAndEtablissementId(
+                entiteConcernee, idEntite, TenantContext.get(), pageable);
     }
 }

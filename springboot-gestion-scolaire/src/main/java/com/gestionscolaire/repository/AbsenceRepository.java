@@ -27,6 +27,10 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     Page<Absence> findByEleveIdAndDateBetween(UUID eleveId, LocalDate debut, LocalDate fin, Pageable pageable);
 
+    List<Absence> findByEleveIdAndDateBetweenAndEtablissementId(UUID eleveId, LocalDate debut, LocalDate fin, UUID etablissementId);
+
+    Page<Absence> findByEleveIdAndDateBetweenAndEtablissementId(UUID eleveId, LocalDate debut, LocalDate fin, UUID etablissementId, Pageable pageable);
+
     List<Absence> findByEleveIdAndStatutJustification(UUID eleveId, StatutJustification statutJustification);
 
     /** "Non justifiée" = pas encore validée (NON_JUSTIFIE ou EN_ATTENTE d'un justificatif) - cf. ABS-05. */
@@ -59,6 +63,8 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
     /** Appel déjà enregistré pour un créneau et une date donnés - cf. ABS-01. */
     List<Absence> findByCreneauIdAndDateAndTypeIn(UUID creneauId, LocalDate date, List<TypeAbsence> types);
 
+    List<Absence> findByCreneauIdAndDateAndTypeInAndEtablissementId(UUID creneauId, LocalDate date, List<TypeAbsence> types, UUID etablissementId);
+
     /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe - cf. EDT-06. */
     @Query("""
             SELECT a FROM Absence a
@@ -72,6 +78,22 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
     List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
                                                         @Param("debut") LocalDate debut,
                                                         @Param("fin") LocalDate fin);
+
+    /** Variante filtrée par établissement de findModificationsPonctuellesClasse - cf. docs/MULTI_ETABLISSEMENT.md. */
+    @Query("""
+            SELECT a FROM Absence a
+            WHERE a.creneau.classe.id = :classeId
+              AND a.etablissementId = :etablissementId
+              AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE_ENSEIGNANT,
+                              com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT,
+                              com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT)
+              AND a.date BETWEEN :debut AND :fin
+            ORDER BY a.date
+            """)
+    List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
+                                                        @Param("debut") LocalDate debut,
+                                                        @Param("fin") LocalDate fin,
+                                                        @Param("etablissementId") UUID etablissementId);
 
     /** Empêche d'affecter deux fois le même remplaçant sur le même jour/heure - cf. EDT-06. */
     @Query("""

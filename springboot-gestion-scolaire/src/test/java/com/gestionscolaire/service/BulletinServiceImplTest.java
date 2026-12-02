@@ -120,12 +120,15 @@ class BulletinServiceImplTest {
         when(classeRepository.findById(classeId)).thenReturn(Optional.of(classe));
         when(periodeRepository.findById(periodeId)).thenReturn(Optional.of(periode));
         when(etablissementRepository.findById(any())).thenReturn(Optional.empty());
-        when(matiereNiveauRepository.findByNiveauIdAndFiliereIsNull(niveau.getId())).thenReturn(List.of(matiereNiveau));
-        when(creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeScolaire.getId())).thenReturn(List.of());
+        when(matiereNiveauRepository.findByNiveauIdAndFiliereIsNullAndEtablissementId(eq(niveau.getId()), any()))
+                .thenReturn(List.of(matiereNiveau));
+        when(creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(eq(classeId), eq(anneeScolaire.getId()), any()))
+                .thenReturn(List.of());
         when(absenceService.tauxAssiduite(eq(eleveId), org.mockito.ArgumentMatchers.anyLong())).thenReturn(100.0);
         when(absenceService.compterNonJustifiees(eq(eleveId), any(), any())).thenReturn(0L);
         when(incidentDisciplineService.compterSurPeriode(eq(eleveId), eq(periodeId))).thenReturn(0L);
-        when(inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)).thenReturn(List.of());
+        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeId), eq(StatutDossier.VALIDE), any()))
+                .thenReturn(List.of());
         when(bulletinRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(storageService.sauvegarder(any(), any(), any())).thenReturn("bulletins/test.pdf");
 
@@ -213,10 +216,11 @@ class BulletinServiceImplTest {
         Classe classeEnEchec = Classe.builder().id(UUID.randomUUID()).nom("6eB").anneeScolaire(anneeScolaire).build();
 
         when(periodeRepository.findById(periodeId)).thenReturn(Optional.of(periode));
-        when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauId, anneeScolaire.getId()))
+        when(classeRepository.findByNiveauIdAndAnneeScolaireIdAndEtablissementId(eq(niveauId), eq(anneeScolaire.getId()), any()))
                 .thenReturn(List.of(classeOk, classeEnEchec));
-        when(inscriptionRepository.findByClasseIdAndStatut(classeOk.getId(), StatutDossier.VALIDE)).thenReturn(List.of());
-        when(inscriptionRepository.findByClasseIdAndStatut(classeEnEchec.getId(), StatutDossier.VALIDE))
+        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeOk.getId()), eq(StatutDossier.VALIDE), any()))
+                .thenReturn(List.of());
+        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeEnEchec.getId()), eq(StatutDossier.VALIDE), any()))
                 .thenThrow(new RuntimeException("erreur simulée"));
 
         List<BulletinGenerationNiveauResultatDto> resultats = bulletinService.genererPourNiveau(niveauId, periodeId);
@@ -253,7 +257,8 @@ class BulletinServiceImplTest {
         UUID eleveId = UUID.randomUUID();
         org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(0, 20);
         org.springframework.data.domain.Page<Bulletin> pageAttendue = org.springframework.data.domain.Page.empty();
-        when(bulletinRepository.findDernieresVersionsPubliees(eleveId, StatutBulletin.PUBLIE, pageable)).thenReturn(pageAttendue);
+        when(bulletinRepository.findDernieresVersionsPubliees(eq(eleveId), eq(StatutBulletin.PUBLIE), any(), eq(pageable)))
+                .thenReturn(pageAttendue);
 
         org.springframework.data.domain.Page<Bulletin> resultat = bulletinService.findByElevePublies(eleveId, pageable);
 

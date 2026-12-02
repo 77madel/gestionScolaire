@@ -21,6 +21,7 @@ import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.InscriptionService;
 import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
@@ -206,7 +207,7 @@ public class InscriptionServiceImpl implements InscriptionService {
     @Override
     @Transactional(readOnly = true)
     public List<Inscription> findByClasse(UUID classeId) {
-        return inscriptionRepository.findByClasseId(classeId);
+        return inscriptionRepository.findByClasseIdAndEtablissementId(classeId, TenantContext.get());
     }
 
     @Override
@@ -224,7 +225,7 @@ public class InscriptionServiceImpl implements InscriptionService {
     @Override
     @Transactional(readOnly = true)
     public Page<Inscription> findByClasse(UUID classeId, Pageable pageable) {
-        return inscriptionRepository.findByClasseId(classeId, pageable);
+        return inscriptionRepository.findByClasseIdAndEtablissementId(classeId, TenantContext.get(), pageable);
     }
 
     @Override

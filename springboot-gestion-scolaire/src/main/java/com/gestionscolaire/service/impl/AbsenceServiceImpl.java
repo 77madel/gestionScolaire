@@ -146,7 +146,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<Absence> findModificationsPonctuellesClasse(UUID classeId, LocalDate debut, LocalDate fin) {
-        return absenceRepository.findModificationsPonctuellesClasse(classeId, debut, fin);
+        return absenceRepository.findModificationsPonctuellesClasse(classeId, debut, fin, TenantContext.get());
     }
 
     @Override
@@ -169,21 +169,23 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<Absence> findAppelExistant(UUID creneauId, LocalDate date) {
-        return absenceRepository.findByCreneauIdAndDateAndTypeIn(creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD));
+        return absenceRepository.findByCreneauIdAndDateAndTypeInAndEtablissementId(
+                creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD), TenantContext.get());
     }
 
     @Override
     public List<Absence> enregistrerAppel(UUID classeId, UUID creneauId, LocalDate date, UUID saisiParId, List<AppelEntree> entrees) {
         CreneauEdt creneau = creneauEdtRepository.findById(creneauId)
                 .orElseThrow(() -> new ResourceNotFoundException("Créneau emploi du temps", creneauId));
+        securityService.verifierMemeEtablissement(creneau.getEtablissementId());
         if (!creneau.getClasse().getId().equals(classeId)) {
             throw new RegleGestionException("Ce créneau n'appartient pas à la classe indiquée.");
         }
         Utilisateur saisiPar = utilisateurRepository.findById(saisiParId)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", saisiParId));
 
-        List<Absence> existantes = absenceRepository.findByCreneauIdAndDateAndTypeIn(
-                creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD));
+        List<Absence> existantes = absenceRepository.findByCreneauIdAndDateAndTypeInAndEtablissementId(
+                creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD), TenantContext.get());
         Map<UUID, Absence> existantesParEleve = existantes.stream()
                 .collect(Collectors.toMap(a -> a.getEleve().getId(), a -> a));
         Set<UUID> eleveIdsSouhaites = entrees.stream().map(AppelEntree::eleveId).collect(Collectors.toSet());
@@ -339,13 +341,13 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<Absence> historiqueEleve(UUID eleveId, LocalDate debut, LocalDate fin) {
-        return absenceRepository.findByEleveIdAndDateBetween(eleveId, debut, fin);
+        return absenceRepository.findByEleveIdAndDateBetweenAndEtablissementId(eleveId, debut, fin, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Absence> historiqueEleve(UUID eleveId, LocalDate debut, LocalDate fin, Pageable pageable) {
-        return absenceRepository.findByEleveIdAndDateBetween(eleveId, debut, fin, pageable);
+        return absenceRepository.findByEleveIdAndDateBetweenAndEtablissementId(eleveId, debut, fin, TenantContext.get(), pageable);
     }
 
     @Override
@@ -418,7 +420,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Transactional(readOnly = true)
     public List<LigneRecapitulatifAssiduite> genererRecapitulatifClasse(UUID classeId, LocalDate debut, LocalDate fin) {
         Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
-        return inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE).stream()
+        return inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get()).stream()
                 .map(inscription -> construireLigneRecapitulatif(inscription.getEleve(), classeId, debut, fin, etablissement))
                 .toList();
     }
@@ -439,6 +441,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     public byte[] genererRecapitulatifClassePdf(UUID classeId, LocalDate debut, LocalDate fin) {
         Classe classe = classeRepository.findById(classeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
         List<LigneRecapitulatifAssiduite> lignes = genererRecapitulatifClasse(classeId, debut, fin);
         Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         return RecapitulatifAssiduitePdfGenerator.generer("Classe : " + classe.getNom(), debut, fin, lignes, etablissement);
@@ -462,7 +465,8 @@ public class AbsenceServiceImpl implements AbsenceService {
                 eleve.getId(), TypeAbsence.RETARD, StatutJustification.JUSTIFIE, debut, fin);
 
         long nombreCreneauxPeriode = classeId != null && etablissement != null && etablissement.getAnneeScolaireActive() != null
-                ? creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classeId, etablissement.getAnneeScolaireActive().getId()).size()
+                ? creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
+                        classeId, etablissement.getAnneeScolaireActive().getId(), TenantContext.get()).size()
                 : 0;
         double taux = calculerTaux(absencesNonJustifiees + retardsNonJustifies, nombreCreneauxPeriode);
 

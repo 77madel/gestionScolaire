@@ -29,4 +29,11 @@ public interface AffectationEnseignantRepository extends JpaRepository<Affectati
     /** Vérifie qu'un enseignant est bien affecté à une classe/matière donnée - cf. NOT-01. */
     List<AffectationEnseignant> findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(
             UUID enseignantId, UUID classeId, UUID matiereId, UUID anneeScolaireId);
+
+    @EntityGraph(attributePaths = {"classe", "matiere"})
+    List<AffectationEnseignant> findByEnseignantIdAndAnneeScolaireIdAndEtablissementId(
+            UUID enseignantId, UUID anneeScolaireId, UUID etablissementId);
+
+    List<AffectationEnseignant> findByClasseIdAndAnneeScolaireIdAndEtablissementId(
+            UUID classeId, UUID anneeScolaireId, UUID etablissementId);
 }

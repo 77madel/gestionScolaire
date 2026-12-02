@@ -279,3 +279,57 @@ cross-tenant sans que la suite de tests le détecte. Ajouté :
 
 85 tests au total (60 + 25 nouveaux), 0 échec hors des 2 tests Testcontainers déjà connus
 (absence de Docker dans cet environnement).
+
+## Lot 5 : fermeture des gaps résiduels "requête déjà paramétrée par un id parent" (fait)
+
+Chaque lot 1-4 documentait la même limite assumée : une liste filtrée par un id parent fourni par
+l'appelant (`classeId`, `eleveId`, `enseignantId`, `creneauId`...) ne vérifiait pas en plus que cet
+id appartient à l'établissement de l'appelant - un appelant qui transmettrait délibérément l'id
+d'un *autre* établissement obtenait quand même les données liées à cet id. Tous les endpoints
+GET concernés exposent ce paramètre directement (`@PathVariable`/`@RequestParam`), accessible à
+tout rôle authentifié (la lecture est ouverte par défaut, cf. `SecurityConfig`) : le gap était
+réellement exploitable, pas seulement théorique.
+
+Fermé pour chaque méthode listée dans les lots 1-4, en ajoutant `etablissementId` à la requête
+(nouvelle méthode de repository `...AndEtablissementId`, ou paramètre ajouté à la `@Query`
+existante) et en faisant passer `TenantContext.get()` depuis le service :
+
+- **Lot 1** : `Classe.findByAnneeScolaire`/`findByNiveauEtAnnee`, `AffectationEnseignant.findByEnseignant`/`findByClasse`,
+  tous les `CreneauEdt.find...` consultés par l'écran EDT (classe/enseignant/salle/jour),
+  `MatiereNiveau.findByNiveau`/`findByMatiere`/`findApplicables`, `Niveau.niveauSuivant`.
+- **Lot 2** : `Inscription.findByClasse`, `Absence.historiqueEleve`/`findModificationsPonctuellesClasse`/
+  `findAppelExistant`, le récapitulatif d'assiduité par classe (`genererRecapitulatifClasse`).
+- **Lot 3** : `Evaluation.findByClasseEtPeriode`, `Note.findByEleve`, `Bulletin.findByEleve`/
+  `findByElevePublies`/`classementClasse`.
+- **Lot 4** : `Cours.findByEnseignant`, `Devoir.findByEnseignant`, `Support.findByChapitre`,
+  `IncidentDiscipline.findByEleve`, `JournalAudit.findByUtilisateur`/`findByEntite`,
+  `NotificationService.findAnnonces`/`envoyerAnnonce` (portée ETABLISSEMENT) - ce dernier était le
+  "gap non fermé, documenté pour référence future" du lot 4, fermé ici.
+
+**Corrigé au passage, catégorie différente** (écriture/génération, pas lecture) : plusieurs méthodes
+résolvaient un id parent via le repository directement (`classeRepository.findById(...)`,
+`periodeRepository.findById(...)`, `eleveRepository.findById(...)`) sans jamais appeler
+`securityService.verifierMemeEtablissement(...)` dessus, contrairement au `findById` du service
+correspondant qui lui l'appelle. Un utilisateur de l'établissement A aurait donc pu déclencher une
+écriture (génération d'un créneau EDT, génération d'un bulletin) ciblant une classe/période/élève
+d'un *autre* établissement. Fermé dans `CreneauEdtServiceImpl.genererPourClasse` et
+`BulletinServiceImpl.genererBulletin`/`genererPourNiveau`/`genererRecapitulatifClassePdf` en
+ajoutant l'appel manquant.
+
+**Limite restante, volontairement non traitée** : la correction porte sur le filtrage des
+*listes*. Un `findById` isolé sur une ressource dont l'id parent (ex. `Note.evaluation`,
+`Bulletin.classe`) appartiendrait à un autre établissement reste protégé par le `verifierMemeEtablissement`
+déjà posé sur l'entité elle-même (chaque entité a son propre `etablissementId`), donc aucun gap
+de ce type ne subsiste - cette limite ne concernait que les listes.
+
+Vérifié avec un second établissement réel : `JournalAudit.findByUtilisateur`/`findByEntite`
+(aucune donnée annexe nécessaire, le compte admin du nouvel établissement suffit) et
+`Classe.findByAnneeScolaire`/`Inscription.findByClasse`/`AffectationEnseignant.findByClasse`
+(année scolaire/niveau/classe de test insérés directement) renvoient désormais une liste vide pour
+l'établissement A sur les id de l'établissement B, et les bonnes données pour l'établissement B
+sur ses propres id - sans régression sur les données existantes de l'établissement A. Les deux
+patterns de requête utilisés dans ce lot (méthode dérivée Spring Data, `@Query` JPQL manuelle)
+sont ainsi couverts ; le reste des méthodes suit mécaniquement le même motif déjà éprouvé dans les
+lots précédents. Suite de tests verte (85 tests, mêmes 2 échecs Docker préexistants ; quelques
+stubs de `BulletinServiceImplTest`/`NotificationServiceImplTest` adaptés aux nouvelles signatures
+de repository, sans changer ce qu'ils vérifient).

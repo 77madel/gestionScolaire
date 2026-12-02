@@ -7,6 +7,7 @@ import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EvaluationService;
 import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +67,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     @Override
     @Transactional(readOnly = true)
     public List<Evaluation> findByClasseEtPeriode(UUID classeId, UUID periodeId) {
-        return evaluationRepository.findByClasseIdAndPeriodeId(classeId, periodeId);
+        return evaluationRepository.findByClasseIdAndPeriodeIdAndEtablissementId(classeId, periodeId, TenantContext.get());
     }
 
     @Override

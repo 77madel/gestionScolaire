@@ -48,6 +48,21 @@ public interface CreneauEdtRepository extends JpaRepository<CreneauEdt, UUID> {
     @EntityGraph(attributePaths = {"classe", "matiere", "salle"})
     List<CreneauEdt> findByEnseignantIdAndAnneeScolaireIdAndJourSemaine(UUID enseignantId, UUID anneeScolaireId, JourSemaine jourSemaine);
 
+    @EntityGraph(attributePaths = {"classe", "matiere", "enseignant", "salle"})
+    List<CreneauEdt> findByClasseIdAndAnneeScolaireIdAndEtablissementId(UUID classeId, UUID anneeScolaireId, UUID etablissementId);
+
+    List<CreneauEdt> findByAnneeScolaireIdAndEtablissementId(UUID anneeScolaireId, UUID etablissementId);
+
+    @EntityGraph(attributePaths = {"classe", "matiere", "enseignant", "salle"})
+    List<CreneauEdt> findByEnseignantIdAndAnneeScolaireIdAndEtablissementId(UUID enseignantId, UUID anneeScolaireId, UUID etablissementId);
+
+    @EntityGraph(attributePaths = {"classe", "matiere", "enseignant", "salle"})
+    List<CreneauEdt> findBySalleIdAndAnneeScolaireIdAndEtablissementId(UUID salleId, UUID anneeScolaireId, UUID etablissementId);
+
+    @EntityGraph(attributePaths = {"classe", "matiere", "salle"})
+    List<CreneauEdt> findByEnseignantIdAndAnneeScolaireIdAndJourSemaineAndEtablissementId(
+            UUID enseignantId, UUID anneeScolaireId, JourSemaine jourSemaine, UUID etablissementId);
+
     /**
      * Détecte les créneaux qui chevauchent un enseignant donné sur un jour donné
      * (hors le créneau lui-même en cas de modification) - cf. règle de gestion EDT-02.

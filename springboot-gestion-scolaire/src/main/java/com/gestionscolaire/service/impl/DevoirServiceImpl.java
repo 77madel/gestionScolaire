@@ -10,6 +10,7 @@ import com.gestionscolaire.repository.DevoirRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AnneeScolaireService;
 import com.gestionscolaire.service.DevoirService;
 import com.gestionscolaire.service.NotificationInterneService;
@@ -50,7 +51,7 @@ public class DevoirServiceImpl implements DevoirService {
     @Override
     @Transactional(readOnly = true)
     public List<Devoir> findByEnseignant(UUID enseignantId) {
-        return devoirRepository.findByEnseignantIdOrderByDateCreationDesc(enseignantId);
+        return devoirRepository.findByEnseignantIdAndEtablissementIdOrderByDateCreationDesc(enseignantId, TenantContext.get());
     }
 
     @Override

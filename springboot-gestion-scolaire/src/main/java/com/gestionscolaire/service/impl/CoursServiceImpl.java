@@ -10,6 +10,7 @@ import com.gestionscolaire.repository.CoursRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AnneeScolaireService;
 import com.gestionscolaire.service.CoursService;
 import lombok.RequiredArgsConstructor;
@@ -86,7 +87,7 @@ public class CoursServiceImpl implements CoursService {
     @Override
     @Transactional(readOnly = true)
     public List<Cours> findByEnseignant(UUID enseignantId) {
-        return coursRepository.findByEnseignantIdOrderByDateCreationDesc(enseignantId);
+        return coursRepository.findByEnseignantIdAndEtablissementIdOrderByDateCreationDesc(enseignantId, TenantContext.get());
     }
 
     @Override

@@ -18,6 +18,8 @@ public interface SupportRepository extends JpaRepository<Support, UUID> {
 
     List<Support> findByChapitreIdOrderByOrdre(UUID chapitreId);
 
+    List<Support> findByChapitreIdAndEtablissementIdOrderByOrdre(UUID chapitreId, UUID etablissementId);
+
     /** Tous les supports des chapitres d'un cours (chargés en une requête pour éviter le N+1 lors de l'assemblage de l'arbre). */
     List<Support> findByChapitre_CoursIdOrderByOrdre(UUID coursId);
 

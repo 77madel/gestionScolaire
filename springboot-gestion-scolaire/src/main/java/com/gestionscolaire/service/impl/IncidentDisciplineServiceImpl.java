@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.IncidentDiscipline;
 import com.gestionscolaire.repository.IncidentDisciplineRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.IncidentDisciplineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,7 @@ public class IncidentDisciplineServiceImpl implements IncidentDisciplineService 
     @Override
     @Transactional(readOnly = true)
     public List<IncidentDiscipline> findByEleve(UUID eleveId) {
-        return incidentDisciplineRepository.findByEleveIdOrderByDateDesc(eleveId);
+        return incidentDisciplineRepository.findByEleveIdAndEtablissementIdOrderByDateDesc(eleveId, TenantContext.get());
     }
 
     @Override

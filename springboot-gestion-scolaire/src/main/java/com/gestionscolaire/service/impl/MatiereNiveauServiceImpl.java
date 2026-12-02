@@ -5,6 +5,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.MatiereNiveau;
 import com.gestionscolaire.repository.MatiereNiveauRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.MatiereNiveauService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -53,23 +54,23 @@ public class MatiereNiveauServiceImpl implements MatiereNiveauService {
     @Override
     @Transactional(readOnly = true)
     public List<MatiereNiveau> findByNiveau(UUID niveauId) {
-        return matiereNiveauRepository.findByNiveauId(niveauId);
+        return matiereNiveauRepository.findByNiveauIdAndEtablissementId(niveauId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<MatiereNiveau> findByMatiere(UUID matiereId) {
-        return matiereNiveauRepository.findByMatiereId(matiereId);
+        return matiereNiveauRepository.findByMatiereIdAndEtablissementId(matiereId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<MatiereNiveau> findApplicables(UUID niveauId, UUID filiereId) {
-        List<MatiereNiveau> generiques = matiereNiveauRepository.findByNiveauIdAndFiliereIsNull(niveauId);
+        List<MatiereNiveau> generiques = matiereNiveauRepository.findByNiveauIdAndFiliereIsNullAndEtablissementId(niveauId, TenantContext.get());
         if (filiereId == null) {
             return generiques;
         }
-        List<MatiereNiveau> specifiques = matiereNiveauRepository.findByNiveauIdAndFiliereId(niveauId, filiereId);
+        List<MatiereNiveau> specifiques = matiereNiveauRepository.findByNiveauIdAndFiliereIdAndEtablissementId(niveauId, filiereId, TenantContext.get());
         List<MatiereNiveau> combinees = new ArrayList<>(specifiques);
         combinees.addAll(generiques);
         return combinees;

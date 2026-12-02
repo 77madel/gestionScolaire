@@ -27,6 +27,7 @@ import com.gestionscolaire.repository.NotificationRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -130,7 +131,7 @@ public class NotificationServiceImpl implements NotificationService {
             classes = classeRepository.findByNiveauIdAndAnneeScolaireId(niveauId, anneeScolaireId);
         } else {
             portee = PorteeAnnonce.ETABLISSEMENT;
-            classes = classeRepository.findByAnneeScolaireId(anneeScolaireId);
+            classes = classeRepository.findByAnneeScolaireIdAndEtablissementId(anneeScolaireId, TenantContext.get());
         }
 
         Set<UUID> elevesIds = classes.stream()
@@ -170,7 +171,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional(readOnly = true)
     public Page<Annonce> findAnnonces(Pageable pageable) {
-        return annonceRepository.findAllByOrderByDateEnvoiDesc(pageable);
+        return annonceRepository.findByEtablissementIdOrderByDateEnvoiDesc(TenantContext.get(), pageable);
     }
 
     private List<Notification> envoyerSurTousLesCanauxDisponibles(Utilisateur destinataire, TypeNotification type,

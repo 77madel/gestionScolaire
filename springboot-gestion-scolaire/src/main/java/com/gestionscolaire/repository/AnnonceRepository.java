@@ -14,4 +14,7 @@ public interface AnnonceRepository extends JpaRepository<Annonce, UUID> {
 
     @EntityGraph(attributePaths = {"expediteur", "classe", "niveau"})
     Page<Annonce> findAllByOrderByDateEnvoiDesc(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"expediteur", "classe", "niveau"})
+    Page<Annonce> findByEtablissementIdOrderByDateEnvoiDesc(UUID etablissementId, Pageable pageable);
 }

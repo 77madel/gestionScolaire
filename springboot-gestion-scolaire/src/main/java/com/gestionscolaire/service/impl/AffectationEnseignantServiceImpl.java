@@ -5,6 +5,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.AffectationEnseignant;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AffectationEnseignantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -62,13 +63,15 @@ public class AffectationEnseignantServiceImpl implements AffectationEnseignantSe
     @Override
     @Transactional(readOnly = true)
     public List<AffectationEnseignant> findByEnseignant(UUID enseignantId, UUID anneeScolaireId) {
-        return affectationEnseignantRepository.findByEnseignantIdAndAnneeScolaireId(enseignantId, anneeScolaireId);
+        return affectationEnseignantRepository.findByEnseignantIdAndAnneeScolaireIdAndEtablissementId(
+                enseignantId, anneeScolaireId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AffectationEnseignant> findByClasse(UUID classeId, UUID anneeScolaireId) {
-        return affectationEnseignantRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeScolaireId);
+        return affectationEnseignantRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
+                classeId, anneeScolaireId, TenantContext.get());
     }
 
     @Override

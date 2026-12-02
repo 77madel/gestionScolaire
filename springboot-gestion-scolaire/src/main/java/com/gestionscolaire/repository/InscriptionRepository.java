@@ -37,6 +37,8 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
 
     List<Inscription> findByClasseIdAndStatut(UUID classeId, StatutDossier statut);
 
+    List<Inscription> findByClasseIdAndStatutAndEtablissementId(UUID classeId, StatutDossier statut, UUID etablissementId);
+
     /** Sert à répartir automatiquement les réinscriptions entre les classes d'un même niveau. */
     long countByClasseId(UUID classeId);
 
@@ -44,6 +46,10 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     long countByClasseIdAndEleveStatutScolariteNot(UUID classeId, StatutScolarite statutScolarite);
 
     Page<Inscription> findByClasseId(UUID classeId, Pageable pageable);
+
+    List<Inscription> findByClasseIdAndEtablissementId(UUID classeId, UUID etablissementId);
+
+    Page<Inscription> findByClasseIdAndEtablissementId(UUID classeId, UUID etablissementId, Pageable pageable);
 
     List<Inscription> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutDossier statut);
 

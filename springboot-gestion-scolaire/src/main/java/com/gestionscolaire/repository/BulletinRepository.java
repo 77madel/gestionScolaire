@@ -30,6 +30,10 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
 
     Page<Bulletin> findByEleveId(UUID eleveId, Pageable pageable);
 
+    List<Bulletin> findByEleveIdAndEtablissementIdOrderByPeriodeIdDescVersionDesc(UUID eleveId, UUID etablissementId);
+
+    Page<Bulletin> findByEleveIdAndEtablissementId(UUID eleveId, UUID etablissementId, Pageable pageable);
+
     /**
      * Vue élève/parent (self-service) : seul le dernier bulletin publié de chaque période est
      * visible - cf. COM-03. Si une période a été corrigée après publication (nouvelle version
@@ -44,9 +48,20 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
             + "WHERE b2.eleve.id = b.eleve.id AND b2.periode.id = b.periode.id AND b2.statut = :statut)")
     Page<Bulletin> findDernieresVersionsPubliees(@Param("eleveId") UUID eleveId, @Param("statut") StatutBulletin statut, Pageable pageable);
 
+    @Query(value = "SELECT b FROM Bulletin b WHERE b.eleve.id = :eleveId AND b.statut = :statut AND b.etablissementId = :etablissementId "
+            + "AND b.version = (SELECT MAX(b2.version) FROM Bulletin b2 "
+            + "WHERE b2.eleve.id = b.eleve.id AND b2.periode.id = b.periode.id AND b2.statut = :statut)",
+            countQuery = "SELECT COUNT(b) FROM Bulletin b WHERE b.eleve.id = :eleveId AND b.statut = :statut AND b.etablissementId = :etablissementId "
+            + "AND b.version = (SELECT MAX(b2.version) FROM Bulletin b2 "
+            + "WHERE b2.eleve.id = b.eleve.id AND b2.periode.id = b.periode.id AND b2.statut = :statut)")
+    Page<Bulletin> findDernieresVersionsPubliees(@Param("eleveId") UUID eleveId, @Param("statut") StatutBulletin statut,
+                                                  @Param("etablissementId") UUID etablissementId, Pageable pageable);
+
     Optional<Bulletin> findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(UUID eleveId, UUID periodeId);
 
     List<Bulletin> findByClasseIdAndPeriodeIdAndStatut(UUID classeId, UUID periodeId, StatutBulletin statut);
 
     List<Bulletin> findByClasseIdAndPeriodeIdOrderByRangAsc(UUID classeId, UUID periodeId);
+
+    List<Bulletin> findByClasseIdAndPeriodeIdAndEtablissementIdOrderByRangAsc(UUID classeId, UUID periodeId, UUID etablissementId);
 }

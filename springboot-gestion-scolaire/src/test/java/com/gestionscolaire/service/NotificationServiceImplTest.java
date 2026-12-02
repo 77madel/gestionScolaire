@@ -146,7 +146,7 @@ class NotificationServiceImplTest {
         Utilisateur parent = utilisateurAvecContact("parent2@test.fr", null);
         Tuteur tuteur = Tuteur.builder().id(UUID.randomUUID()).utilisateur(parent).build();
 
-        when(classeRepository.findByAnneeScolaireId(anneeScolaireId)).thenReturn(List.of(classe));
+        when(classeRepository.findByAnneeScolaireIdAndEtablissementId(eq(anneeScolaireId), any())).thenReturn(List.of(classe));
         when(inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)).thenReturn(List.of(inscription));
         when(tuteurRepository.findByEleveId(eleve.getId())).thenReturn(List.of(tuteur));
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

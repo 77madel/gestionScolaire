@@ -102,13 +102,13 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(readOnly = true)
     public List<Note> findByEleve(UUID eleveId) {
-        return noteRepository.findByEleveId(eleveId);
+        return noteRepository.findByEleveIdAndEtablissementId(eleveId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Note> findByEleve(UUID eleveId, Pageable pageable) {
-        return noteRepository.findByEleveId(eleveId, pageable);
+        return noteRepository.findByEleveIdAndEtablissementId(eleveId, TenantContext.get(), pageable);
     }
 
     @Override

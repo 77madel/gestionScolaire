@@ -10,6 +10,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.ClasseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,19 +52,19 @@ public class ClasseServiceImpl implements ClasseService {
     @Override
     @Transactional(readOnly = true)
     public List<Classe> findByAnneeScolaire(UUID anneeScolaireId) {
-        return classeRepository.findByAnneeScolaireId(anneeScolaireId);
+        return classeRepository.findByAnneeScolaireIdAndEtablissementId(anneeScolaireId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Classe> findByAnneeScolaire(UUID anneeScolaireId, Pageable pageable) {
-        return classeRepository.findByAnneeScolaireId(anneeScolaireId, pageable);
+        return classeRepository.findByAnneeScolaireIdAndEtablissementId(anneeScolaireId, TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Classe> findByNiveauEtAnnee(UUID niveauId, UUID anneeScolaireId) {
-        return classeRepository.findByNiveauIdAndAnneeScolaireId(niveauId, anneeScolaireId);
+        return classeRepository.findByNiveauIdAndAnneeScolaireIdAndEtablissementId(niveauId, anneeScolaireId, TenantContext.get());
     }
 
     @Override

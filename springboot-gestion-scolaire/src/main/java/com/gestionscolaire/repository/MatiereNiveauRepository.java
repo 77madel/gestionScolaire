@@ -25,6 +25,14 @@ public interface MatiereNiveauRepository extends JpaRepository<MatiereNiveau, UU
     /** Lignes spécifiques à une filière précise du niveau - cf. CLS-04. */
     List<MatiereNiveau> findByNiveauIdAndFiliereId(UUID niveauId, UUID filiereId);
 
+    List<MatiereNiveau> findByNiveauIdAndEtablissementId(UUID niveauId, UUID etablissementId);
+
+    List<MatiereNiveau> findByMatiereIdAndEtablissementId(UUID matiereId, UUID etablissementId);
+
+    List<MatiereNiveau> findByNiveauIdAndFiliereIsNullAndEtablissementId(UUID niveauId, UUID etablissementId);
+
+    List<MatiereNiveau> findByNiveauIdAndFiliereIdAndEtablissementId(UUID niveauId, UUID filiereId, UUID etablissementId);
+
     @Query("SELECT COUNT(mn) > 0 FROM MatiereNiveau mn WHERE mn.matiere.id = :matiereId AND mn.niveau.id = :niveauId "
             + "AND ((:filiereId IS NULL AND mn.filiere IS NULL) OR (mn.filiere.id = :filiereId))")
     boolean existeCombinaison(@Param("matiereId") UUID matiereId, @Param("niveauId") UUID niveauId,

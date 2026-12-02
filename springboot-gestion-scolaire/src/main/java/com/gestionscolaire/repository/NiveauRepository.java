@@ -19,4 +19,6 @@ public interface NiveauRepository extends JpaRepository<Niveau, UUID> {
 
     /** Utile pour proposer automatiquement le niveau supérieur lors du passage (cf. INS-09). */
     Optional<Niveau> findFirstByOrdreGreaterThanOrderByOrdreAsc(Integer ordre);
+
+    Optional<Niveau> findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(Integer ordre, UUID etablissementId);
 }

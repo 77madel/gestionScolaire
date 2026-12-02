@@ -8,6 +8,7 @@ import com.gestionscolaire.model.enums.TypeSupport;
 import com.gestionscolaire.repository.ChapitreRepository;
 import com.gestionscolaire.repository.SupportRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.SupportService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -106,7 +107,7 @@ public class SupportServiceImpl implements SupportService {
     @Override
     @Transactional(readOnly = true)
     public List<Support> findByChapitre(UUID chapitreId) {
-        return supportRepository.findByChapitreIdOrderByOrdre(chapitreId);
+        return supportRepository.findByChapitreIdAndEtablissementIdOrderByOrdre(chapitreId, TenantContext.get());
     }
 
     @Override

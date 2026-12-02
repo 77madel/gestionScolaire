@@ -23,6 +23,8 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, UUID> {
 
     List<Evaluation> findByClasseIdAndPeriodeId(UUID classeId, UUID periodeId);
 
+    List<Evaluation> findByClasseIdAndPeriodeIdAndEtablissementId(UUID classeId, UUID periodeId, UUID etablissementId);
+
     List<Evaluation> findByEnseignantIdAndPeriodeId(UUID enseignantId, UUID periodeId);
 
     List<Evaluation> findByMatiereIdAndClasseIdAndPeriodeId(UUID matiereId, UUID classeId, UUID periodeId);

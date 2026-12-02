@@ -23,6 +23,10 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     Page<Note> findByEleveId(UUID eleveId, Pageable pageable);
 
+    List<Note> findByEleveIdAndEtablissementId(UUID eleveId, UUID etablissementId);
+
+    Page<Note> findByEleveIdAndEtablissementId(UUID eleveId, UUID etablissementId, Pageable pageable);
+
     /** Toutes les notes d'un élève pour une matière et une période, utile au calcul de moyenne. */
     @Query("""
             SELECT n FROM Note n

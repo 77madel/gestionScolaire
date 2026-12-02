@@ -19,4 +19,14 @@ public interface JournalAuditRepository extends JpaRepository<JournalAudit, UUID
     List<JournalAudit> findByEntiteConcerneeAndIdEntiteOrderByDateActionDesc(String entiteConcernee, UUID idEntite);
 
     Page<JournalAudit> findByEntiteConcerneeAndIdEntite(String entiteConcernee, UUID idEntite, Pageable pageable);
+
+    List<JournalAudit> findByUtilisateurIdAndEtablissementIdOrderByDateActionDesc(UUID utilisateurId, UUID etablissementId);
+
+    Page<JournalAudit> findByUtilisateurIdAndEtablissementId(UUID utilisateurId, UUID etablissementId, Pageable pageable);
+
+    List<JournalAudit> findByEntiteConcerneeAndIdEntiteAndEtablissementIdOrderByDateActionDesc(
+            String entiteConcernee, UUID idEntite, UUID etablissementId);
+
+    Page<JournalAudit> findByEntiteConcerneeAndIdEntiteAndEtablissementId(
+            String entiteConcernee, UUID idEntite, UUID etablissementId, Pageable pageable);
 }

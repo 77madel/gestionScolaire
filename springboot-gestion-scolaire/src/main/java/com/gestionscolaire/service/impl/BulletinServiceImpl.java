@@ -74,10 +74,13 @@ public class BulletinServiceImpl implements BulletinService {
     public Bulletin genererBulletin(UUID eleveId, UUID classeId, UUID periodeId) {
         Eleve eleve = eleveRepository.findById(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
+        securityService.verifierMemeEtablissement(eleve.getEtablissementId());
         Classe classe = classeRepository.findById(classeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
         Periode periode = periodeRepository.findById(periodeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Période", periodeId));
+        securityService.verifierMemeEtablissement(periode.getEtablissementId());
         Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         int decimales = etablissement != null && etablissement.getBulletinDecimalesMoyenne() != null
                 ? etablissement.getBulletinDecimalesMoyenne() : 2;
@@ -114,7 +117,7 @@ public class BulletinServiceImpl implements BulletinService {
                 : null;
 
         long nombreCreneauxHebdo = creneauEdtRepository
-                .findByClasseIdAndAnneeScolaireId(classeId, classe.getAnneeScolaire().getId()).size();
+                .findByClasseIdAndAnneeScolaireIdAndEtablissementId(classeId, classe.getAnneeScolaire().getId(), TenantContext.get()).size();
         double tauxAssiduite = absenceService.tauxAssiduite(eleveId, Math.max(nombreCreneauxHebdo, 1));
 
         int rang = calculerRang(classeId, periode, eleveId, moyenneGenerale, decimales, etablissement);
@@ -223,7 +226,7 @@ public class BulletinServiceImpl implements BulletinService {
 
     @Override
     public List<Bulletin> genererPourClasse(UUID classeId, UUID periodeId) {
-        return inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)
+        return inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get())
                 .stream()
                 .map(inscription -> inscription.getEleve().getId())
                 .filter(eleveId -> bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleveId, periodeId).isEmpty())
@@ -239,7 +242,9 @@ public class BulletinServiceImpl implements BulletinService {
     public List<BulletinGenerationNiveauResultatDto> genererPourNiveau(UUID niveauId, UUID periodeId) {
         Periode periode = periodeRepository.findById(periodeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Période", periodeId));
-        List<Classe> classes = classeRepository.findByNiveauIdAndAnneeScolaireId(niveauId, periode.getAnneeScolaire().getId());
+        securityService.verifierMemeEtablissement(periode.getEtablissementId());
+        List<Classe> classes = classeRepository.findByNiveauIdAndAnneeScolaireIdAndEtablissementId(
+                niveauId, periode.getAnneeScolaire().getId(), TenantContext.get());
 
         List<BulletinGenerationNiveauResultatDto> resultats = new ArrayList<>();
         for (Classe classe : classes) {
@@ -260,12 +265,13 @@ public class BulletinServiceImpl implements BulletinService {
      * spécifiques à sa filière le cas échéant - cf. CLS-04.
      */
     private List<MatiereNiveau> matieresApplicables(Classe classe) {
-        List<MatiereNiveau> generiques = matiereNiveauRepository.findByNiveauIdAndFiliereIsNull(classe.getNiveau().getId());
+        List<MatiereNiveau> generiques = matiereNiveauRepository.findByNiveauIdAndFiliereIsNullAndEtablissementId(
+                classe.getNiveau().getId(), TenantContext.get());
         if (classe.getFiliere() == null) {
             return generiques;
         }
         List<MatiereNiveau> specifiques = matiereNiveauRepository
-                .findByNiveauIdAndFiliereId(classe.getNiveau().getId(), classe.getFiliere().getId());
+                .findByNiveauIdAndFiliereIdAndEtablissementId(classe.getNiveau().getId(), classe.getFiliere().getId(), TenantContext.get());
         List<MatiereNiveau> combinees = new ArrayList<>(specifiques);
         combinees.addAll(generiques);
         return combinees;
@@ -281,7 +287,7 @@ public class BulletinServiceImpl implements BulletinService {
         if (moyenneEleve == null) {
             return 0;
         }
-        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE);
+        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get());
         List<BigDecimal> moyennes = new ArrayList<>();
         BigDecimal coefConduite = poidsConduite(etablissement);
 
@@ -431,25 +437,25 @@ public class BulletinServiceImpl implements BulletinService {
     @Override
     @Transactional(readOnly = true)
     public List<Bulletin> findByEleve(UUID eleveId) {
-        return bulletinRepository.findByEleveIdOrderByPeriodeIdDescVersionDesc(eleveId);
+        return bulletinRepository.findByEleveIdAndEtablissementIdOrderByPeriodeIdDescVersionDesc(eleveId, TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Bulletin> findByEleve(UUID eleveId, Pageable pageable) {
-        return bulletinRepository.findByEleveId(eleveId, pageable);
+        return bulletinRepository.findByEleveIdAndEtablissementId(eleveId, TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Bulletin> findByElevePublies(UUID eleveId, Pageable pageable) {
-        return bulletinRepository.findDernieresVersionsPubliees(eleveId, StatutBulletin.PUBLIE, pageable);
+        return bulletinRepository.findDernieresVersionsPubliees(eleveId, StatutBulletin.PUBLIE, TenantContext.get(), pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Bulletin> classementClasse(UUID classeId, UUID periodeId) {
-        return bulletinRepository.findByClasseIdAndPeriodeIdOrderByRangAsc(classeId, periodeId);
+        return bulletinRepository.findByClasseIdAndPeriodeIdAndEtablissementIdOrderByRangAsc(classeId, periodeId, TenantContext.get());
     }
 
     @Override
