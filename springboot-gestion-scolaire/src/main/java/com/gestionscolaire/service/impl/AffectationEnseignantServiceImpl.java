@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.AffectationEnseignant;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.AffectationEnseignantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class AffectationEnseignantServiceImpl implements AffectationEnseignantService {
 
     private final AffectationEnseignantRepository affectationEnseignantRepository;
+    private final SecurityService securityService;
 
     /**
      * Vérifie automatiquement la charge horaire totale de l'enseignant avant d'ajouter
@@ -51,8 +53,10 @@ public class AffectationEnseignantServiceImpl implements AffectationEnseignantSe
     @Override
     @Transactional(readOnly = true)
     public AffectationEnseignant findById(UUID id) {
-        return affectationEnseignantRepository.findById(id)
+        AffectationEnseignant affectation = affectationEnseignantRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Affectation enseignant", id));
+        securityService.verifierMemeEtablissement(affectation.getEtablissementId());
+        return affectation;
     }
 
     @Override

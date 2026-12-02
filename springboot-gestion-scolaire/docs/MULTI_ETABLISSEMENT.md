@@ -38,24 +38,38 @@
 - `EtablissementServiceImpl.getConfiguration()` résout désormais l'établissement de la requête
   en cours (`TenantContext`), plus "le premier trouvé en base".
 
-## Ce qui N'EST PAS encore fait
+## Lot 1 : Organisation pédagogique (fait)
 
-**Aucun module n'applique encore l'isolation en lecture.** Concrètement : aujourd'hui, un
-administrateur de l'établissement A peut toujours lire/modifier une ressource (élève, classe,
-note...) de l'établissement B s'il en connaît l'id, car aucun repository/contrôleur n'appelle
-encore `verifierMemeEtablissement`. Tant qu'il n'existe qu'un seul établissement en pratique,
-cela ne change rien d'observable. Dès qu'un deuxième établissement existe réellement, cette
-isolation doit être ajoutée module par module (lots, à l'image du travail de traduction) :
+Isolation appliquée pour `Niveau`, `Filiere`, `Matiere`, `Salle`, `Enseignant`, `Classe`,
+`AffectationEnseignant`, `CreneauEdt`, `MatiereNiveau` :
 
-1. Organisation pédagogique (classes, niveaux, filières, matières, salles, enseignants,
-   affectations, emploi du temps)
+- Les listes "sans filtre" (`findAll`, `rechercherParNom`) ne renvoient plus que les lignes de
+  l'établissement courant (`findByEtablissementId` ajouté à chaque repository concerné).
+- `findById` de chaque service appelle désormais `securityService.verifierMemeEtablissement(...)`,
+  ce qui protège par la même occasion `update`/`deleteById` (qui appellent tous `findById` en
+  premier) - un seul point de contrôle par entité suffit.
+
+Vérifié avec un second établissement réel : lecture/modification/suppression d'un niveau ou
+d'une salle d'un autre établissement → 403 ; listes correctement filtrées ; aucune régression
+sur les données/l'établissement existants ; suite de tests existante toujours verte.
+
+**Limite assumée pour ce lot** (`etablissement_id` non ajouté aux requêtes qui filtrent déjà par
+un id parent) : `Classe.findByAnneeScolaire(id)`, `AffectationEnseignant.findByEnseignant/findByClasse`,
+tous les `CreneauEdt.find...` (emploi du temps par classe/enseignant/salle), `MatiereNiveau.findByNiveau/
+findByMatiere/findApplicables`, et `Niveau.niveauSuivant`. Dans l'usage normal, l'id parent transmis
+appartient déjà à l'établissement de l'appelant (résolu via son année scolaire active) ; le gap
+résiduel est : un appelant qui transmettrait délibérément un id appartenant à un *autre*
+établissement obtiendrait quand même les données liées à cet id. À fermer si besoin en ajoutant
+`etablissementId` à ces requêtes dérivées (ex. `findByClasseIdAndAnneeScolaireIdAndEtablissementId`).
+
+## Prochains lots
+
 2. Élèves, tuteurs, inscriptions, scolarité
 3. Évaluations, notes, bulletins
 4. Communication, notifications, cartes élèves, sorties
 
-Pour chaque module : filtrer les listes par `etablissement_id` (ajouter `AndEtablissementId` aux
-requêtes dérivées Spring Data concernées) et appeler `verifierMemeEtablissement` dans les
-contrôleurs sur les accès par id.
+Même méthode : filtrer les listes "sans filtre" par `etablissement_id`, appeler
+`verifierMemeEtablissement` dans `findById` de chaque service.
 
 `SecurityService.verifierAffectationClasseMatiere` utilise encore
 `etablissementRepository.findAll().stream().findFirst()` (hérité d'avant le multi-établissement) :

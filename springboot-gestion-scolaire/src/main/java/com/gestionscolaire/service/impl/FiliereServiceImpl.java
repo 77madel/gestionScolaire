@@ -3,6 +3,8 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Filiere;
 import com.gestionscolaire.repository.FiliereRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.FiliereService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class FiliereServiceImpl implements FiliereService {
 
     private final FiliereRepository filiereRepository;
+    private final SecurityService securityService;
 
     @Override
     public Filiere create(Filiere filiere) {
@@ -33,14 +36,16 @@ public class FiliereServiceImpl implements FiliereService {
     @Override
     @Transactional(readOnly = true)
     public Filiere findById(UUID id) {
-        return filiereRepository.findById(id)
+        Filiere filiere = filiereRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Filière", id));
+        securityService.verifierMemeEtablissement(filiere.getEtablissementId());
+        return filiere;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Filiere> findAll() {
-        return filiereRepository.findAll();
+        return filiereRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override

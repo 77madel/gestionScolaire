@@ -3,6 +3,8 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.repository.NiveauRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NiveauService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import java.util.UUID;
 public class NiveauServiceImpl implements NiveauService {
 
     private final NiveauRepository niveauRepository;
+    private final SecurityService securityService;
 
     @Override
     public Niveau create(Niveau niveau) {
@@ -34,14 +37,16 @@ public class NiveauServiceImpl implements NiveauService {
     @Override
     @Transactional(readOnly = true)
     public Niveau findById(UUID id) {
-        return niveauRepository.findById(id)
+        Niveau niveau = niveauRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Niveau", id));
+        securityService.verifierMemeEtablissement(niveau.getEtablissementId());
+        return niveau;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Niveau> findAll() {
-        return niveauRepository.findAll();
+        return niveauRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override

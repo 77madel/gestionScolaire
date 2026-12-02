@@ -7,6 +7,8 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.repository.EnseignantRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EnseignantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.UUID;
 public class EnseignantServiceImpl implements EnseignantService {
 
     private final EnseignantRepository enseignantRepository;
+    private final SecurityService securityService;
 
     @Override
     public Enseignant create(Enseignant enseignant) {
@@ -37,8 +40,10 @@ public class EnseignantServiceImpl implements EnseignantService {
     @Override
     @Transactional(readOnly = true)
     public Enseignant findById(UUID id) {
-        return enseignantRepository.findById(id)
+        Enseignant enseignant = enseignantRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Enseignant", id));
+        securityService.verifierMemeEtablissement(enseignant.getEtablissementId());
+        return enseignant;
     }
 
     @Override
@@ -58,25 +63,25 @@ public class EnseignantServiceImpl implements EnseignantService {
     @Override
     @Transactional(readOnly = true)
     public List<Enseignant> findAll() {
-        return enseignantRepository.findAll();
+        return enseignantRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Enseignant> rechercherParNom(String motCle) {
-        return enseignantRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(motCle, motCle);
+        return enseignantRepository.rechercherParNom(TenantContext.get(), motCle);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Enseignant> rechercherParNom(String motCle, Pageable pageable) {
-        return enseignantRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(motCle, motCle, pageable);
+        return enseignantRepository.rechercherParNom(TenantContext.get(), motCle, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Enseignant> findAll(Pageable pageable) {
-        return enseignantRepository.findAll(pageable);
+        return enseignantRepository.findByEtablissementId(TenantContext.get(), pageable);
     }
 
     @Override

@@ -3,6 +3,8 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Matiere;
 import com.gestionscolaire.repository.MatiereRepository;
+import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.MatiereService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class MatiereServiceImpl implements MatiereService {
 
     private final MatiereRepository matiereRepository;
+    private final SecurityService securityService;
 
     @Override
     public Matiere create(Matiere matiere) {
@@ -33,14 +36,16 @@ public class MatiereServiceImpl implements MatiereService {
     @Override
     @Transactional(readOnly = true)
     public Matiere findById(UUID id) {
-        return matiereRepository.findById(id)
+        Matiere matiere = matiereRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Matière", id));
+        securityService.verifierMemeEtablissement(matiere.getEtablissementId());
+        return matiere;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Matiere> findAll() {
-        return matiereRepository.findAll();
+        return matiereRepository.findByEtablissementId(TenantContext.get());
     }
 
     @Override

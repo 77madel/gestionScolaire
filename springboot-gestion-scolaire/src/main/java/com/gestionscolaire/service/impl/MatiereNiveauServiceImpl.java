@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.MatiereNiveau;
 import com.gestionscolaire.repository.MatiereNiveauRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.MatiereNiveauService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class MatiereNiveauServiceImpl implements MatiereNiveauService {
 
     private final MatiereNiveauRepository matiereNiveauRepository;
+    private final SecurityService securityService;
 
     @Override
     public MatiereNiveau create(MatiereNiveau matiereNiveau) {
@@ -42,8 +44,10 @@ public class MatiereNiveauServiceImpl implements MatiereNiveauService {
     @Override
     @Transactional(readOnly = true)
     public MatiereNiveau findById(UUID id) {
-        return matiereNiveauRepository.findById(id)
+        MatiereNiveau matiereNiveau = matiereNiveauRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Matiere_Niveau", id));
+        securityService.verifierMemeEtablissement(matiereNiveau.getEtablissementId());
+        return matiereNiveau;
     }
 
     @Override

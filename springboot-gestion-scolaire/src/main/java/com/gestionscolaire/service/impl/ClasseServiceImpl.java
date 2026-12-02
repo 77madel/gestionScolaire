@@ -9,6 +9,7 @@ import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.ClasseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ public class ClasseServiceImpl implements ClasseService {
 
     private final ClasseRepository classeRepository;
     private final InscriptionRepository inscriptionRepository;
+    private final SecurityService securityService;
 
     @Override
     public Classe create(Classe classe) {
@@ -40,8 +42,10 @@ public class ClasseServiceImpl implements ClasseService {
     @Override
     @Transactional(readOnly = true)
     public Classe findById(UUID id) {
-        return classeRepository.findById(id)
+        Classe classe = classeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", id));
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
+        return classe;
     }
 
     @Override

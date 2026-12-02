@@ -10,6 +10,7 @@ import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.SalleRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.CreneauEdtService;
 import com.gestionscolaire.service.MatiereNiveauService;
 import com.gestionscolaire.service.ResultatGenerationEdt;
@@ -44,6 +45,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     private final AffectationEnseignantRepository affectationEnseignantRepository;
     private final SalleRepository salleRepository;
     private final MatiereNiveauService matiereNiveauService;
+    private final SecurityService securityService;
 
     @Override
     public CreneauEdt creer(CreneauEdt creneau) {
@@ -213,8 +215,10 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     @Override
     @Transactional(readOnly = true)
     public CreneauEdt findById(UUID id) {
-        return creneauEdtRepository.findById(id)
+        CreneauEdt creneau = creneauEdtRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Créneau emploi du temps", id));
+        securityService.verifierMemeEtablissement(creneau.getEtablissementId());
+        return creneau;
     }
 
     @Override
