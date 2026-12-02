@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
 
+import com.gestionscolaire.dto.EnseignantCreationDto;
 import com.gestionscolaire.dto.EnseignantDto;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.repository.UtilisateurRepository;
@@ -55,6 +56,16 @@ public class EnseignantController {
     @PostMapping
     public ResponseEntity<EnseignantDto> create(@Valid @RequestBody EnseignantDto dto) {
         Enseignant cree = enseignantService.create(toEntity(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    /**
+     * Crée la fiche enseignant et son compte de connexion (rôle ENSEIGNANT) ensemble - sinon rien
+     * ne relie jamais les deux (cf. docs/BUGS.md).
+     */
+    @PostMapping("/creer-avec-compte")
+    public ResponseEntity<EnseignantDto> creerAvecCompte(@Valid @RequestBody EnseignantCreationDto dto) {
+        Enseignant cree = enseignantService.creerAvecCompte(toEntity(dto.enseignant()), dto.login(), dto.motDePasse());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 

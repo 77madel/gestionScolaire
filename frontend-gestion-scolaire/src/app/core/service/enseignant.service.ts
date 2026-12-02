@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EnseignantDto } from '../models/api/enseignant.model';
+import { EnseignantCreationDto, EnseignantDto } from '../models/api/enseignant.model';
 import { Page } from '../models/api/page.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +30,11 @@ export class EnseignantService {
 
   create(enseignant: Omit<EnseignantDto, 'id'>): Observable<EnseignantDto> {
     return this.http.post<EnseignantDto>(this.base, enseignant);
+  }
+
+  /** Crée la fiche enseignant et son compte de connexion ensemble - cf. Enseignant.utilisateur. */
+  creerAvecCompte(dto: EnseignantCreationDto): Observable<EnseignantDto> {
+    return this.http.post<EnseignantDto>(`${this.base}/creer-avec-compte`, dto);
   }
 
   update(id: string, enseignant: Omit<EnseignantDto, 'id'>): Observable<EnseignantDto> {

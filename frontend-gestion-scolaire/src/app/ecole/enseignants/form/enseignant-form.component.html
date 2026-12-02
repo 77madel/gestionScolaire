@@ -69,6 +69,21 @@
             </div>
           </div>
 
+          <div *ngIf="!modeEdition">
+            <h6 class="mb-3 mt-4">Compte de connexion</h6>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Identifiant de connexion *</label>
+                <input type="text" class="form-control" formControlName="login">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Mot de passe *</label>
+                <input type="password" class="form-control" formControlName="motDePasse">
+                <small class="text-muted">Au moins 8 caractères, une majuscule, un chiffre et un caractère spécial.</small>
+              </div>
+            </div>
+          </div>
+
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
               <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>

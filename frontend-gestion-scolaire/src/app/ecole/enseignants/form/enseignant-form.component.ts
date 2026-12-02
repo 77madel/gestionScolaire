@@ -35,12 +35,17 @@ export class EnseignantFormComponent implements OnInit {
       dateEmbauche: [''],
       statut: ['ACTIF', Validators.required],
       volumeHoraireMax: [''],
+      // Compte de connexion : saisi uniquement à la création (cf. creerAvecCompte), jamais modifiable ici.
+      login: [''],
+      motDePasse: [''],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id && id !== 'nouveau') {
       this.modeEdition = true;
       this.enseignantId = id;
+      this.form.get('login')?.clearValidators();
+      this.form.get('motDePasse')?.clearValidators();
       this.enseignantService.findById(id).subscribe({
         next: (enseignant) => {
           this.matriculeEnseignant = enseignant.matriculeEnseignant;
@@ -57,6 +62,12 @@ export class EnseignantFormComponent implements OnInit {
         },
         error: () => (this.erreur = "Impossible de charger le dossier de l'enseignant."),
       });
+    } else {
+      this.form.get('login')?.setValidators([Validators.required]);
+      this.form.get('motDePasse')?.setValidators([
+        Validators.required,
+        Validators.pattern(/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/),
+      ]);
     }
   }
 
@@ -68,17 +79,24 @@ export class EnseignantFormComponent implements OnInit {
     this.enregistrement = true;
     this.erreur = '';
 
-    const payload = {
-      ...this.form.value,
+    const { login, motDePasse, ...champsEnseignant } = this.form.value;
+    const champsCommuns = {
+      ...champsEnseignant,
       volumeHoraireMax: this.form.value.volumeHoraireMax || null,
       utilisateurId: null,
-      // Généré automatiquement par le backend à la création ; préservé tel quel en modification.
-      matriculeEnseignant: this.modeEdition ? this.matriculeEnseignant : '',
     };
 
     const operation = this.modeEdition
-      ? this.enseignantService.update(this.enseignantId as string, payload)
-      : this.enseignantService.create(payload);
+      ? this.enseignantService.update(this.enseignantId as string, {
+          ...champsCommuns,
+          // Généré à la création, non modifiable ici : préservé tel quel.
+          matriculeEnseignant: this.matriculeEnseignant,
+        })
+      : this.enseignantService.creerAvecCompte({
+          enseignant: { ...champsCommuns, matriculeEnseignant: '' },
+          login,
+          motDePasse,
+        });
 
     operation.subscribe({
       next: () => this.router.navigate(['/ecole/enseignants']),
