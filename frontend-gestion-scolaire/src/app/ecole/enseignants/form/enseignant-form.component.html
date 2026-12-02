@@ -24,16 +24,13 @@
             </div>
           </div>
 
-          <div class="row" *ngIf="!modeEdition">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Matricule enseignant *</label>
-              <input type="text" class="form-control" formControlName="matriculeEnseignant" placeholder="Ex. ENS-2026-002">
-            </div>
-          </div>
           <div class="mb-3" *ngIf="modeEdition">
             <span class="text-muted">Matricule : </span><strong>{{ matriculeEnseignant }}</strong>
-            <span class="text-muted ms-1">(non modifiable)</span>
+            <span class="text-muted ms-1">(généré automatiquement, non modifiable)</span>
           </div>
+          <p class="text-muted small" *ngIf="!modeEdition">
+            Le matricule sera généré automatiquement à l'enregistrement.
+          </p>
 
           <div class="row">
             <div class="col-md-4 mb-3">

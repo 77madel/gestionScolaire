@@ -18,6 +18,8 @@ public interface EnseignantRepository extends JpaRepository<Enseignant, UUID> {
 
     Optional<Enseignant> findByMatriculeEnseignant(String matriculeEnseignant);
 
+    boolean existsByMatriculeEnseignant(String matriculeEnseignant);
+
     Optional<Enseignant> findByUtilisateurId(UUID utilisateurId);
 
     List<Enseignant> findByStatut(StatutCompte statut);

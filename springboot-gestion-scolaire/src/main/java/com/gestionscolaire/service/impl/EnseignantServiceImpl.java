@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Year;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,7 +28,22 @@ public class EnseignantServiceImpl implements EnseignantService {
 
     @Override
     public Enseignant create(Enseignant enseignant) {
+        if (enseignant.getMatriculeEnseignant() == null || enseignant.getMatriculeEnseignant().isBlank()) {
+            enseignant.setMatriculeEnseignant(genererMatricule());
+        }
         return enseignantRepository.save(enseignant);
+    }
+
+    @Override
+    public String genererMatricule() {
+        String annee = String.valueOf(Year.now().getValue());
+        long sequence;
+        String candidat;
+        do {
+            sequence = enseignantRepository.count() + 1;
+            candidat = "ENS-" + annee + "-" + String.format("%03d", sequence);
+        } while (enseignantRepository.existsByMatriculeEnseignant(candidat));
+        return candidat;
     }
 
     @Override

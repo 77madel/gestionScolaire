@@ -10,7 +10,7 @@ import java.util.UUID;
 public record EnseignantDto(
         UUID id,
         UUID utilisateurId,
-        @NotBlank String matriculeEnseignant,
+        String matriculeEnseignant,
         @NotBlank String nom,
         @NotBlank String prenom,
         String specialite,

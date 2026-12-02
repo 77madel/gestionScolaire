@@ -14,6 +14,8 @@ public interface EnseignantService {
     Enseignant update(UUID id, Enseignant enseignant);
     Enseignant findById(UUID id);
     Enseignant findByMatricule(String matricule);
+    /** Génère un matricule unique (ex. ENS-2026-001) - utilisé par create() quand aucun n'est fourni. */
+    String genererMatricule();
     /** Résout l'enseignant lié au compte utilisateur connecté - sert à "mes cours du jour" (cf. ABS-01). */
     Enseignant findByUtilisateurId(UUID utilisateurId);
     List<Enseignant> findAll();

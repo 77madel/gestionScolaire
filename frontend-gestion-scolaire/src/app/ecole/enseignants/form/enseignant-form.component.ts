@@ -35,8 +35,6 @@ export class EnseignantFormComponent implements OnInit {
       dateEmbauche: [''],
       statut: ['ACTIF', Validators.required],
       volumeHoraireMax: [''],
-      // Requis en création uniquement ; conservé (non affiché) en édition.
-      matriculeEnseignant: ['', Validators.required],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -55,7 +53,6 @@ export class EnseignantFormComponent implements OnInit {
             dateEmbauche: enseignant.dateEmbauche,
             statut: enseignant.statut,
             volumeHoraireMax: enseignant.volumeHoraireMax ?? '',
-            matriculeEnseignant: enseignant.matriculeEnseignant,
           });
         },
         error: () => (this.erreur = "Impossible de charger le dossier de l'enseignant."),
@@ -75,6 +72,8 @@ export class EnseignantFormComponent implements OnInit {
       ...this.form.value,
       volumeHoraireMax: this.form.value.volumeHoraireMax || null,
       utilisateurId: null,
+      // Généré automatiquement par le backend à la création ; préservé tel quel en modification.
+      matriculeEnseignant: this.modeEdition ? this.matriculeEnseignant : '',
     };
 
     const operation = this.modeEdition
