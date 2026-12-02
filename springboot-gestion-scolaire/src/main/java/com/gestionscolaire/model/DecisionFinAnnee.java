@@ -19,7 +19,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DecisionFinAnnee {
+public class DecisionFinAnnee extends EntiteEtablissement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -17,7 +17,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CarteEleve {
+public class CarteEleve extends EntiteEtablissement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

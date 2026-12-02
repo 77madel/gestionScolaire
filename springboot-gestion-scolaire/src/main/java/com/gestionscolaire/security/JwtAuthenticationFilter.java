@@ -48,6 +48,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                    // L'établissement de la requête vient du jeton (renseigné à la connexion),
+                    // pas d'une nouvelle recherche en base - cf. TenantContext.
+                    TenantContext.set(jwtService.extraireEtablissementId(token));
                 }
             }
         } catch (Exception ex) {
@@ -56,6 +59,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
 
-        filterChain.doFilter(request, response);
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            // Indispensable : les threads du pool Tomcat sont réutilisés entre requêtes, une fuite
+            // ici attribuerait les données d'un établissement à la requête suivante sur ce thread.
+            TenantContext.clear();
+        }
     }
 }

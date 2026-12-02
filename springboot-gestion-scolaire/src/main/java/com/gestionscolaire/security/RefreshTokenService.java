@@ -34,6 +34,10 @@ public class RefreshTokenService {
                 .revoque(Boolean.FALSE)
                 .dateCreation(LocalDateTime.now())
                 .build();
+        // Bootstrap (cf. EntiteEtablissement) : à la connexion, aucun TenantContext n'est encore
+        // posé (c'est justement ce jeton qui va permettre d'en poser un sur les requêtes suivantes),
+        // donc on reprend directement l'établissement de l'utilisateur qui se connecte.
+        refreshToken.setEtablissementId(utilisateur.getEtablissementId());
         return refreshTokenRepository.save(refreshToken);
     }
 

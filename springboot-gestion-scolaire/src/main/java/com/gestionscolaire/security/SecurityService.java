@@ -199,6 +199,25 @@ public class SecurityService {
         }
     }
 
+    /**
+     * Vérifie qu'une ressource appartient bien à l'établissement de la requête en cours -
+     * cf. V32__multi_etablissement.sql / docs/MULTI_ETABLISSEMENT.md. À appeler avant toute
+     * lecture/modification d'une ressource identifiée par son id, dès lors que le module a été
+     * basculé en isolation multi-établissement (en cours de déploiement module par module :
+     * tant qu'un module n'appelle pas cette méthode, il reste visible depuis n'importe quel
+     * établissement, comme avant l'introduction du multi-établissement).
+     *
+     * @throws AccessDeniedException si la ressource appartient à un autre établissement, ou si
+     *                                aucun établissement n'est résolu pour la requête en cours.
+     */
+    public void verifierMemeEtablissement(UUID etablissementIdDeLaRessource) {
+        UUID etablissementCourant = TenantContext.get();
+        if (etablissementCourant == null || etablissementIdDeLaRessource == null
+                || !etablissementCourant.equals(etablissementIdDeLaRessource)) {
+            throw new AccessDeniedException("Cette ressource n'appartient pas à votre établissement.");
+        }
+    }
+
     /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
     private Enseignant enseignantConnecteSiRestriction() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

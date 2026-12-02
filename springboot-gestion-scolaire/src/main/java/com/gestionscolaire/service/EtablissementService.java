@@ -1,5 +1,6 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.dto.PremierAdminDto;
 import com.gestionscolaire.model.Etablissement;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -7,6 +8,13 @@ import java.util.UUID;
 
 public interface EtablissementService {
     Etablissement create(Etablissement etablissement);
+
+    /**
+     * Crée un nouvel établissement et son tout premier compte administrateur en une seule
+     * opération atomique (sans quoi personne ne pourrait jamais se connecter au nouvel
+     * établissement) - cf. V32__multi_etablissement.sql.
+     */
+    Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin);
     Etablissement update(UUID id, Etablissement etablissement);
     Etablissement findById(UUID id);
     Etablissement getConfiguration();

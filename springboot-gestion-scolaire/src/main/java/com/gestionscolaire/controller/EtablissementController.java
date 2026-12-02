@@ -1,5 +1,6 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
@@ -32,6 +33,17 @@ public class EtablissementController {
     @PostMapping
     public ResponseEntity<EtablissementDto> create(@Valid @RequestBody EtablissementDto dto) {
         Etablissement cree = etablissementService.create(toEntity(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    /**
+     * Crée un nouvel établissement et son premier compte administrateur (opération interne,
+     * réservée à l'administrateur - cf. SecurityConfig : POST /api/etablissement/** déjà
+     * restreint à ADMIN). Pas d'inscription publique pour le moment.
+     */
+    @PostMapping("/creer-avec-admin")
+    public ResponseEntity<EtablissementDto> creerAvecAdmin(@Valid @RequestBody EtablissementCreationDto dto) {
+        Etablissement cree = etablissementService.creerAvecPremierAdmin(toEntity(dto.etablissement()), dto.premierAdmin());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 

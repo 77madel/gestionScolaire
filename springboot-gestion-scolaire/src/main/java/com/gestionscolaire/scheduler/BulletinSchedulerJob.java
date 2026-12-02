@@ -6,6 +6,7 @@ import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.PeriodeRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.BulletinService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,8 +40,23 @@ public class BulletinSchedulerJob {
      */
     @Scheduled(cron = "0 0 2 * * *")
     public void genererBulletinsDesPeriodesTerminees() {
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
-        if (etablissement == null || etablissement.getAnneeScolaireActive() == null) {
+        // Multi-établissement (cf. V32__multi_etablissement.sql) : ce job n'est rattaché à aucune
+        // requête HTTP, donc à aucun TenantContext par défaut ; on le pose nous-mêmes pour chaque
+        // établissement traité, afin que les bulletins créés soient bien rattachés au bon établissement.
+        for (Etablissement etablissement : etablissementRepository.findAll()) {
+            try {
+                TenantContext.set(etablissement.getId());
+                genererPourEtablissement(etablissement);
+            } catch (Exception e) {
+                log.error("Échec de la génération automatique des bulletins pour l'établissement {}", etablissement.getId(), e);
+            } finally {
+                TenantContext.clear();
+            }
+        }
+    }
+
+    private void genererPourEtablissement(Etablissement etablissement) {
+        if (etablissement.getAnneeScolaireActive() == null) {
             return;
         }
         UUID anneeScolaireId = etablissement.getAnneeScolaireActive().getId();

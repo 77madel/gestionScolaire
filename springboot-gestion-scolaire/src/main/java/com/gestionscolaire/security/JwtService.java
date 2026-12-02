@@ -37,6 +37,7 @@ public class JwtService {
         claims.put("role", utilisateur.getRole().name());
         claims.put("nom", utilisateur.getNom());
         claims.put("prenom", utilisateur.getPrenom());
+        claims.put("etablissementId", utilisateur.getEtablissementId().toString());
 
         Date maintenant = new Date();
         Date expiration = new Date(maintenant.getTime() + expirationMs);
@@ -60,6 +61,10 @@ public class JwtService {
 
     public String extraireRole(String token) {
         return extraireClaims(token).get("role", String.class);
+    }
+
+    public UUID extraireEtablissementId(String token) {
+        return UUID.fromString(extraireClaims(token).get("etablissementId", String.class));
     }
 
     public boolean estValide(String token, UserDetails userDetails) {

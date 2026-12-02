@@ -1,16 +1,23 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.dto.PremierAdminDto;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EtablissementService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,11 +31,40 @@ public class EtablissementServiceImpl implements EtablissementService {
     private static final long TAILLE_MAX_MAQUETTE = 5 * 1024 * 1024; // 5 Mo
 
     private final EtablissementRepository etablissementRepository;
+    private final UtilisateurRepository utilisateurRepository;
+    private final PasswordEncoder passwordEncoder;
     private final StorageService storageService;
 
     @Override
     public Etablissement create(Etablissement etablissement) {
         return etablissementRepository.save(etablissement);
+    }
+
+    @Override
+    public Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin) {
+        if (utilisateurRepository.findByLogin(premierAdmin.login()).isPresent()) {
+            throw new RegleGestionException("Ce login est déjà utilisé.");
+        }
+
+        Etablissement etablissementCree = etablissementRepository.save(etablissement);
+
+        Utilisateur admin = Utilisateur.builder()
+                .nom(premierAdmin.nom())
+                .prenom(premierAdmin.prenom())
+                .login(premierAdmin.login())
+                .motDePasseHash(passwordEncoder.encode(premierAdmin.motDePasse()))
+                .email(premierAdmin.email())
+                .telephone(premierAdmin.telephone())
+                .role(Role.ADMINISTRATEUR)
+                .statutActif(Boolean.TRUE)
+                .dateCreation(LocalDateTime.now())
+                .build();
+        // Bootstrap : aucun TenantContext ne peut exister pour un établissement qui vient tout
+        // juste d'être créé (personne n'y est encore connecté) - on le renseigne nous-mêmes.
+        admin.setEtablissementId(etablissementCree.getId());
+        utilisateurRepository.save(admin);
+
+        return etablissementCree;
     }
 
     @Override
@@ -45,13 +81,15 @@ public class EtablissementServiceImpl implements EtablissementService {
                 .orElseThrow(() -> new ResourceNotFoundException("Établissement", id));
     }
 
-    /** Configuration unique de l'établissement (une seule ligne attendue). */
+    /** Configuration de l'établissement de la requête en cours (cf. V32__multi_etablissement.sql). */
     @Override
     @Transactional(readOnly = true)
     public Etablissement getConfiguration() {
-        return etablissementRepository.findAll().stream()
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("Aucune configuration d'établissement n'est définie"));
+        UUID etablissementId = TenantContext.get();
+        if (etablissementId == null) {
+            throw new ResourceNotFoundException("Aucun établissement résolu pour cette requête.");
+        }
+        return findById(etablissementId);
     }
 
     @Override
