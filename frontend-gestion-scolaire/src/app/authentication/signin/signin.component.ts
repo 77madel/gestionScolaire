@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { UntypedFormBuilder, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { AuthService, Role } from '@core';
+import { AuthService } from '@core';
+import { destinationParDefautPourRole } from '../../core/utils/role-redirect.util';
 
 @Component({
     selector: 'app-signin',
@@ -59,13 +60,10 @@ export class SigninComponent implements OnInit {
         next: () => {
           this.loading = false;
           // Un compte ÉLÈVE/PARENT/ENSEIGNANT n'a pas accès au dashboard d'administration (cf. COM-03) :
-          // il est dirigé directement vers son propre espace de consultation.
+          // il est dirigé directement vers son propre espace de consultation. Même mapping que
+          // RoleGuard, qui rattrape de toute façon un returnUrl pointant vers un espace non autorisé.
           const role = this.authService.sessionValue?.role;
-          let destinationParDefaut = '/dashboard/main';
-          if (role === Role.ELEVE || role === Role.PARENT) destinationParDefaut = '/espace-eleve/emploi-du-temps';
-          else if (role === Role.ENSEIGNANT) destinationParDefaut = '/espace-enseignant/tableau-de-bord';
-          // Rôle plateforme (hors établissement) : pas de tableau de bord, uniquement établissements/sauvegardes.
-          else if (role === Role.SUPER_ADMIN) destinationParDefaut = '/plateforme/etablissements';
+          const destinationParDefaut = role ? destinationParDefautPourRole(role) : '/dashboard/main';
           this.router.navigate([this.returnUrl || destinationParDefaut]);
         },
         error: () => {
