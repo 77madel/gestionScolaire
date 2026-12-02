@@ -14,6 +14,7 @@ import com.gestionscolaire.model.enums.TypeEvaluation;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.NoteRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NoteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -86,8 +87,10 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(readOnly = true)
     public Note findById(UUID id) {
-        return noteRepository.findById(id)
+        Note note = noteRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
+        securityService.verifierMemeEtablissement(note.getEtablissementId());
+        return note;
     }
 
     @Override
@@ -128,7 +131,7 @@ public class NoteServiceImpl implements NoteService {
         if (notes.isEmpty()) {
             return null;
         }
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         BigDecimal sommePonderee = BigDecimal.ZERO;
         BigDecimal sommeCoefficients = BigDecimal.ZERO;
         for (Note note : notes) {

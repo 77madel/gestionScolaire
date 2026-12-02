@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.ParametrageEvaluation;
 import com.gestionscolaire.repository.ParametrageEvaluationRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.ParametrageEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class ParametrageEvaluationServiceImpl implements ParametrageEvaluationService {
 
     private final ParametrageEvaluationRepository parametrageEvaluationRepository;
+    private final SecurityService securityService;
 
     @Override
     public ParametrageEvaluation create(ParametrageEvaluation parametrage) {
@@ -47,8 +49,10 @@ public class ParametrageEvaluationServiceImpl implements ParametrageEvaluationSe
     @Override
     @Transactional(readOnly = true)
     public ParametrageEvaluation findById(UUID id) {
-        return parametrageEvaluationRepository.findById(id)
+        ParametrageEvaluation parametrage = parametrageEvaluationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Paramétrage d'évaluation", id));
+        securityService.verifierMemeEtablissement(parametrage.getEtablissementId());
+        return parametrage;
     }
 
     @Override

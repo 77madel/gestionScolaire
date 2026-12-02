@@ -17,6 +17,7 @@ import com.gestionscolaire.pdf.BulletinPdfGenerator;
 import com.gestionscolaire.pdf.MaquetteBulletinConfig;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.model.enums.TypeNotification;
 import com.gestionscolaire.service.AbsenceService;
 import com.gestionscolaire.service.BulletinService;
@@ -77,7 +78,7 @@ public class BulletinServiceImpl implements BulletinService {
                 .orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
         Periode periode = periodeRepository.findById(periodeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Période", periodeId));
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         int decimales = etablissement != null && etablissement.getBulletinDecimalesMoyenne() != null
                 ? etablissement.getBulletinDecimalesMoyenne() : 2;
 
@@ -421,8 +422,10 @@ public class BulletinServiceImpl implements BulletinService {
     @Override
     @Transactional(readOnly = true)
     public Bulletin findById(UUID id) {
-        return bulletinRepository.findById(id)
+        Bulletin bulletin = bulletinRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulletin", id));
+        securityService.verifierMemeEtablissement(bulletin.getEtablissementId());
+        return bulletin;
     }
 
     @Override

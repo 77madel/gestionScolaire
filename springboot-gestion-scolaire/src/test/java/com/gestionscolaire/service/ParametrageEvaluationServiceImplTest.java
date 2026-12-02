@@ -6,6 +6,7 @@ import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.model.ParametrageEvaluation;
 import com.gestionscolaire.model.enums.TypeEvaluation;
 import com.gestionscolaire.repository.ParametrageEvaluationRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.ParametrageEvaluationServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,8 @@ class ParametrageEvaluationServiceImplTest {
 
     @Mock
     private ParametrageEvaluationRepository parametrageEvaluationRepository;
+    @Mock
+    private SecurityService securityService;
 
     @InjectMocks
     private ParametrageEvaluationServiceImpl parametrageEvaluationService;

@@ -119,7 +119,7 @@ class BulletinServiceImplTest {
         when(eleveRepository.findById(eleveId)).thenReturn(Optional.of(eleve));
         when(classeRepository.findById(classeId)).thenReturn(Optional.of(classe));
         when(periodeRepository.findById(periodeId)).thenReturn(Optional.of(periode));
-        when(etablissementRepository.findAll()).thenReturn(List.of());
+        when(etablissementRepository.findById(any())).thenReturn(Optional.empty());
         when(matiereNiveauRepository.findByNiveauIdAndFiliereIsNull(niveau.getId())).thenReturn(List.of(matiereNiveau));
         when(creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeScolaire.getId())).thenReturn(List.of());
         when(absenceService.tauxAssiduite(eq(eleveId), org.mockito.ArgumentMatchers.anyLong())).thenReturn(100.0);

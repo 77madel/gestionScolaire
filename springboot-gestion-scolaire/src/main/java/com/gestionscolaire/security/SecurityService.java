@@ -237,7 +237,7 @@ public class SecurityService {
     }
 
     private void verifierAffectationClasseMatiere(UUID enseignantId, UUID classeId, UUID matiereId) {
-        Etablissement etablissement = etablissementRepository.findAll().stream().findFirst().orElse(null);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
         if (etablissement == null || etablissement.getAnneeScolaireActive() == null) {
             throw new AccessDeniedException("Aucune année scolaire active n'est configurée.");
         }

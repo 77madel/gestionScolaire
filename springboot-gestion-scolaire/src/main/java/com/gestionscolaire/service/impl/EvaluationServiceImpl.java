@@ -57,8 +57,10 @@ public class EvaluationServiceImpl implements EvaluationService {
     @Override
     @Transactional(readOnly = true)
     public Evaluation findById(UUID id) {
-        return evaluationRepository.findById(id)
+        Evaluation evaluation = evaluationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Évaluation", id));
+        securityService.verifierMemeEtablissement(evaluation.getEtablissementId());
+        return evaluation;
     }
 
     @Override

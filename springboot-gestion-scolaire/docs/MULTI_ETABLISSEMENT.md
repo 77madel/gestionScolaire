@@ -93,14 +93,35 @@ sa séquence sur `count()` global (tous établissements confondus) : un nouvel �
 repart pas de 1 - cosmétique, pas un problème d'isolation (le matricule est unique par
 établissement grâce à la contrainte composite).
 
-## Prochains lots
+## Lot 3 : Évaluations, notes, bulletins (fait)
 
-3. Évaluations, notes, bulletins
+Isolation appliquée pour `Evaluation`, `Note`, `Bulletin`, `BulletinMatiere`,
+`ParametrageEvaluation`, `Periode` : `findById` de chaque service vérifie désormais
+`verifierMemeEtablissement` (protège aussi `update`/`deleteById`). Ce module n'a pas de liste
+"sans filtre" à corriger (toutes les listes existantes sont déjà paramétrées par classe/période/
+élève) - cf. limite assumée ci-dessous.
+
+Remplace les derniers `etablissementRepository.findAll().stream().findFirst()` hérités
+d'avant le multi-établissement : `NoteServiceImpl.moyenneMatiere` (poids devoir/examen),
+`BulletinServiceImpl.genererBulletin` (décimales, seuils de mention, maquette PDF, logo) et
+`SecurityService.verifierAffectationClasseMatiere` (résolution de l'année scolaire active pour
+vérifier qu'un enseignant est bien affecté à une classe/matière). Sans ce dernier correctif, un
+enseignant de l'établissement B aurait pu être jugé "affecté" ou "non affecté" sur la base de
+l'année scolaire active d'un *autre* établissement.
+
+Vérifié avec un second établissement réel : 403 sur le paramétrage d'évaluation d'un autre
+établissement ; aucune régression sur les évaluations/notes/bulletins/périodes existants (admin
+et enseignant) ; suite de tests verte (2 tests mis à jour pour mocker `SecurityService` ou
+adapter le stub `etablissementRepository.findById` à la place de `findAll`, sans changer ce
+qu'ils vérifient).
+
+**Limite assumée** (même gap résiduel que les lots précédents) : pas de filtre établissement sur
+les requêtes déjà paramétrées par un id parent (`Evaluation.findByClasseEtPeriode`,
+`Note.findByEleve`, `Bulletin.findByEleve`/`classementClasse`...).
+
+## Prochain lot
+
 4. Communication, notifications, cartes élèves, sorties
 
 Même méthode : filtrer les listes "sans filtre" par `etablissement_id`, appeler
 `verifierMemeEtablissement` dans `findById` de chaque service.
-
-`SecurityService.verifierAffectationClasseMatiere` utilise encore
-`etablissementRepository.findAll().stream().findFirst()` (hérité d'avant le multi-établissement) :
-à corriger pour utiliser `TenantContext` lors du passage du module Évaluations.

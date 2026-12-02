@@ -37,8 +37,10 @@ public class BulletinMatiereServiceImpl implements BulletinMatiereService {
     @Override
     @Transactional(readOnly = true)
     public BulletinMatiere findById(UUID id) {
-        return bulletinMatiereRepository.findById(id)
+        BulletinMatiere bulletinMatiere = bulletinMatiereRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulletin_Matiere", id));
+        securityService.verifierMemeEtablissement(bulletinMatiere.getEtablissementId());
+        return bulletinMatiere;
     }
 
     @Override

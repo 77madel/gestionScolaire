@@ -3,6 +3,7 @@ package com.gestionscolaire.service.impl;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.repository.PeriodeRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.PeriodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class PeriodeServiceImpl implements PeriodeService {
 
     private final PeriodeRepository periodeRepository;
+    private final SecurityService securityService;
 
     @Override
     public Periode create(Periode periode) {
@@ -34,8 +36,10 @@ public class PeriodeServiceImpl implements PeriodeService {
     @Override
     @Transactional(readOnly = true)
     public Periode findById(UUID id) {
-        return periodeRepository.findById(id)
+        Periode periode = periodeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Période", id));
+        securityService.verifierMemeEtablissement(periode.getEtablissementId());
+        return periode;
     }
 
     @Override
