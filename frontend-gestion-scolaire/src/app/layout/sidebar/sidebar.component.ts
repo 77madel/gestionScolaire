@@ -29,7 +29,23 @@ const LIBELLES_ROLE: Record<Role, string> = {
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.ELEVE]: 'Élève',
   [Role.PARENT]: 'Parent',
+  [Role.SUPER_ADMIN]: 'Super administrateur',
 };
+
+/** Menu réduit pour le rôle plateforme SUPER_ADMIN : uniquement les sauvegardes de la base partagée. */
+const MENU_SUPER_ADMIN: RouteInfo[] = [
+  {
+    path: '/ecole/sauvegardes',
+    title: 'Sauvegardes',
+    iconType: 'feather',
+    icon: 'database',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+];
 
 /** Menu réduit pour les comptes ÉLÈVE/PARENT : aucun écran d'administration, uniquement leur espace de consultation - cf. COM-03. */
 const MENU_ELEVE_PARENT: RouteInfo[] = [
@@ -262,6 +278,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.sidebarItems = MENU_ELEVE_PARENT;
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = MENU_ENSEIGNANT;
+    } else if (role === Role.SUPER_ADMIN) {
+      this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
       this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
         this.sidebarItems = routes.filter((sidebarItem) => sidebarItem);

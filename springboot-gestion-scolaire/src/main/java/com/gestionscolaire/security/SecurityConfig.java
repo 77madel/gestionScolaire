@@ -43,6 +43,8 @@ public class SecurityConfig {
     private static final String SECRETARIAT = "SECRETARIAT";
     private static final String PEDAGOGIQUE = "RESPONSABLE_PEDAGOGIQUE";
     private static final String ENSEIGNANT = "ENSEIGNANT";
+    /** Rôle plateforme, au-dessus des établissements - cf. Role.SUPER_ADMIN / docs/MULTI_ETABLISSEMENT.md. */
+    private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -76,10 +78,17 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
+                // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
+                // de la base partagée et son propre profil - jamais les données d'un établissement
+                // (ce compte n'en a pas, il n'est rattaché à un établissement que par contrainte
+                // technique de clé étrangère). Règle déclarée avant les catch-all GET/anyRequest
+                // ci-dessous, qui excluent désormais explicitement ce rôle.
+                .requestMatchers("/api/mon-compte/**").authenticated()
+                .requestMatchers("/api/sauvegardes/**").hasRole(SUPER_ADMIN)
+
                 // --- Administration & utilisateurs : réservé à l'administrateur ---
                 .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
                 .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
-                .requestMatchers("/api/sauvegardes/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(ADMIN)
@@ -152,11 +161,13 @@ public class SecurityConfig {
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---
                 .requestMatchers(HttpMethod.POST, "/api/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
 
-                // --- Lecture : ouverte à tout utilisateur authentifié ---
-                .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                // --- Lecture : ouverte à tout utilisateur authentifié d'un établissement (pas SUPER_ADMIN,
+                // qui n'a accès qu'aux sauvegardes et à son propre profil - règles ci-dessus) ---
+                .requestMatchers(HttpMethod.GET, "/api/**")
+                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE")
 
-                // --- Tout le reste : authentifié par défaut ---
-                .anyRequest().authenticated()
+                // --- Tout le reste : authentifié par défaut (même exclusion que ci-dessus) ---
+                .anyRequest().hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE")
             )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

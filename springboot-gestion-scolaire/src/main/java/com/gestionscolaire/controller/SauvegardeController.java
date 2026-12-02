@@ -11,7 +11,9 @@ import java.util.List;
 
 /**
  * Administration des sauvegardes de la base de données - cf. "Sauvegarde &amp; reprise".
- * Réservé à l'administrateur (cf. SecurityConfig : /api/sauvegardes/**).
+ * Réservé au rôle plateforme SUPER_ADMIN, pas à l'administrateur d'un établissement : la base est
+ * partagée entre tous les établissements, une sauvegarde complète contient donc les données de
+ * tous (cf. SecurityConfig : /api/sauvegardes/**, docs/MULTI_ETABLISSEMENT.md).
  */
 @RestController
 @RequestMapping("/api/sauvegardes")

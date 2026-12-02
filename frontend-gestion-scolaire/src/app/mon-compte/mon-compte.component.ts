@@ -35,6 +35,7 @@ export class MonCompteComponent implements OnInit {
     [Role.ENSEIGNANT]: 'Enseignant',
     [Role.ELEVE]: 'Élève',
     [Role.PARENT]: 'Parent',
+    [Role.SUPER_ADMIN]: 'Super administrateur',
   };
 
   formProfil!: UntypedFormGroup;

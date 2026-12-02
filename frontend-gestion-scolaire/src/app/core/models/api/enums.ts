@@ -7,6 +7,8 @@ export enum Role {
   ENSEIGNANT = 'ENSEIGNANT',
   PARENT = 'PARENT',
   ELEVE = 'ELEVE',
+  /** Rôle plateforme (au-dessus des établissements) : uniquement les sauvegardes de la base partagée. */
+  SUPER_ADMIN = 'SUPER_ADMIN',
 }
 
 export enum StatutScolarite {

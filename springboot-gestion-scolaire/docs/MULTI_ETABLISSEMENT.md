@@ -174,3 +174,36 @@ limites restantes sont celles documentées lot par lot ci-dessus : des requêtes
 par un id parent (classe, élève, période...) qui ne vérifient pas en plus que cet id parent
 appartient bien à l'établissement de l'appelant - un gap résiduel, pas une fuite immédiatement
 exploitable par un utilisateur normal de l'application.
+
+## Sauvegarde : rôle plateforme SUPER_ADMIN
+
+La base étant partagée, une sauvegarde `pg_dump` complète contient les données de **tous** les
+établissements - elle ne peut donc pas être confiée à l'administrateur d'un établissement
+(`ADMINISTRATEUR`), qui verrait sinon les données de tous les autres établissements. Un rôle
+plateforme `Role.SUPER_ADMIN`, au-dessus des établissements, a été introduit spécifiquement pour
+ça (`V33__super_admin.sql`) :
+
+- Seul `SUPER_ADMIN` peut accéder à `/api/sauvegardes/**` (`SecurityConfig`). Un `ADMINISTRATEUR`
+  d'établissement y reçoit un 403.
+- Ce compte doit bien exister en base (`etablissement_id` NOT NULL/FK depuis V32), mais son
+  rattachement au premier établissement n'a aucun sens métier - c'est une contrainte technique,
+  pas une appartenance. `SecurityConfig` le confirme en lui retirant l'accès en lecture aux
+  données d'un établissement : la règle `GET /api/**`/`anyRequest()` catch-all n'autorise plus que
+  les rôles d'établissement (`ADMINISTRATEUR`, `SECRETARIAT`, `RESPONSABLE_PEDAGOGIQUE`,
+  `ENSEIGNANT`, `PARENT`, `ELEVE`), `SUPER_ADMIN` n'y figure pas. Seuls `/api/sauvegardes/**` et
+  `/api/mon-compte/**` (son propre profil, pour changer son mot de passe) lui restent ouverts.
+- `UtilisateurServiceImpl` interdit explicitement toute création/modification avec
+  `role = SUPER_ADMIN` (`create`/`update`), et refuse de faire apparaître ce compte dans
+  `findAll`/`findByRole`/`findById`/`findByLogin`, même pour l'administrateur de l'établissement
+  auquel il est techniquement rattaché - sinon cet administrateur aurait pu le voir, le désactiver
+  ou le supprimer depuis l'écran de gestion des utilisateurs.
+- Identifiants de ce compte : login `super.admin` (mot de passe de test habituel). Créé une seule
+  fois par la migration ; aucun flux applicatif ne permet d'en créer un second.
+
+Vérifié avec le compte réel : connexion OK, déclenchement/téléchargement d'une sauvegarde réelle
+OK (200), 403 pour l'administrateur d'établissement sur `/api/sauvegardes`, 403 pour `SUPER_ADMIN`
+sur `/api/eleves` (ne doit rien voir d'un établissement), compte absent de la liste
+`/api/utilisateurs` de l'établissement auquel il est technique rattaché, 403 en consultation directe
+par id/login depuis ce même établissement, 403 sur une tentative de création d'un second compte
+`SUPER_ADMIN` via `/api/utilisateurs`. Suite de tests verte (60 tests, mêmes 2 échecs Docker
+préexistants).

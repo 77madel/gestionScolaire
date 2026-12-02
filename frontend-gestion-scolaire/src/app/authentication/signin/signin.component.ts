@@ -64,6 +64,8 @@ export class SigninComponent implements OnInit {
           let destinationParDefaut = '/dashboard/main';
           if (role === Role.ELEVE || role === Role.PARENT) destinationParDefaut = '/espace-eleve/emploi-du-temps';
           else if (role === Role.ENSEIGNANT) destinationParDefaut = '/espace-enseignant/tableau-de-bord';
+          // Rôle plateforme (hors établissement) : pas de tableau de bord, uniquement les sauvegardes.
+          else if (role === Role.SUPER_ADMIN) destinationParDefaut = '/ecole/sauvegardes';
           this.router.navigate([this.returnUrl || destinationParDefaut]);
         },
         error: () => {

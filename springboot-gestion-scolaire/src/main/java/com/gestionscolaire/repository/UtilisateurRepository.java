@@ -30,6 +30,11 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
 
     Page<Utilisateur> findByEtablissementId(UUID etablissementId, Pageable pageable);
 
+    /** Exclut explicitement le role plateforme SUPER_ADMIN des listes "tous roles confondus" d'un etablissement. */
+    List<Utilisateur> findByEtablissementIdAndRoleNot(UUID etablissementId, Role role);
+
+    Page<Utilisateur> findByEtablissementIdAndRoleNot(UUID etablissementId, Role role, Pageable pageable);
+
     List<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId);
 
     Page<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId, Pageable pageable);
