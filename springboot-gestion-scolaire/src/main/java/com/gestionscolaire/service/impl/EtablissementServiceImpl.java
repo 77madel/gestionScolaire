@@ -8,6 +8,7 @@ import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EtablissementService;
 import com.gestionscolaire.storage.StorageService;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,9 +36,12 @@ public class EtablissementServiceImpl implements EtablissementService {
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
     private final StorageService storageService;
+    private final SecurityService securityService;
 
     @Override
     public Etablissement create(Etablissement etablissement) {
+        etablissement.setStatutActif(true);
+        etablissement.setDateCreation(LocalDateTime.now());
         return etablissementRepository.save(etablissement);
     }
 
@@ -46,6 +51,8 @@ public class EtablissementServiceImpl implements EtablissementService {
             throw new RegleGestionException("Ce login est déjà utilisé.");
         }
 
+        etablissement.setStatutActif(true);
+        etablissement.setDateCreation(LocalDateTime.now());
         Etablissement etablissementCree = etablissementRepository.save(etablissement);
 
         Utilisateur admin = Utilisateur.builder()
@@ -69,16 +76,23 @@ public class EtablissementServiceImpl implements EtablissementService {
 
     @Override
     public Etablissement update(UUID id, Etablissement etablissement) {
-        findById(id);
+        Etablissement existant = findById(id);
         etablissement.setId(id);
+        // statutActif/dateCreation ne sont pas des champs de configuration modifiables depuis ce
+        // DTO (écran "paramètres" de l'établissement) - on les préserve explicitement, sinon ils
+        // repartiraient à leurs valeurs par défaut Java (false/null) à chaque enregistrement.
+        etablissement.setStatutActif(existant.isStatutActif());
+        etablissement.setDateCreation(existant.getDateCreation());
         return etablissementRepository.save(etablissement);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Etablissement findById(UUID id) {
-        return etablissementRepository.findById(id)
+        Etablissement etablissement = etablissementRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Établissement", id));
+        securityService.verifierMemeEtablissementOuSuperAdmin(id);
+        return etablissement;
     }
 
     /** Configuration de l'établissement de la requête en cours (cf. V32__multi_etablissement.sql). */
@@ -151,5 +165,25 @@ public class EtablissementServiceImpl implements EtablissementService {
     public void deleteById(UUID id) {
         findById(id);
         etablissementRepository.deleteById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Etablissement> findAll() {
+        return etablissementRepository.findAll();
+    }
+
+    @Override
+    public Etablissement activer(UUID id) {
+        Etablissement etablissement = findById(id);
+        etablissement.setStatutActif(true);
+        return etablissementRepository.save(etablissement);
+    }
+
+    @Override
+    public Etablissement desactiver(UUID id) {
+        Etablissement etablissement = findById(id);
+        etablissement.setStatutActif(false);
+        return etablissementRepository.save(etablissement);
     }
 }

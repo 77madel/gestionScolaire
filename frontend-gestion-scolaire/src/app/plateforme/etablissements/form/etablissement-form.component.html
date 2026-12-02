@@ -1,0 +1,62 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Nouvel établissement</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/plateforme/etablissements"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/plateforme/etablissements">Établissements</a></li>
+    <li class="breadcrumb-item">Inscription</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="card">
+      <div class="card-body">
+        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+          <h6 class="mb-3">Établissement</h6>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Nom de l'établissement *</label>
+              <input type="text" class="form-control" formControlName="nomEtablissement" placeholder="Ex. Lycée Jean Moulin">
+            </div>
+          </div>
+
+          <h6 class="mb-3 mt-4">Premier compte administrateur</h6>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Nom *</label>
+              <input type="text" class="form-control" formControlName="adminNom">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Prénom *</label>
+              <input type="text" class="form-control" formControlName="adminPrenom">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Identifiant de connexion *</label>
+              <input type="text" class="form-control" formControlName="adminLogin">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Mot de passe *</label>
+              <input type="password" class="form-control" formControlName="adminMotDePasse">
+              <small class="text-muted">Au moins 8 caractères, une majuscule, un chiffre et un caractère spécial.</small>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">E-mail</label>
+              <input type="email" class="form-control" formControlName="adminEmail">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Téléphone</label>
+              <input type="text" class="form-control" formControlName="adminTelephone">
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              Inscrire l'établissement
+            </button>
+            <a routerLink="/plateforme/etablissements" class="btn btn-outline-secondary">Annuler</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

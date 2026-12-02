@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EtablissementDto } from '../models/api/etablissement.model';
+import { EtablissementCreationDto, EtablissementDto, EtablissementResumeDto } from '../models/api/etablissement.model';
 
 @Injectable({ providedIn: 'root' })
 export class EtablissementService {
@@ -12,6 +12,28 @@ export class EtablissementService {
 
   getConfiguration(): Observable<EtablissementDto> {
     return this.http.get<EtablissementDto>(this.base);
+  }
+
+  /** Vue plateforme (SUPER_ADMIN) : tous les établissements. */
+  listerTous(): Observable<EtablissementResumeDto[]> {
+    return this.http.get<EtablissementResumeDto[]>(`${this.base}/tous`);
+  }
+
+  /** Inscrit un nouvel établissement et son premier compte administrateur (réservé SUPER_ADMIN). */
+  creerAvecAdmin(dto: EtablissementCreationDto): Observable<EtablissementDto> {
+    return this.http.post<EtablissementDto>(`${this.base}/creer-avec-admin`, dto);
+  }
+
+  activer(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/activer`, {});
+  }
+
+  desactiver(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/desactiver`, {});
+  }
+
+  supprimer(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
   }
 
   update(id: string, dto: EtablissementDto): Observable<EtablissementDto> {

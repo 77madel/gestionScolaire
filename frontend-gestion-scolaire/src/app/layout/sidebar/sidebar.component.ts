@@ -32,8 +32,19 @@ const LIBELLES_ROLE: Record<Role, string> = {
   [Role.SUPER_ADMIN]: 'Super administrateur',
 };
 
-/** Menu réduit pour le rôle plateforme SUPER_ADMIN : uniquement les sauvegardes de la base partagée. */
+/** Menu réduit pour le rôle plateforme SUPER_ADMIN : établissements et sauvegardes de la base partagée. */
 const MENU_SUPER_ADMIN: RouteInfo[] = [
+  {
+    path: '/plateforme/etablissements',
+    title: 'Établissements',
+    iconType: 'feather',
+    icon: 'briefcase',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
   {
     path: '/ecole/sauvegardes',
     title: 'Sauvegardes',

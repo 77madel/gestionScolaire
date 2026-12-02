@@ -68,6 +68,31 @@ export interface PositionTableauMaquette {
   colAppreciationX: number;
 }
 
+/** Vue plateforme (écran SUPER_ADMIN) : un établissement parmi tous, sans son détail de configuration. */
+export interface EtablissementResumeDto {
+  id: string;
+  nom: string;
+  statutActif: boolean;
+  dateCreation: string;
+  nombreUtilisateurs: number;
+}
+
+/** Premier compte administrateur créé en même temps qu'un nouvel établissement. */
+export interface PremierAdminDto {
+  nom: string;
+  prenom: string;
+  login: string;
+  motDePasse: string;
+  email: string | null;
+  telephone: string | null;
+}
+
+/** Payload de POST /api/etablissement/creer-avec-admin (réservé SUPER_ADMIN). */
+export interface EtablissementCreationDto {
+  etablissement: { nom: string };
+  premierAdmin: PremierAdminDto;
+}
+
 /** Miroir de com.gestionscolaire.pdf.MaquetteBulletinConfig (backend) - sérialisé en JSON. */
 export interface MaquetteBulletinConfig {
   eleveNomPrenom?: PositionChampMaquette | null;

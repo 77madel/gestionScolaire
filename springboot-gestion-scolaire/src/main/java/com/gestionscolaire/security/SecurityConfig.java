@@ -86,12 +86,23 @@ public class SecurityConfig {
                 .requestMatchers("/api/mon-compte/**").authenticated()
                 .requestMatchers("/api/sauvegardes/**").hasRole(SUPER_ADMIN)
 
+                // --- Établissements : SUPER_ADMIN pilote la plateforme (inscription, liste,
+                // activation/désactivation, suppression) - un administrateur d'établissement ne
+                // gère que la configuration du sien (vérifié en plus au niveau service, cf.
+                // EtablissementServiceImpl.findById/verifierMemeEtablissementOuSuperAdmin).
+                // Règles déclarées avant le catch-all POST/PUT/DELETE "/api/etablissement/**" ADMIN
+                // plus bas, qui continue de couvrir le reste (logo, maquette de bulletin).
+                .requestMatchers(HttpMethod.GET, "/api/etablissement/tous").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/etablissement/creer-avec-admin").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/etablissement/*/activer").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/etablissement/*/desactiver").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasAnyRole(ADMIN, SUPER_ADMIN)
+
                 // --- Administration & utilisateurs : réservé à l'administrateur ---
                 .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
                 .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
-                .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasRole(ADMIN)
-                .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(ADMIN)
 
                 // --- Années scolaires : changer l'année active impacte tout l'établissement ---
                 .requestMatchers(HttpMethod.POST, "/api/annees-scolaires/**").hasRole(ADMIN)

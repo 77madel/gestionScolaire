@@ -218,6 +218,23 @@ public class SecurityService {
         }
     }
 
+    /**
+     * Variante de verifierMemeEtablissement pour les ressources Etablissement elles-mêmes (pas
+     * de colonne etablissementId propre, l'id de la ressource EST l'id de l'établissement) -
+     * cf. EtablissementServiceImpl.findById. Le rôle plateforme SUPER_ADMIN n'est restreint à
+     * aucun établissement en particulier (son rattachement à un établissement n'est qu'une
+     * contrainte technique de clé étrangère, pas une appartenance) et passe toujours.
+     */
+    public void verifierMemeEtablissementOuSuperAdmin(UUID idEtablissement) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean estSuperAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+        if (estSuperAdmin) {
+            return;
+        }
+        verifierMemeEtablissement(idEtablissement);
+    }
+
     /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
     private Enseignant enseignantConnecteSiRestriction() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

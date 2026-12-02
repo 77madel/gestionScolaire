@@ -2,8 +2,11 @@ package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
+import com.gestionscolaire.dto.EtablissementResumeDto;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.EtablissementService;
 import com.gestionscolaire.storage.StorageService;
 import jakarta.validation.Valid;
@@ -14,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -23,7 +27,37 @@ public class EtablissementController {
 
     private final EtablissementService etablissementService;
     private final AnneeScolaireRepository anneeScolaireRepository;
+    private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
+
+    /**
+     * Vue plateforme (rôle SUPER_ADMIN, cf. SecurityConfig) : tous les établissements, pour
+     * piloter leur inscription/activation - un administrateur d'établissement n'y a pas accès.
+     */
+    @GetMapping("/tous")
+    public List<EtablissementResumeDto> findAll() {
+        return etablissementService.findAll().stream()
+                .map(e -> new EtablissementResumeDto(
+                        e.getId(),
+                        e.getNom(),
+                        e.isStatutActif(),
+                        e.getDateCreation(),
+                        utilisateurRepository.countByEtablissementIdAndRoleNot(e.getId(), Role.SUPER_ADMIN)))
+                .toList();
+    }
+
+    /** Bloque la connexion de tous les comptes de cet établissement (réservé SUPER_ADMIN). */
+    @PostMapping("/{id}/desactiver")
+    public ResponseEntity<Void> desactiver(@PathVariable UUID id) {
+        etablissementService.desactiver(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/activer")
+    public ResponseEntity<Void> activer(@PathVariable UUID id) {
+        etablissementService.activer(id);
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping
     public ResponseEntity<EtablissementDto> getConfiguration() {
@@ -38,8 +72,7 @@ public class EtablissementController {
 
     /**
      * Crée un nouvel établissement et son premier compte administrateur (opération interne,
-     * réservée à l'administrateur - cf. SecurityConfig : POST /api/etablissement/** déjà
-     * restreint à ADMIN). Pas d'inscription publique pour le moment.
+     * réservée au rôle plateforme SUPER_ADMIN - cf. SecurityConfig). Pas d'inscription publique.
      */
     @PostMapping("/creer-avec-admin")
     public ResponseEntity<EtablissementDto> creerAvecAdmin(@Valid @RequestBody EtablissementCreationDto dto) {

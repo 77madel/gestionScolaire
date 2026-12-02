@@ -4,6 +4,7 @@ import com.gestionscolaire.dto.PremierAdminDto;
 import com.gestionscolaire.model.Etablissement;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface EtablissementService {
@@ -26,4 +27,11 @@ public interface EtablissementService {
     Etablissement uploaderMaquetteBulletin(UUID id, MultipartFile fichier);
 
     void deleteById(UUID id);
+
+    /** Vue plateforme (rôle SUPER_ADMIN) : tous les établissements, tous confondus. */
+    List<Etablissement> findAll();
+
+    Etablissement activer(UUID id);
+
+    Etablissement desactiver(UUID id);
 }

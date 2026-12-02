@@ -38,4 +38,7 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
     List<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId);
 
     Page<Utilisateur> findByRoleAndEtablissementId(Role role, UUID etablissementId, Pageable pageable);
+
+    /** Nombre de comptes d'un établissement, hors SUPER_ADMIN - cf. EtablissementController (écran plateforme). */
+    long countByEtablissementIdAndRoleNot(UUID etablissementId, Role role);
 }

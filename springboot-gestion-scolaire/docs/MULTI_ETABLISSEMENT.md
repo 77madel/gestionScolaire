@@ -207,3 +207,47 @@ sur `/api/eleves` (ne doit rien voir d'un établissement), compte absent de la l
 par id/login depuis ce même établissement, 403 sur une tentative de création d'un second compte
 `SUPER_ADMIN` via `/api/utilisateurs`. Suite de tests verte (60 tests, mêmes 2 échecs Docker
 préexistants).
+
+## Écran plateforme : inscription et pilotage des établissements (SUPER_ADMIN)
+
+Écran dédié (`/plateforme/etablissements`, menu réduit à ce seul rôle) pour que `SUPER_ADMIN`
+inscrive un nouvel établissement et pilote ceux existants - fonctionnalités qui nécessitaient
+jusque-là `curl` à la main. Changements :
+
+- **Inscription déplacée** : `POST /api/etablissement/creer-avec-admin` était réservé à
+  `ADMINISTRATEUR` (choix fait avant l'existence de `SUPER_ADMIN`, cf. plus haut
+  "Création d'établissement = opération interne"). Devenu réservé à `SUPER_ADMIN` uniquement -
+  cohérent avec le rôle plateforme : un administrateur d'établissement ne doit pas pouvoir créer
+  d'autres établissements.
+- **Liste plateforme** : `GET /api/etablissement/tous` (`SUPER_ADMIN` uniquement) renvoie tous les
+  établissements (nom, statut, date de création, nombre de comptes hors `SUPER_ADMIN`). Distinct de
+  `GET /api/etablissement` (`getConfiguration`), qui reste la configuration de l'établissement de
+  la requête en cours, pour l'administrateur de CET établissement.
+- **Activation/désactivation** : `Etablissement.statutActif` (+ `dateCreation`, ajoutés en V34).
+  `POST /api/etablissement/{id}/activer`/`desactiver` (`SUPER_ADMIN` uniquement).
+  `CustomUserDetailsService` bloque désormais la connexion de TOUS les comptes d'un établissement
+  désactivé (`SUPER_ADMIN` exempté - son rattachement à un établissement n'est que la contrainte
+  technique de clé étrangère sur `utilisateur.etablissement_id`, pas une appartenance réelle).
+- **Suppression** : `DELETE /api/etablissement/{id}` déplacé de `ADMINISTRATEUR` à `SUPER_ADMIN`
+  uniquement. Supprimait auparavant la ligne `etablissement` seule, en échouant systématiquement
+  (violation de clé étrangère - 409) dès que l'établissement avait la moindre donnée, ce qui est
+  TOUJOURS le cas puisque `creer-avec-admin` crée au moins un compte administrateur avec. V35
+  passe en `ON DELETE CASCADE` les 38 contraintes `fk_*_etablissement` posées en V32 : supprimer
+  un établissement supprime désormais réellement toutes ses données en une seule opération.
+- **Faille corrigée au passage** : `EtablissementServiceImpl.findById` (donc `update`,
+  `uploaderLogo`, `uploaderMaquetteBulletin`, et les deux endpoints de téléchargement qui l'appellent)
+  n'avait AUCUNE vérification d'appartenance - un administrateur de l'établissement A pouvait
+  modifier, supprimer le logo de, ou remplacer la maquette de bulletin de n'importe quel AUTRE
+  établissement en devinant son id. Fermé par `SecurityService.verifierMemeEtablissementOuSuperAdmin`
+  (variante de `verifierMemeEtablissement` pour `Etablissement` lui-même, dont l'id de la ressource
+  EST l'id de l'établissement - pas de colonne `etablissementId` séparée - avec un bypass pour
+  `SUPER_ADMIN`, qui doit pouvoir gérer n'importe quel établissement).
+
+Vérifié avec un second établissement réel créé via le nouvel écran : 403 pour un administrateur
+d'établissement sur `creer-avec-admin`/`GET /tous`/activer/désactiver/suppression ; 200 pour
+`SUPER_ADMIN` sur ces mêmes opérations ; 403 pour l'administrateur de l'établissement A sur un
+`PUT` visant l'établissement B (faille ci-dessus), 200 sur le sien ; connexion de l'administrateur
+de l'établissement B bloquée (401) immédiatement après désactivation, rétablie après réactivation ;
+suppression réelle de l'établissement B (sa ligne et tout son admin ont disparu, vérifié par
+re-connexion impossible) sans régression sur l'établissement A ; suite de tests verte (60 tests,
+mêmes 2 échecs Docker préexistants).

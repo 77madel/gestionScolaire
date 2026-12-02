@@ -157,4 +157,13 @@ public class Etablissement {
     /** Positions (JSON) de chaque champ à écrire par-dessus la maquette - cf. MaquetteBulletinConfig. */
     @Column(name = "bulletin_maquette_positions", columnDefinition = "TEXT")
     private String bulletinMaquettePositions;
+
+    /** Désactivé = tous les comptes de cet établissement sont bloqués à la connexion - cf. CustomUserDetailsService. */
+    @Column(name = "statut_actif", nullable = false)
+    @Builder.Default
+    private boolean statutActif = true;
+
+    @Column(name = "date_creation", nullable = false)
+    @Builder.Default
+    private java.time.LocalDateTime dateCreation = java.time.LocalDateTime.now();
 }
