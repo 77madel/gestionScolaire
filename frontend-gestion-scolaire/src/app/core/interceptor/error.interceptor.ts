@@ -36,6 +36,13 @@ export class ErrorInterceptor implements HttpInterceptor {
           return this.rafraichirPuisRejouer(request, next);
         }
 
+        // Compte créé avec un mot de passe généré automatiquement, pas encore changé - cf.
+        // JwtAuthenticationFilter.routeAutoriseeAvantChangementMotDePasse (backend). Redirige vers
+        // Mon Compte plutôt que de laisser l'utilisateur face à une 403 sans explication.
+        if (erreur.status === 403 && erreur.error?.erreur === 'Changement de mot de passe requis') {
+          this.router.navigate(['/mon-compte']);
+        }
+
         const message = erreur.error?.message || erreur.statusText || 'Erreur inconnue';
         return throwError(() => new Error(message));
       })

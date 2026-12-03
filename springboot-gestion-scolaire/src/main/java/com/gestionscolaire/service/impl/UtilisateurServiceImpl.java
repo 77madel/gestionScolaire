@@ -4,27 +4,36 @@ import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.GenerateurMotDePasse;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class UtilisateurServiceImpl implements UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailGateway emailGateway;
     private final SecurityService securityService;
 
     @Override
@@ -34,6 +43,42 @@ public class UtilisateurServiceImpl implements UtilisateurService {
             throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
         }
         return utilisateurRepository.save(utilisateur);
+    }
+
+    @Override
+    public Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur) {
+        interdireRoleSuperAdmin(utilisateur.getRole());
+        if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
+            throw new RegleGestionException(
+                    "Une adresse e-mail est obligatoire pour envoyer les identifiants de connexion.");
+        }
+        if (utilisateurRepository.existsByLogin(utilisateur.getLogin())) {
+            throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
+        }
+
+        String motDePasseGenere = GenerateurMotDePasse.generer();
+        utilisateur.setMotDePasseHash(passwordEncoder.encode(motDePasseGenere));
+        utilisateur.setMotDePasseAChanger(true);
+        if (utilisateur.getDateCreation() == null) {
+            utilisateur.setDateCreation(LocalDateTime.now());
+        }
+        if (utilisateur.getStatutActif() == null) {
+            utilisateur.setStatutActif(Boolean.TRUE);
+        }
+        Utilisateur cree = utilisateurRepository.save(utilisateur);
+
+        boolean envoye = emailGateway.envoyer(cree.getEmail(), "Vos identifiants de connexion",
+                "Bonjour " + cree.getPrenom() + " " + cree.getNom() + ",\n\n"
+                        + "Un compte vient d'être créé pour vous.\n\n"
+                        + "Identifiant de connexion : " + cree.getLogin() + "\n"
+                        + "Mot de passe provisoire : " + motDePasseGenere + "\n\n"
+                        + "Pour des raisons de sécurité, vous devrez obligatoirement choisir un "
+                        + "nouveau mot de passe dès votre première connexion.");
+        if (!envoye) {
+            log.error("Échec de l'envoi des identifiants par e-mail au compte {} ({})", cree.getLogin(), cree.getEmail());
+        }
+
+        return cree;
     }
 
     @Override

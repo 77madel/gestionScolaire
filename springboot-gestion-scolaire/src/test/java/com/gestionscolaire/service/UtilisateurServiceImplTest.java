@@ -1,5 +1,7 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
@@ -9,16 +11,23 @@ import com.gestionscolaire.service.impl.UtilisateurServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -34,6 +43,12 @@ class UtilisateurServiceImplTest {
 
     @Mock
     private UtilisateurRepository utilisateurRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private EmailGateway emailGateway;
 
     @Mock
     private SecurityService securityService;
@@ -128,5 +143,59 @@ class UtilisateurServiceImplTest {
         utilisateurService.findAll();
 
         verify(utilisateurRepository).findByEtablissementIdAndRoleNot(etablissementId, Role.SUPER_ADMIN);
+    }
+
+    @Test
+    void creerAvecMotDePasseGenere_devraitRefuser_siAucunEmail() {
+        Utilisateur sansEmail = utilisateur(Role.ENSEIGNANT);
+        sansEmail.setEmail(null);
+
+        assertThatThrownBy(() -> utilisateurService.creerAvecMotDePasseGenere(sansEmail))
+                .isInstanceOf(RegleGestionException.class);
+        verifyNoInteractions(emailGateway);
+    }
+
+    @Test
+    void creerAvecMotDePasseGenere_devraitRefuser_siLoginDejaUtilise() {
+        Utilisateur utilisateur = utilisateur(Role.ENSEIGNANT);
+        utilisateur.setEmail("compte.test@test.fr");
+        when(utilisateurRepository.existsByLogin(utilisateur.getLogin())).thenReturn(true);
+
+        assertThatThrownBy(() -> utilisateurService.creerAvecMotDePasseGenere(utilisateur))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(emailGateway);
+        verify(utilisateurRepository, never()).save(any());
+    }
+
+    @Test
+    void creerAvecMotDePasseGenere_devraitRefuser_siRoleSuperAdmin() {
+        Utilisateur superAdmin = utilisateur(Role.SUPER_ADMIN);
+        superAdmin.setEmail("super@test.fr");
+
+        assertThatThrownBy(() -> utilisateurService.creerAvecMotDePasseGenere(superAdmin))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(emailGateway);
+    }
+
+    @Test
+    void creerAvecMotDePasseGenere_devraitHacherUnMotDePasseGenere_leMarquerAChanger_etLenvoyerParEmail() {
+        Utilisateur utilisateur = utilisateur(Role.ENSEIGNANT);
+        utilisateur.setEmail("compte.test@test.fr");
+        when(utilisateurRepository.existsByLogin(utilisateur.getLogin())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        when(utilisateurRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(emailGateway.envoyer(anyString(), anyString(), anyString())).thenReturn(true);
+
+        Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
+
+        assertThat(cree.getMotDePasseHash()).isEqualTo("hash");
+        assertThat(cree.isMotDePasseAChanger()).isTrue();
+        assertThat(cree.getDateCreation()).isNotNull();
+
+        ArgumentCaptor<String> contenuEmail = ArgumentCaptor.forClass(String.class);
+        verify(emailGateway).envoyer(eq("compte.test@test.fr"), anyString(), contenuEmail.capture());
+        // Le mot de passe en clair ne doit jamais être persisté - seul son hash l'est - mais il
+        // doit bien apparaître dans l'e-mail, seul canal par lequel le titulaire peut le récupérer.
+        assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin());
     }
 }

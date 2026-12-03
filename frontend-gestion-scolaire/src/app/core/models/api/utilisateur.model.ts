@@ -11,14 +11,14 @@ export interface UtilisateurDto {
   statutActif: boolean;
   dateCreation: string;
   derniereConnexion: string | null;
+  motDePasseAChanger: boolean;
 }
 
 export interface UtilisateurCreateDto {
   nom: string;
   prenom: string;
   login: string;
-  motDePasse: string;
-  email: string | null;
+  email: string;
   telephone: string | null;
   role: Role;
 }

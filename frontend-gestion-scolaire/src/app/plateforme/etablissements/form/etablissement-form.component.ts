@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EtablissementService } from '@core';
+import Swal from 'sweetalert2';
 
 /** Inscription d'un nouvel établissement et de son premier compte administrateur (SUPER_ADMIN). */
 @Component({
@@ -26,14 +27,8 @@ export class EtablissementFormComponent {
       adminNom: ['', Validators.required],
       adminPrenom: ['', Validators.required],
       adminLogin: ['', Validators.required],
-      adminMotDePasse: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/),
-        ],
-      ],
-      adminEmail: ['', [Validators.email]],
+      // L'e-mail est le seul canal d'envoi des identifiants générés automatiquement - obligatoire.
+      adminEmail: ['', [Validators.required, Validators.email]],
       adminTelephone: [''],
     });
   }
@@ -54,13 +49,20 @@ export class EtablissementFormComponent {
           nom: v.adminNom,
           prenom: v.adminPrenom,
           login: v.adminLogin,
-          motDePasse: v.adminMotDePasse,
-          email: v.adminEmail || null,
+          email: v.adminEmail,
           telephone: v.adminTelephone || null,
         },
       })
       .subscribe({
-        next: () => this.router.navigate(['/plateforme/etablissements']),
+        next: () => {
+          Swal.fire({
+            icon: 'success',
+            title: 'Établissement créé',
+            text: `Un e-mail contenant les identifiants de connexion a été envoyé à ${v.adminEmail}.`,
+            timer: 4000,
+          });
+          this.router.navigate(['/plateforme/etablissements']);
+        },
         error: (err) => {
           this.enregistrement = false;
           this.erreur = err?.message || "Échec de l'inscription de l'établissement.";

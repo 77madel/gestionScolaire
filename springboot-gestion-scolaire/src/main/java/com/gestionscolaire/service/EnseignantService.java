@@ -16,7 +16,7 @@ public interface EnseignantService {
      * ne relie jamais les deux (cf. docs/BUGS.md : un enseignant créé sans compte n'apparaît
      * jamais dans la gestion des utilisateurs, ce qui déroutait l'administration).
      */
-    Enseignant creerAvecCompte(Enseignant enseignant, String login, String motDePasse);
+    Enseignant creerAvecCompte(Enseignant enseignant, String login);
     Enseignant update(UUID id, Enseignant enseignant);
     Enseignant findById(UUID id);
     Enseignant findByMatricule(String matricule);

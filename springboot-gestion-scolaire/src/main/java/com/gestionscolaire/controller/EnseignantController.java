@@ -65,7 +65,7 @@ public class EnseignantController {
      */
     @PostMapping("/creer-avec-compte")
     public ResponseEntity<EnseignantDto> creerAvecCompte(@Valid @RequestBody EnseignantCreationDto dto) {
-        Enseignant cree = enseignantService.creerAvecCompte(toEntity(dto.enseignant()), dto.login(), dto.motDePasse());
+        Enseignant cree = enseignantService.creerAvecCompte(toEntity(dto.enseignant()), dto.login());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 

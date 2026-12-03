@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EnseignantService } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-enseignant-form',
@@ -37,7 +38,6 @@ export class EnseignantFormComponent implements OnInit {
       volumeHoraireMax: [''],
       // Compte de connexion : saisi uniquement à la création (cf. creerAvecCompte), jamais modifiable ici.
       login: [''],
-      motDePasse: [''],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -45,7 +45,6 @@ export class EnseignantFormComponent implements OnInit {
       this.modeEdition = true;
       this.enseignantId = id;
       this.form.get('login')?.clearValidators();
-      this.form.get('motDePasse')?.clearValidators();
       this.enseignantService.findById(id).subscribe({
         next: (enseignant) => {
           this.matriculeEnseignant = enseignant.matriculeEnseignant;
@@ -64,10 +63,8 @@ export class EnseignantFormComponent implements OnInit {
       });
     } else {
       this.form.get('login')?.setValidators([Validators.required]);
-      this.form.get('motDePasse')?.setValidators([
-        Validators.required,
-        Validators.pattern(/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/),
-      ]);
+      // L'e-mail est le seul canal d'envoi des identifiants générés automatiquement - obligatoire à la création.
+      this.form.get('email')?.setValidators([Validators.required, Validators.email]);
     }
   }
 
@@ -79,7 +76,7 @@ export class EnseignantFormComponent implements OnInit {
     this.enregistrement = true;
     this.erreur = '';
 
-    const { login, motDePasse, ...champsEnseignant } = this.form.value;
+    const { login, ...champsEnseignant } = this.form.value;
     const champsCommuns = {
       ...champsEnseignant,
       volumeHoraireMax: this.form.value.volumeHoraireMax || null,
@@ -95,11 +92,20 @@ export class EnseignantFormComponent implements OnInit {
       : this.enseignantService.creerAvecCompte({
           enseignant: { ...champsCommuns, matriculeEnseignant: '' },
           login,
-          motDePasse,
         });
 
     operation.subscribe({
-      next: () => this.router.navigate(['/ecole/enseignants']),
+      next: () => {
+        if (!this.modeEdition) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Compte créé',
+            text: `Un e-mail contenant les identifiants de connexion a été envoyé à ${champsCommuns.email}.`,
+            timer: 4000,
+          });
+        }
+        this.router.navigate(['/ecole/enseignants']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

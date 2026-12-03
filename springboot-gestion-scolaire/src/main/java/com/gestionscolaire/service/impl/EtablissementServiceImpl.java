@@ -7,13 +7,12 @@ import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
-import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EtablissementService;
+import com.gestionscolaire.service.UtilisateurService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,8 +32,7 @@ public class EtablissementServiceImpl implements EtablissementService {
     private static final long TAILLE_MAX_MAQUETTE = 5 * 1024 * 1024; // 5 Mo
 
     private final EtablissementRepository etablissementRepository;
-    private final UtilisateurRepository utilisateurRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final UtilisateurService utilisateurService;
     private final StorageService storageService;
     private final SecurityService securityService;
 
@@ -47,10 +45,6 @@ public class EtablissementServiceImpl implements EtablissementService {
 
     @Override
     public Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin) {
-        if (utilisateurRepository.findByLogin(premierAdmin.login()).isPresent()) {
-            throw new RegleGestionException("Ce login est déjà utilisé.");
-        }
-
         etablissement.setStatutActif(true);
         etablissement.setDateCreation(LocalDateTime.now());
         Etablissement etablissementCree = etablissementRepository.save(etablissement);
@@ -59,17 +53,18 @@ public class EtablissementServiceImpl implements EtablissementService {
                 .nom(premierAdmin.nom())
                 .prenom(premierAdmin.prenom())
                 .login(premierAdmin.login())
-                .motDePasseHash(passwordEncoder.encode(premierAdmin.motDePasse()))
                 .email(premierAdmin.email())
                 .telephone(premierAdmin.telephone())
                 .role(Role.ADMINISTRATEUR)
-                .statutActif(Boolean.TRUE)
-                .dateCreation(LocalDateTime.now())
                 .build();
         // Bootstrap : aucun TenantContext ne peut exister pour un établissement qui vient tout
-        // juste d'être créé (personne n'y est encore connecté) - on le renseigne nous-mêmes.
+        // juste d'être créé (personne n'y est encore connecté) - on le renseigne nous-mêmes ;
+        // creerAvecMotDePasseGenere respecte un etablissementId déjà renseigné (ne l'écrase que
+        // s'il est encore null).
         admin.setEtablissementId(etablissementCree.getId());
-        utilisateurRepository.save(admin);
+        // Génère le mot de passe, l'envoie par e-mail et marque le compte comme devant en changer
+        // à la première connexion - cf. UtilisateurServiceImpl.creerAvecMotDePasseGenere.
+        utilisateurService.creerAvecMotDePasseGenere(admin);
 
         return etablissementCree;
     }

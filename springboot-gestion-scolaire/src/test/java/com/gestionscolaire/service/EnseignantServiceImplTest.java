@@ -4,7 +4,6 @@ import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EnseignantRepository;
-import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.EnseignantServiceImpl;
 import org.junit.jupiter.api.Test;
@@ -12,15 +11,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Year;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -34,10 +32,7 @@ class EnseignantServiceImplTest {
     private EnseignantRepository enseignantRepository;
 
     @Mock
-    private UtilisateurRepository utilisateurRepository;
-
-    @Mock
-    private PasswordEncoder passwordEncoder;
+    private UtilisateurService utilisateurService;
 
     @Mock
     private SecurityService securityService;
@@ -86,32 +81,32 @@ class EnseignantServiceImplTest {
         enseignant.setNom("Diallo");
         enseignant.setPrenom("Awa");
         enseignant.setEmail("awa.diallo@test.fr");
-        when(utilisateurRepository.existsByLogin("awa.diallo")).thenReturn(false);
-        when(passwordEncoder.encode("Password123!")).thenReturn("hash");
-        when(utilisateurRepository.save(any())).thenAnswer(inv -> {
+        when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(inv -> {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
+            u.setRole(Role.ENSEIGNANT);
             return u;
         });
         when(enseignantRepository.count()).thenReturn(0L);
         when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
         when(enseignantRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Enseignant cree = enseignantService.creerAvecCompte(enseignant, "awa.diallo", "Password123!");
+        Enseignant cree = enseignantService.creerAvecCompte(enseignant, "awa.diallo");
 
         assertThat(cree.getUtilisateur()).isNotNull();
         assertThat(cree.getUtilisateur().getRole()).isEqualTo(Role.ENSEIGNANT);
         assertThat(cree.getMatriculeEnseignant()).isEqualTo("ENS-" + Year.now().getValue() + "-001");
-        verify(utilisateurRepository).save(any());
     }
 
+    /** Le mot de passe est désormais généré et envoyé par e-mail - plus de vérification de login
+     * ici : UtilisateurServiceImplTest couvre déjà ce refus à l'endroit où il a réellement lieu. */
     @Test
-    void creerAvecCompte_devraitRefuser_siLoginDejaUtilise() {
-        when(utilisateurRepository.existsByLogin("awa.diallo")).thenReturn(true);
+    void creerAvecCompte_devraitPropagerLEchec_siUtilisateurServiceRefuseLaCreation() {
+        when(utilisateurService.creerAvecMotDePasseGenere(any()))
+                .thenThrow(new IllegalArgumentException("Ce login est déjà utilisé : awa.diallo"));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> enseignantService.creerAvecCompte(new Enseignant(), "awa.diallo", "Password123!"))
-                .isInstanceOf(com.gestionscolaire.exception.RegleGestionException.class);
+        assertThatThrownBy(() -> enseignantService.creerAvecCompte(new Enseignant(), "awa.diallo"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

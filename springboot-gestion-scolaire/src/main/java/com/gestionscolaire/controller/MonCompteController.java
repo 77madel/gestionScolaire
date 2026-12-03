@@ -52,6 +52,7 @@ public class MonCompteController {
             throw new RegleGestionException("Le mot de passe actuel est incorrect.");
         }
         utilisateur.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
+        utilisateur.setMotDePasseAChanger(false);
         utilisateurService.update(utilisateur.getId(), utilisateur);
         return ResponseEntity.noContent().build();
     }
@@ -65,6 +66,6 @@ public class MonCompteController {
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
     }
 }

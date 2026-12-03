@@ -16,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @RestController
@@ -46,21 +45,21 @@ public class UtilisateurController {
         return toDto(utilisateurService.findByLogin(login));
     }
 
-    /** Crée un compte : le mot de passe en clair n'est jamais persisté tel quel, il est haché ici. */
+    /**
+     * Crée un compte : le mot de passe est généré par le serveur et envoyé par e-mail au
+     * titulaire, qui devra en choisir un nouveau dès sa première connexion - jamais saisi ici.
+     */
     @PostMapping
     public ResponseEntity<UtilisateurDto> create(@Valid @RequestBody UtilisateurCreateDto dto) {
         Utilisateur utilisateur = Utilisateur.builder()
                 .nom(dto.nom())
                 .prenom(dto.prenom())
                 .login(dto.login())
-                .motDePasseHash(passwordEncoder.encode(dto.motDePasse()))
                 .email(dto.email())
                 .telephone(dto.telephone())
                 .role(dto.role())
-                .statutActif(Boolean.TRUE)
-                .dateCreation(LocalDateTime.now())
                 .build();
-        Utilisateur cree = utilisateurService.create(utilisateur);
+        Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 
@@ -109,6 +108,6 @@ public class UtilisateurController {
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
     }
 }

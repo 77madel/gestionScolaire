@@ -38,11 +38,12 @@ public class CustomUserDetailsService implements UserDetailsService {
                         .map(Etablissement::isStatutActif)
                         .orElse(false);
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(utilisateur.getLogin())
-                .password(utilisateur.getMotDePasseHash())
-                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name())))
-                .disabled(!Boolean.TRUE.equals(utilisateur.getStatutActif()) || !etablissementActif)
-                .build();
+        boolean active = Boolean.TRUE.equals(utilisateur.getStatutActif()) && etablissementActif;
+        return new CustomUserDetails(
+                utilisateur.getLogin(),
+                utilisateur.getMotDePasseHash(),
+                active,
+                List.of(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name())),
+                utilisateur.isMotDePasseAChanger());
     }
 }

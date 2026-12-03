@@ -12,6 +12,12 @@ import java.util.UUID;
 
 public interface UtilisateurService {
     Utilisateur create(Utilisateur utilisateur);
+    /**
+     * Génère un mot de passe, l'envoie par e-mail au titulaire du compte (jamais par une autre
+     * voie) et marque le compte comme devant changer ce mot de passe à la première connexion -
+     * cf. Utilisateur.motDePasseAChanger / JwtAuthenticationFilter.
+     */
+    Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur);
     Utilisateur update(UUID id, Utilisateur utilisateur);
     Utilisateur findById(UUID id);
     Utilisateur findByLogin(String login);

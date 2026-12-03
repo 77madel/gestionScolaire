@@ -39,6 +39,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
+        boolean changementMotDePasseRequis = false;
         try {
             String login = jwtService.extraireLogin(token);
             if (login != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -51,6 +52,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // L'établissement de la requête vient du jeton (renseigné à la connexion),
                     // pas d'une nouvelle recherche en base - cf. TenantContext.
                     TenantContext.set(jwtService.extraireEtablissementId(token));
+                    changementMotDePasseRequis = userDetails instanceof CustomUserDetails cud
+                            && cud.isMotDePasseAChanger();
                 }
             }
         } catch (Exception ex) {
@@ -60,11 +63,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
+            if (changementMotDePasseRequis && !routeAutoriseeAvantChangementMotDePasse(request)) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(
+                        "{\"statut\":403,\"erreur\":\"Changement de mot de passe requis\","
+                                + "\"message\":\"Vous devez changer votre mot de passe avant de continuer.\"}");
+                return;
+            }
             filterChain.doFilter(request, response);
         } finally {
             // Indispensable : les threads du pool Tomcat sont réutilisés entre requêtes, une fuite
             // ici attribuerait les données d'un établissement à la requête suivante sur ce thread.
             TenantContext.clear();
         }
+    }
+
+    /**
+     * Rien d'autre que changer son mot de passe (et se déconnecter) n'est accessible à un compte
+     * dont le mot de passe généré automatiquement n'a pas encore été changé - cf.
+     * Utilisateur.motDePasseAChanger. Même la modification du profil (PUT /api/mon-compte) reste
+     * bloquée : seule la consultation de son propre profil et le changement de mot de passe le sont.
+     */
+    private boolean routeAutoriseeAvantChangementMotDePasse(HttpServletRequest request) {
+        String chemin = request.getServletPath();
+        String methode = request.getMethod();
+        if (chemin.startsWith("/api/auth/")) {
+            return true;
+        }
+        if ("/api/mon-compte".equals(chemin) && "GET".equalsIgnoreCase(methode)) {
+            return true;
+        }
+        return "/api/mon-compte/mot-de-passe".equals(chemin) && "POST".equalsIgnoreCase(methode);
     }
 }

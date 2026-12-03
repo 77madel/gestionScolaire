@@ -82,8 +82,7 @@ export interface PremierAdminDto {
   nom: string;
   prenom: string;
   login: string;
-  motDePasse: string;
-  email: string | null;
+  email: string;
   telephone: string | null;
 }
 

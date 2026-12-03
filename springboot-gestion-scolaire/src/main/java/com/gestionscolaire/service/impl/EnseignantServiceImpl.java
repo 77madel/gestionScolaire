@@ -4,22 +4,19 @@ import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
 
-import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EnseignantRepository;
-import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EnseignantService;
+import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.List;
 import java.util.UUID;
@@ -30,8 +27,7 @@ import java.util.UUID;
 public class EnseignantServiceImpl implements EnseignantService {
 
     private final EnseignantRepository enseignantRepository;
-    private final UtilisateurRepository utilisateurRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final UtilisateurService utilisateurService;
     private final SecurityService securityService;
 
     @Override
@@ -43,10 +39,7 @@ public class EnseignantServiceImpl implements EnseignantService {
     }
 
     @Override
-    public Enseignant creerAvecCompte(Enseignant enseignant, String login, String motDePasse) {
-        if (utilisateurRepository.existsByLogin(login)) {
-            throw new RegleGestionException("Ce login est déjà utilisé.");
-        }
+    public Enseignant creerAvecCompte(Enseignant enseignant, String login) {
         if (enseignant.getMatriculeEnseignant() == null || enseignant.getMatriculeEnseignant().isBlank()) {
             enseignant.setMatriculeEnseignant(genererMatricule());
         }
@@ -55,14 +48,13 @@ public class EnseignantServiceImpl implements EnseignantService {
                 .nom(enseignant.getNom())
                 .prenom(enseignant.getPrenom())
                 .login(login)
-                .motDePasseHash(passwordEncoder.encode(motDePasse))
                 .email(enseignant.getEmail())
                 .telephone(enseignant.getTelephone())
                 .role(Role.ENSEIGNANT)
-                .statutActif(Boolean.TRUE)
-                .dateCreation(LocalDateTime.now())
                 .build();
-        Utilisateur compteCree = utilisateurRepository.save(compte);
+        // Génère le mot de passe, l'envoie par e-mail et marque le compte comme devant en changer
+        // à la première connexion - cf. UtilisateurServiceImpl.creerAvecMotDePasseGenere.
+        Utilisateur compteCree = utilisateurService.creerAvecMotDePasseGenere(compte);
 
         enseignant.setUtilisateur(compteCree);
         return enseignantRepository.save(enseignant);

@@ -14,6 +14,11 @@
       <span class="spinner-border" role="status"></span>
     </div>
 
+    <div class="alert alert-warning" *ngIf="!chargement && profil?.motDePasseAChanger">
+      Votre mot de passe a été généré automatiquement et vous a été envoyé par e-mail. Vous devez le
+      changer ci-dessous avant de pouvoir accéder au reste de l'application.
+    </div>
+
     <div class="row" *ngIf="!chargement && profil">
 
       <!-- Informations du compte -->
@@ -33,7 +38,7 @@
 
             <div class="alert alert-danger py-1 px-2 small" *ngIf="erreurProfil">{{ erreurProfil }}</div>
 
-            <form [formGroup]="formProfil" (ngSubmit)="enregistrerProfil()" novalidate>
+            <form [formGroup]="formProfil" (ngSubmit)="enregistrerProfil()" novalidate *ngIf="!profil.motDePasseAChanger">
               <div class="row">
                 <div class="col-md-6 mb-3">
                   <label class="form-label">Nom *</label>
@@ -59,6 +64,9 @@
                 Enregistrer
               </button>
             </form>
+            <p class="text-muted small" *ngIf="profil.motDePasseAChanger">
+              La modification du profil sera possible une fois votre mot de passe changé.
+            </p>
           </div>
         </div>
       </div>

@@ -17,5 +17,4 @@ export interface EnseignantDto {
 export interface EnseignantCreationDto {
   enseignant: Omit<EnseignantDto, 'id' | 'utilisateurId'>;
   login: string;
-  motDePasse: string;
 }

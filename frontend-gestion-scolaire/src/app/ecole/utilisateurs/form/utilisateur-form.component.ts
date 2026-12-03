@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UtilisateurService, Role } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-utilisateur-form',
@@ -27,8 +28,8 @@ export class UtilisateurFormComponent implements OnInit {
       nom: ['', Validators.required],
       prenom: ['', Validators.required],
       login: ['', Validators.required],
-      motDePasse: ['', [Validators.required, Validators.minLength(8)]],
-      email: [''],
+      // L'e-mail est le seul canal d'envoi des identifiants générés automatiquement - obligatoire.
+      email: ['', [Validators.required, Validators.email]],
       telephone: [''],
       role: [Role.SECRETARIAT, Validators.required],
     });
@@ -42,8 +43,17 @@ export class UtilisateurFormComponent implements OnInit {
     this.enregistrement = true;
     this.erreur = '';
 
+    const email = this.form.value.email;
     this.utilisateurService.create(this.form.value).subscribe({
-      next: () => this.router.navigate(['/ecole/utilisateurs']),
+      next: () => {
+        Swal.fire({
+          icon: 'success',
+          title: 'Compte créé',
+          text: `Un e-mail contenant les identifiants de connexion a été envoyé à ${email}.`,
+          timer: 4000,
+        });
+        this.router.navigate(['/ecole/utilisateurs']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de la création du compte.";

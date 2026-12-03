@@ -5,7 +5,6 @@ import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
-import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.EtablissementServiceImpl;
 import com.gestionscolaire.storage.StorageService;
@@ -15,7 +14,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -40,10 +38,7 @@ class EtablissementServiceImplTest {
     private EtablissementRepository etablissementRepository;
 
     @Mock
-    private UtilisateurRepository utilisateurRepository;
-
-    @Mock
-    private PasswordEncoder passwordEncoder;
+    private UtilisateurService utilisateurService;
 
     @Mock
     private StorageService storageService;
@@ -82,15 +77,14 @@ class EtablissementServiceImplTest {
         Etablissement nouveau = new Etablissement();
         nouveau.setNom("Lycée Test");
         PremierAdminDto premierAdmin = new PremierAdminDto(
-                "Diallo", "Ibrahim", "admin.test", "Password123!", "admin@test.fr", null);
+                "Diallo", "Ibrahim", "admin.test", "admin@test.fr", null);
 
-        when(utilisateurRepository.findByLogin(premierAdmin.login())).thenReturn(Optional.empty());
-        when(passwordEncoder.encode(premierAdmin.motDePasse())).thenReturn("hash");
         when(etablissementRepository.save(any())).thenAnswer(inv -> {
             Etablissement e = inv.getArgument(0);
             e.setId(UUID.randomUUID());
             return e;
         });
+        when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Etablissement etablissementCree = etablissementService.creerAvecPremierAdmin(nouveau, premierAdmin);
 
@@ -98,7 +92,7 @@ class EtablissementServiceImplTest {
         assertThat(etablissementCree.getDateCreation()).isNotNull();
 
         ArgumentCaptor<Utilisateur> captureur = ArgumentCaptor.forClass(Utilisateur.class);
-        verify(utilisateurRepository).save(captureur.capture());
+        verify(utilisateurService).creerAvecMotDePasseGenere(captureur.capture());
         Utilisateur admin = captureur.getValue();
         assertThat(admin.getRole()).isEqualTo(Role.ADMINISTRATEUR);
         assertThat(admin.getEtablissementId()).isEqualTo(etablissementCree.getId());

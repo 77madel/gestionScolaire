@@ -55,4 +55,10 @@ public class Utilisateur extends EntiteEtablissement {
 
     @Column(name = "derniere_connexion")
     private LocalDateTime derniereConnexion;
+
+    /** Compte créé avec un mot de passe généré automatiquement : doit en choisir un nouveau avant
+     * de pouvoir faire autre chose - cf. JwtAuthenticationFilter/UtilisateurServiceImpl.creerAvecMotDePasseGenere. */
+    @Column(name = "mot_de_passe_a_changer", nullable = false)
+    @Builder.Default
+    private boolean motDePasseAChanger = false;
 }

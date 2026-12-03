@@ -23,5 +23,6 @@ public record UtilisateurDto(
         @NotNull Role role,
         Boolean statutActif,
         LocalDateTime dateCreation,
-        LocalDateTime derniereConnexion
+        LocalDateTime derniereConnexion,
+        boolean motDePasseAChanger
 ) {}
