@@ -21,6 +21,7 @@ import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.SalleRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.CreneauEdtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -84,7 +85,9 @@ public class ExportController {
     public ResponseEntity<byte[]> exporterFicheCharge(@PathVariable UUID enseignantId) {
         Enseignant enseignant = enseignantRepository.findById(enseignantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Enseignant", enseignantId));
-        AnneeScolaire anneeActive = anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE).orElse(null);
+        AnneeScolaire anneeActive = anneeScolaireRepository
+                .findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, TenantContext.get())
+                .orElse(null);
         List<AffectationEnseignant> affectations = anneeActive != null
                 ? affectationEnseignantRepository.findByEnseignantIdAndAnneeScolaireId(enseignantId, anneeActive.getId())
                 : List.of();
@@ -142,7 +145,8 @@ public class ExportController {
     }
 
     private List<Inscription> rechercher(UUID classeId, UUID niveauId, StatutScolarite statut) {
-        AnneeScolaire anneeActive = anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE)
+        AnneeScolaire anneeActive = anneeScolaireRepository
+                .findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, TenantContext.get())
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune année scolaire active n'est configurée."));
         return inscriptionRepository.rechercherPourExport(anneeActive.getId(), classeId, niveauId, statut);
     }
