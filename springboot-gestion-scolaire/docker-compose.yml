@@ -41,6 +41,12 @@ services:
       # fichiers générés ne survivent qu'à un simple restart, pas à une recréation du conteneur.
       - backup_data:/app/backups
       - storage_data:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 volumes:
   db_data:

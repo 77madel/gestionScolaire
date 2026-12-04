@@ -88,3 +88,25 @@ app:
 logging:
   level:
     org.hibernate.SQL: debug
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Seuls ces deux endpoints sont activés - env/beans/metrics restent désactivés même si
+        # quelqu'un essayait de les atteindre. health/info sont rendus publics (permitAll) dans
+        # SecurityConfig : aucune donnée sensible, un healthcheck n'a pas de jeton - cf.
+        # docs/OBSERVABILITE.md.
+        include: health,info
+  endpoint:
+    health:
+      # Le détail par composant (ex. "db") n'est pas sensible ici (pas de mot de passe/requête
+      # affichés, juste UP/DOWN) - utile pour diagnostiquer sans avoir à se connecter au serveur.
+      show-details: always
+  health:
+    mail:
+      # Un échec d'envoi d'e-mail (SMTP non configuré/indisponible) ne doit jamais faire paraître
+      # l'application DOWN dans son ensemble - cohérent avec JavaMailEmailGateway.envoyer(), qui
+      # journalise et renvoie false sans jamais lever d'exception (cf. le flux de mot de passe
+      # généré automatiquement, qui doit réussir même si l'e-mail de notification échoue).
+      enabled: false

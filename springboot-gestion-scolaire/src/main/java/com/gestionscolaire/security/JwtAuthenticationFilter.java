@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 /**
  * Lit l'en-tête "Authorization: Bearer <token>", valide le JWT et alimente
@@ -51,7 +53,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                     // L'établissement de la requête vient du jeton (renseigné à la connexion),
                     // pas d'une nouvelle recherche en base - cf. TenantContext.
-                    TenantContext.set(jwtService.extraireEtablissementId(token));
+                    UUID etablissementId = jwtService.extraireEtablissementId(token);
+                    TenantContext.set(etablissementId);
+                    // Permet de retrouver dans les logs toutes les lignes d'un établissement ou
+                    // d'un utilisateur donné (ex. incident signalé par un seul établissement
+                    // parmi plusieurs) - cf. logback-spring.xml, docs/OBSERVABILITE.md.
+                    MDC.put("etablissementId", etablissementId.toString());
+                    MDC.put("login", login);
                     changementMotDePasseRequis = userDetails instanceof CustomUserDetails cud
                             && cud.isMotDePasseAChanger();
                 }
@@ -76,6 +84,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Indispensable : les threads du pool Tomcat sont réutilisés entre requêtes, une fuite
             // ici attribuerait les données d'un établissement à la requête suivante sur ce thread.
             TenantContext.clear();
+            MDC.clear();
         }
     }
 

@@ -77,6 +77,12 @@ public class SecurityConfig {
                 // --- Public ---
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                // Aucune donnée sensible (statut UP/DOWN, version de build) - seuls ces deux
+                // endpoints sont même activés (management.endpoints.web.exposure.include,
+                // application.yml) ; env/beans/metrics restent désactivés quoi qu'il arrive.
+                // Volontairement ouvert sans authentification : un healthcheck Docker/une sonde
+                // d'orchestrateur n'a pas de jeton - cf. docs/OBSERVABILITE.md.
+                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement

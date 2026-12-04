@@ -16,6 +16,8 @@ WORKDIR /app
 # pg_dump/pg_restore version 16 (identique au service "db" de docker-compose.yml) via le dépôt
 # officiel PGDG - le paquet Ubuntu par défaut (v14) n'offre aucune garantie de compatibilité
 # avec un serveur v16, inacceptable pour une fonctionnalité de sauvegarde/restauration.
+# curl est conservé dans l'image finale (pas purgé) : utilisé aussi par le healthcheck Docker
+# (docker-compose.yml) pour interroger /actuator/health.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
     && install -d /usr/share/postgresql-common/pgdg \
@@ -25,7 +27,7 @@ RUN apt-get update \
          > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-16 \
-    && apt-get purge -y curl gnupg \
+    && apt-get purge -y gnupg \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
