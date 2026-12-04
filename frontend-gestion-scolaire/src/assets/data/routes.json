@@ -144,6 +144,17 @@
       "submenu": []
     },
     {
+      "path": "/ecole/transferts-eleves",
+      "title": "Transferts inter-établissements",
+      "iconType": "feather",
+      "icon": "shuffle",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "",
       "title": "ORGANISATION PÉDAGOGIQUE",
       "iconType": "",

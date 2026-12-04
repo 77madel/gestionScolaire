@@ -77,6 +77,12 @@ export interface EtablissementResumeDto {
   nombreUtilisateurs: number;
 }
 
+/** Annuaire minimal (id + nom), accessible à tout ADMINISTRATEUR - cf. EtablissementService.annuaire. */
+export interface EtablissementAnnuaireDto {
+  id: string;
+  nom: string;
+}
+
 /** Premier compte administrateur créé en même temps qu'un nouvel établissement. */
 export interface PremierAdminDto {
   nom: string;

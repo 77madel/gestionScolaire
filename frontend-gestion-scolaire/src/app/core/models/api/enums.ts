@@ -107,6 +107,12 @@ export enum TypePieceJustificative {
   AUTRE = 'AUTRE',
 }
 
+export enum StatutDemandeTransfert {
+  EN_ATTENTE = 'EN_ATTENTE',
+  ACCEPTEE = 'ACCEPTEE',
+  REFUSEE = 'REFUSEE',
+}
+
 export enum TypePaiement {
   FRAIS_INSCRIPTION = 'FRAIS_INSCRIPTION',
   TRANCHE_SCOLARITE = 'TRANCHE_SCOLARITE',

@@ -176,6 +176,13 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/paiements-scolarite/paiements-scolarite.routes').then((m) => m.PAIEMENTS_SCOLARITE_ROUTE),
             },
             {
+                path: 'ecole/transferts-eleves',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR] },
+                loadChildren: () =>
+                    import('./ecole/transferts-eleves/transferts-eleves.routes').then((m) => m.TRANSFERTS_ELEVES_ROUTE),
+            },
+            {
                 path: 'ecole/evaluations',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF },

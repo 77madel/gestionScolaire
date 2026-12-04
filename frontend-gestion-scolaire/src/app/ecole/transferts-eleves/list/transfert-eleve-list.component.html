@@ -1,0 +1,120 @@
+<section class="main-content transferts-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Transferts inter-établissements</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Transferts inter-établissements</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie mb-4">
+      <h6 class="mb-3">Proposer un transfert</h6>
+
+      <div class="alert alert-danger" *ngIf="erreurProposition">{{ erreurProposition }}</div>
+
+      <div class="mb-3" *ngIf="!eleveSelectionne">
+        <label class="form-label">Rechercher un élève *</label>
+        <div class="recherche-icone">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                 [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+        </div>
+        <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
+          <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+        </button>
+
+        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
+          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
+            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+            <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+          </button>
+        </div>
+        <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
+      </div>
+
+      <div *ngIf="eleveSelectionne">
+        <div class="eleve-bandeau mb-3">
+          <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
+          <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+          <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="changerEleve()">Changer d'élève</button>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-5 mb-2">
+            <label class="form-label">Établissement de destination *</label>
+            <select class="form-select champ-arrondi" [(ngModel)]="etablissementDestinationId">
+              <option value="" disabled>Choisir...</option>
+              <option *ngFor="let e of annuaire" [value]="e.id">{{ e.nom }}</option>
+            </select>
+          </div>
+          <div class="col-md-7 mb-2">
+            <label class="form-label">Motif (facultatif)</label>
+            <input type="text" class="form-control champ-arrondi" [(ngModel)]="motif">
+          </div>
+        </div>
+
+        <button type="button" class="btn-pill btn-pill--plein" [disabled]="propositionEnCours || !etablissementDestinationId" (click)="proposer()">
+          <span class="spinner-border spinner-border-sm" *ngIf="propositionEnCours"></span>
+          <i-feather name="send" class="icon-16" *ngIf="!propositionEnCours"></i-feather> Proposer le transfert
+        </button>
+      </div>
+    </div>
+
+    <div class="carte-arrondie mb-4">
+      <h6 class="mb-3">Demandes reçues</h6>
+      <div class="table-responsive">
+        <table class="table table-generique align-middle mb-0">
+          <thead>
+            <tr><th>Élève</th><th>Établissement d'origine</th><th>Motif</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let demande of entrantes">
+              <td>{{ demande.prenom }} {{ demande.nom }}</td>
+              <td>{{ nomEtablissement(demande.etablissementOrigineId) }}</td>
+              <td>{{ demande.motif || '-' }}</td>
+              <td class="text-end">
+                <div class="actions-ligne">
+                  <button type="button" class="btn-action btn-action--vert" (click)="accepter(demande)">
+                    <i-feather name="check" class="icon-14"></i-feather> Accepter
+                  </button>
+                  <button type="button" class="btn-icone btn-icone--rouge" (click)="refuser(demande)" title="Refuser">
+                    <i-feather name="x" class="icon-16"></i-feather>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!entrantes.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucune demande en attente.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="carte-arrondie">
+      <h6 class="mb-3">Demandes envoyées</h6>
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-generique align-middle mb-0">
+          <thead>
+            <tr><th>Élève</th><th>Établissement de destination</th><th>Statut</th><th>Réponse</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let demande of sortantes">
+              <td>{{ demande.prenom }} {{ demande.nom }}</td>
+              <td>{{ nomEtablissement(demande.etablissementDestinationId) }}</td>
+              <td>
+                <span class="badge-statut badge-statut--orange" *ngIf="demande.statut === StatutDemandeTransfert.EN_ATTENTE">En attente</span>
+                <span class="badge-statut badge-statut--vert" *ngIf="demande.statut === StatutDemandeTransfert.ACCEPTEE">Acceptée</span>
+                <span class="badge-statut badge-statut--rouge" *ngIf="demande.statut === StatutDemandeTransfert.REFUSEE">Refusée</span>
+              </td>
+              <td>{{ demande.commentaireReponse || '-' }}</td>
+            </tr>
+            <tr *ngIf="!sortantes.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucun transfert proposé.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

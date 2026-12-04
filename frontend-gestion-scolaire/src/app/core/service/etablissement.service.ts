@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EtablissementCreationDto, EtablissementDto, EtablissementResumeDto } from '../models/api/etablissement.model';
+import { EtablissementAnnuaireDto, EtablissementCreationDto, EtablissementDto, EtablissementResumeDto } from '../models/api/etablissement.model';
 
 @Injectable({ providedIn: 'root' })
 export class EtablissementService {
@@ -17,6 +17,11 @@ export class EtablissementService {
   /** Vue plateforme (SUPER_ADMIN) : tous les établissements. */
   listerTous(): Observable<EtablissementResumeDto[]> {
     return this.http.get<EtablissementResumeDto[]>(`${this.base}/tous`);
+  }
+
+  /** Annuaire minimal (id + nom) des autres établissements actifs - pour choisir une destination de transfert. */
+  annuaire(): Observable<EtablissementAnnuaireDto[]> {
+    return this.http.get<EtablissementAnnuaireDto[]>(`${this.base}/annuaire`);
   }
 
   /** Inscrit un nouvel établissement et son premier compte administrateur (réservé SUPER_ADMIN). */
