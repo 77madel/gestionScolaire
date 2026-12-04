@@ -42,7 +42,7 @@
       <div class="text-center py-4" *ngIf="chargementInscriptions"><span class="spinner-border spinner-border-sm"></span></div>
 
       <div class="table-responsive" *ngIf="!chargementInscriptions && classeSelectionneeId">
-        <table class="table table-inscriptions align-middle mb-0">
+        <table class="table table-generique align-middle mb-0">
           <thead>
             <tr><th>Élève</th><th>Type</th><th>Date</th><th>Statut</th><th class="text-end">Actions</th></tr>
           </thead>
@@ -69,7 +69,7 @@
                 </div>
               </td>
               <td class="text-end">
-                <div class="actions-inscription">
+                <div class="actions-ligne">
                   <ng-container *ngIf="inscription.statut === 'EN_ATTENTE' || inscription.statut === 'INCOMPLET'">
                     <button type="button" class="btn-action btn-action--vert"
                             [disabled]="validationEnCours === inscription.id" (click)="valider(inscription)">
@@ -77,21 +77,34 @@
                       <i-feather name="check" class="icon-14" *ngIf="validationEnCours !== inscription.id"></i-feather>
                       Valider
                     </button>
-                    <button type="button" class="btn-action btn-action--orange" (click)="marquerIncomplet(inscription)">Incomplet</button>
-                    <button type="button" class="btn-action btn-action--rouge" (click)="rejeter(inscription)">Rejeter</button>
+                    <button type="button" class="btn-action btn-action--orange" (click)="marquerIncomplet(inscription)">
+                      <i-feather name="alert-triangle" class="icon-14"></i-feather> Incomplet
+                    </button>
+                    <button type="button" class="btn-action btn-action--rouge" (click)="rejeter(inscription)">
+                      <i-feather name="x" class="icon-14"></i-feather> Rejeter
+                    </button>
                   </ng-container>
-                  <a [routerLink]="['/ecole/inscriptions/fiche', inscription.id]" class="btn-icone" title="Fiche d'inscription">
-                    <i-feather name="file-text" class="icon-16"></i-feather>
-                  </a>
-                  <button type="button" class="btn-icone" (click)="transferer(inscription)" title="Transférer vers une autre classe">
-                    <i-feather name="shuffle" class="icon-16"></i-feather>
-                  </button>
-                  <button type="button" class="btn-icone" (click)="voirHistoriqueTransferts(inscription)" title="Historique des transferts">
-                    <i-feather name="clock" class="icon-16"></i-feather>
-                  </button>
-                  <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(inscription)" title="Supprimer">
-                    <i-feather name="trash-2" class="icon-16"></i-feather>
-                  </button>
+
+                  <div ngbDropdown container="body" class="d-inline-block">
+                    <button type="button" class="btn-plus" ngbDropdownToggle aria-label="Plus d'actions" title="Plus d'actions">
+                      <i-feather name="more-vertical" class="icon-16"></i-feather>
+                    </button>
+                    <div ngbDropdownMenu class="dropdown-menu-end">
+                      <a ngbDropdownItem [routerLink]="['/ecole/inscriptions/fiche', inscription.id]">
+                        <i-feather name="file-text" class="icon-14 me-2"></i-feather> Fiche d'inscription
+                      </a>
+                      <button ngbDropdownItem type="button" (click)="transferer(inscription)">
+                        <i-feather name="shuffle" class="icon-14 me-2"></i-feather> Transférer de classe
+                      </button>
+                      <button ngbDropdownItem type="button" (click)="voirHistoriqueTransferts(inscription)">
+                        <i-feather name="clock" class="icon-14 me-2"></i-feather> Historique des transferts
+                      </button>
+                      <div class="dropdown-divider"></div>
+                      <button ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
+                        <i-feather name="trash-2" class="icon-14 me-2"></i-feather> Supprimer
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>
@@ -118,7 +131,7 @@
       <div class="text-center py-4" *ngIf="chargementReinscription"><span class="spinner-border spinner-border-sm"></span></div>
 
       <div class="table-responsive" *ngIf="!chargementReinscription">
-        <table class="table table-inscriptions align-middle mb-0">
+        <table class="table table-generique align-middle mb-0">
           <thead>
             <tr>
               <th>Élève</th><th>Décision</th><th>Niveau validé</th>

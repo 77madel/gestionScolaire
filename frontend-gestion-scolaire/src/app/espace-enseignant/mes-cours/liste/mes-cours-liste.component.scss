@@ -15,8 +15,8 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: #e8f1ff;
-    color: #2c3a55;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -24,13 +24,13 @@
 
   &__titre {
     font-weight: 700;
-    color: #1f2633;
+    color: var(--ui-text);
     margin-bottom: 0.2rem;
   }
 
   &__description {
     font-size: 0.85rem;
-    color: #6c757d;
+    color: var(--ui-text-muted);
     flex-grow: 1;
   }
 

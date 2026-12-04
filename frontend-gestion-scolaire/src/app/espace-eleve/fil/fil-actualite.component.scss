@@ -1,12 +1,4 @@
-.icon-14 {
-  width: 14px;
-  height: 14px;
-}
-
-.icon-32 {
-  width: 32px;
-  height: 32px;
-}
+@import '../../ecole/_ui-ecole.scss';
 
 .fil-actualite__conteneur {
   max-width: 560px;
@@ -17,7 +9,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #2c3a55;
+  color: var(--ui-brand);
   font-weight: 600;
   font-size: 0.85rem;
   text-decoration: none;
@@ -40,7 +32,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  color: #8a94a6;
+  color: var(--ui-text-muted);
   font-weight: 700;
   font-size: 0.85rem;
   margin: 1.25rem 0 0.9rem;
@@ -52,9 +44,9 @@
 
 .notif-carte {
   position: relative;
-  background: #fff;
+  background: var(--ui-surface);
   border-radius: 24px;
-  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--ui-shadow);
   padding: 1.25rem 1.4rem;
   margin-bottom: 1rem;
   cursor: pointer;
@@ -69,7 +61,7 @@
   &__titre {
     font-weight: 700;
     font-size: 1.05rem;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 
   &__pastille {
@@ -82,14 +74,14 @@
   }
 
   &__heure {
-    color: #8a94a6;
+    color: var(--ui-text-muted);
     font-size: 0.8rem;
     margin-top: 0.15rem;
   }
 
   &__message {
     margin: 0.75rem 0 1rem;
-    color: #3d4451;
+    color: var(--ui-text-muted);
     font-size: 0.92rem;
     line-height: 1.5;
     white-space: pre-line;

@@ -1,0 +1,72 @@
+/**
+ * Jetons de couleur partagés par tout le design système "Scolarité" (cartes arrondies, badges,
+ * tableaux, boutons d'action...) introduit dans _ui-ecole.scss et réutilisé localement par
+ * plusieurs pages. Définis en variables CSS (pas SCSS) pour pouvoir être redéfinis sous
+ * "body.dark" sans dupliquer chaque règle : une seule redéfinition ici s'applique partout où
+ * une classe consomme var(--ui-...), quelle que soit la page.
+ *
+ * Alignées sur la palette du thème sombre déjà fourni par le template
+ * (src/assets/scss/skins/_dark.scss : $color-dark-primary #16192a, $color-font #96a2b4) pour que
+ * les cartes "métier" se confondent avec le reste du chrome (sidebar, header, .card Bootstrap)
+ * plutôt que d'introduire une deuxième palette sombre.
+ */
+
+:root {
+  --ui-surface: #fff;
+  --ui-surface-muted: #f1f3f7;
+  --ui-surface-sunken: #f8f9fc;
+  --ui-hover: #fafbfd;
+
+  --ui-text: #1f2633;
+  --ui-text-muted: #8a94a6;
+
+  --ui-border: #eef0f4;
+  --ui-border-strong: #e1e4ea;
+
+  --ui-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+  --ui-shadow-sm: 0 1px 6px rgba(0, 0, 0, 0.05);
+
+  --ui-brand: #2c3a55;
+  --ui-brand-soft: #e8f1ff;
+  --ui-brand-soft-text: #2c5aa0;
+
+  // Puces de statut (badge-statut, variantes pâles de btn-action/btn-icone) : fond pastel + texte
+  // saturé en clair, fond désaturé + texte clair en sombre (un pastel clair sur fond sombre jure).
+  --ui-badge-vert-bg: #e6f4ea;
+  --ui-badge-vert-text: #2e7d32;
+  --ui-badge-orange-bg: #fff4e5;
+  --ui-badge-orange-text: #b26a00;
+  --ui-badge-bleu-bg: #e8f1ff;
+  --ui-badge-bleu-text: #2c5aa0;
+  --ui-badge-rouge-bg: #fdecea;
+  --ui-badge-rouge-text: #d32f2f;
+}
+
+body.dark {
+  --ui-surface: #16192a;
+  --ui-surface-muted: #1c2033;
+  --ui-surface-sunken: #12141f;
+  --ui-hover: #1c2033;
+
+  --ui-text: #e4e7ee;
+  --ui-text-muted: #96a2b4;
+
+  --ui-border: #252736;
+  --ui-border-strong: #2d3042;
+
+  --ui-shadow: none;
+  --ui-shadow-sm: none;
+
+  --ui-brand: #3e5278;
+  --ui-brand-soft: #1e2c42;
+  --ui-brand-soft-text: #9db8e0;
+
+  --ui-badge-vert-bg: #15301d;
+  --ui-badge-vert-text: #6fcf8e;
+  --ui-badge-orange-bg: #3a2a10;
+  --ui-badge-orange-text: #e0a847;
+  --ui-badge-bleu-bg: #1c2b42;
+  --ui-badge-bleu-text: #7fa8e0;
+  --ui-badge-rouge-bg: #3a1c1c;
+  --ui-badge-rouge-text: #f08080;
+}

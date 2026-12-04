@@ -10,7 +10,7 @@
 }
 
 .ajout-support {
-  background: #f8f9fc;
+  background: var(--ui-surface-sunken);
   border-radius: 14px;
   padding: 1rem;
   margin-bottom: 1rem;
@@ -26,7 +26,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: #f8f9fc;
+  background: var(--ui-surface-sunken);
   border-radius: 12px;
   padding: 0.6rem 0.9rem;
 
@@ -34,8 +34,8 @@
     width: 32px;
     height: 32px;
     border-radius: 9px;
-    background: #e8f1ff;
-    color: #2c3a55;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -51,11 +51,11 @@
   &__titre {
     font-weight: 600;
     font-size: 0.88rem;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 
   &__meta {
     font-size: 0.75rem;
-    color: #8a94a6;
+    color: var(--ui-text-muted);
   }
 }

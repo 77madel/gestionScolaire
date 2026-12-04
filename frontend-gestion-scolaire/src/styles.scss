@@ -9,3 +9,15 @@
     display: none !important;
   }
 }
+
+// angular-feather rend <i-feather> en "display: inline-block" (cf. feather.component.scss du
+// package) : par défaut un tel élément s'aligne sur la ligne de base du texte, pas son centre,
+// ce qui décale visuellement toutes les icônes à côté d'un libellé. Cette règle globale corrige
+// l'alignement partout en une seule fois (les boutons déjà en flex avec align-items:center ne
+// sont pas affectés, vertical-align y est simplement ignoré).
+i-feather,
+feather-icon {
+  vertical-align: middle;
+}
+
+@import 'assets/scss/theme-tokens';

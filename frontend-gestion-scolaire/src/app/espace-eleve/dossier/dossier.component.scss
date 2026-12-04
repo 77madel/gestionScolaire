@@ -10,7 +10,7 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: #2c3a55;
+    background: var(--ui-brand);
     color: #fff;
     display: flex;
     align-items: center;
@@ -23,7 +23,7 @@
   &__nom {
     margin: 0 0 0.4rem;
     font-weight: 700;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 }
 
@@ -42,8 +42,8 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: #e8f1ff;
-    color: #2c3a55;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -52,7 +52,7 @@
 
   &__libelle {
     font-size: 0.76rem;
-    color: #8a94a6;
+    color: var(--ui-text-muted);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -61,7 +61,7 @@
   &__valeur {
     font-size: 0.95rem;
     font-weight: 600;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 }
 

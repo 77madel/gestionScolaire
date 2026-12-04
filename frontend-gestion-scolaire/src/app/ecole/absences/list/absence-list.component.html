@@ -87,7 +87,7 @@
           <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
 
           <div class="table-responsive" *ngIf="!chargement">
-            <table class="table table-absences align-middle mb-0">
+            <table class="table table-generique align-middle mb-0">
               <thead>
                 <tr><th>Date</th><th>Type</th><th>Statut</th><th>Motif</th><th class="text-end">Actions</th></tr>
               </thead>
@@ -108,7 +108,7 @@
                     </button>
                   </td>
                   <td class="text-end">
-                    <div class="actions-absence">
+                    <div class="actions-ligne">
                       <button type="button" class="btn-action btn-action--vert" *ngIf="absence.statutJustification !== 'JUSTIFIE'"
                               [disabled]="justificationEnCours === absence.id" (click)="justifier(absence)">
                         <span class="spinner-border spinner-border-sm" *ngIf="justificationEnCours === absence.id"></span>
@@ -168,7 +168,7 @@
           <div class="text-center py-4" *ngIf="chargementIncidents"><span class="spinner-border spinner-border-sm"></span></div>
 
           <div class="table-responsive" *ngIf="!chargementIncidents">
-            <table class="table table-absences align-middle mb-0">
+            <table class="table table-generique align-middle mb-0">
               <thead>
                 <tr><th>Date</th><th>Motif</th><th class="text-end">Actions</th></tr>
               </thead>
@@ -208,7 +208,7 @@
           <div class="text-center py-4" *ngIf="chargementLettres"><span class="spinner-border spinner-border-sm"></span></div>
 
           <div class="table-responsive" *ngIf="!chargementLettres">
-            <table class="table table-absences align-middle mb-0">
+            <table class="table table-generique align-middle mb-0">
               <thead>
                 <tr><th>Générée le</th><th>Période</th><th>Abs. non just.</th><th>Retards non just.</th><th class="text-end">Actions</th></tr>
               </thead>

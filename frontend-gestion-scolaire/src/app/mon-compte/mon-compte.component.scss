@@ -1,3 +1,5 @@
+@import '../ecole/_ui-ecole.scss';
+
 .liste-criteres-mdp {
   list-style: none;
   margin: 8px 0 0;
@@ -11,7 +13,7 @@
     align-items: center;
     gap: 6px;
     font-size: 12.5px;
-    color: #8a94a6;
+    color: var(--ui-text-muted);
     transition: color 0.15s ease;
 
     i-feather {

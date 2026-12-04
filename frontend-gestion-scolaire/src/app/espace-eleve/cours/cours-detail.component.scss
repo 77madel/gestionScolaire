@@ -1,29 +1,16 @@
-.icon-14 {
-  width: 14px;
-  height: 14px;
-}
-
-.icon-16 {
-  width: 16px;
-  height: 16px;
-}
-
-.icon-18 {
-  width: 18px;
-  height: 18px;
-}
+@import '../../ecole/_ui-ecole.scss';
 
 .cours-detail {
   &__retour {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    color: #6c757d;
+    color: var(--ui-text-muted);
     font-size: 0.85rem;
     text-decoration: none;
 
     &:hover {
-      color: #2c3a55;
+      color: var(--ui-brand);
     }
   }
 
@@ -44,8 +31,8 @@
   }
 
   &__badge-total {
-    background: #f1f3f7;
-    color: #495057;
+    background: var(--ui-surface-muted);
+    color: var(--ui-text-muted);
     font-size: 0.78rem;
     font-weight: 600;
     padding: 0.25rem 0.6rem;
@@ -66,7 +53,7 @@
       left: 0.9rem;
       top: 50%;
       transform: translateY(-50%);
-      color: #8a94a6;
+      color: var(--ui-text-muted);
     }
   }
 }
@@ -76,14 +63,14 @@
   align-items: center;
   gap: 0.6rem;
   font-weight: 700;
-  color: #2c3a55;
+  color: var(--ui-brand);
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
   cursor: pointer;
   margin-bottom: 0.5rem;
 
   &:hover {
-    background: #f8f9fb;
+    background: var(--ui-surface-sunken);
   }
 }
 
@@ -104,12 +91,12 @@
     cursor: pointer;
 
     &:hover {
-      background: #f8f9fb;
+      background: var(--ui-surface-sunken);
     }
   }
 
   &__icone {
-    color: #2c3a55;
+    color: var(--ui-brand);
   }
 
   &__titre {
@@ -117,12 +104,12 @@
   }
 
   &__compte {
-    color: #8a94a6;
+    color: var(--ui-text-muted);
     font-size: 0.78rem;
   }
 
   &--ouvert > &__entete {
-    background: #f1f3f7;
+    background: var(--ui-surface-muted);
   }
 
   &__contenu {
@@ -142,11 +129,11 @@
   gap: 0.5rem;
   padding: 0.4rem 0.75rem;
   border-radius: 8px;
-  color: #495057;
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 
   &:hover {
-    background: #eef2f8;
+    background: var(--ui-surface-muted);
   }
 
   &__cliquable {
@@ -157,7 +144,7 @@
     cursor: pointer;
 
     &:hover {
-      color: #2c3a55;
+      color: var(--ui-brand);
     }
   }
 
@@ -168,14 +155,14 @@
     border: none;
     background: transparent;
     border-radius: 7px;
-    color: #8a94a6;
+    color: var(--ui-text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
 
     &:hover {
-      background: #e1e8f5;
-      color: #2c3a55;
+      background: var(--ui-brand-soft);
+      color: var(--ui-brand);
     }
   }
 }

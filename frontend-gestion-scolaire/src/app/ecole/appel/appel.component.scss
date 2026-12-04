@@ -1,61 +1,11 @@
-.icon-16 {
-  width: 16px;
-  height: 16px;
-}
+@import '../_ui-ecole.scss';
 
-.icon-20 {
-  width: 20px;
-  height: 20px;
-}
-
-.carte-arrondie {
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
-  padding: 1.25rem 1.4rem;
-}
-
-.champ-arrondi {
-  border-radius: 10px;
-}
-
-.btn-pill {
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  padding: 0.5rem 1.1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  white-space: nowrap;
-
-  &--plein {
-    background: #2c3a55;
-    color: #fff;
-
-    &:hover {
-      opacity: 0.9;
-    }
-  }
-
-  &--contour {
-    background: #fff;
-    color: #6c757d;
-    border: 1px solid #e1e4ea;
-
-    &:hover {
-      background: #f1f3f7;
-    }
-  }
-}
-
-/* ---------- Carte "créneau du jour" ---------- */
+/* ---------- Carte "créneau du jour" (forme spécifique à cette page) ---------- */
 .creneau-carte {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: #f8f9fc;
+  background: var(--ui-surface-sunken);
   border-radius: 16px;
   padding: 0.85rem 1.1rem;
   margin-bottom: 0.75rem;
@@ -70,8 +20,8 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: #e8f1ff;
-    color: #2c3a55;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -85,12 +35,12 @@
   &__heure {
     font-weight: 700;
     font-size: 0.95rem;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 
   &__detail {
     font-size: 0.82rem;
-    color: #6c757d;
+    color: var(--ui-text-muted);
   }
 }
 
@@ -101,7 +51,7 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 0.75rem 0;
-  border-bottom: 1px solid #f5f6f9;
+  border-bottom: 1px solid var(--ui-border);
 
   &:last-child {
     border-bottom: none;
@@ -120,7 +70,7 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #2c3a55;
+    background: var(--ui-brand);
     color: #fff;
     display: flex;
     align-items: center;
@@ -132,7 +82,7 @@
   &__nom {
     font-weight: 600;
     font-size: 0.92rem;
-    color: #1f2633;
+    color: var(--ui-text);
   }
 
   &__statuts {
@@ -147,9 +97,9 @@
 }
 
 .btn-statut {
-  border: 1px solid #e1e4ea;
-  background: #fff;
-  color: #6c757d;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
   font-weight: 600;
   font-size: 0.78rem;
   padding: 0.35rem 0.75rem;
