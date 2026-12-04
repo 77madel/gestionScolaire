@@ -1,5 +1,6 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.EtablissementAnnuaireDto;
 import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
 import com.gestionscolaire.dto.EtablissementResumeDto;
@@ -43,6 +44,18 @@ public class EtablissementController {
                         e.isStatutActif(),
                         e.getDateCreation(),
                         utilisateurRepository.countByEtablissementIdAndRoleNot(e.getId(), Role.SUPER_ADMIN)))
+                .toList();
+    }
+
+    /**
+     * Annuaire minimal (id + nom) des autres établissements actifs, pour choisir une destination
+     * de transfert - cf. DemandeTransfertEleveController. Accessible à tout ADMINISTRATEUR
+     * (contrairement à /tous, réservé SUPER_ADMIN) : aucune donnée sensible exposée ici.
+     */
+    @GetMapping("/annuaire")
+    public List<EtablissementAnnuaireDto> annuaire() {
+        return etablissementService.findAutresActifs().stream()
+                .map(e -> new EtablissementAnnuaireDto(e.getId(), e.getNom()))
                 .toList();
     }
 

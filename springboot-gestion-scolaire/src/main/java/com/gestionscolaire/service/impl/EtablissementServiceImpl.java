@@ -181,4 +181,13 @@ public class EtablissementServiceImpl implements EtablissementService {
         etablissement.setStatutActif(false);
         return etablissementRepository.save(etablissement);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Etablissement> findAutresActifs() {
+        UUID etablissementCourant = TenantContext.get();
+        return etablissementRepository.findByStatutActifTrue().stream()
+                .filter(e -> !e.getId().equals(etablissementCourant))
+                .toList();
+    }
 }

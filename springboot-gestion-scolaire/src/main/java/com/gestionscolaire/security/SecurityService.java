@@ -252,6 +252,21 @@ public class SecurityService {
         verifierMemeEtablissement(idEtablissement);
     }
 
+    /**
+     * Variante de verifierMemeEtablissement pour une ressource qui appartient délibérément à
+     * DEUX établissements à la fois (ex. DemandeTransfertEleve) - contrairement à toute autre
+     * ressource du projet, qui n'a qu'un seul propriétaire. Autorise l'accès si le tenant courant
+     * est l'un ou l'autre des deux établissements concernés.
+     */
+    public void verifierPartiePrenanteTransfert(UUID etablissementOrigineId, UUID etablissementDestinationId) {
+        UUID etablissementCourant = TenantContext.get();
+        if (etablissementCourant != null
+                && (etablissementCourant.equals(etablissementOrigineId) || etablissementCourant.equals(etablissementDestinationId))) {
+            return;
+        }
+        throw new AccessDeniedException("Vous n'êtes pas autorisé à accéder à cette ressource.");
+    }
+
     /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
     private Enseignant enseignantConnecteSiRestriction() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

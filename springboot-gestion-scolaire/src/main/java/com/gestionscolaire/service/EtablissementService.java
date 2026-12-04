@@ -34,4 +34,11 @@ public interface EtablissementService {
     Etablissement activer(UUID id);
 
     Etablissement desactiver(UUID id);
+
+    /**
+     * Annuaire minimal (id + nom) des autres établissements actifs de la plateforme - cf.
+     * DemandeTransfertEleveService.proposer. Exclut l'établissement courant : on ne se transfère
+     * jamais un élève à soi-même.
+     */
+    List<Etablissement> findAutresActifs();
 }
