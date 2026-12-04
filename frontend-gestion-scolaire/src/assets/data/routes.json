@@ -133,6 +133,17 @@
       "submenu": []
     },
     {
+      "path": "/ecole/paiements-scolarite",
+      "title": "Paiements scolarité",
+      "iconType": "feather",
+      "icon": "dollar-sign",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "",
       "title": "ORGANISATION PÉDAGOGIQUE",
       "iconType": "",

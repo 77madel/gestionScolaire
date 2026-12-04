@@ -107,6 +107,17 @@ export enum TypePieceJustificative {
   AUTRE = 'AUTRE',
 }
 
+export enum TypePaiement {
+  FRAIS_INSCRIPTION = 'FRAIS_INSCRIPTION',
+  TRANCHE_SCOLARITE = 'TRANCHE_SCOLARITE',
+}
+
+export enum StatutPaiement {
+  PAYE = 'PAYE',
+  IMPAYE = 'IMPAYE',
+  PARTIEL = 'PARTIEL',
+}
+
 export enum JourSemaine {
   LUNDI = 'LUNDI',
   MARDI = 'MARDI',

@@ -47,6 +47,7 @@ export { SupportService } from './service/support.service';
 export { DevoirService } from './service/devoir.service';
 export { DevoirSoumissionService } from './service/devoir-soumission.service';
 export { EspaceEleveDevoirService } from './service/espace-eleve-devoir.service';
+export { PaiementScolariteService } from './service/paiement-scolarite.service';
 
 // models
 export { InConfiguration } from './models/config.interface';
@@ -89,3 +90,4 @@ export * from './models/api/notification-interne.model';
 export * from './models/api/devoir.model';
 export * from './models/api/absence-eleve.model';
 export * from './models/api/tableau-bord.model';
+export * from './models/api/paiement-scolarite.model';

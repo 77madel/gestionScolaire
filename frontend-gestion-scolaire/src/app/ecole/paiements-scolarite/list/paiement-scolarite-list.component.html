@@ -1,0 +1,125 @@
+<section class="main-content paiements-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Paiements scolarité</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Paiements scolarité</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="mb-4" *ngIf="!eleveSelectionne">
+        <label class="form-label">Rechercher un élève *</label>
+        <div class="recherche-icone">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                 [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+        </div>
+        <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
+          <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+        </button>
+
+        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
+          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
+            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+            <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+          </button>
+        </div>
+        <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
+      </div>
+
+      <div *ngIf="eleveSelectionne">
+        <div class="eleve-bandeau mb-3">
+          <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
+          <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+          <select class="form-select champ-arrondi ms-auto" style="max-width: 220px" [(ngModel)]="anneeScolaireId" (change)="changerAnnee()">
+            <option *ngFor="let annee of annees" [value]="annee.id">{{ annee.libelle }}</option>
+          </select>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="changerEleve()">Changer d'élève</button>
+        </div>
+
+        <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <div class="table-responsive" *ngIf="!chargement">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date</th><th>Type</th><th>Montant</th><th>Statut</th><th>N° reçu</th>
+                <th class="text-end" *ngIf="peutEcrire">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let paiement of paiements">
+                <td>{{ paiement.datePaiement | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ libelleType(paiement.type) }}</td>
+                <td>{{ paiement.montant }} FCFA</td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="paiement.statut === StatutPaiement.PAYE">Payé</span>
+                  <span class="badge-statut badge-statut--rouge" *ngIf="paiement.statut === StatutPaiement.IMPAYE">Impayé</span>
+                  <span class="badge-statut badge-statut--orange" *ngIf="paiement.statut === StatutPaiement.PARTIEL">Partiel</span>
+                </td>
+                <td>{{ paiement.numeroRecu || '-' }}</td>
+                <td class="text-end" *ngIf="peutEcrire">
+                  <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(paiement)" title="Supprimer">
+                    <i-feather name="trash-2" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!paiements.length">
+                <td [attr.colspan]="peutEcrire ? 6 : 5" class="text-center text-muted py-4">Aucun paiement enregistré pour cette année.</td>
+              </tr>
+            </tbody>
+            <tfoot *ngIf="paiements.length">
+              <tr>
+                <td colspan="2" class="text-end fw-bold">Total</td>
+                <td class="fw-bold">{{ total }} FCFA</td>
+                <td colspan="3"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="mt-4" *ngIf="peutEcrire">
+          <h6 class="mb-3">Enregistrer un paiement</h6>
+          <div class="row mb-3">
+            <div class="col-md-3 mb-2">
+              <label class="form-label">Type *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="nouveauType">
+                <option [value]="TypePaiement.FRAIS_INSCRIPTION">Frais d'inscription</option>
+                <option [value]="TypePaiement.TRANCHE_SCOLARITE">Tranche de scolarité</option>
+              </select>
+            </div>
+            <div class="col-md-2 mb-2">
+              <label class="form-label">Montant *</label>
+              <input type="number" min="0" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
+            </div>
+            <div class="col-md-2 mb-2">
+              <label class="form-label">Date *</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDatePaiement">
+            </div>
+            <div class="col-md-2 mb-2">
+              <label class="form-label">Statut *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="nouveauStatut">
+                <option [value]="StatutPaiement.PAYE">Payé</option>
+                <option [value]="StatutPaiement.IMPAYE">Impayé</option>
+                <option [value]="StatutPaiement.PARTIEL">Partiel</option>
+              </select>
+            </div>
+            <div class="col-md-3 mb-2">
+              <label class="form-label">N° reçu</label>
+              <input type="text" class="form-control champ-arrondi" [(ngModel)]="nouveauNumeroRecu">
+            </div>
+          </div>
+
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours || !nouveauMontant" (click)="enregistrer()">
+            <span class="spinner-border spinner-border-sm" *ngIf="enregistrementEnCours"></span>
+            <i-feather name="check" class="icon-16" *ngIf="!enregistrementEnCours"></i-feather> Enregistrer le paiement
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
