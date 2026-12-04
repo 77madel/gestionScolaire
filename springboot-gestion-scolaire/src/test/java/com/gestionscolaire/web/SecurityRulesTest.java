@@ -1,0 +1,197 @@
+package com.gestionscolaire.web;
+
+import com.gestionscolaire.backup.BackupService;
+import com.gestionscolaire.controller.SauvegardeController;
+import com.gestionscolaire.controller.UtilisateurController;
+import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.UtilisateurService;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
+
+import java.util.List;
+
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Exerce les règles de rôle déclarées dans SecurityConfig.java (jusqu'ici jamais testées) sur un
+ * échantillon représentatif de chaque combinaison de rôles distincte. Les filtres de sécurité
+ * s'exécutent avant le routage Spring MVC : une 401/403 est obtenue même pour un chemin dont le
+ * contrôleur n'est pas chargé dans cette tranche de test - seule l'assertion positive ("le rôle
+ * autorisé passe la sécurité") a besoin d'un signal distinct de 401/403, un 404 (aucun
+ * gestionnaire ici) y suffit très bien.
+ */
+@WebMvcTest(controllers = { SauvegardeController.class, UtilisateurController.class })
+class SecurityRulesTest extends ControllerTestSupport {
+
+    @MockBean
+    private BackupService backupService;
+
+    @MockBean
+    private UtilisateurService utilisateurService;
+
+    private String bearer(String login, Role role) {
+        return "Bearer " + jeton(login, role);
+    }
+
+    // --- Groupe 1 : SUPER_ADMIN seul (/api/sauvegardes) ---
+
+    @Test
+    void sauvegardes_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/sauvegardes")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sauvegardes_roleExclu_403() throws Exception {
+        mockMvc.perform(get("/api/sauvegardes").header("Authorization", bearer("admin.test", Role.ADMINISTRATEUR)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sauvegardes_superAdmin_200() throws Exception {
+        when(backupService.lister()).thenReturn(List.of());
+        mockMvc.perform(get("/api/sauvegardes").header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
+                .andExpect(status().isOk());
+    }
+
+    // --- Groupe 2 : ADMIN seul (/api/utilisateurs) ---
+
+    @Test
+    void utilisateurs_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/utilisateurs")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void utilisateurs_roleExclu_403() throws Exception {
+        mockMvc.perform(get("/api/utilisateurs").header("Authorization", bearer("ens.test", Role.ENSEIGNANT)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void utilisateurs_admin_200() throws Exception {
+        when(utilisateurService.findAll(any())).thenReturn(Page.empty());
+        mockMvc.perform(get("/api/utilisateurs").header("Authorization", bearer("admin.test", Role.ADMINISTRATEUR)))
+                .andExpect(status().isOk());
+    }
+
+    // --- Groupe 3 : authenticated() générique (/api/mon-compte) - aucun rôle particulier exigé ---
+
+    @Test
+    void monCompte_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/mon-compte")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void monCompte_nimporteQuelRoleAuthentifie_passeLaSecurite() throws Exception {
+        mockMvc.perform(get("/api/mon-compte").header("Authorization", bearer("eleve.test", Role.ELEVE)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 4 : lecture GET ouverte à tous sauf SUPER_ADMIN (/api/eleves) ---
+
+    @Test
+    void lectureGenerique_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/eleves")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void lectureGenerique_superAdminExclu_403() throws Exception {
+        mockMvc.perform(get("/api/eleves").header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lectureGenerique_roleEtablissement_passeLaSecurite() throws Exception {
+        mockMvc.perform(get("/api/eleves").header("Authorization", bearer("admin.test", Role.ADMINISTRATEUR)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 5 : ADMIN+SECRETARIAT (/api/eleves POST) ---
+
+    @Test
+    void eleves_creation_roleExclu_403() throws Exception {
+        mockMvc.perform(post("/api/eleves").header("Authorization", bearer("ens.test", Role.ENSEIGNANT)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void eleves_creation_secretariat_passeLaSecurite() throws Exception {
+        mockMvc.perform(post("/api/eleves").header("Authorization", bearer("secr.test", Role.SECRETARIAT)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 6 : ADMIN+PEDAGOGIQUE (/api/classes POST) ---
+
+    @Test
+    void classes_creation_roleExclu_403() throws Exception {
+        mockMvc.perform(post("/api/classes").header("Authorization", bearer("secr.test", Role.SECRETARIAT)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void classes_creation_pedagogique_passeLaSecurite() throws Exception {
+        mockMvc.perform(post("/api/classes").header("Authorization", bearer("pedago.test", Role.RESPONSABLE_PEDAGOGIQUE)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 7 : ADMIN+ENSEIGNANT (/api/notes POST) ---
+
+    @Test
+    void notes_creation_roleExclu_403() throws Exception {
+        mockMvc.perform(post("/api/notes").header("Authorization", bearer("secr.test", Role.SECRETARIAT)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void notes_creation_enseignant_passeLaSecurite() throws Exception {
+        mockMvc.perform(post("/api/notes").header("Authorization", bearer("ens.test", Role.ENSEIGNANT)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 8 : ADMIN+SECRETARIAT+ENSEIGNANT (/api/absences POST) ---
+
+    @Test
+    void absences_creation_roleExclu_403() throws Exception {
+        mockMvc.perform(post("/api/absences").header("Authorization", bearer("pedago.test", Role.RESPONSABLE_PEDAGOGIQUE)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void absences_creation_enseignant_passeLaSecurite() throws Exception {
+        mockMvc.perform(post("/api/absences").header("Authorization", bearer("ens.test", Role.ENSEIGNANT)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 9 : PUT établissement, ADMIN+SUPER_ADMIN (/api/etablissement/{id}) ---
+
+    @Test
+    void etablissement_modification_roleExclu_403() throws Exception {
+        mockMvc.perform(put("/api/etablissement/" + java.util.UUID.randomUUID())
+                        .header("Authorization", bearer("secr.test", Role.SECRETARIAT))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void etablissement_modification_superAdmin_passeLaSecurite() throws Exception {
+        mockMvc.perform(put("/api/etablissement/" + java.util.UUID.randomUUID())
+                        .header("Authorization", bearer("super.test", Role.SUPER_ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+}
