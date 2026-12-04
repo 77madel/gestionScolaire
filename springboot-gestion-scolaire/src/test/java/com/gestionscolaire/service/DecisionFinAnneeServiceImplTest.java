@@ -28,6 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -194,7 +195,8 @@ class DecisionFinAnneeServiceImplTest {
         when(niveauRepository.findById(niveauSuperieur.getId())).thenReturn(Optional.of(niveauSuperieur));
         when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(decisionFinAnneeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE)).thenReturn(Optional.of(anneeSuivante));
+        when(anneeScolaireRepository.findByStatutAndEtablissementId(eq(StatutAnneeScolaire.ACTIVE), any()))
+                .thenReturn(Optional.of(anneeSuivante));
         when(inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeSuivante.getId())).thenReturn(false);
         when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauSuperieur.getId(), anneeSuivante.getId()))
                 .thenReturn(List.of(classeDisponible));
@@ -223,7 +225,8 @@ class DecisionFinAnneeServiceImplTest {
         when(niveauRepository.findById(niveauSuperieur.getId())).thenReturn(Optional.of(niveauSuperieur));
         when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(decisionFinAnneeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE)).thenReturn(Optional.of(anneeSuivante));
+        when(anneeScolaireRepository.findByStatutAndEtablissementId(eq(StatutAnneeScolaire.ACTIVE), any()))
+                .thenReturn(Optional.of(anneeSuivante));
         when(inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeSuivante.getId())).thenReturn(false);
         when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauSuperieur.getId(), anneeSuivante.getId()))
                 .thenReturn(List.of());
@@ -231,6 +234,56 @@ class DecisionFinAnneeServiceImplTest {
         decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
 
         verify(inscriptionService, never()).inscrire(any(), any(), any());
+    }
+
+    @Test
+    void valider_devraitEchouer_siNiveauValideIdManquant_pourPassageOuRedoublement() {
+        DecisionFinAnnee decision = DecisionFinAnnee.builder()
+                .id(UUID.randomUUID())
+                .eleve(eleve)
+                .anneeScolaire(anneeScolaire)
+                .typeDecision(TypeDecision.PASSAGE)
+                .statut(StatutDecision.EN_ATTENTE)
+                .dateProposition(LocalDate.now())
+                .build();
+
+        when(decisionFinAnneeRepository.findById(decision.getId())).thenReturn(Optional.of(decision));
+        when(utilisateurRepository.findById(administrateur.getId())).thenReturn(Optional.of(administrateur));
+
+        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), null))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("niveau validé");
+    }
+
+    @Test
+    void valider_devraitChercherLAnneeActive_scopeeALEtablissementDeLaDecision() {
+        UUID etablissementId = UUID.randomUUID();
+        AnneeScolaire anneeSuivante = AnneeScolaire.builder().id(UUID.randomUUID()).build();
+
+        DecisionFinAnnee decision = DecisionFinAnnee.builder()
+                .id(UUID.randomUUID())
+                .eleve(eleve)
+                .anneeScolaire(anneeScolaire)
+                .typeDecision(TypeDecision.PASSAGE)
+                .statut(StatutDecision.EN_ATTENTE)
+                .dateProposition(LocalDate.now())
+                .build();
+        decision.setEtablissementId(etablissementId);
+
+        when(decisionFinAnneeRepository.findById(decision.getId())).thenReturn(Optional.of(decision));
+        when(utilisateurRepository.findById(administrateur.getId())).thenReturn(Optional.of(administrateur));
+        when(niveauRepository.findById(niveauSuperieur.getId())).thenReturn(Optional.of(niveauSuperieur));
+        when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(decisionFinAnneeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(anneeScolaireRepository.findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, etablissementId))
+                .thenReturn(Optional.of(anneeSuivante));
+        when(inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeSuivante.getId())).thenReturn(false);
+        when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauSuperieur.getId(), anneeSuivante.getId()))
+                .thenReturn(List.of());
+
+        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+
+        verify(anneeScolaireRepository).findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, etablissementId);
     }
 
     @Test

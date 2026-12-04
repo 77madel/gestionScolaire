@@ -159,6 +159,9 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
 
         switch (decision.getTypeDecision()) {
             case PASSAGE, REDOUBLEMENT -> {
+                if (niveauValideId == null) {
+                    throw new RegleGestionException("Un niveau validé est requis pour valider un passage ou un redoublement.");
+                }
                 Niveau niveauValide = niveauRepository.findById(niveauValideId)
                         .orElseThrow(() -> new ResourceNotFoundException("Niveau", niveauValideId));
                 decision.setNiveauValide(niveauValide);
@@ -199,7 +202,9 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     private void tenterReinscriptionAutomatique(DecisionFinAnnee decision) {
         Eleve eleve = decision.getEleve();
 
-        AnneeScolaire anneeActive = anneeScolaireRepository.findByStatut(StatutAnneeScolaire.ACTIVE).orElse(null);
+        AnneeScolaire anneeActive = anneeScolaireRepository
+                .findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, decision.getEtablissementId())
+                .orElse(null);
         if (anneeActive == null || anneeActive.getId().equals(decision.getAnneeScolaire().getId())) {
             return;
         }
