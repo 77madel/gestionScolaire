@@ -66,10 +66,12 @@ export class SigninComponent implements OnInit {
           const destinationParDefaut = role ? destinationParDefautPourRole(role) : '/dashboard/main';
           this.router.navigate([this.returnUrl || destinationParDefaut]);
         },
-        error: () => {
+        error: (err) => {
           this.loading = false;
           this.submitted = false;
-          this.error = 'Identifiant ou mot de passe incorrect.';
+          // Distingue un compte temporairement verrouillé (cf. TentativeConnexionListener) d'un
+          // simple mauvais mot de passe - le message du backend porte déjà la bonne distinction.
+          this.error = err?.message || 'Identifiant ou mot de passe incorrect.';
         },
       });
   }

@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -39,10 +40,13 @@ public class CustomUserDetailsService implements UserDetailsService {
                         .orElse(false);
 
         boolean active = Boolean.TRUE.equals(utilisateur.getStatutActif()) && etablissementActif;
+        boolean nonVerrouille = utilisateur.getVerrouilleJusqua() == null
+                || utilisateur.getVerrouilleJusqua().isBefore(LocalDateTime.now());
         return new CustomUserDetails(
                 utilisateur.getLogin(),
                 utilisateur.getMotDePasseHash(),
                 active,
+                nonVerrouille,
                 List.of(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name())),
                 utilisateur.isMotDePasseAChanger());
     }

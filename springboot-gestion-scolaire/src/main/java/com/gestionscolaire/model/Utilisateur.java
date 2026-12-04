@@ -61,4 +61,15 @@ public class Utilisateur extends EntiteEtablissement {
     @Column(name = "mot_de_passe_a_changer", nullable = false)
     @Builder.Default
     private boolean motDePasseAChanger = false;
+
+    /** Protection contre le brute force (cf. TentativeConnexionListener) : remis à zéro à chaque
+     * connexion réussie. N'est jamais exposé au client, uniquement consulté/modifié côté serveur. */
+    @Column(name = "tentatives_echouees_connexion", nullable = false)
+    @Builder.Default
+    private int tentativesEchoueesConnexion = 0;
+
+    /** Non null tant que le compte est temporairement verrouillé après trop d'échecs successifs -
+     * cf. CustomUserDetailsService/CustomUserDetails.isAccountNonLocked(). */
+    @Column(name = "verrouille_jusqua")
+    private LocalDateTime verrouilleJusqua;
 }

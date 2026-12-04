@@ -20,6 +20,19 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(404, "Ressource introuvable", ex.getMessage()));
     }
 
+    /**
+     * Plus spécifique que AuthenticationException ci-dessous (Spring choisit le handler le plus
+     * précis quel que soit l'ordre de déclaration) - cf. TentativeConnexionListener. Le message
+     * reste volontairement vague sur la durée restante : donner une minuterie précise aiderait un
+     * attaquant à synchroniser sa prochaine tentative.
+     */
+    @ExceptionHandler(org.springframework.security.authentication.LockedException.class)
+    public ResponseEntity<ApiError> handleLocked(org.springframework.security.authentication.LockedException ex) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .body(ApiError.of(423, "Compte temporairement verrouillé",
+                        "Trop de tentatives de connexion échouées. Réessayez dans quelques minutes."));
+    }
+
     @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
     public ResponseEntity<ApiError> handleAuthentication(org.springframework.security.core.AuthenticationException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

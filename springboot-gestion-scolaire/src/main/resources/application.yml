@@ -71,6 +71,11 @@ app:
     # propre (pool de connexions, cache Hibernate, revalidation Flyway) - redémarrage automatique
     # sous Docker/superviseur (restart: unless-stopped), manuel sinon (ex. mvn spring-boot:run).
     restart-after-restore: ${BACKUP_RESTART_AFTER_RESTORE:true}
+  securite:
+    # Protection contre le brute force sur /api/auth/login (cf. TentativeConnexionListener) :
+    # verrouillage temporaire après trop d'échecs successifs, remis à zéro dès une connexion réussie.
+    tentatives-max-connexion: ${TENTATIVES_MAX_CONNEXION:5}
+    duree-verrouillage-minutes: ${DUREE_VERROUILLAGE_MINUTES:15}
   mail:
     from: ${MAIL_FROM:no-reply@ecole.test}
   sms:
