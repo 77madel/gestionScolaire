@@ -46,7 +46,6 @@ export class PaiementScolariteListComponent implements OnInit {
   nouveauMontant: number | null = null;
   nouvelleDatePaiement = new Date().toISOString().substring(0, 10);
   nouveauStatut: StatutPaiement = StatutPaiement.PAYE;
-  nouveauNumeroRecu = '';
   enregistrementEnCours = false;
 
   constructor(
@@ -155,13 +154,11 @@ export class PaiementScolariteListComponent implements OnInit {
         montant: this.nouveauMontant,
         datePaiement: this.nouvelleDatePaiement,
         statut: this.nouveauStatut,
-        numeroRecu: this.nouveauNumeroRecu.trim() || null,
       })
       .subscribe({
         next: () => {
           this.enregistrementEnCours = false;
           this.nouveauMontant = null;
-          this.nouveauNumeroRecu = '';
           Swal.fire({ icon: 'success', title: 'Paiement enregistré' });
           this.charger();
         },

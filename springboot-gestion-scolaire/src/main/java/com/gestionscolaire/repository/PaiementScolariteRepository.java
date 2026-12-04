@@ -17,4 +17,8 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
     List<PaiementScolarite> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutPaiement statut);
 
     Optional<PaiementScolarite> findByNumeroRecu(String numeroRecu);
+
+    boolean existsByNumeroRecuAndEtablissementId(String numeroRecu, UUID etablissementId);
+
+    long countByEtablissementId(UUID etablissementId);
 }

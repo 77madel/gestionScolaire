@@ -83,15 +83,16 @@
 
         <div class="mt-4" *ngIf="peutEcrire">
           <h6 class="mb-3">Enregistrer un paiement</h6>
+          <p class="text-muted small">Le numéro de reçu est attribué automatiquement à l'enregistrement.</p>
           <div class="row mb-3">
-            <div class="col-md-3 mb-2">
+            <div class="col-md-4 mb-2">
               <label class="form-label">Type *</label>
               <select class="form-select champ-arrondi" [(ngModel)]="nouveauType">
                 <option [value]="TypePaiement.FRAIS_INSCRIPTION">Frais d'inscription</option>
                 <option [value]="TypePaiement.TRANCHE_SCOLARITE">Tranche de scolarité</option>
               </select>
             </div>
-            <div class="col-md-2 mb-2">
+            <div class="col-md-3 mb-2">
               <label class="form-label">Montant *</label>
               <input type="number" min="0" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
             </div>
@@ -99,17 +100,13 @@
               <label class="form-label">Date *</label>
               <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDatePaiement">
             </div>
-            <div class="col-md-2 mb-2">
+            <div class="col-md-3 mb-2">
               <label class="form-label">Statut *</label>
               <select class="form-select champ-arrondi" [(ngModel)]="nouveauStatut">
                 <option [value]="StatutPaiement.PAYE">Payé</option>
                 <option [value]="StatutPaiement.IMPAYE">Impayé</option>
                 <option [value]="StatutPaiement.PARTIEL">Partiel</option>
               </select>
-            </div>
-            <div class="col-md-3 mb-2">
-              <label class="form-label">N° reçu</label>
-              <input type="text" class="form-control champ-arrondi" [(ngModel)]="nouveauNumeroRecu">
             </div>
           </div>
 

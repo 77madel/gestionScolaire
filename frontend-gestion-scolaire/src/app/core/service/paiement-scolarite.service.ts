@@ -15,7 +15,8 @@ export class PaiementScolariteService {
     return this.http.get<PaiementScolariteDto[]>(this.base, { params });
   }
 
-  enregistrer(payload: Omit<PaiementScolariteDto, 'id'>): Observable<PaiementScolariteDto> {
+  /** numeroRecu n'est jamais fourni par le client : il est toujours attribué par le serveur. */
+  enregistrer(payload: Omit<PaiementScolariteDto, 'id' | 'numeroRecu'>): Observable<PaiementScolariteDto> {
     return this.http.post<PaiementScolariteDto>(this.base, payload);
   }
 

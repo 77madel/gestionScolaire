@@ -48,7 +48,8 @@ public class PaiementScolariteController {
         p.setMontant(dto.montant());
         p.setDatePaiement(dto.datePaiement());
         p.setStatut(dto.statut());
-        p.setNumeroRecu(dto.numeroRecu());
+        // numeroRecu n'est jamais accepté du client : il est toujours attribué par le serveur
+        // (cf. PaiementScolariteServiceImpl.enregistrerPaiement/genererNumeroRecu).
         PaiementScolarite enregistre = paiementScolariteService.enregistrerPaiement(p);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(enregistre));
     }

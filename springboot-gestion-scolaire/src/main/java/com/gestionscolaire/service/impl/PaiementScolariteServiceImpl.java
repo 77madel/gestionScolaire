@@ -4,11 +4,13 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.PaiementScolariteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Year;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,7 +24,23 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
 
     @Override
     public PaiementScolarite enregistrerPaiement(PaiementScolarite paiement) {
+        if (paiement.getNumeroRecu() == null || paiement.getNumeroRecu().isBlank()) {
+            paiement.setNumeroRecu(genererNumeroRecu());
+        }
         return paiementScolariteRepository.save(paiement);
+    }
+
+    /** Numéro de reçu attribué par le serveur, jamais fourni par le client - cf. PaiementScolariteController. */
+    private String genererNumeroRecu() {
+        UUID etablissementId = TenantContext.get();
+        String annee = String.valueOf(Year.now().getValue());
+        long sequence;
+        String candidat;
+        do {
+            sequence = paiementScolariteRepository.countByEtablissementId(etablissementId) + 1;
+            candidat = "RECU-" + annee + "-" + String.format("%04d", sequence);
+        } while (paiementScolariteRepository.existsByNumeroRecuAndEtablissementId(candidat, etablissementId));
+        return candidat;
     }
 
     @Override
