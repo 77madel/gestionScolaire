@@ -2,9 +2,18 @@ package com.gestionscolaire.dto;
 
 import java.time.LocalDateTime;
 
-/** Représente un fichier de sauvegarde de la base de données (pg_dump) - cf. "Sauvegarde & reprise". */
+/**
+ * Représente un couple de sauvegarde (base de données + fichiers de storage/) partageant le même
+ * horodatage - cf. "Sauvegarde & reprise". Les sauvegardes créées avant l'introduction de
+ * l'archive de fichiers n'ont que la base (fichiersDisponibles=false), ce qui reste valide.
+ */
 public record SauvegardeDto(
-        String nomFichier,
+        String horodatage,
         LocalDateTime dateCreation,
-        long tailleOctets
+        boolean baseDisponible,
+        long tailleBaseOctets,
+        String nomFichierBase,
+        boolean fichiersDisponibles,
+        Long tailleFichiersOctets,
+        String nomFichierArchive
 ) {}

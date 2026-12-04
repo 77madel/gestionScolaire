@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { SauvegardeDto } from '../models/api/sauvegarde.model';
+import { RestaurationResultat, SauvegardeDto } from '../models/api/sauvegarde.model';
 
 @Injectable({ providedIn: 'root' })
 export class SauvegardeService {
@@ -20,15 +20,30 @@ export class SauvegardeService {
   }
 
   telecharger(sauvegarde: SauvegardeDto): void {
-    this.http.get(`${this.base}/${sauvegarde.nomFichier}/telecharger`, { responseType: 'blob' }).subscribe({
+    if (!sauvegarde.nomFichierBase) return;
+    this.telechargerFichier(`${this.base}/${sauvegarde.nomFichierBase}/telecharger`, sauvegarde.nomFichierBase);
+  }
+
+  telechargerFichiers(sauvegarde: SauvegardeDto): void {
+    if (!sauvegarde.nomFichierArchive) return;
+    this.telechargerFichier(`${this.base}/${sauvegarde.nomFichierArchive}/telecharger-fichiers`, sauvegarde.nomFichierArchive);
+  }
+
+  private telechargerFichier(url: string, nomTelechargement: string): void {
+    this.http.get(url, { responseType: 'blob' }).subscribe({
       next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
+        const objectUrl = window.URL.createObjectURL(blob);
         const lien = document.createElement('a');
-        lien.href = url;
-        lien.download = sauvegarde.nomFichier;
+        lien.href = objectUrl;
+        lien.download = nomTelechargement;
         lien.click();
-        window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(objectUrl);
       },
     });
+  }
+
+  /** Écrase les données actuelles de tous les établissements (base partagée) - cf. BackupService.restaurer. */
+  restaurer(horodatage: string, confirmation: string): Observable<RestaurationResultat> {
+    return this.http.post<RestaurationResultat>(`${this.base}/${horodatage}/restaurer`, { confirmation });
   }
 }

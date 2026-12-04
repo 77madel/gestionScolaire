@@ -17,6 +17,10 @@ app:
     dir: ./backups-test
     retention-jours: 30
     pg-dump-path: pg_dump
+    pg-restore-path: pg_restore
+    # Filet de sécurité indépendant de tout test individuel : aucun test ne doit pouvoir arrêter
+    # la JVM de Maven (cf. BackupService.restaurer / planifierRedemarrageSiActive).
+    restart-after-restore: false
   mail:
     from: test@ecole.test
   sms:

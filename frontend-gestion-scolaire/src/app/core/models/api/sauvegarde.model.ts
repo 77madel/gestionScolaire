@@ -1,5 +1,18 @@
+/** Couple de sauvegarde (base + fichiers) partageant le même horodatage. */
 export interface SauvegardeDto {
-  nomFichier: string;
+  horodatage: string;
   dateCreation: string; // ISO (LocalDateTime)
-  tailleOctets: number;
+  baseDisponible: boolean;
+  tailleBaseOctets: number;
+  nomFichierBase: string | null;
+  fichiersDisponibles: boolean;
+  tailleFichiersOctets: number | null;
+  nomFichierArchive: string | null;
+}
+
+export interface RestaurationResultat {
+  succes: boolean;
+  message: string;
+  horodatageSauvegardeSecurite: string;
+  redemarrageAutomatique: boolean;
 }

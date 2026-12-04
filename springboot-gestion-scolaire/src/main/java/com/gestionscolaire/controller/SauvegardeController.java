@@ -1,19 +1,24 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.backup.BackupService;
+import com.gestionscolaire.dto.RestaurationRequestDto;
+import com.gestionscolaire.dto.RestaurationResultDto;
 import com.gestionscolaire.dto.SauvegardeDto;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Administration des sauvegardes de la base de données - cf. "Sauvegarde &amp; reprise".
+ * Administration des sauvegardes (base + fichiers) - cf. "Sauvegarde &amp; reprise".
  * Réservé au rôle plateforme SUPER_ADMIN, pas à l'administrateur d'un établissement : la base est
- * partagée entre tous les établissements, une sauvegarde complète contient donc les données de
- * tous (cf. SecurityConfig : /api/sauvegardes/**, docs/MULTI_ETABLISSEMENT.md).
+ * partagée entre tous les établissements, une sauvegarde/restauration complète contient donc les
+ * données de tous (cf. SecurityConfig : /api/sauvegardes/**, docs/MULTI_ETABLISSEMENT.md).
  */
 @RestController
 @RequestMapping("/api/sauvegardes")
@@ -40,5 +45,26 @@ public class SauvegardeController {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .header("Content-Disposition", "attachment; filename=\"" + nomFichier + "\"")
                 .body(contenu);
+    }
+
+    /** Téléchargement en flux (jamais chargée entière en mémoire) - storage/ peut grossir sans limite. */
+    @GetMapping("/{nomFichierArchive}/telecharger-fichiers")
+    public ResponseEntity<FileSystemResource> telechargerFichiers(@PathVariable String nomFichierArchive) {
+        Path fichier = backupService.resoudreArchiveFichiers(nomFichierArchive);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(fichier.toFile().length())
+                .header("Content-Disposition", "attachment; filename=\"" + nomFichierArchive + "\"")
+                .body(new FileSystemResource(fichier));
+    }
+
+    /**
+     * Restaure la base et les fichiers d'une sauvegarde donnée - écrase les données actuelles de
+     * tous les établissements. Un snapshot de sécurité de l'état actuel est pris automatiquement
+     * avant toute écriture (cf. BackupService.restaurer).
+     */
+    @PostMapping("/{horodatage}/restaurer")
+    public RestaurationResultDto restaurer(@PathVariable String horodatage, @Valid @RequestBody RestaurationRequestDto dto) {
+        return backupService.restaurer(horodatage, dto.confirmation());
     }
 }

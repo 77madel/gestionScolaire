@@ -35,6 +35,14 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
       - "${APP_PORT:-8080}:8080"
+    volumes:
+      # Volumes nommés (pas de bind mount) : un bind mount hérite des permissions du dossier
+      # hôte et casse le chown vers appuser fait dans le Dockerfile. Sans ces volumes, backups/
+      # fichiers générés ne survivent qu'à un simple restart, pas à une recréation du conteneur.
+      - backup_data:/app/backups
+      - storage_data:/app/storage
 
 volumes:
   db_data:
+  backup_data:
+  storage_data:
