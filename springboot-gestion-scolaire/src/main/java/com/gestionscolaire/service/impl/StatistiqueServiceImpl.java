@@ -19,6 +19,7 @@ import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.StatistiqueService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -121,7 +122,11 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     }
 
     private Etablissement etablissementRequis() {
-        return etablissementRepository.findAll().stream().findFirst()
+        UUID etablissementId = TenantContext.get();
+        if (etablissementId == null) {
+            throw new RegleGestionException("Aucun établissement courant dans le contexte de la requête.");
+        }
+        return etablissementRepository.findById(etablissementId)
                 .orElseThrow(() -> new RegleGestionException("Aucun établissement configuré."));
     }
 

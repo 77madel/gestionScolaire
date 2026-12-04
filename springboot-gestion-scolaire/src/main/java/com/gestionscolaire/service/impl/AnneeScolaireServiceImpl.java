@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.enums.StatutAnneeScolaire;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AnneeScolaireService;
@@ -20,6 +21,7 @@ import java.util.UUID;
 public class AnneeScolaireServiceImpl implements AnneeScolaireService {
 
     private final AnneeScolaireRepository anneeScolaireRepository;
+    private final EtablissementRepository etablissementRepository;
     private final SecurityService securityService;
 
     @Override
@@ -70,7 +72,19 @@ public class AnneeScolaireServiceImpl implements AnneeScolaireService {
                 });
 
         nouvelle.setStatut(StatutAnneeScolaire.ACTIVE);
-        return anneeScolaireRepository.save(nouvelle);
+        AnneeScolaire activee = anneeScolaireRepository.save(nouvelle);
+
+        // Etablissement.anneeScolaireActive est une deuxième source de vérité, lue par les
+        // statistiques, la génération planifiée des bulletins et la vérification d'affectation
+        // enseignant/matière (cf. StatistiqueServiceImpl, BulletinSchedulerJob, SecurityService) -
+        // sans cette synchronisation elle restait désynchronisée du statut ACTIVE ci-dessus.
+        etablissementRepository.findById(activee.getEtablissementId())
+                .ifPresent(etablissement -> {
+                    etablissement.setAnneeScolaireActive(activee);
+                    etablissementRepository.save(etablissement);
+                });
+
+        return activee;
     }
 
     @Override
