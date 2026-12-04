@@ -4,6 +4,7 @@ import com.gestionscolaire.backup.BackupService;
 import com.gestionscolaire.controller.SauvegardeController;
 import com.gestionscolaire.controller.UtilisateurController;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -34,6 +35,9 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @MockBean
     private BackupService backupService;
+
+    @MockBean
+    private JournalAuditService journalAuditService;
 
     @MockBean
     private UtilisateurService utilisateurService;

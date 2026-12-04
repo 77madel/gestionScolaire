@@ -9,8 +9,11 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.dto.DecisionFinAnneeDto;
 import com.gestionscolaire.model.DecisionFinAnnee;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.DecisionFinAnneeService;
+import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +35,8 @@ public class DecisionFinAnneeController {
 
     private final DecisionFinAnneeService decisionFinAnneeService;
     private final EleveRepository eleveRepository;
+    private final UtilisateurRepository utilisateurRepository;
+    private final JournalAuditService journalAuditService;
 
     @GetMapping("/{id}")
     public DecisionFinAnneeDto findById(@PathVariable UUID id) {
@@ -72,7 +77,18 @@ public class DecisionFinAnneeController {
     public DecisionFinAnneeDto valider(@PathVariable UUID id,
                                         @RequestParam UUID utilisateurValidateurId,
                                         @RequestParam(required = false) UUID niveauValideId) {
-        return toDto(decisionFinAnneeService.valider(id, utilisateurValidateurId, niveauValideId));
+        DecisionFinAnnee avant = decisionFinAnneeService.findById(id);
+        String ancienneValeur = avant.getStatut() + " / " + avant.getTypeDecision();
+
+        DecisionFinAnnee validee = decisionFinAnneeService.valider(id, utilisateurValidateurId, niveauValideId);
+
+        Utilisateur validateur = utilisateurRepository.findById(utilisateurValidateurId).orElse(null);
+        String nouvelleValeur = validee.getStatut() + " / " + validee.getTypeDecision()
+                + (validee.getNiveauValide() != null ? " -> " + validee.getNiveauValide().getLibelle() : "");
+        journalAuditService.tracer(validateur, "VALIDATION_DECISION_FIN_ANNEE", "DecisionFinAnnee", id,
+                ancienneValeur, nouvelleValeur);
+
+        return toDto(validee);
     }
 
     private DecisionFinAnneeDto toDto(DecisionFinAnnee d) {

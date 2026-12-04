@@ -5,6 +5,7 @@ import com.gestionscolaire.dto.UtilisateurCreateDto;
 import com.gestionscolaire.dto.UtilisateurDto;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.UtilisateurService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,6 +27,7 @@ public class UtilisateurController {
 
     private final UtilisateurService utilisateurService;
     private final PasswordEncoder passwordEncoder;
+    private final JournalAuditService journalAuditService;
 
     @GetMapping
     public Page<UtilisateurDto> findAll(@RequestParam(required = false) Role role,
@@ -60,6 +63,8 @@ public class UtilisateurController {
                 .role(dto.role())
                 .build();
         Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
+        journalAuditService.tracer(utilisateurConnecte(), "CREATION", "Utilisateur", cree.getId(),
+                null, cree.getLogin() + " (" + cree.getRole() + ")");
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 
@@ -101,8 +106,19 @@ public class UtilisateurController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        Utilisateur existant = utilisateurService.findById(id);
         utilisateurService.deleteById(id);
+        journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION", "Utilisateur", id,
+                existant.getLogin() + " (" + existant.getRole() + ")", null);
         return ResponseEntity.noContent().build();
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        return utilisateurService.findByLogin(authentication.getName());
     }
 
     private UtilisateurDto toDto(Utilisateur u) {

@@ -8,14 +8,17 @@ import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.NoteDto;
 import com.gestionscolaire.model.Note;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.NoteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -36,6 +39,7 @@ public class NoteController {
     private final EvaluationRepository evaluationRepository;
     private final EleveRepository eleveRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final JournalAuditService journalAuditService;
 
     @GetMapping("/{id}")
     public NoteDto findById(@PathVariable UUID id) {
@@ -63,18 +67,36 @@ public class NoteController {
     @PostMapping
     public ResponseEntity<NoteDto> saisir(@Valid @RequestBody NoteDto dto) {
         Note creee = noteService.saisir(toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "SAISIE_NOTE", "Note", creee.getId(),
+                null, creee.getValeur().toString());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(creee));
     }
 
     @PutMapping("/{id}")
     public NoteDto update(@PathVariable UUID id, @Valid @RequestBody NoteDto dto) {
-        return toDto(noteService.update(id, toEntity(dto)));
+        // Valeur d'avant lue explicitement pour l'audit : noteService.update() ne renvoie que l'état après coup.
+        BigDecimal ancienneValeur = noteService.findById(id).getValeur();
+        Note miseAJour = noteService.update(id, toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION_NOTE", "Note", id,
+                ancienneValeur != null ? ancienneValeur.toString() : null, miseAJour.getValeur().toString());
+        return toDto(miseAJour);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        BigDecimal ancienneValeur = noteService.findById(id).getValeur();
         noteService.deleteById(id);
+        journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION_NOTE", "Note", id,
+                ancienneValeur != null ? ancienneValeur.toString() : null, null);
         return ResponseEntity.noContent().build();
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        return utilisateurRepository.findByLogin(authentication.getName()).orElse(null);
     }
 
     private Note toEntity(NoteDto dto) {

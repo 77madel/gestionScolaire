@@ -5,6 +5,7 @@ import com.gestionscolaire.dto.UtilisateurCreateDto;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.UtilisateurService;
 import com.gestionscolaire.web.ControllerTestSupport;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,9 @@ class UtilisateurControllerTest extends ControllerTestSupport {
 
     @MockBean
     private UtilisateurService utilisateurService;
+
+    @MockBean
+    private JournalAuditService journalAuditService;
 
     @MockBean
     private PasswordEncoder passwordEncoder;
