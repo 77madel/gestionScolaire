@@ -11,6 +11,7 @@ import com.gestionscolaire.repository.BulletinRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class SecurityService {
     private final EtablissementRepository etablissementRepository;
     private final AbsenceRepository absenceRepository;
     private final BulletinRepository bulletinRepository;
+    private final PaiementScolariteRepository paiementScolariteRepository;
 
     /** Vrai si le compte authentifié est de rôle ÉLÈVE ou PARENT (jamais le personnel) - cf. COM-03. */
     public boolean estEleveOuParent(Authentication authentication) {
@@ -113,6 +115,21 @@ public class SecurityService {
                     }
                     return isSelfOrChild(bulletin.getEleve().getId(), authentication);
                 })
+                .orElse(true);
+    }
+
+    /**
+     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID du paiement (pas par
+     * l'élève) - cf. COM-03. Sans cette vérification, un compte ÉLÈVE/PARENT pouvait consulter
+     * le paiement de n'importe quel élève du même établissement en devinant/énumérant son UUID
+     * (GET /api/paiements-scolarite/{id} ne portait aucune restriction de rôle ni de propriétaire).
+     */
+    public boolean isSelfOrChildPaiement(UUID paiementId, Authentication authentication) {
+        if (paiementId == null) {
+            return false;
+        }
+        return paiementScolariteRepository.findById(paiementId)
+                .map(paiement -> isSelfOrChild(paiement.getEleve().getId(), authentication))
                 .orElse(true);
     }
 

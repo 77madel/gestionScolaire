@@ -2,6 +2,7 @@ package com.gestionscolaire.security;
 
 import com.gestionscolaire.model.Bulletin;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
@@ -9,6 +10,7 @@ import com.gestionscolaire.repository.BulletinRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +66,9 @@ class SecurityServiceTest {
 
     @Mock
     private BulletinRepository bulletinRepository;
+
+    @Mock
+    private PaiementScolariteRepository paiementScolariteRepository;
 
     @InjectMocks
     private SecurityService securityService;
@@ -178,6 +183,39 @@ class SecurityServiceTest {
         when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
 
         boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentificationRole("ENSEIGNANT"));
+
+        assertThat(autorise).isTrue();
+    }
+
+    @Test
+    void isSelfOrChildPaiement_devraitRefuser_siEleveConsulteLePaiementDUnAutreEleve() {
+        UUID autreEleveId = UUID.randomUUID();
+        UUID paiementId = UUID.randomUUID();
+        Eleve autreEleve = Eleve.builder().id(autreEleveId).build();
+        PaiementScolarite paiement = PaiementScolarite.builder().id(paiementId).eleve(autreEleve).build();
+        when(paiementScolariteRepository.findById(paiementId)).thenReturn(Optional.of(paiement));
+
+        Authentication authentication = authentificationRole("ELEVE");
+        when(authentication.getName()).thenReturn("eleve.test");
+        com.gestionscolaire.model.Utilisateur compte = new com.gestionscolaire.model.Utilisateur();
+        compte.setId(UUID.randomUUID());
+        when(utilisateurRepository.findByLogin("eleve.test")).thenReturn(Optional.of(compte));
+        when(eleveRepository.findById(autreEleveId)).thenReturn(Optional.of(autreEleve));
+        when(tuteurRepository.existsByEleveIdAndUtilisateurId(autreEleveId, compte.getId())).thenReturn(false);
+
+        boolean autorise = securityService.isSelfOrChildPaiement(paiementId, authentication);
+
+        assertThat(autorise).isFalse();
+    }
+
+    @Test
+    void isSelfOrChildPaiement_devraitAutoriserLePersonnel_sansRestriction() {
+        UUID paiementId = UUID.randomUUID();
+        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).build();
+        PaiementScolarite paiement = PaiementScolarite.builder().id(paiementId).eleve(eleve).build();
+        when(paiementScolariteRepository.findById(paiementId)).thenReturn(Optional.of(paiement));
+
+        boolean autorise = securityService.isSelfOrChildPaiement(paiementId, authentificationRole("SECRETARIAT"));
 
         assertThat(autorise).isTrue();
     }

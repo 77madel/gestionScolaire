@@ -24,6 +24,9 @@ public class PaiementScolariteController {
     private final AnneeScolaireRepository anneeScolaireRepository;
 
     @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChildPaiement(#id, authentication)")
     public PaiementScolariteDto findById(@PathVariable UUID id) {
         return toDto(paiementScolariteService.findById(id));
     }
