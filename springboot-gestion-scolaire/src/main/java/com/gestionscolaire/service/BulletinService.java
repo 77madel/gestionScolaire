@@ -60,4 +60,10 @@ public interface BulletinService {
     List<Bulletin> classementClasse(UUID classeId, UUID periodeId);
 
     void deleteById(UUID id);
+
+    /** Bulletins soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    List<Bulletin> findSupprimes();
+
+    /** Annule une suppression : le bulletin redevient visible normalement. */
+    Bulletin restaurer(UUID id);
 }

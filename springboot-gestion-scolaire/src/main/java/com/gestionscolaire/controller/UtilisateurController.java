@@ -18,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -46,6 +47,12 @@ public class UtilisateurController {
     @GetMapping("/login/{login}")
     public UtilisateurDto findByLogin(@PathVariable String login) {
         return toDto(utilisateurService.findByLogin(login));
+    }
+
+    /** Corbeille : comptes soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<UtilisateurDto> supprimes() {
+        return utilisateurService.findSupprimes().stream().map(this::toDto).toList();
     }
 
     /**
@@ -111,6 +118,14 @@ public class UtilisateurController {
         journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION", "Utilisateur", id,
                 existant.getLogin() + " (" + existant.getRole() + ")", null);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public UtilisateurDto restaurer(@PathVariable UUID id) {
+        Utilisateur restaure = utilisateurService.restaurer(id);
+        journalAuditService.tracer(utilisateurConnecte(), "RESTAURATION", "Utilisateur", id,
+                null, restaure.getLogin() + " (" + restaure.getRole() + ")");
+        return toDto(restaure);
     }
 
     private Utilisateur utilisateurConnecte() {

@@ -162,4 +162,18 @@ public class EleveServiceImpl implements EleveService {
         findById(id);
         eleveRepository.deleteById(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Eleve> findSupprimes() {
+        return eleveRepository.findSupprimes(TenantContext.get());
+    }
+
+    @Override
+    public Eleve restaurer(UUID id) {
+        if (eleveRepository.restaurer(id, TenantContext.get()) == 0) {
+            throw new ResourceNotFoundException("Élève", id);
+        }
+        return findById(id);
+    }
 }

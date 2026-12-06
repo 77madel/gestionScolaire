@@ -1,5 +1,6 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.security.SecurityService;
@@ -13,9 +14,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Year;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -78,5 +81,32 @@ class PaiementScolariteServiceImplTest {
         PaiementScolarite enregistre = paiementScolariteService.enregistrerPaiement(paiement);
 
         assertThat(enregistre.getNumeroRecu()).isEqualTo("RECU-" + Year.now().getValue() + "-0001");
+    }
+
+    @Test
+    void restaurer_devraitRendreLePaiementDeNouveauVisible() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        PaiementScolarite paiement = new PaiementScolarite();
+        paiement.setId(id);
+        paiement.setEtablissementId(etablissementId);
+        when(paiementScolariteRepository.restaurer(id, etablissementId)).thenReturn(1);
+        when(paiementScolariteRepository.findById(id)).thenReturn(Optional.of(paiement));
+
+        PaiementScolarite restaure = paiementScolariteService.restaurer(id);
+
+        assertThat(restaure.getId()).isEqualTo(id);
+    }
+
+    @Test
+    void restaurer_devraitEchouer_siAucunePaiementNAEteModifie() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        when(paiementScolariteRepository.restaurer(id, etablissementId)).thenReturn(0);
+
+        assertThatThrownBy(() -> paiementScolariteService.restaurer(id))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

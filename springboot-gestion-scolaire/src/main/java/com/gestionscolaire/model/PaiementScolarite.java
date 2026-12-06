@@ -4,6 +4,8 @@ import com.gestionscolaire.model.enums.StatutPaiement;
 import com.gestionscolaire.model.enums.TypePaiement;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,7 +21,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PaiementScolarite extends EntiteEtablissement {
+@SQLDelete(sql = "UPDATE paiement_scolarite SET supprime = true, date_suppression = now() WHERE id = ?")
+@SQLRestriction("supprime = false")
+public class PaiementScolarite extends EntiteSupprimable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

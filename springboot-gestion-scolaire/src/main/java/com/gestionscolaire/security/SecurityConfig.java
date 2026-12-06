@@ -136,6 +136,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
                         "/api/paiements-scolarite/**", "/api/pieces-justificatives/**")
                         .hasAnyRole(ADMIN, SECRETARIAT)
+                // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même -
+                // cf. plan "Soft-delete". Règle déclarée avant le catch-all GET générique plus bas.
+                .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes", "/api/paiements-scolarite/supprimes")
+                        .hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
@@ -177,6 +181,9 @@ public class SecurityConfig {
                         .hasAnyRole(ADMIN, ENSEIGNANT)
                 .requestMatchers(HttpMethod.DELETE, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
+                        .hasAnyRole(ADMIN, ENSEIGNANT)
+                // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même. ---
+                .requestMatchers(HttpMethod.GET, "/api/notes/supprimes", "/api/bulletins/supprimes")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
 
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---

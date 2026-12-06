@@ -6,6 +6,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -52,4 +53,17 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
     @Query("SELECT e FROM Eleve e WHERE e.etablissementId = :etablissementId "
             + "AND (LOWER(e.nom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')))")
     Page<Eleve> rechercherParNom(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle, Pageable pageable);
+
+    /**
+     * Requête native délibérée : @SQLRestriction("supprime = false") sur Eleve ne s'applique
+     * qu'aux requêtes JPQL/dérivées, jamais au SQL natif - c'est ce qui permet de lister
+     * précisément les élèves soft-supprimés sans toucher aux 13 autres finders de ce repository.
+     */
+    @Query(value = "SELECT * FROM eleve WHERE supprime = true AND etablissement_id = :etablissementId", nativeQuery = true)
+    List<Eleve> findSupprimes(@Param("etablissementId") UUID etablissementId);
+
+    /** Même logique que findSupprimes() : UPDATE natif pour contourner @SQLRestriction. */
+    @Modifying
+    @Query(value = "UPDATE eleve SET supprime = false, date_suppression = null WHERE id = :id AND etablissement_id = :etablissementId", nativeQuery = true)
+    int restaurer(@Param("id") UUID id, @Param("etablissementId") UUID etablissementId);
 }

@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -64,4 +65,12 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
     List<Bulletin> findByClasseIdAndPeriodeIdOrderByRangAsc(UUID classeId, UUID periodeId);
 
     List<Bulletin> findByClasseIdAndPeriodeIdAndEtablissementIdOrderByRangAsc(UUID classeId, UUID periodeId, UUID etablissementId);
+
+    /** Requête native délibérée - cf. EleveRepository.findSupprimes pour l'explication complète. */
+    @Query(value = "SELECT * FROM bulletin WHERE supprime = true AND etablissement_id = :etablissementId", nativeQuery = true)
+    List<Bulletin> findSupprimes(@Param("etablissementId") UUID etablissementId);
+
+    @Modifying
+    @Query(value = "UPDATE bulletin SET supprime = false, date_suppression = null WHERE id = :id AND etablissement_id = :etablissementId", nativeQuery = true)
+    int restaurer(@Param("id") UUID id, @Param("etablissementId") UUID etablissementId);
 }

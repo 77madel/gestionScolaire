@@ -2,6 +2,7 @@ package com.gestionscolaire.service;
 
 import com.gestionscolaire.dto.BulletinGenerationNiveauResultatDto;
 import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.*;
 import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.model.enums.StatutDecision;
@@ -11,8 +12,10 @@ import com.gestionscolaire.model.enums.TypeEvaluation;
 import com.gestionscolaire.model.enums.TypeNotification;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.impl.BulletinServiceImpl;
 import com.gestionscolaire.storage.StorageService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -94,6 +97,11 @@ class BulletinServiceImplTest {
 
     @InjectMocks
     private BulletinServiceImpl bulletinService;
+
+    @AfterEach
+    void nettoyerTenantContext() {
+        TenantContext.clear();
+    }
 
     private Bulletin construireBulletin(StatutBulletin statut) {
         Classe classe = new Classe();
@@ -295,5 +303,32 @@ class BulletinServiceImplTest {
         Bulletin resultat = bulletinService.saisirAppreciationGenerale(bulletin.getId(), "Conseil satisfait");
 
         assertThat(resultat.getAppreciationGenerale()).isEqualTo("Conseil satisfait");
+    }
+
+    @Test
+    void restaurer_devraitRendreLeBulletinDeNouveauVisible() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        Bulletin bulletin = construireBulletin(StatutBulletin.BROUILLON);
+        bulletin.setId(id);
+        bulletin.setEtablissementId(etablissementId);
+        when(bulletinRepository.restaurer(id, etablissementId)).thenReturn(1);
+        when(bulletinRepository.findById(id)).thenReturn(Optional.of(bulletin));
+
+        Bulletin restaure = bulletinService.restaurer(id);
+
+        assertThat(restaure.getId()).isEqualTo(id);
+    }
+
+    @Test
+    void restaurer_devraitEchouer_siAucunBulletinNAEteModifie() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        when(bulletinRepository.restaurer(id, etablissementId)).thenReturn(0);
+
+        assertThatThrownBy(() -> bulletinService.restaurer(id))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

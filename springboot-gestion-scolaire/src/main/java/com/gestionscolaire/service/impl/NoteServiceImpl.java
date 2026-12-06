@@ -168,4 +168,18 @@ public class NoteServiceImpl implements NoteService {
         findById(id);
         noteRepository.deleteById(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Note> findSupprimes() {
+        return noteRepository.findSupprimes(TenantContext.get());
+    }
+
+    @Override
+    public Note restaurer(UUID id) {
+        if (noteRepository.restaurer(id, TenantContext.get()) == 0) {
+            throw new ResourceNotFoundException("Note", id);
+        }
+        return findById(id);
+    }
 }

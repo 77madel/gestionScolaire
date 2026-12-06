@@ -1,6 +1,7 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Evaluation;
@@ -9,7 +10,9 @@ import com.gestionscolaire.model.Note;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.repository.NoteRepository;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.impl.NoteServiceImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -19,6 +22,7 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +43,11 @@ class NoteServiceImplTest {
 
     @InjectMocks
     private NoteServiceImpl noteService;
+
+    @AfterEach
+    void nettoyerTenantContext() {
+        TenantContext.clear();
+    }
 
     @Test
     void saisir_devraitEchouer_siDateLimiteDepassee() {
@@ -111,5 +120,32 @@ class NoteServiceImplTest {
         assertThatThrownBy(() -> noteService.saisir(note))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("date limite");
+    }
+
+    @Test
+    void restaurer_devraitRendreLaNoteDeNouveauVisible() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        Note note = Note.builder().valeur(new BigDecimal("15.00")).build();
+        note.setId(id);
+        note.setEtablissementId(etablissementId);
+        when(noteRepository.restaurer(id, etablissementId)).thenReturn(1);
+        when(noteRepository.findById(id)).thenReturn(Optional.of(note));
+
+        Note restauree = noteService.restaurer(id);
+
+        org.assertj.core.api.Assertions.assertThat(restauree.getId()).isEqualTo(id);
+    }
+
+    @Test
+    void restaurer_devraitEchouer_siAucuneNoteNAEteModifiee() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        when(noteRepository.restaurer(id, etablissementId)).thenReturn(0);
+
+        assertThatThrownBy(() -> noteService.restaurer(id))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

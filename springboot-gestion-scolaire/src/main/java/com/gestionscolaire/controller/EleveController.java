@@ -54,6 +54,12 @@ public class EleveController {
         return page.map(this::toDto);
     }
 
+    /** Corbeille : élèves soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<EleveDto> supprimes() {
+        return eleveService.findSupprimes().stream().map(this::toDto).toList();
+    }
+
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
             "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
@@ -101,6 +107,11 @@ public class EleveController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         eleveService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public EleveDto restaurer(@PathVariable UUID id) {
+        return toDto(eleveService.restaurer(id));
     }
 
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

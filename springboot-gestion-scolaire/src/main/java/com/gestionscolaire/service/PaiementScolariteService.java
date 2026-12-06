@@ -10,4 +10,10 @@ public interface PaiementScolariteService {
     PaiementScolarite findById(UUID id);
     List<PaiementScolarite> findByEleveEtAnnee(UUID eleveId, UUID anneeScolaireId);
     void deleteById(UUID id);
+
+    /** Paiements soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    List<PaiementScolarite> findSupprimes();
+
+    /** Annule une suppression : le paiement redevient visible normalement. */
+    PaiementScolarite restaurer(UUID id);
 }

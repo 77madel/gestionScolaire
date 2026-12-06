@@ -37,4 +37,10 @@ public interface EleveService {
     Eleve uploaderPhoto(UUID id, MultipartFile fichier);
 
     void deleteById(UUID id);
+
+    /** Élèves soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    List<Eleve> findSupprimes();
+
+    /** Annule une suppression : l'élève redevient visible normalement. */
+    Eleve restaurer(UUID id);
 }

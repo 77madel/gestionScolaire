@@ -2,6 +2,8 @@ package com.gestionscolaire.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,7 +20,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Note extends EntiteEtablissement {
+@SQLDelete(sql = "UPDATE note SET supprime = true, date_suppression = now() WHERE id = ?")
+@SQLRestriction("supprime = false")
+public class Note extends EntiteSupprimable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

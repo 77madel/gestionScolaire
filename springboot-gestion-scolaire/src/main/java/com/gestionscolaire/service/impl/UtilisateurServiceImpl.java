@@ -155,6 +155,20 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         utilisateurRepository.deleteById(id);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Utilisateur> findSupprimes() {
+        return utilisateurRepository.findSupprimes(TenantContext.get());
+    }
+
+    @Override
+    public Utilisateur restaurer(UUID id) {
+        if (utilisateurRepository.restaurer(id, TenantContext.get()) == 0) {
+            throw new ResourceNotFoundException("Utilisateur", id);
+        }
+        return findById(id);
+    }
+
     /**
      * SUPER_ADMIN est un role plateforme, pas un role d'etablissement - cf. docs/MULTI_ETABLISSEMENT.md.
      * Ce service, utilise par l'ecran d'administration des comptes d'un etablissement, ne doit

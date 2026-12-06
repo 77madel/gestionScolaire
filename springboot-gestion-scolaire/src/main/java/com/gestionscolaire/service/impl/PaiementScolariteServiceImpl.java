@@ -63,4 +63,18 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
         findById(id);
         paiementScolariteRepository.deleteById(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaiementScolarite> findSupprimes() {
+        return paiementScolariteRepository.findSupprimes(TenantContext.get());
+    }
+
+    @Override
+    public PaiementScolarite restaurer(UUID id) {
+        if (paiementScolariteRepository.restaurer(id, TenantContext.get()) == 0) {
+            throw new ResourceNotFoundException("Paiement scolarité", id);
+        }
+        return findById(id);
+    }
 }

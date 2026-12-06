@@ -5,6 +5,8 @@ import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -19,7 +21,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Eleve extends EntiteEtablissement {
+@SQLDelete(sql = "UPDATE eleve SET supprime = true, date_suppression = now() WHERE id = ?")
+@SQLRestriction("supprime = false")
+public class Eleve extends EntiteSupprimable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

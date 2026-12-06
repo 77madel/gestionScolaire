@@ -28,4 +28,10 @@ public interface UtilisateurService {
     void desactiverCompte(UUID id);
     void activerCompte(UUID id);
     void deleteById(UUID id);
+
+    /** Comptes soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    List<Utilisateur> findSupprimes();
+
+    /** Annule une suppression : le compte redevient visible et peut de nouveau se connecter. */
+    Utilisateur restaurer(UUID id);
 }

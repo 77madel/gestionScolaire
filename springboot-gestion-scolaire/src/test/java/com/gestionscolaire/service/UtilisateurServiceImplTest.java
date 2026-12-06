@@ -1,6 +1,7 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
@@ -197,5 +198,30 @@ class UtilisateurServiceImplTest {
         // Le mot de passe en clair ne doit jamais être persisté - seul son hash l'est - mais il
         // doit bien apparaître dans l'e-mail, seul canal par lequel le titulaire peut le récupérer.
         assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin());
+    }
+
+    @Test
+    void restaurer_devraitRendreLeCompteDeNouveauVisible() {
+        UUID etablissementId = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        Utilisateur compte = utilisateur(Role.ENSEIGNANT);
+        compte.setEtablissementId(etablissementId);
+        when(utilisateurRepository.restaurer(compte.getId(), etablissementId)).thenReturn(1);
+        when(utilisateurRepository.findById(compte.getId())).thenReturn(Optional.of(compte));
+
+        Utilisateur restaure = utilisateurService.restaurer(compte.getId());
+
+        assertThat(restaure.getId()).isEqualTo(compte.getId());
+    }
+
+    @Test
+    void restaurer_devraitEchouer_siAucunCompteNAEteModifie() {
+        UUID etablissementId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        when(utilisateurRepository.restaurer(id, etablissementId)).thenReturn(0);
+
+        assertThatThrownBy(() -> utilisateurService.restaurer(id))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

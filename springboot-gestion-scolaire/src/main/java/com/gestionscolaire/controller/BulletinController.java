@@ -84,6 +84,12 @@ public class BulletinController {
         return toDto(bulletinService.findById(id));
     }
 
+    /** Corbeille : bulletins soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<BulletinDto> supprimes() {
+        return bulletinService.findSupprimes().stream().map(this::toDto).toList();
+    }
+
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
             "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
@@ -151,6 +157,11 @@ public class BulletinController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         bulletinService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public BulletinDto restaurer(@PathVariable UUID id) {
+        return toDto(bulletinService.restaurer(id));
     }
 
     private BulletinDto toDto(Bulletin b) {

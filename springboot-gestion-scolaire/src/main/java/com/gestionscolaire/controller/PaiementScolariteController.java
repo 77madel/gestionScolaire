@@ -23,6 +23,12 @@ public class PaiementScolariteController {
     private final EleveRepository eleveRepository;
     private final AnneeScolaireRepository anneeScolaireRepository;
 
+    /** Corbeille : paiements soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<PaiementScolariteDto> supprimes() {
+        return paiementScolariteService.findSupprimes().stream().map(this::toDto).toList();
+    }
+
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
             "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
@@ -58,6 +64,11 @@ public class PaiementScolariteController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         paiementScolariteService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public PaiementScolariteDto restaurer(@PathVariable UUID id) {
+        return toDto(paiementScolariteService.restaurer(id));
     }
 
     private PaiementScolariteDto toDto(PaiementScolarite p) {

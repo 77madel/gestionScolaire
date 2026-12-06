@@ -3,6 +3,8 @@ package com.gestionscolaire.model;
 import com.gestionscolaire.model.enums.StatutBulletin;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,7 +22,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Bulletin extends EntiteEtablissement {
+@SQLDelete(sql = "UPDATE bulletin SET supprime = true, date_suppression = now() WHERE id = ?")
+@SQLRestriction("supprime = false")
+public class Bulletin extends EntiteSupprimable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

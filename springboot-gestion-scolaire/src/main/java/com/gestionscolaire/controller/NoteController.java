@@ -46,6 +46,12 @@ public class NoteController {
         return toDto(noteService.findById(id));
     }
 
+    /** Corbeille : notes soft-supprimées de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<NoteDto> supprimes() {
+        return noteService.findSupprimes().stream().map(this::toDto).toList();
+    }
+
     @GetMapping("/evaluation/{evaluationId}")
     public List<NoteDto> findByEvaluation(@PathVariable UUID evaluationId) {
         return noteService.findByEvaluation(evaluationId).stream().map(this::toDto).toList();
@@ -89,6 +95,14 @@ public class NoteController {
         journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION_NOTE", "Note", id,
                 ancienneValeur != null ? ancienneValeur.toString() : null, null);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public NoteDto restaurer(@PathVariable UUID id) {
+        Note restauree = noteService.restaurer(id);
+        journalAuditService.tracer(utilisateurConnecte(), "RESTAURATION_NOTE", "Note", id,
+                null, restauree.getValeur() != null ? restauree.getValeur().toString() : null);
+        return toDto(restauree);
     }
 
     private Utilisateur utilisateurConnecte() {

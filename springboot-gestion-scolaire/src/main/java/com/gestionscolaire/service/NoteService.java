@@ -31,4 +31,10 @@ public interface NoteService {
     List<Note> findByEleveMatierePeriode(UUID eleveId, UUID matiereId, UUID periodeId);
 
     void deleteById(UUID id);
+
+    /** Notes soft-supprimées de l'établissement courant - cf. plan "Soft-delete". */
+    List<Note> findSupprimes();
+
+    /** Annule une suppression : la note redevient visible normalement. */
+    Note restaurer(UUID id);
 }

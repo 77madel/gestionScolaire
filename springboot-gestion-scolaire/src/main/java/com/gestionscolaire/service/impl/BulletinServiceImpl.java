@@ -463,4 +463,18 @@ public class BulletinServiceImpl implements BulletinService {
         findById(id);
         bulletinRepository.deleteById(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Bulletin> findSupprimes() {
+        return bulletinRepository.findSupprimes(TenantContext.get());
+    }
+
+    @Override
+    public Bulletin restaurer(UUID id) {
+        if (bulletinRepository.restaurer(id, TenantContext.get()) == 0) {
+            throw new ResourceNotFoundException("Bulletin", id);
+        }
+        return findById(id);
+    }
 }
