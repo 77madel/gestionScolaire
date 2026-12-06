@@ -1,6 +1,7 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.model.Absence;
+import com.gestionscolaire.model.DemandeTransfertEleve;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.DevoirSoumission;
 import com.gestionscolaire.model.NotificationInterne;
@@ -44,4 +45,18 @@ public interface NotificationInterneService {
 
     /** Notifie l'élève que sa soumission vient d'être corrigée. */
     void notifierCorrectionDevoir(DevoirSoumission soumission);
+
+    /**
+     * Notifie chaque ADMINISTRATEUR de l'établissement destinataire qu'un transfert d'élève leur
+     * est proposé - cf. DemandeTransfertEleveService.proposer. Créée côté destination : seul
+     * endroit (avec notifierReponseTransfert) où ce service écrit délibérément une notification
+     * pour un établissement différent de celui du TenantContext courant.
+     */
+    void notifierPropositionTransfert(DemandeTransfertEleve demande);
+
+    /**
+     * Notifie chaque ADMINISTRATEUR de l'établissement d'origine de la réponse (acceptation ou
+     * refus) à sa proposition de transfert - cf. DemandeTransfertEleveService.accepter/refuser.
+     */
+    void notifierReponseTransfert(DemandeTransfertEleve demande);
 }

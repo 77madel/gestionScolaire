@@ -48,6 +48,7 @@ class DemandeTransfertEleveServiceImplTest {
     @Mock private UtilisateurRepository utilisateurRepository;
     @Mock private SecurityService securityService;
     @Mock private JournalAuditService journalAuditService;
+    @Mock private NotificationInterneService notificationInterneService;
 
     @InjectMocks
     private DemandeTransfertEleveServiceImpl demandeTransfertEleveService;

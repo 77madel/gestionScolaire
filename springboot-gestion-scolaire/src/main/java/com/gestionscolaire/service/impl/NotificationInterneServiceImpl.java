@@ -2,18 +2,22 @@ package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Absence;
+import com.gestionscolaire.model.DemandeTransfertEleve;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.DevoirSoumission;
 import com.gestionscolaire.model.Inscription;
 import com.gestionscolaire.model.NotificationInterne;
 import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.enums.StatutDemandeTransfert;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.NotificationInterneRepository;
 import com.gestionscolaire.repository.TuteurRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.NotificationInterneService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -34,10 +38,12 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
 
     private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String LIEN_ABSENCES = "/espace-eleve/absences";
+    private static final String LIEN_TRANSFERTS = "/ecole/transferts-eleves";
 
     private final NotificationInterneRepository notificationInterneRepository;
     private final TuteurRepository tuteurRepository;
     private final InscriptionRepository inscriptionRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -155,6 +161,29 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
                 "/espace-eleve/devoirs", soumission.getDevoir().getId());
     }
 
+    @Override
+    public void notifierPropositionTransfert(DemandeTransfertEleve demande) {
+        String message = demande.getPrenom() + " " + demande.getNom() + " vous est proposé en transfert"
+                + (demande.getMotif() != null && !demande.getMotif().isBlank() ? " (" + demande.getMotif() + ")" : "") + ".";
+        for (Utilisateur admin : utilisateurRepository.findByRoleAndEtablissementId(Role.ADMINISTRATEUR, demande.getEtablissementDestinationId())) {
+            creerPourEtablissement(demande.getEtablissementDestinationId(), admin, TypeNotificationInterne.INFO,
+                    "Demande de transfert", message, LIEN_TRANSFERTS, demande.getId());
+        }
+    }
+
+    @Override
+    public void notifierReponseTransfert(DemandeTransfertEleve demande) {
+        boolean acceptee = demande.getStatut() == StatutDemandeTransfert.ACCEPTEE;
+        String message = "Votre proposition de transfert de " + demande.getPrenom() + " " + demande.getNom()
+                + " a été " + (acceptee ? "acceptée" : "refusée") + "."
+                + (!acceptee && demande.getCommentaireReponse() != null && !demande.getCommentaireReponse().isBlank()
+                        ? " Motif : " + demande.getCommentaireReponse() : "");
+        for (Utilisateur admin : utilisateurRepository.findByRoleAndEtablissementId(Role.ADMINISTRATEUR, demande.getEtablissementOrigineId())) {
+            creerPourEtablissement(demande.getEtablissementOrigineId(), admin, TypeNotificationInterne.INFO,
+                    acceptee ? "Transfert accepté" : "Transfert refusé", message, LIEN_TRANSFERTS, demande.getId());
+        }
+    }
+
     /** Nom de la matière entre guillemets, pour l'affichage dans le message de la notification. */
     private String matiereDe(Absence absence) {
         return absence.getCreneau() != null ? "« " + absence.getCreneau().getMatiere().getLibelle() + " »" : null;
@@ -194,5 +223,28 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
                 .lue(false)
                 .dateCreation(LocalDateTime.now())
                 .build());
+    }
+
+    /**
+     * Variante de creer() pour un destinataire d'un établissement potentiellement différent de
+     * celui du TenantContext courant (ex. notifier l'origine d'un transfert alors que la requête
+     * en cours s'exécute dans le tenant de la destination, et vice-versa). etablissementId est
+     * posé explicitement avant persist : EntiteEtablissement.@PrePersist ne l'écrase que s'il est
+     * encore null, donc cette valeur est bien respectée.
+     */
+    private void creerPourEtablissement(UUID etablissementId, Utilisateur destinataire, TypeNotificationInterne type,
+                                         String titre, String message, String lienCible, UUID referenceId) {
+        NotificationInterne notification = NotificationInterne.builder()
+                .destinataire(destinataire)
+                .type(type)
+                .titre(titre)
+                .message(message)
+                .lienCible(lienCible)
+                .referenceId(referenceId)
+                .lue(false)
+                .dateCreation(LocalDateTime.now())
+                .build();
+        notification.setEtablissementId(etablissementId);
+        notificationInterneRepository.save(notification);
     }
 }

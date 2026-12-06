@@ -19,6 +19,7 @@ import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.DemandeTransfertEleveService;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.service.JournalAuditService;
+import com.gestionscolaire.service.NotificationInterneService;
 import com.gestionscolaire.service.SortieEleveService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,7 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
     private final UtilisateurRepository utilisateurRepository;
     private final SecurityService securityService;
     private final JournalAuditService journalAuditService;
+    private final NotificationInterneService notificationInterneService;
 
     @Override
     public DemandeTransfertEleve proposer(UUID eleveId, UUID etablissementDestinationId, String motif, UUID utilisateurProposantId) {
@@ -84,6 +86,7 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
         DemandeTransfertEleve enregistree = demandeTransfertEleveRepository.save(demande);
         journalAuditService.tracer(proposant, "PROPOSITION_TRANSFERT_ELEVE", "DemandeTransfertEleve", enregistree.getId(),
                 null, "Vers établissement " + destination.getNom());
+        notificationInterneService.notifierPropositionTransfert(enregistree);
         return enregistree;
     }
 
@@ -139,6 +142,7 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
 
         journalAuditService.tracer(traitant, "ACCEPTATION_TRANSFERT_ELEVE", "DemandeTransfertEleve", demandeId,
                 null, "Nouveau dossier élève créé : " + eleveCree.getId());
+        notificationInterneService.notifierReponseTransfert(traitee);
         return traitee;
     }
 
@@ -159,6 +163,7 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
 
         journalAuditService.tracer(traitant, "REFUS_TRANSFERT_ELEVE", "DemandeTransfertEleve", demandeId,
                 null, commentaire);
+        notificationInterneService.notifierReponseTransfert(traitee);
         return traitee;
     }
 
