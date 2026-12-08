@@ -35,6 +35,17 @@ const LIBELLES_ROLE: Record<Role, string> = {
 /** Menu réduit pour le rôle plateforme SUPER_ADMIN : établissements et sauvegardes de la base partagée. */
 const MENU_SUPER_ADMIN: RouteInfo[] = [
   {
+    path: '/plateforme/dashboard',
+    title: 'Tableau de bord',
+    iconType: 'feather',
+    icon: 'bar-chart-2',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
     path: '/plateforme/etablissements',
     title: 'Établissements',
     iconType: 'feather',
@@ -50,6 +61,17 @@ const MENU_SUPER_ADMIN: RouteInfo[] = [
     title: 'Sauvegardes',
     iconType: 'feather',
     icon: 'database',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/plateforme/audit',
+    title: 'Audit',
+    iconType: 'feather',
+    icon: 'activity',
     class: '',
     groupTitle: false,
     badge: '',

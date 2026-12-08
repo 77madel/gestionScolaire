@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TableauBordDto } from '../models/api/tableau-bord.model';
+import { StatistiquesPlateformeDto } from '../models/api/statistiques-plateforme.model';
 import Swal from 'sweetalert2';
 
 /** Tableau de bord de direction - cf. StatistiqueController côté backend (STA-01/STA-03). */
@@ -14,6 +15,11 @@ export class StatistiqueService {
 
   tableauBord(): Observable<TableauBordDto> {
     return this.http.get<TableauBordDto>(`${this.base}/tableau-bord`);
+  }
+
+  /** Agrégats tous établissements confondus - vue plateforme réservée au SUPER_ADMIN. */
+  plateforme(): Observable<StatistiquesPlateformeDto> {
+    return this.http.get<StatistiquesPlateformeDto>(`${this.base}/plateforme`);
   }
 
   /** Télécharge directement le tableau de bord en PDF (reporting interne/autorités éducatives) - cf. STA-03. */

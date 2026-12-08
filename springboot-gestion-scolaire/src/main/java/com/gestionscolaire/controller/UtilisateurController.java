@@ -82,12 +82,16 @@ public class UtilisateurController {
     @PutMapping("/{id}")
     public UtilisateurDto update(@PathVariable UUID id, @Valid @RequestBody UtilisateurDto dto) {
         Utilisateur existant = utilisateurService.findById(id);
+        String ancienneValeur = existant.getLogin() + " (" + existant.getRole() + ")";
         existant.setNom(dto.nom());
         existant.setPrenom(dto.prenom());
         existant.setEmail(dto.email());
         existant.setTelephone(dto.telephone());
         existant.setRole(dto.role());
-        return toDto(utilisateurService.update(id, existant));
+        Utilisateur miseAJour = utilisateurService.update(id, existant);
+        journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION", "Utilisateur", id,
+                ancienneValeur, miseAJour.getLogin() + " (" + miseAJour.getRole() + ")");
+        return toDto(miseAJour);
     }
 
     /** Change le mot de passe d'un compte ; le nouveau mot de passe est haché avant sauvegarde. */
@@ -102,12 +106,14 @@ public class UtilisateurController {
     @PostMapping("/{id}/activer")
     public ResponseEntity<Void> activer(@PathVariable UUID id) {
         utilisateurService.activerCompte(id);
+        journalAuditService.tracer(utilisateurConnecte(), "ACTIVATION_COMPTE", "Utilisateur", id, null, null);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/desactiver")
     public ResponseEntity<Void> desactiver(@PathVariable UUID id) {
         utilisateurService.desactiverCompte(id);
+        journalAuditService.tracer(utilisateurConnecte(), "DESACTIVATION_COMPTE", "Utilisateur", id, null, null);
         return ResponseEntity.noContent().build();
     }
 

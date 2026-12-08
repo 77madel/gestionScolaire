@@ -1,0 +1,94 @@
+<section class="main-content audit-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Audit plateforme</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/plateforme/etablissements"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Audit</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+      <div class="carte-arrondie__entete">
+        <div>
+          <h6 class="mb-0">Activité de tous les établissements</h6>
+          <p class="text-muted small mb-0">
+            Toutes les actions tracées (créations, modifications, suppressions, connexions) - vue réservée au rôle plateforme.
+          </p>
+        </div>
+      </div>
+
+      <div class="row mb-3 g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small text-muted mb-1">Établissement</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="etablissementId" (change)="filtrer()">
+            <option value="">Tous</option>
+            <option *ngFor="let etablissement of etablissements" [value]="etablissement.id">{{ etablissement.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted mb-1">Action</label>
+          <input type="text" class="form-control champ-arrondi" placeholder="ex. SUPPRESSION_ELEVE"
+                 [(ngModel)]="action" (keyup.enter)="filtrer()" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted mb-1">Entité</label>
+          <input type="text" class="form-control champ-arrondi" placeholder="ex. Eleve"
+                 [(ngModel)]="entiteConcernee" (keyup.enter)="filtrer()" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted mb-1">Depuis</label>
+          <input type="date" class="form-control champ-arrondi" [(ngModel)]="depuis" (change)="filtrer()" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted mb-1">Jusqu'à</label>
+          <input type="date" class="form-control champ-arrondi" [(ngModel)]="jusqua" (change)="filtrer()" />
+        </div>
+        <div class="col-md-1">
+          <button type="button" class="btn-pill btn-pill--contour w-100" (click)="reinitialiser()">Réinit.</button>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="table-responsive" *ngIf="!chargement">
+        <table class="table table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Établissement</th>
+              <th>Utilisateur</th>
+              <th>Action</th>
+              <th>Entité</th>
+              <th>Détail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let entree of entrees">
+              <td>{{ entree.dateAction | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ nomEtablissement(entree.etablissementId) }}</td>
+              <td>{{ nomUtilisateur(entree) }}</td>
+              <td><span class="badge-statut badge-statut--bleu">{{ entree.action }}</span></td>
+              <td>{{ entree.entiteConcernee }}</td>
+              <td>
+                <span *ngIf="entree.ancienneValeur">{{ entree.ancienneValeur }} →&nbsp;</span>
+                <span *ngIf="entree.nouvelleValeur">{{ entree.nouvelleValeur }}</span>
+              </td>
+            </tr>
+            <tr *ngIf="!entrees.length">
+              <td colspan="6" class="text-center text-muted py-4">Aucune entrée trouvée.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!chargement && totalElements">
+        <span class="text-muted">{{ totalElements }} entrée(s) - page {{ page + 1 }} / {{ totalPages }}</span>
+        <div>
+          <button class="btn-pill btn-pill--contour me-2" [disabled]="page === 0" (click)="pagePrecedente()">Précédent</button>
+          <button class="btn-pill btn-pill--contour" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()">Suivant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -68,6 +68,7 @@ public class InscriptionController {
      * dossier est validé".
      */
     @PostMapping("/{id}/valider")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMINISTRATEUR')")
     public ResponseEntity<CarteEleveDto> valider(@PathVariable UUID id) {
         Inscription inscription = inscriptionService.validerInscription(id);
         var carte = carteEleveService.genererPourInscription(inscription);

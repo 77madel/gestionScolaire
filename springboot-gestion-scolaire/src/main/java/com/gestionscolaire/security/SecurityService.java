@@ -8,6 +8,7 @@ import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
 import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
@@ -42,6 +43,7 @@ public class SecurityService {
     private final AbsenceRepository absenceRepository;
     private final BulletinRepository bulletinRepository;
     private final PaiementScolariteRepository paiementScolariteRepository;
+    private final CarteEleveRepository carteEleveRepository;
 
     /** Vrai si le compte authentifié est de rôle ÉLÈVE ou PARENT (jamais le personnel) - cf. COM-03. */
     public boolean estEleveOuParent(Authentication authentication) {
@@ -131,6 +133,44 @@ public class SecurityService {
         return paiementScolariteRepository.findById(paiementId)
                 .map(paiement -> isSelfOrChild(paiement.getEleve().getId(), authentication))
                 .orElse(true);
+    }
+
+    /**
+     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID de la carte élève (pas par
+     * l'élève) - cf. COM-03. Sans cette vérification, un compte ÉLÈVE/PARENT pouvait consulter ou
+     * télécharger la carte scolaire PDF de n'importe quel autre élève en devinant/énumérant son
+     * UUID (GET /api/cartes-eleves/{id} et /{id}/pdf ne portaient aucune restriction).
+     */
+    public boolean isSelfOrChildCarte(UUID carteId, Authentication authentication) {
+        if (carteId == null) {
+            return false;
+        }
+        return carteEleveRepository.findById(carteId)
+                .map(carte -> isSelfOrChild(carte.getEleve().getId(), authentication))
+                .orElse(true);
+    }
+
+    /**
+     * Vérifie qu'un enseignant ne consulte le dossier (absences, incidents, notes) d'un élève que
+     * si celui-ci est inscrit (année active) dans une classe où il a une affectation - "ses
+     * élèves" au sens de la matrice de rôles, pas tous les élèves de l'établissement.
+     * L'administration/le secrétariat/la pédagogie ne sont jamais restreints ici ; les comptes
+     * ÉLÈVE/PARENT sont filtrés séparément par isSelfOrChild (cf. @PreAuthorize appelant).
+     */
+    public boolean enseignantAffecteAEleve(UUID eleveId) {
+        Enseignant enseignant = enseignantConnecteSiRestriction();
+        if (enseignant == null) {
+            return true;
+        }
+        if (eleveId == null) {
+            return false;
+        }
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
+        if (etablissement == null || etablissement.getAnneeScolaireActive() == null) {
+            return false;
+        }
+        return eleveRepository.existsInscritDansClasseEnseignant(
+                eleveId, enseignant.getId(), etablissement.getAnneeScolaireActive().getId());
     }
 
     /**

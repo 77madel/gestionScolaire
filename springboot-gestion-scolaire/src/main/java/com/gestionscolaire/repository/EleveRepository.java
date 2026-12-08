@@ -66,4 +66,30 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
     @Modifying
     @Query(value = "UPDATE eleve SET supprime = false, date_suppression = null WHERE id = :id AND etablissement_id = :etablissementId", nativeQuery = true)
     int restaurer(@Param("id") UUID id, @Param("etablissementId") UUID etablissementId);
+
+    /**
+     * Élèves inscrits (année active) dans une classe où l'enseignant a une affectation - "ses
+     * élèves" au sens de la matrice de rôles, pas tous les élèves de l'établissement.
+     */
+    @Query(value = "SELECT DISTINCT i.eleve FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
+            + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.eleve.etablissementId = :etablissementId "
+            + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
+            + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)",
+            countQuery = "SELECT COUNT(DISTINCT i.eleve) FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
+            + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.eleve.etablissementId = :etablissementId "
+            + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
+            + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)")
+    Page<Eleve> findParEnseignantAffecte(@Param("enseignantId") UUID enseignantId,
+            @Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId,
+            Pageable pageable);
+
+    /** Vrai si cet élève est inscrit (année active) dans une classe où l'enseignant a une affectation. */
+    @Query("SELECT COUNT(i) > 0 FROM Inscription i WHERE i.eleve.id = :eleveId "
+            + "AND i.anneeScolaire.id = :anneeScolaireId AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
+            + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)")
+    boolean existsInscritDansClasseEnseignant(@Param("eleveId") UUID eleveId,
+            @Param("enseignantId") UUID enseignantId, @Param("anneeScolaireId") UUID anneeScolaireId);
 }

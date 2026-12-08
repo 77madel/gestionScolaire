@@ -1,0 +1,68 @@
+<section class="main-content plateforme-dashboard-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Tableau de bord</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/plateforme/dashboard"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Tableau de bord</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+    <!-- Indicateurs clés -->
+    <div class="row">
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-xs-12 mb-3" *ngFor="let carte of cartes">
+        <div class="kpi-carte">
+          <div class="kpi-carte__icone" [style.background]="carte.fond" [style.color]="carte.couleur">
+            <i-feather [name]="carte.icone" class="icon-22"></i-feather>
+          </div>
+          <div class="kpi-carte__texte">
+            <div class="kpi-carte__valeur">
+              <ng-container *ngIf="!chargement; else chargeSpinner">{{ carte.valeur }}</ng-container>
+              <ng-template #chargeSpinner><span class="spinner-border spinner-border-sm" role="status"></span></ng-template>
+            </div>
+            <div class="kpi-carte__titre">{{ carte.titre }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" *ngIf="!chargement && stats">
+      <!-- Comptes par rôle -->
+      <div class="col-lg-7 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6 class="mb-3">Comptes par rôle (toutes écoles)</h6>
+          <p class="text-muted text-center py-4 mb-0" *ngIf="!stats.comptesParRole.length">
+            Aucun compte créé pour l'instant.
+          </p>
+          <apx-chart *ngIf="stats.comptesParRole.length"
+                     [series]="comptesParRoleChartOptions.series"
+                     [chart]="comptesParRoleChartOptions.chart"
+                     [plotOptions]="comptesParRoleChartOptions.plotOptions"
+                     [dataLabels]="comptesParRoleChartOptions.dataLabels"
+                     [colors]="comptesParRoleChartOptions.colors"
+                     [grid]="comptesParRoleChartOptions.grid"
+                     [xaxis]="comptesParRoleChartOptions.xaxis">
+          </apx-chart>
+        </div>
+      </div>
+
+      <!-- Dernières actions (journal d'audit plateforme) -->
+      <div class="col-lg-5 mb-3">
+        <div class="carte-arrondie h-100">
+          <div class="carte-arrondie__entete">
+            <h6 class="mb-0">Dernières actions</h6>
+            <a routerLink="/plateforme/audit" class="pastille-effectif">Voir tout</a>
+          </div>
+          <p class="text-muted mb-0" *ngIf="!stats.dernieresActions.length">Aucune action enregistrée.</p>
+          <ul class="liste-actions" *ngIf="stats.dernieresActions.length">
+            <li class="liste-actions__item" *ngFor="let action of stats.dernieresActions">
+              <span class="badge-statut badge-statut--bleu">{{ action.action }}</span>
+              <span class="liste-actions__texte">{{ libelleAction(action) }}</span>
+              <span class="liste-actions__date">{{ action.dateAction | date: 'dd/MM HH:mm' }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

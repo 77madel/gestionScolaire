@@ -8,6 +8,7 @@ import com.gestionscolaire.model.Evaluation;
 import com.gestionscolaire.model.Matiere;
 import com.gestionscolaire.model.Note;
 import com.gestionscolaire.model.Periode;
+import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.NoteRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -22,13 +23,16 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Vérifie que la saisie est bloquée après la date limite de la période - cf. NOT-05. */
@@ -37,6 +41,9 @@ class NoteServiceImplTest {
 
     @Mock
     private NoteRepository noteRepository;
+
+    @Mock
+    private EvaluationRepository evaluationRepository;
 
     @Mock
     private SecurityService securityService;
@@ -147,5 +154,35 @@ class NoteServiceImplTest {
 
         assertThatThrownBy(() -> noteService.restaurer(id))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void findByEvaluation_devraitPropagerLException_siEnseignantNonAffecteALaClasseOuLaMatiere() {
+        UUID evaluationId = UUID.randomUUID();
+        Classe classe = new Classe();
+        classe.setId(UUID.randomUUID());
+        Matiere matiere = new Matiere();
+        matiere.setId(UUID.randomUUID());
+        Evaluation evaluation = Evaluation.builder().id(evaluationId).classe(classe).matiere(matiere).build();
+        when(evaluationRepository.findById(evaluationId)).thenReturn(Optional.of(evaluation));
+        doThrow(new AccessDeniedException("Vous n'êtes pas affecté à cette classe pour cette matière."))
+                .when(securityService).verifierEnseignantAffecte(eq(classe.getId()), eq(matiere.getId()));
+
+        assertThatThrownBy(() -> noteService.findByEvaluation(evaluationId)).isInstanceOf(AccessDeniedException.class);
+        verify(noteRepository, org.mockito.Mockito.never()).findByEvaluationId(any());
+    }
+
+    @Test
+    void findByEvaluation_devraitReussir_siAucuneRestrictionLevee() {
+        UUID evaluationId = UUID.randomUUID();
+        Classe classe = new Classe();
+        classe.setId(UUID.randomUUID());
+        Matiere matiere = new Matiere();
+        matiere.setId(UUID.randomUUID());
+        Evaluation evaluation = Evaluation.builder().id(evaluationId).classe(classe).matiere(matiere).build();
+        when(evaluationRepository.findById(evaluationId)).thenReturn(Optional.of(evaluation));
+        when(noteRepository.findByEvaluationId(evaluationId)).thenReturn(List.of());
+
+        assertThat(noteService.findByEvaluation(evaluationId)).isEmpty();
     }
 }

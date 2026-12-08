@@ -27,6 +27,9 @@ public interface EleveService {
     Page<Eleve> findAll(Pageable pageable);
     Page<Eleve> findByStatutScolarite(StatutScolarite statut, Pageable pageable);
 
+    /** "Ses élèves" : ceux inscrits (année active) dans une classe affectée à l'enseignant connecté. */
+    Page<Eleve> findByEnseignantConnecte(Pageable pageable);
+
     /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
     List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance);
 

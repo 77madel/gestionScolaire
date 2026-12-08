@@ -2,6 +2,7 @@ package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.TableauBordDto;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.StatistiquePlateformeService;
 import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.web.ControllerTestSupport;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,9 @@ class StatistiqueControllerTest extends ControllerTestSupport {
 
     @MockBean
     private StatistiqueService statistiqueService;
+
+    @MockBean
+    private StatistiquePlateformeService statistiquePlateformeService;
 
     @Test
     void tableauBord_sansJeton_401() throws Exception {

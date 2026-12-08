@@ -8,10 +8,12 @@ import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.EleveDto;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.EleveService;
+import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.storage.StorageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class EleveController {
     private final EleveService eleveService;
     private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
+    private final JournalAuditService journalAuditService;
 
     /** Liste globale réservée au personnel - cf. COM-03 (un parent/élève ne doit pas pouvoir lister tous les élèves). */
     @GetMapping
@@ -43,8 +46,15 @@ public class EleveController {
     public Page<EleveDto> findAll(@RequestParam(required = false) StatutScolarite statut,
                                    @RequestParam(required = false) String q,
                                    @PageableDefault(size = 20) Pageable pageable) {
+        // "Ses élèves" uniquement pour l'enseignant - cf. matrice de rôles (pas tous les élèves
+        // de l'établissement). Les filtres statut/q ne s'appliquent qu'à la vue personnel complète.
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean estEnseignant = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
         Page<Eleve> page;
-        if (statut != null) {
+        if (estEnseignant) {
+            page = eleveService.findByEnseignantConnecte(pageable);
+        } else if (statut != null) {
             page = eleveService.findByStatutScolarite(statut, pageable);
         } else if (q != null && !q.isBlank()) {
             page = eleveService.rechercherParNom(q, pageable);
@@ -95,17 +105,27 @@ public class EleveController {
     @PostMapping
     public ResponseEntity<EleveDto> create(@Valid @RequestBody EleveDto dto) {
         Eleve cree = eleveService.create(toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "CREATION_ELEVE", "Eleve", cree.getId(),
+                null, cree.getMatricule() + " " + cree.getNom() + " " + cree.getPrenom());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 
     @PutMapping("/{id}")
     public EleveDto update(@PathVariable UUID id, @Valid @RequestBody EleveDto dto) {
-        return toDto(eleveService.update(id, toEntity(dto)));
+        Eleve existant = eleveService.findById(id);
+        String ancienneValeur = existant.getMatricule() + " " + existant.getNom() + " " + existant.getPrenom();
+        Eleve miseAJour = eleveService.update(id, toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION_ELEVE", "Eleve", id,
+                ancienneValeur, miseAJour.getMatricule() + " " + miseAJour.getNom() + " " + miseAJour.getPrenom());
+        return toDto(miseAJour);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        Eleve existant = eleveService.findById(id);
         eleveService.deleteById(id);
+        journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION_ELEVE", "Eleve", id,
+                existant.getMatricule() + " " + existant.getNom() + " " + existant.getPrenom(), null);
         return ResponseEntity.noContent().build();
     }
 
@@ -131,6 +151,14 @@ public class EleveController {
         byte[] contenu = storageService.lire(eleve.getPhoto());
         MediaType type = eleve.getPhoto().toLowerCase().endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok().contentType(type).body(contenu);
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        return utilisateurRepository.findByLogin(authentication.getName()).orElse(null);
     }
 
     private Eleve toEntity(EleveDto dto) {

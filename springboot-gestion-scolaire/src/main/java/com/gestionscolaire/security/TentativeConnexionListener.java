@@ -2,6 +2,7 @@ package com.gestionscolaire.security;
 
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.JournalAuditService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 public class TentativeConnexionListener {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final JournalAuditService journalAuditService;
 
     @Value("${app.securite.tentatives-max-connexion}")
     private int tentativesMax;
@@ -51,6 +53,7 @@ public class TentativeConnexionListener {
                 utilisateur.setTentativesEchoueesConnexion(tentatives);
             }
             utilisateurRepository.save(utilisateur);
+            tracerConnexion(utilisateur, "CONNEXION_ECHOUEE");
         });
     }
 
@@ -63,6 +66,21 @@ public class TentativeConnexionListener {
                 utilisateur.setVerrouilleJusqua(null);
                 utilisateurRepository.save(utilisateur);
             }
+            tracerConnexion(utilisateur, "CONNEXION_REUSSIE");
         });
+    }
+
+    /**
+     * À ce stade de la requête, TenantContext n'est pas forcément positionné sur l'établissement
+     * du compte qui se connecte - on le positionne nous-mêmes temporairement, comme le fait
+     * BulletinSchedulerJob pour les traitements qui itèrent sur plusieurs établissements.
+     */
+    private void tracerConnexion(Utilisateur utilisateur, String action) {
+        TenantContext.set(utilisateur.getEtablissementId());
+        try {
+            journalAuditService.tracer(utilisateur, action, "Utilisateur", utilisateur.getId(), null, null);
+        } finally {
+            TenantContext.clear();
+        }
     }
 }

@@ -281,11 +281,25 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/sauvegardes/sauvegarde-list.routes').then((m) => m.SAUVEGARDES_ROUTE),
             },
             {
+                path: 'plateforme/dashboard',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./plateforme/dashboard/dashboard.routes').then((m) => m.PLATEFORME_DASHBOARD_ROUTE),
+            },
+            {
                 path: 'plateforme/etablissements',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.SUPER_ADMIN] },
                 loadChildren: () =>
                     import('./plateforme/etablissements/etablissements.routes').then((m) => m.PLATEFORME_ETABLISSEMENTS_ROUTE),
+            },
+            {
+                path: 'plateforme/audit',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./plateforme/audit/audit.routes').then((m) => m.PLATEFORME_AUDIT_ROUTE),
             },
         ],
     },

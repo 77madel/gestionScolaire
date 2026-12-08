@@ -22,6 +22,9 @@ public class CarteEleveController {
     private final StorageService storageService;
 
     @GetMapping("/{id}/pdf")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChildCarte(#id, authentication)")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable UUID id) {
         CarteEleve carte = carteEleveService.findById(id);
         if (carte.getFichierPdf() == null || carte.getFichierPdf().isBlank()) {
@@ -35,6 +38,9 @@ public class CarteEleveController {
     }
 
     @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChildCarte(#id, authentication)")
     public CarteEleveDto findById(@PathVariable UUID id) {
         return toDto(carteEleveService.findById(id));
     }

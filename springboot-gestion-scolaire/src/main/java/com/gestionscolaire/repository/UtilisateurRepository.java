@@ -1,5 +1,6 @@
 package com.gestionscolaire.repository;
 
+import com.gestionscolaire.dto.ComptageRoleDto;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import org.springframework.data.domain.Page;
@@ -44,6 +45,11 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
 
     /** Nombre de comptes d'un établissement, hors SUPER_ADMIN - cf. EtablissementController (écran plateforme). */
     long countByEtablissementIdAndRoleNot(UUID etablissementId, Role role);
+
+    /** Répartition par rôle tous établissements confondus - cf. StatistiquePlateformeServiceImpl. */
+    @Query("SELECT new com.gestionscolaire.dto.ComptageRoleDto(u.role, COUNT(u)) FROM Utilisateur u "
+            + "WHERE u.role <> com.gestionscolaire.model.enums.Role.SUPER_ADMIN GROUP BY u.role")
+    List<ComptageRoleDto> compterParRolePourPlateforme();
 
     /** Requête native délibérée - cf. EleveRepository.findSupprimes pour l'explication complète. */
     @Query(value = "SELECT * FROM utilisateur WHERE supprime = true AND etablissement_id = :etablissementId", nativeQuery = true)

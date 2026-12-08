@@ -93,3 +93,4 @@ export * from './models/api/absence-eleve.model';
 export * from './models/api/tableau-bord.model';
 export * from './models/api/paiement-scolarite.model';
 export * from './models/api/demande-transfert-eleve.model';
+export * from './models/api/statistiques-plateforme.model';

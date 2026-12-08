@@ -52,14 +52,18 @@ public class NoteController {
         return noteService.findSupprimes().stream().map(this::toDto).toList();
     }
 
+    /** Liste complète d'une évaluation (tous élèves) : jamais pour ÉLÈVE/PARENT - cf. COM-03. */
     @GetMapping("/evaluation/{evaluationId}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public List<NoteDto> findByEvaluation(@PathVariable UUID evaluationId) {
         return noteService.findByEvaluation(evaluationId).stream().map(this::toDto).toList();
     }
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public Page<NoteDto> findByEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
         return noteService.findByEleve(eleveId, pageable).map(this::toDto);

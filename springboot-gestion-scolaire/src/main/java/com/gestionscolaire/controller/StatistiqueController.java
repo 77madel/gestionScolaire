@@ -1,6 +1,8 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.StatistiquesPlateformeDto;
 import com.gestionscolaire.dto.TableauBordDto;
+import com.gestionscolaire.service.StatistiquePlateformeService;
 import com.gestionscolaire.service.StatistiqueService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +26,13 @@ import java.time.format.DateTimeFormatter;
 public class StatistiqueController {
 
     private final StatistiqueService statistiqueService;
+    private final StatistiquePlateformeService statistiquePlateformeService;
+
+    /** Agrégats tous établissements confondus, réservé au SUPER_ADMIN - cf. SecurityConfig. */
+    @GetMapping("/plateforme")
+    public StatistiquesPlateformeDto plateforme() {
+        return statistiquePlateformeService.genererStatistiquesPlateforme();
+    }
 
     @GetMapping("/tableau-bord")
     @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")

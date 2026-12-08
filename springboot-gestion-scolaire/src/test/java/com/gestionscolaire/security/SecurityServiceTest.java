@@ -1,12 +1,18 @@
 package com.gestionscolaire.security;
 
+import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Bulletin;
+import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Enseignant;
+import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.PaiementScolarite;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
 import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
@@ -69,6 +75,9 @@ class SecurityServiceTest {
 
     @Mock
     private PaiementScolariteRepository paiementScolariteRepository;
+
+    @Mock
+    private CarteEleveRepository carteEleveRepository;
 
     @InjectMocks
     private SecurityService securityService;
@@ -216,6 +225,94 @@ class SecurityServiceTest {
         when(paiementScolariteRepository.findById(paiementId)).thenReturn(Optional.of(paiement));
 
         boolean autorise = securityService.isSelfOrChildPaiement(paiementId, authentificationRole("SECRETARIAT"));
+
+        assertThat(autorise).isTrue();
+    }
+
+    @Test
+    void isSelfOrChildCarte_devraitRefuser_siEleveConsulteLaCarteDUnAutreEleve() {
+        UUID autreEleveId = UUID.randomUUID();
+        UUID carteId = UUID.randomUUID();
+        Eleve autreEleve = Eleve.builder().id(autreEleveId).build();
+        CarteEleve carte = CarteEleve.builder().id(carteId).eleve(autreEleve).build();
+        when(carteEleveRepository.findById(carteId)).thenReturn(Optional.of(carte));
+
+        Authentication authentication = authentificationRole("ELEVE");
+        when(authentication.getName()).thenReturn("eleve.test");
+        Utilisateur compte = new Utilisateur();
+        compte.setId(UUID.randomUUID());
+        when(utilisateurRepository.findByLogin("eleve.test")).thenReturn(Optional.of(compte));
+        when(eleveRepository.findById(autreEleveId)).thenReturn(Optional.of(autreEleve));
+        when(tuteurRepository.existsByEleveIdAndUtilisateurId(autreEleveId, compte.getId())).thenReturn(false);
+
+        boolean autorise = securityService.isSelfOrChildCarte(carteId, authentication);
+
+        assertThat(autorise).isFalse();
+    }
+
+    @Test
+    void isSelfOrChildCarte_devraitAutoriserLePersonnel_sansRestriction() {
+        UUID carteId = UUID.randomUUID();
+        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).build();
+        CarteEleve carte = CarteEleve.builder().id(carteId).eleve(eleve).build();
+        when(carteEleveRepository.findById(carteId)).thenReturn(Optional.of(carte));
+
+        boolean autorise = securityService.isSelfOrChildCarte(carteId, authentificationRole("SECRETARIAT"));
+
+        assertThat(autorise).isTrue();
+    }
+
+    @Test
+    void enseignantAffecteAEleve_devraitAutoriserLePersonnel_sansRestriction() {
+        SecurityContextHolder.getContext().setAuthentication(authentificationRole("SECRETARIAT"));
+
+        boolean autorise = securityService.enseignantAffecteAEleve(UUID.randomUUID());
+
+        assertThat(autorise).isTrue();
+    }
+
+    @Test
+    void enseignantAffecteAEleve_devraitRefuser_siEnseignantPasAffecteALaClasseDeLEleve() {
+        UUID eleveId = UUID.randomUUID();
+        UUID anneeScolaireId = UUID.randomUUID();
+        Authentication authentication = authentificationRole("ENSEIGNANT");
+        when(authentication.getName()).thenReturn("ens.test");
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        Utilisateur compte = new Utilisateur();
+        compte.setId(UUID.randomUUID());
+        when(utilisateurRepository.findByLogin("ens.test")).thenReturn(Optional.of(compte));
+        Enseignant enseignant = Enseignant.builder().id(UUID.randomUUID()).utilisateur(compte).build();
+        when(enseignantRepository.findByUtilisateurId(compte.getId())).thenReturn(Optional.of(enseignant));
+        AnneeScolaire anneeActive = AnneeScolaire.builder().id(anneeScolaireId).build();
+        Etablissement etablissement = Etablissement.builder().anneeScolaireActive(anneeActive).build();
+        TenantContext.set(UUID.randomUUID());
+        when(etablissementRepository.findById(TenantContext.get())).thenReturn(Optional.of(etablissement));
+        when(eleveRepository.existsInscritDansClasseEnseignant(eleveId, enseignant.getId(), anneeScolaireId)).thenReturn(false);
+
+        boolean autorise = securityService.enseignantAffecteAEleve(eleveId);
+
+        assertThat(autorise).isFalse();
+    }
+
+    @Test
+    void enseignantAffecteAEleve_devraitAutoriser_siEnseignantAffecteALaClasseDeLEleve() {
+        UUID eleveId = UUID.randomUUID();
+        UUID anneeScolaireId = UUID.randomUUID();
+        Authentication authentication = authentificationRole("ENSEIGNANT");
+        when(authentication.getName()).thenReturn("ens.test");
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        Utilisateur compte = new Utilisateur();
+        compte.setId(UUID.randomUUID());
+        when(utilisateurRepository.findByLogin("ens.test")).thenReturn(Optional.of(compte));
+        Enseignant enseignant = Enseignant.builder().id(UUID.randomUUID()).utilisateur(compte).build();
+        when(enseignantRepository.findByUtilisateurId(compte.getId())).thenReturn(Optional.of(enseignant));
+        AnneeScolaire anneeActive = AnneeScolaire.builder().id(anneeScolaireId).build();
+        Etablissement etablissement = Etablissement.builder().anneeScolaireActive(anneeActive).build();
+        TenantContext.set(UUID.randomUUID());
+        when(etablissementRepository.findById(TenantContext.get())).thenReturn(Optional.of(etablissement));
+        when(eleveRepository.existsInscritDansClasseEnseignant(eleveId, enseignant.getId(), anneeScolaireId)).thenReturn(true);
+
+        boolean autorise = securityService.enseignantAffecteAEleve(eleveId);
 
         assertThat(autorise).isTrue();
     }

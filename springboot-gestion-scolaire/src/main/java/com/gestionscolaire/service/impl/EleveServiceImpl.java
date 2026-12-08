@@ -7,13 +7,20 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Enseignant;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EnseignantRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,6 +42,9 @@ public class EleveServiceImpl implements EleveService {
     private final EleveRepository eleveRepository;
     private final StorageService storageService;
     private final SecurityService securityService;
+    private final EnseignantRepository enseignantRepository;
+    private final UtilisateurRepository utilisateurRepository;
+    private final EtablissementRepository etablissementRepository;
 
     @Override
     public Eleve create(Eleve eleve) {
@@ -108,6 +118,23 @@ public class EleveServiceImpl implements EleveService {
     @Transactional(readOnly = true)
     public Page<Eleve> findByStatutScolarite(StatutScolarite statut, Pageable pageable) {
         return eleveRepository.findByEtablissementIdAndStatutScolarite(TenantContext.get(), statut, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Eleve> findByEnseignantConnecte(Pageable pageable) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        Utilisateur utilisateur = utilisateurRepository.findByLogin(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable."));
+        Enseignant enseignant = enseignantRepository.findByUtilisateurId(utilisateur.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun profil enseignant n'est lié à ce compte."));
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get())
+                .orElseThrow(() -> new ResourceNotFoundException("Établissement introuvable."));
+        if (etablissement.getAnneeScolaireActive() == null) {
+            return Page.empty(pageable);
+        }
+        return eleveRepository.findParEnseignantAffecte(
+                enseignant.getId(), etablissement.getAnneeScolaireActive().getId(), TenantContext.get(), pageable);
     }
 
     @Override

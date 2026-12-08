@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,10 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
     boolean existsByNumeroRecuAndEtablissementId(String numeroRecu, UUID etablissementId);
 
     long countByEtablissementId(UUID etablissementId);
+
+    /** Total tous établissements confondus - cf. StatistiquePlateformeServiceImpl. */
+    @Query("SELECT COALESCE(SUM(p.montant), 0) FROM PaiementScolarite p")
+    BigDecimal sommeMontantsPourPlateforme();
 
     /** Requête native délibérée - cf. EleveRepository.findSupprimes pour l'explication complète. */
     @Query(value = "SELECT * FROM paiement_scolarite WHERE supprime = true AND etablissement_id = :etablissementId", nativeQuery = true)

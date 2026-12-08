@@ -111,7 +111,13 @@ public class SecurityConfig {
 
                 // --- Administration & utilisateurs : réservé à l'administrateur ---
                 .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
+                // --- Audit plateforme (tous établissements) : réservé au SUPER_ADMIN, déclaré avant
+                // la règle ADMIN ci-dessous qui ne couvre que l'établissement courant.
+                .requestMatchers(HttpMethod.GET, "/api/journal-audit/plateforme").hasRole(SUPER_ADMIN)
                 .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
+                // --- Statistiques plateforme (tous établissements) : réservé au SUPER_ADMIN, déclaré
+                // avant le catch-all GET générique plus bas qui l'exclut explicitement. ---
+                .requestMatchers(HttpMethod.GET, "/api/statistiques/plateforme").hasRole(SUPER_ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
 
                 // --- Années scolaires : changer l'année active impacte tout l'établissement ---

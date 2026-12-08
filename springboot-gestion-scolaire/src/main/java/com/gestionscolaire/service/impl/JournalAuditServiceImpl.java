@@ -64,4 +64,22 @@ public class JournalAuditServiceImpl implements JournalAuditService {
         return journalAuditRepository.findByEntiteConcerneeAndIdEntiteAndEtablissementId(
                 entiteConcernee, idEntite, TenantContext.get(), pageable);
     }
+
+    /** Bornes par défaut quand depuis/jusqua ne sont pas fournis - cf. rechercherPourPlateforme. */
+    private static final LocalDateTime DEPUIS_PAR_DEFAUT = LocalDateTime.of(1970, 1, 1, 0, 0);
+    private static final int ANNEES_HORIZON_PAR_DEFAUT = 100;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<JournalAudit> findPourPlateforme(UUID etablissementId, UUID utilisateurId, String action,
+            String entiteConcernee, LocalDateTime depuis, LocalDateTime jusqua, Pageable pageable) {
+        // Volontairement sans TenantContext.get() : c'est précisément ce qui permet au SUPER_ADMIN
+        // de voir tous les établissements (cf. SecurityConfig pour la restriction de rôle).
+        // depuis/jusqua ne doivent jamais être null au moment de l'appel repository - cf. le
+        // commentaire sur JournalAuditRepository.rechercherPourPlateforme.
+        LocalDateTime depuisEffectif = depuis != null ? depuis : DEPUIS_PAR_DEFAUT;
+        LocalDateTime jusquaEffectif = jusqua != null ? jusqua : LocalDateTime.now().plusYears(ANNEES_HORIZON_PAR_DEFAUT);
+        return journalAuditRepository.rechercherPourPlateforme(
+                etablissementId, utilisateurId, action, entiteConcernee, depuisEffectif, jusquaEffectif, pageable);
+    }
 }

@@ -1,10 +1,14 @@
 package com.gestionscolaire.web;
 
 import com.gestionscolaire.backup.BackupService;
+import com.gestionscolaire.controller.JournalAuditController;
 import com.gestionscolaire.controller.SauvegardeController;
+import com.gestionscolaire.controller.StatistiqueController;
 import com.gestionscolaire.controller.UtilisateurController;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.service.JournalAuditService;
+import com.gestionscolaire.service.StatistiquePlateformeService;
+import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -30,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * autorisé passe la sécurité") a besoin d'un signal distinct de 401/403, un 404 (aucun
  * gestionnaire ici) y suffit très bien.
  */
-@WebMvcTest(controllers = { SauvegardeController.class, UtilisateurController.class })
+@WebMvcTest(controllers = { SauvegardeController.class, UtilisateurController.class, JournalAuditController.class,
+        StatistiqueController.class })
 class SecurityRulesTest extends ControllerTestSupport {
 
     @MockBean
@@ -41,6 +46,12 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @MockBean
     private UtilisateurService utilisateurService;
+
+    @MockBean
+    private StatistiqueService statistiqueService;
+
+    @MockBean
+    private StatistiquePlateformeService statistiquePlateformeService;
 
     private String bearer(String login, Role role) {
         return "Bearer " + jeton(login, role);
@@ -197,5 +208,54 @@ class SecurityRulesTest extends ControllerTestSupport {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().is(not(401)))
                 .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 10 : audit plateforme, SUPER_ADMIN seul (/api/journal-audit/plateforme) - la
+    // règle ADMIN générique sur /api/journal-audit/** ne doit PAS s'appliquer ici. ---
+
+    @Test
+    void journalAuditPlateforme_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/journal-audit/plateforme")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void journalAuditPlateforme_admin_403() throws Exception {
+        mockMvc.perform(get("/api/journal-audit/plateforme")
+                        .header("Authorization", bearer("admin.test", Role.ADMINISTRATEUR)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void journalAuditPlateforme_superAdmin_200() throws Exception {
+        when(journalAuditService.findPourPlateforme(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Page.empty());
+        mockMvc.perform(get("/api/journal-audit/plateforme")
+                        .header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
+                .andExpect(status().isOk());
+    }
+
+    // --- Groupe 11 : statistiques plateforme, SUPER_ADMIN seul (/api/statistiques/plateforme) -
+    // le catch-all GET générique (qui exclut SUPER_ADMIN) ne doit PAS s'appliquer ici. ---
+
+    @Test
+    void statistiquesPlateforme_sansJeton_401() throws Exception {
+        mockMvc.perform(get("/api/statistiques/plateforme")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void statistiquesPlateforme_admin_403() throws Exception {
+        mockMvc.perform(get("/api/statistiques/plateforme")
+                        .header("Authorization", bearer("admin.test", Role.ADMINISTRATEUR)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void statistiquesPlateforme_superAdmin_200() throws Exception {
+        when(statistiquePlateformeService.genererStatistiquesPlateforme()).thenReturn(
+                new com.gestionscolaire.dto.StatistiquesPlateformeDto(0, 0, List.of(), 0, 0,
+                        java.math.BigDecimal.ZERO, 0, List.of()));
+        mockMvc.perform(get("/api/statistiques/plateforme")
+                        .header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
+                .andExpect(status().isOk());
     }
 }

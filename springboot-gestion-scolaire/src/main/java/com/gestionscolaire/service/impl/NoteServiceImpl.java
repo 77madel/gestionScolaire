@@ -12,6 +12,7 @@ import com.gestionscolaire.model.Note;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.model.enums.TypeEvaluation;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.NoteRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -38,6 +39,7 @@ public class NoteServiceImpl implements NoteService {
 
     private final NoteRepository noteRepository;
     private final EtablissementRepository etablissementRepository;
+    private final EvaluationRepository evaluationRepository;
     private final SecurityService securityService;
 
     @Override
@@ -96,6 +98,14 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional(readOnly = true)
     public List<Note> findByEvaluation(UUID evaluationId) {
+        Evaluation evaluation = evaluationRepository.findById(evaluationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Évaluation", evaluationId));
+        securityService.verifierMemeEtablissement(evaluation.getEtablissementId());
+        // Un enseignant ne voit les notes d'une évaluation que s'il est affecté à la classe/
+        // matière concernée - "ses élèves" au sens de la matrice de rôles, pas toute l'école.
+        securityService.verifierEnseignantAffecte(
+                evaluation.getClasse() != null ? evaluation.getClasse().getId() : null,
+                evaluation.getMatiere() != null ? evaluation.getMatiere().getId() : null);
         return noteRepository.findByEvaluationId(evaluationId);
     }
 

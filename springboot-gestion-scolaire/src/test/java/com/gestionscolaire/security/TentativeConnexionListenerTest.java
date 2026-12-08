@@ -2,6 +2,7 @@ package com.gestionscolaire.security;
 
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.JournalAuditService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -30,6 +31,9 @@ class TentativeConnexionListenerTest {
 
     @Mock
     private UtilisateurRepository utilisateurRepository;
+
+    @Mock
+    private JournalAuditService journalAuditService;
 
     @InjectMocks
     private TentativeConnexionListener listener;
