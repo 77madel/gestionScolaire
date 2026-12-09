@@ -3,5 +3,5 @@
 // À adapter à l'URL réelle du backend en production (reverse proxy, domaine, etc.).
 export const environment = {
   production: true,
-  apiUrl: 'https://api.votre-domaine.tld/api',
+  apiUrl: 'https://gestionscolaire-yq3u.onrender.com/api',
 };
