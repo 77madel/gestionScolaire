@@ -37,7 +37,11 @@ public class JwtService {
         claims.put("role", utilisateur.getRole().name());
         claims.put("nom", utilisateur.getNom());
         claims.put("prenom", utilisateur.getPrenom());
-        claims.put("etablissementId", utilisateur.getEtablissementId().toString());
+        // SUPER_ADMIN n'est rattaché à aucun établissement en particulier (cf. Utilisateur.java) :
+        // le claim est alors simplement absent du jeton - cf. extraireEtablissementId.
+        if (utilisateur.getEtablissementId() != null) {
+            claims.put("etablissementId", utilisateur.getEtablissementId().toString());
+        }
 
         Date maintenant = new Date();
         Date expiration = new Date(maintenant.getTime() + expirationMs);
@@ -63,8 +67,10 @@ public class JwtService {
         return extraireClaims(token).get("role", String.class);
     }
 
+    /** Null pour un compte SUPER_ADMIN (claim absent du jeton) - cf. genererToken. */
     public UUID extraireEtablissementId(String token) {
-        return UUID.fromString(extraireClaims(token).get("etablissementId", String.class));
+        String valeur = extraireClaims(token).get("etablissementId", String.class);
+        return valeur != null ? UUID.fromString(valeur) : null;
     }
 
     public boolean estValide(String token, UserDetails userDetails) {

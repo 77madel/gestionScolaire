@@ -53,12 +53,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                     // L'établissement de la requête vient du jeton (renseigné à la connexion),
                     // pas d'une nouvelle recherche en base - cf. TenantContext.
+                    // Null pour un compte SUPER_ADMIN (cf. JwtService.extraireEtablissementId) -
+                    // TenantContext.set(null) est volontaire, pas une fuite : ce rôle n'a aucun
+                    // établissement courant, cf. Utilisateur.java.
                     UUID etablissementId = jwtService.extraireEtablissementId(token);
                     TenantContext.set(etablissementId);
                     // Permet de retrouver dans les logs toutes les lignes d'un établissement ou
                     // d'un utilisateur donné (ex. incident signalé par un seul établissement
                     // parmi plusieurs) - cf. logback-spring.xml, docs/OBSERVABILITE.md.
-                    MDC.put("etablissementId", etablissementId.toString());
+                    MDC.put("etablissementId", etablissementId != null ? etablissementId.toString() : "-");
                     MDC.put("login", login);
                     changementMotDePasseRequis = userDetails instanceof CustomUserDetails cud
                             && cud.isMotDePasseAChanger();

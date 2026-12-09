@@ -18,6 +18,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// Un compte SUPER_ADMIN (etablissementId null, cf. Utilisateur.java) peut lui aussi demander une
+// réinitialisation de mot de passe - cf. V42__refresh_token_journal_audit_etablissement_nullable.sql.
+@AttributeOverride(name = "etablissementId", column = @Column(name = "etablissement_id", nullable = true, updatable = false))
 public class TokenReinitialisationMotDePasse extends EntiteEtablissement {
 
     @Id

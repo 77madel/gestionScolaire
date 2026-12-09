@@ -21,6 +21,10 @@ import java.util.UUID;
 @Builder
 @SQLDelete(sql = "UPDATE utilisateur SET supprime = true, date_suppression = now() WHERE id = ?")
 @SQLRestriction("supprime = false")
+// SUPER_ADMIN est un rôle plateforme, pas rattaché à un établissement en particulier (cf.
+// UtilisateurServiceImpl) : contrairement à toute autre entité EntiteEtablissement, ce lien peut
+// donc être absent pour ce seul rôle - cf. V41__utilisateur_etablissement_nullable.sql.
+@AttributeOverride(name = "etablissementId", column = @Column(name = "etablissement_id", nullable = true, updatable = false))
 public class Utilisateur extends EntiteSupprimable {
 
     @Id

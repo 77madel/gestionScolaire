@@ -16,6 +16,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// Une connexion réussie/échouée d'un compte SUPER_ADMIN (etablissementId null, cf.
+// Utilisateur.java) est tracée elle aussi - cf. TentativeConnexionListener,
+// V42__refresh_token_journal_audit_etablissement_nullable.sql.
+@AttributeOverride(name = "etablissementId", column = @Column(name = "etablissement_id", nullable = true, updatable = false))
 public class JournalAudit extends EntiteEtablissement {
 
     @Id
