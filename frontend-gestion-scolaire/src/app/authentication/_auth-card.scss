@@ -1,0 +1,158 @@
+/**
+ * Carte d'authentification partagée (connexion, mot de passe oublié, réinitialisation) - mêmes
+ * classes réutilisées par les 3 pages via @import, pour une seule source de vérité visuelle.
+ * Variables --ui-* : cf. src/assets/scss/_theme-tokens.scss (compatible thème sombre "body.dark").
+ */
+
+.auth-page {
+  background: linear-gradient(135deg, var(--ui-brand) 0%, var(--ui-brand-soft-text) 100%);
+  padding: 1rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--ui-surface);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  padding: 2.75rem 2.25rem;
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+
+  &__logo {
+    height: 36px;
+  }
+
+  &__brand-name {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ui-text);
+  }
+
+  &__subtitle {
+    text-align: center;
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 2rem;
+  }
+
+  &__footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--ui-text-muted);
+  }
+}
+
+.auth-field {
+  margin-bottom: 1.1rem;
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ui-text-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  &__input {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  &__icon {
+    position: absolute;
+    left: 14px;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-muted);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.6rem;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: 12px;
+    background: var(--ui-surface-sunken);
+    color: var(--ui-text);
+    font-size: 0.9rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &::placeholder {
+      color: var(--ui-text-muted);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--ui-brand);
+      box-shadow: 0 0 0 3px var(--ui-brand-soft);
+      background: var(--ui-surface);
+    }
+  }
+}
+
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.3rem;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .form-check-label {
+    color: var(--ui-text-muted);
+    font-size: 0.82rem;
+  }
+
+  &__link {
+    color: var(--ui-brand);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.auth-alert {
+  font-size: 0.85rem;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 0.8rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--ui-brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+
+  &:hover {
+    opacity: 0.92;
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

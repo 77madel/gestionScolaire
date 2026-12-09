@@ -1,43 +1,58 @@
-<main class="d-flex align-items-center min-vh-100 py-3 py-md-0">
-  <div class="container">
-    <div class="auth-card">
-      <div class="row">
-        <div class="col-12">
-          <div class="card card-primary">
-            <div class="card-header">
-              <h4>Reset Password</h4>
-            </div>
-            <div class="card-body">
-              <p class="text-muted">Enter Your New Password</p>
-              <form method="POST">
-                <div class="form-group">
-                  <label for="email">Email</label>
-                  <input id="email" type="email" class="form-control" name="email" tabindex="1" required autofocus>
-                </div>
-                <div class="form-group">
-                  <label for="password">New Password</label>
-                  <input id="password" type="password" class="form-control pwstrength" data-indicator="pwindicator"
-                    name="password" tabindex="2" required>
-                  <div id="pwindicator" class="pwindicator">
-                    <div class="bar"></div>
-                    <div class="label"></div>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label for="password-confirm">Confirm Password</label>
-                  <input id="password-confirm" type="password" class="form-control" name="confirm-password" tabindex="2"
-                    required>
-                </div>
-                <div class="form-group">
-                  <button type="submit" class="btn btn-primary btn-lg btn-block" tabindex="4">
-                    Reset Password
-                  </button>
-                </div>
-              </form>
-            </div>
+<main class="auth-page d-flex align-items-center justify-content-center min-vh-100 py-4">
+  <div class="auth-card">
+    <div class="auth-card__brand">
+      <img src="assets/images/logo.png" alt="logo" class="auth-card__logo">
+      <span class="auth-card__brand-name">Oreva</span>
+    </div>
+
+    @if (!token) {
+      <div class="alert alert-danger auth-alert">
+        Lien de réinitialisation invalide. Merci de refaire une demande.
+      </div>
+      <div class="auth-card__footer">
+        <a routerLink="/authentication/forgot" class="auth-row__link">Faire une nouvelle demande</a>
+      </div>
+    } @else if (reussite) {
+      <div class="alert alert-success auth-alert">
+        Votre mot de passe a été réinitialisé avec succès.
+      </div>
+      <div class="auth-card__footer">
+        <a routerLink="/authentication/signin" class="auth-row__link">Se connecter</a>
+      </div>
+    } @else {
+      <p class="auth-card__subtitle">Choisissez votre nouveau mot de passe (8 caractères minimum).</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="auth-field">
+          <label for="nouveauMotDePasse">Nouveau mot de passe</label>
+          <div class="auth-field__input">
+            <i-feather name="key" class="auth-field__icon"></i-feather>
+            <input id="nouveauMotDePasse" type="password" formControlName="nouveauMotDePasse"
+              placeholder="Nouveau mot de passe" autocomplete="new-password" autofocus>
           </div>
         </div>
-      </div>
-    </div>
+
+        <div class="auth-field">
+          <label for="confirmation">Confirmer le mot de passe</label>
+          <div class="auth-field__input">
+            <i-feather name="key" class="auth-field__icon"></i-feather>
+            <input id="confirmation" type="password" formControlName="confirmation"
+              placeholder="Confirmer le mot de passe" autocomplete="new-password">
+          </div>
+        </div>
+
+        @if (form.errors?.['motsDePasseDifferents'] && form.get('confirmation')?.touched) {
+          <div class="alert alert-danger auth-alert">Les mots de passe ne correspondent pas.</div>
+        }
+
+        @if (erreur) {
+          <div class="alert alert-danger auth-alert">{{ erreur }}</div>
+        }
+
+        <button type="submit" class="auth-submit" [disabled]="envoiEnCours">
+          {{ envoiEnCours ? 'Réinitialisation…' : 'Réinitialiser le mot de passe' }}
+        </button>
+      </form>
+    }
   </div>
 </main>

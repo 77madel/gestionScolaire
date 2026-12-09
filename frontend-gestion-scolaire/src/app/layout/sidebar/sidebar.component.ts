@@ -78,7 +78,31 @@ const MENU_SUPER_ADMIN: RouteInfo[] = [
     badgeClass: '',
     submenu: [],
   },
+  {
+    path: '/guide',
+    title: 'Guide',
+    iconType: 'feather',
+    icon: 'help-circle',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
 ];
+
+/** Entrée de menu "Guide" commune à tous les rôles - cf. GuideComponent. */
+const MENU_GUIDE: RouteInfo = {
+  path: '/guide',
+  title: 'Guide',
+  iconType: 'feather',
+  icon: 'help-circle',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
 
 /** Menu réduit pour les comptes ÉLÈVE/PARENT : aucun écran d'administration, uniquement leur espace de consultation - cf. COM-03. */
 const MENU_ELEVE_PARENT: RouteInfo[] = [
@@ -306,16 +330,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const role = this.authService.sessionValue?.role;
     if (role === Role.ELEVE) {
-      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE];
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
     } else if (role === Role.PARENT) {
-      this.sidebarItems = MENU_ELEVE_PARENT;
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_GUIDE];
     } else if (role === Role.ENSEIGNANT) {
-      this.sidebarItems = MENU_ENSEIGNANT;
+      this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];
     } else if (role === Role.SUPER_ADMIN) {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
       this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
-        this.sidebarItems = routes.filter((sidebarItem) => sidebarItem);
+        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem), MENU_GUIDE];
       });
     }
     this.initLeftSidebar();

@@ -1,29 +1,40 @@
-<main class="d-flex align-items-center min-vh-100 py-3 py-md-0">
-  <div class="container">
-    <div class="row">
-      <div class="auth-card">
-        <div class="col-12">
-          <div class="card card-primary">
-            <div class="card-header">
-              <h4>Forgot Password</h4>
-            </div>
-            <div class="card-body">
-              <p class="text-muted">We will send a link to reset your password</p>
-              <form method="POST">
-                <div class="form-group">
-                  <label for="email">Email</label>
-                  <input id="email" type="email" class="form-control" name="email" tabindex="1" required autofocus>
-                </div>
-                <div class="form-group">
-                  <button type="submit" class="btn btn-primary btn-lg btn-block" tabindex="4">
-                    Forgot Password
-                  </button>
-                </div>
-              </form>
-            </div>
+<main class="auth-page d-flex align-items-center justify-content-center min-vh-100 py-4">
+  <div class="auth-card">
+    <div class="auth-card__brand">
+      <img src="assets/images/logo.png" alt="logo" class="auth-card__logo">
+      <span class="auth-card__brand-name">Oreva</span>
+    </div>
+
+    @if (!envoye) {
+      <p class="auth-card__subtitle">
+        Saisissez votre identifiant ou votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="auth-field">
+          <label for="identifiant">Identifiant ou e-mail</label>
+          <div class="auth-field__input">
+            <i-feather name="mail" class="auth-field__icon"></i-feather>
+            <input id="identifiant" type="text" formControlName="identifiant" placeholder="Identifiant ou e-mail" autocomplete="username" autofocus>
           </div>
         </div>
+
+        @if (erreur) {
+          <div class="alert alert-danger auth-alert">{{ erreur }}</div>
+        }
+
+        <button type="submit" class="auth-submit" [disabled]="envoiEnCours">
+          {{ envoiEnCours ? 'Envoi en cours…' : 'Envoyer le lien de réinitialisation' }}
+        </button>
+      </form>
+    } @else {
+      <div class="alert alert-success auth-alert">
+        Si un compte existe avec cet identifiant, un e-mail vient de vous être envoyé avec un lien pour réinitialiser votre mot de passe.
       </div>
+    }
+
+    <div class="auth-card__footer">
+      <a routerLink="/authentication/signin" class="auth-row__link">Retour à la connexion</a>
     </div>
   </div>
 </main>

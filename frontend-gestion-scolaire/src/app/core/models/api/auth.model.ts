@@ -18,6 +18,15 @@ export interface RefreshRequest {
   refreshToken: string;
 }
 
+export interface DemandeReinitialisationRequest {
+  identifiant: string;
+}
+
+export interface ReinitialisationMotDePasseRequest {
+  token: string;
+  nouveauMotDePasse: string;
+}
+
 /** Ce qui est réellement conservé côté client (localStorage) après connexion. */
 export interface SessionUtilisateur {
   token: string;

@@ -4,6 +4,14 @@ server:
   # avant extinction - pertinent notamment pour le redémarrage auto-déclenché après une
   # restauration de sauvegarde (cf. BackupService.restaurer).
   shutdown: graceful
+  tomcat:
+    threads:
+      # Défauts Spring Boot (200/10) bien trop bas pour un pic de connexions simultanées (ex.
+      # rentrée des cours) : au-delà, les requêtes excédentaires attendent dans accept-count puis
+      # sont rejetées. Valeurs à recalibrer selon le nombre de coeurs/la RAM du serveur cible.
+      max: ${TOMCAT_THREADS_MAX:400}
+      min-spare: ${TOMCAT_THREADS_MIN_SPARE:20}
+    accept-count: ${TOMCAT_ACCEPT_COUNT:200}
 
 spring:
   application:
@@ -17,6 +25,14 @@ spring:
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:root}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Défaut Spring Boot (10) : sous un pic de charge, les requêtes au-delà de ce nombre
+      # attendent une connexion libre puis échouent après connection-timeout (SQLTransientConnectionException,
+      # typiquement remontée en 500 côté API) - cf. docker-compose.yml (Postgres par défaut :
+      # max_connections=100, laisser de la marge si plusieurs instances de l'app tournent en parallèle).
+      maximum-pool-size: ${DB_POOL_MAX:50}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:30000}
 
   jpa:
     hibernate:
@@ -57,6 +73,9 @@ jwt:
   refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
 
 app:
+  # URL publique du frontend Angular - utilisée pour construire le lien cliquable dans l'e-mail
+  # de réinitialisation de mot de passe (cf. ReinitialisationMotDePasseServiceImpl).
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
   storage:
     # Répertoire où sont écrits les PDF générés (cartes, bulletins).
     dir: ${STORAGE_DIR:./storage}
@@ -76,6 +95,9 @@ app:
     # verrouillage temporaire après trop d'échecs successifs, remis à zéro dès une connexion réussie.
     tentatives-max-connexion: ${TENTATIVES_MAX_CONNEXION:5}
     duree-verrouillage-minutes: ${DUREE_VERROUILLAGE_MINUTES:15}
+    # Durée de validité du lien de réinitialisation de mot de passe envoyé par e-mail (jeton à
+    # usage unique) - cf. ReinitialisationMotDePasseServiceImpl.
+    reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}
   mail:
     from: ${MAIL_FROM:no-reply@ecole.test}
   sms:
@@ -87,7 +109,10 @@ app:
 
 logging:
   level:
-    org.hibernate.SQL: debug
+    # "debug" loggue l'intégralité des requêtes SQL (utile en développement) : sous forte charge,
+    # ce volume d'écriture I/O devient lui-même un goulot d'étranglement - défaut "warn" sûr en
+    # production, repasser à "debug" localement via LOGGING_LEVEL_HIBERNATE_SQL si besoin.
+    org.hibernate.SQL: ${LOGGING_LEVEL_HIBERNATE_SQL:warn}
 
 management:
   endpoints:

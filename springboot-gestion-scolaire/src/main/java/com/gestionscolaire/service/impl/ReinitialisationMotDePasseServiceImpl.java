@@ -1,0 +1,107 @@
+package com.gestionscolaire.service.impl;
+
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.gateway.EmailGateway;
+import com.gestionscolaire.model.TokenReinitialisationMotDePasse;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.repository.RefreshTokenRepository;
+import com.gestionscolaire.repository.TokenReinitialisationMotDePasseRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.ReinitialisationMotDePasseService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Jamais d'exception ni de différence de comportement observable selon qu'un identifiant existe
+ * ou non côté demander() - cf. plan "Mot de passe oublié" (anti-énumération de comptes).
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+@Slf4j
+public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMotDePasseService {
+
+    private final TokenReinitialisationMotDePasseRepository tokenRepository;
+    private final UtilisateurRepository utilisateurRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailGateway emailGateway;
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
+    @Value("${app.securite.reinitialisation-expiration-minutes}")
+    private long expirationMinutes;
+
+    @Override
+    public void demander(String identifiant) {
+        Optional<Utilisateur> utilisateurOpt = utilisateurRepository.findByLogin(identifiant)
+                .or(() -> utilisateurRepository.findByEmail(identifiant));
+        if (utilisateurOpt.isEmpty()) {
+            log.info("Demande de réinitialisation pour un identifiant inconnu (aucun e-mail envoyé).");
+            return;
+        }
+        Utilisateur utilisateur = utilisateurOpt.get();
+        if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
+            log.warn("Compte {} sans e-mail : réinitialisation impossible.", utilisateur.getLogin());
+            return;
+        }
+
+        TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
+                .utilisateur(utilisateur)
+                .token(UUID.randomUUID().toString())
+                .dateExpiration(LocalDateTime.now().plusMinutes(expirationMinutes))
+                .utilise(Boolean.FALSE)
+                .dateCreation(LocalDateTime.now())
+                .build();
+        token.setEtablissementId(utilisateur.getEtablissementId());
+        tokenRepository.save(token);
+
+        String lien = frontendUrl + "/authentication/reset?token=" + token.getToken();
+        boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Réinitialisation de votre mot de passe",
+                "Bonjour " + utilisateur.getPrenom() + " " + utilisateur.getNom() + ",\n\n"
+                        + "Vous avez demandé la réinitialisation de votre mot de passe.\n\n"
+                        + "Cliquez sur ce lien pour choisir un nouveau mot de passe (valable "
+                        + expirationMinutes + " minutes) :\n" + lien + "\n\n"
+                        + "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : "
+                        + "votre mot de passe actuel reste inchangé.");
+        if (!envoye) {
+            log.error("Échec de l'envoi de l'e-mail de réinitialisation au compte {} ({})",
+                    utilisateur.getLogin(), utilisateur.getEmail());
+        }
+    }
+
+    @Override
+    public void reinitialiser(String token, String nouveauMotDePasse) {
+        TokenReinitialisationMotDePasse tokenEntite = tokenRepository.findByToken(token)
+                .orElseThrow(() -> new RegleGestionException("Lien de réinitialisation invalide."));
+        if (Boolean.TRUE.equals(tokenEntite.getUtilise())) {
+            throw new RegleGestionException("Ce lien de réinitialisation a déjà été utilisé.");
+        }
+        if (tokenEntite.getDateExpiration().isBefore(LocalDateTime.now())) {
+            throw new RegleGestionException("Ce lien de réinitialisation a expiré.");
+        }
+
+        Utilisateur utilisateur = tokenEntite.getUtilisateur();
+        utilisateur.setMotDePasseHash(passwordEncoder.encode(nouveauMotDePasse));
+        utilisateur.setMotDePasseAChanger(false);
+        utilisateur.setTentativesEchoueesConnexion(0);
+        utilisateur.setVerrouilleJusqua(null);
+        utilisateurRepository.save(utilisateur);
+
+        tokenEntite.setUtilise(Boolean.TRUE);
+        tokenRepository.save(tokenEntite);
+
+        // Toute session ouverte ailleurs (autre appareil) redevient invalide - cohérent avec un
+        // changement de mot de passe volontaire.
+        refreshTokenRepository.deleteByUtilisateurId(utilisateur.getId());
+    }
+}

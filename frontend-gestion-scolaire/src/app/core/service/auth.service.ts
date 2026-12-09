@@ -2,7 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, RefreshRequest, SessionUtilisateur } from '../models/api/auth.model';
+import {
+  DemandeReinitialisationRequest,
+  LoginRequest,
+  LoginResponse,
+  RefreshRequest,
+  ReinitialisationMotDePasseRequest,
+  SessionUtilisateur,
+} from '../models/api/auth.model';
 
 const CLE_STOCKAGE = 'gs_session';
 
@@ -71,6 +78,17 @@ export class AuthService {
         error: () => {},
       });
     }
+  }
+
+  /** Toujours un succès côté API, qu'un compte corresponde ou non à l'identifiant - cf. AuthController. */
+  demanderReinitialisation(identifiant: string): Observable<void> {
+    const requete: DemandeReinitialisationRequest = { identifiant };
+    return this.http.post<void>(`${environment.apiUrl}/auth/mot-de-passe-oublie`, requete);
+  }
+
+  reinitialiserMotDePasse(token: string, nouveauMotDePasse: string): Observable<void> {
+    const requete: ReinitialisationMotDePasseRequest = { token, nouveauMotDePasse };
+    return this.http.post<void>(`${environment.apiUrl}/auth/reinitialiser-mot-de-passe`, requete);
   }
 
   private enregistrerSession(reponse: LoginResponse): void {

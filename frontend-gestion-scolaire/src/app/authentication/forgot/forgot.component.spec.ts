@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 
 import { ForgotComponent } from './forgot.component';
 
@@ -8,7 +9,7 @@ describe('ForgotComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    imports: [ForgotComponent]
+    imports: [ForgotComponent, HttpClientTestingModule]
 })
     .compileComponents();
   });

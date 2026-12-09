@@ -1,0 +1,23 @@
+@import '../ecole/_ui-ecole.scss';
+
+.guide-carte {
+  display: flex;
+  flex-direction: column;
+
+  &__icone {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+  }
+
+  &__description {
+    flex: 1;
+    margin-bottom: 1rem;
+  }
+}

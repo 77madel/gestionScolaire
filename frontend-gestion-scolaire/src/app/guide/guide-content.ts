@@ -1,0 +1,369 @@
+import { Role } from '@core';
+
+export interface SectionGuide {
+  icone: string;
+  titre: string;
+  description: string;
+  lien?: string;
+  libelleLien?: string;
+}
+
+export interface GuideRole {
+  intro: string;
+  sections: SectionGuide[];
+}
+
+/** Libellés affichés pour chaque rôle - cf. sidebar.component.ts, même mapping. */
+export const LIBELLES_ROLE_GUIDE: Record<Role, string> = {
+  [Role.ADMINISTRATEUR]: 'Administrateur',
+  [Role.SECRETARIAT]: 'Secrétariat',
+  [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
+  [Role.ENSEIGNANT]: 'Enseignant',
+  [Role.ELEVE]: 'Élève',
+  [Role.PARENT]: 'Parent',
+  [Role.SUPER_ADMIN]: 'Super administrateur',
+};
+
+/**
+ * Contenu du guide, propre à chaque rôle - cf. page Guide (un seul écran, le contenu affiché
+ * dépend du rôle réellement connecté, cf. GuideComponent).
+ */
+export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
+  [Role.ADMINISTRATEUR]: {
+    intro:
+      "En tant qu'Administrateur, vous pilotez l'ensemble de l'établissement : paramétrage général, " +
+      'gestion des droits, validation finale des inscriptions et supervision globale.',
+    sections: [
+      {
+        icone: 'calendar',
+        titre: 'Années scolaires',
+        description:
+          "Créez l'année scolaire et activez-la : elle devient la référence pour les inscriptions, " +
+          "l'emploi du temps et les bulletins.",
+        lien: '/ecole/annees-scolaires',
+        libelleLien: 'Gérer les années scolaires',
+      },
+      {
+        icone: 'grid',
+        titre: 'Classes, niveaux, filières, matières',
+        description: "Structurez l'organisation pédagogique de l'établissement avant le début des inscriptions.",
+        lien: '/ecole/classes',
+        libelleLien: 'Gérer les classes',
+      },
+      {
+        icone: 'shield',
+        titre: 'Comptes utilisateurs',
+        description:
+          'Créez les comptes du personnel (secrétariat, enseignants, direction pédagogique) : le mot de ' +
+          'passe est généré et envoyé par e-mail, jamais saisi par vous.',
+        lien: '/ecole/utilisateurs',
+        libelleLien: 'Gérer les comptes',
+      },
+      {
+        icone: 'clipboard',
+        titre: 'Validation finale des inscriptions',
+        description:
+          'Après la saisie par le secrétariat, validez le dossier pour déclencher automatiquement la ' +
+          "génération de la carte élève.",
+        lien: '/ecole/inscriptions',
+        libelleLien: 'Voir les inscriptions',
+      },
+      {
+        icone: 'flag',
+        titre: "Décisions de fin d'année",
+        description: 'Validez les décisions de passage, redoublement ou sortie proposées par la pédagogie.',
+        lien: '/ecole/decisions-fin-annee',
+        libelleLien: 'Voir les décisions',
+      },
+      {
+        icone: 'dollar-sign',
+        titre: 'Paiements scolarité',
+        description: 'Suivez les paiements de frais et de scolarité, et enregistrez les règlements.',
+        lien: '/ecole/paiements-scolarite',
+        libelleLien: 'Gérer les paiements',
+      },
+      {
+        icone: 'database',
+        titre: 'Sauvegardes',
+        description: 'Téléchargez une sauvegarde complète de la base, ou restaurez-en une précédente.',
+        lien: '/ecole/sauvegardes',
+        libelleLien: 'Voir les sauvegardes',
+      },
+    ],
+  },
+
+  [Role.SECRETARIAT]: {
+    intro:
+      'En tant que Secrétariat, vous gérez la vie scolaire au quotidien : saisie des inscriptions, ' +
+      'constitution des dossiers, cartes élèves et documents administratifs.',
+    sections: [
+      {
+        icone: 'clipboard',
+        titre: 'Inscriptions',
+        description:
+          "Saisissez les nouvelles inscriptions et réinscriptions ; l'administrateur les valide ensuite " +
+          'pour générer la carte élève.',
+        lien: '/ecole/inscriptions',
+        libelleLien: 'Saisir une inscription',
+      },
+      {
+        icone: 'users',
+        titre: 'Élèves',
+        description: 'Constituez et modifiez les dossiers élèves (identité, photo, statut).',
+        lien: '/ecole/eleves',
+        libelleLien: 'Voir les élèves',
+      },
+      {
+        icone: 'phone',
+        titre: 'Tuteurs',
+        description: 'Enregistrez les tuteurs/parents et leurs coordonnées.',
+        lien: '/ecole/tuteurs',
+        libelleLien: 'Gérer les tuteurs',
+      },
+      {
+        icone: 'credit-card',
+        titre: 'Cartes élèves',
+        description: "Éditez, dupliquez (carte perdue/abîmée) ou annulez une carte scolaire.",
+        lien: '/ecole/cartes-eleves',
+        libelleLien: 'Gérer les cartes',
+      },
+      {
+        icone: 'dollar-sign',
+        titre: 'Paiements scolarité',
+        description: "Enregistrez les paiements de frais d'inscription et de scolarité.",
+        lien: '/ecole/paiements-scolarite',
+        libelleLien: 'Gérer les paiements',
+      },
+      {
+        icone: 'log-out',
+        titre: "Sorties d'élèves",
+        description: "Enregistrez la sortie définitive d'un élève de l'établissement.",
+        lien: '/ecole/sorties-eleves',
+        libelleLien: 'Gérer les sorties',
+      },
+      {
+        icone: 'file',
+        titre: 'Pièces justificatives',
+        description: "Déposez et classez les documents administratifs d'un dossier élève.",
+        lien: '/ecole/eleves',
+        libelleLien: 'Voir les élèves',
+      },
+    ],
+  },
+
+  [Role.RESPONSABLE_PEDAGOGIQUE]: {
+    intro:
+      "En tant que Responsable pédagogique, vous organisez l'enseignement : affectation des " +
+      'enseignants, emploi du temps et gestion des salles.',
+    sections: [
+      {
+        icone: 'user-check',
+        titre: 'Affectations enseignants',
+        description: "Affectez chaque enseignant à ses classes et matières pour l'année active.",
+        lien: '/ecole/affectations-enseignants',
+        libelleLien: 'Gérer les affectations',
+      },
+      {
+        icone: 'clock',
+        titre: 'Emploi du temps',
+        description: 'Construisez et modifiez les créneaux de cours de chaque classe.',
+        lien: '/ecole/emploi-du-temps',
+        libelleLien: "Gérer l'emploi du temps",
+      },
+      {
+        icone: 'map-pin',
+        titre: 'Salles',
+        description: "Gérez les salles disponibles pour l'affectation des cours.",
+        lien: '/ecole/salles',
+        libelleLien: 'Gérer les salles',
+      },
+      {
+        icone: 'flag',
+        titre: "Décisions de fin d'année",
+        description: 'Proposez les décisions de passage, redoublement ou sortie pour validation par la direction.',
+        lien: '/ecole/decisions-fin-annee',
+        libelleLien: 'Gérer les décisions',
+      },
+      {
+        icone: 'edit-3',
+        titre: 'Dérogations de notes',
+        description:
+          "Accordez une dérogation exceptionnelle de date limite de saisie pour une évaluation précise.",
+        lien: '/ecole/evaluations',
+        libelleLien: 'Voir les évaluations',
+      },
+    ],
+  },
+
+  [Role.ENSEIGNANT]: {
+    intro:
+      'En tant qu\'Enseignant, vous suivez vos classes au quotidien : emploi du temps, appel, ' +
+      'évaluations, notes, cours et devoirs.',
+    sections: [
+      {
+        icone: 'clock',
+        titre: 'Mon emploi du temps',
+        description: 'Consultez vos créneaux de cours de la semaine.',
+        lien: '/espace-enseignant/emploi-du-temps',
+        libelleLien: 'Voir mon emploi du temps',
+      },
+      {
+        icone: 'check-square',
+        titre: 'Appel',
+        description: 'Faites l\'appel (absences, retards) pour chacun de vos créneaux.',
+        lien: '/ecole/appel',
+        libelleLien: "Faire l'appel",
+      },
+      {
+        icone: 'edit-3',
+        titre: 'Évaluations',
+        description: 'Créez vos évaluations (devoirs, compositions, examens) pour vos classes affectées.',
+        lien: '/ecole/evaluations',
+        libelleLien: 'Gérer mes évaluations',
+      },
+      {
+        icone: 'check-square',
+        titre: 'Saisie des notes',
+        description: "Saisissez les notes de vos élèves avant la date limite de la période.",
+        lien: '/ecole/notes',
+        libelleLien: 'Saisir des notes',
+      },
+      {
+        icone: 'folder',
+        titre: 'Mes cours',
+        description: 'Déposez vos supports de cours (chapitres, documents) pour vos élèves.',
+        lien: '/espace-enseignant/mes-cours',
+        libelleLien: 'Gérer mes cours',
+      },
+      {
+        icone: 'edit-3',
+        titre: 'Devoirs',
+        description: 'Donnez des devoirs à vos élèves et corrigez leurs réponses déposées.',
+        lien: '/espace-enseignant/devoirs',
+        libelleLien: 'Gérer les devoirs',
+      },
+    ],
+  },
+
+  [Role.ELEVE]: {
+    intro: 'Bienvenue dans votre espace élève : consultez votre dossier, votre emploi du temps et vos résultats.',
+    sections: [
+      {
+        icone: 'user',
+        titre: 'Mon dossier',
+        description: "Consultez vos informations d'inscription.",
+        lien: '/espace-eleve/dossier',
+        libelleLien: 'Voir mon dossier',
+      },
+      {
+        icone: 'clock',
+        titre: 'Emploi du temps',
+        description: 'Consultez l\'emploi du temps de votre classe.',
+        lien: '/espace-eleve/emploi-du-temps',
+        libelleLien: "Voir l'emploi du temps",
+      },
+      {
+        icone: 'calendar',
+        titre: 'Absences',
+        description: 'Consultez l\'historique de vos absences et retards.',
+        lien: '/espace-eleve/absences',
+        libelleLien: 'Voir mes absences',
+      },
+      {
+        icone: 'file-text',
+        titre: 'Bulletins',
+        description: 'Téléchargez vos bulletins déjà publiés.',
+        lien: '/espace-eleve/bulletins',
+        libelleLien: 'Voir mes bulletins',
+      },
+      {
+        icone: 'book-open',
+        titre: 'Mes cours',
+        description: 'Accédez aux supports de cours déposés par vos enseignants.',
+        lien: '/espace-eleve/cours',
+        libelleLien: 'Voir mes cours',
+      },
+      {
+        icone: 'edit-3',
+        titre: 'Devoirs',
+        description: 'Consultez les devoirs donnés et déposez vos réponses.',
+        lien: '/espace-eleve/devoirs',
+        libelleLien: 'Voir mes devoirs',
+      },
+    ],
+  },
+
+  [Role.PARENT]: {
+    intro: 'Bienvenue dans votre espace parent : suivez la scolarité de votre enfant.',
+    sections: [
+      {
+        icone: 'user',
+        titre: 'Dossier',
+        description: "Consultez le dossier d'inscription de votre enfant.",
+        lien: '/espace-eleve/dossier',
+        libelleLien: 'Voir le dossier',
+      },
+      {
+        icone: 'clock',
+        titre: 'Emploi du temps',
+        description: 'Consultez l\'emploi du temps de la classe de votre enfant.',
+        lien: '/espace-eleve/emploi-du-temps',
+        libelleLien: "Voir l'emploi du temps",
+      },
+      {
+        icone: 'calendar',
+        titre: 'Absences',
+        description: 'Consultez l\'historique des absences et retards de votre enfant.',
+        lien: '/espace-eleve/absences',
+        libelleLien: 'Voir les absences',
+      },
+      {
+        icone: 'file-text',
+        titre: 'Bulletins',
+        description: 'Téléchargez les bulletins déjà publiés de votre enfant.',
+        lien: '/espace-eleve/bulletins',
+        libelleLien: 'Voir les bulletins',
+      },
+    ],
+  },
+
+  [Role.SUPER_ADMIN]: {
+    intro:
+      'En tant que Super administrateur, vous pilotez la plateforme : établissements, sauvegardes et ' +
+      'audit, tous établissements confondus.',
+    sections: [
+      {
+        icone: 'bar-chart-2',
+        titre: 'Tableau de bord',
+        description:
+          'Visualisez les agrégats tous établissements confondus : comptes, élèves, paiements, ' +
+          'connexions échouées.',
+        lien: '/plateforme/dashboard',
+        libelleLien: 'Voir le tableau de bord',
+      },
+      {
+        icone: 'briefcase',
+        titre: 'Établissements',
+        description:
+          'Inscrivez un nouvel établissement avec son premier compte administrateur, activez ou ' +
+          'désactivez un établissement existant.',
+        lien: '/plateforme/etablissements',
+        libelleLien: 'Gérer les établissements',
+      },
+      {
+        icone: 'database',
+        titre: 'Sauvegardes',
+        description: 'Téléchargez ou restaurez une sauvegarde complète de la base partagée.',
+        lien: '/ecole/sauvegardes',
+        libelleLien: 'Voir les sauvegardes',
+      },
+      {
+        icone: 'activity',
+        titre: 'Audit',
+        description: 'Consultez l\'activité de tous les établissements : actions, connexions, sécurité.',
+        lien: '/plateforme/audit',
+        libelleLien: "Voir l'audit",
+      },
+    ],
+  },
+};

@@ -1,13 +1,16 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.DemandeReinitialisationDto;
 import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.dto.LoginResponseDto;
 import com.gestionscolaire.dto.RefreshRequestDto;
+import com.gestionscolaire.dto.ReinitialisationMotDePasseDto;
 import com.gestionscolaire.model.RefreshToken;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.JwtService;
 import com.gestionscolaire.security.RefreshTokenService;
+import com.gestionscolaire.service.ReinitialisationMotDePasseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +37,7 @@ public class AuthController {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UtilisateurRepository utilisateurRepository;
+    private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
 
     @PostMapping("/login")
     public LoginResponseDto login(@Valid @RequestBody LoginRequestDto dto) {
@@ -71,6 +75,22 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequestDto dto) {
         refreshTokenService.revoquer(dto.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Toujours une 204, qu'un compte corresponde ou non à l'identifiant - ne jamais révéler
+     * l'existence d'un compte (cf. ReinitialisationMotDePasseService.demander).
+     */
+    @PostMapping("/mot-de-passe-oublie")
+    public ResponseEntity<Void> demanderReinitialisation(@Valid @RequestBody DemandeReinitialisationDto dto) {
+        reinitialisationMotDePasseService.demander(dto.identifiant());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reinitialiser-mot-de-passe")
+    public ResponseEntity<Void> reinitialiserMotDePasse(@Valid @RequestBody ReinitialisationMotDePasseDto dto) {
+        reinitialisationMotDePasseService.reinitialiser(dto.token(), dto.nouveauMotDePasse());
         return ResponseEntity.noContent().build();
     }
 }

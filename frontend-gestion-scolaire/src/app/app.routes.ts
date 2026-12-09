@@ -29,6 +29,13 @@ export const APP_ROUTE: Route[] = [
                     import('./mon-compte/mon-compte.routes').then((m) => m.MON_COMPTE_ROUTE),
             },
             {
+                // Accessible à tout rôle connecté, pas de RoleGuard - cf. GuideComponent qui
+                // adapte lui-même son contenu au rôle réellement connecté.
+                path: 'guide',
+                loadChildren: () =>
+                    import('./guide/guide.routes').then((m) => m.GUIDE_ROUTE),
+            },
+            {
                 path: 'espace-enseignant/tableau-de-bord',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.ENSEIGNANT] },
