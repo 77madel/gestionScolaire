@@ -22,10 +22,13 @@ public class AppsScriptEmailGateway implements EmailGateway {   // même interfa
         this.url = url.trim();
         this.token = token.trim();
     }
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(AppsScriptEmailGateway.class);
 
     @Override
     public boolean envoyer(String destinataire, String sujet, String contenu) {   // adapte à ta signature
-        client.post().uri(url)
+       try{
+           client.post().uri(url)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
                         "token", token,
@@ -34,6 +37,11 @@ public class AppsScriptEmailGateway implements EmailGateway {   // même interfa
                         "html", contenu))
                 .retrieve()
                 .toBodilessEntity();
-        return false;
+        return true;
+       } catch (Exception e) {
+           log.error("Échec de l'envoi de l'e-mail à {} via Apps Script : {}", destinataire, e.getMessage());
+           return false;
+       }
+
     }
 }
