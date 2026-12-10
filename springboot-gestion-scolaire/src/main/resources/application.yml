@@ -100,6 +100,8 @@ app:
     reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}
   mail:
     from: ${MAIL_FROM:no-reply@ecole.test}
+    provider: ${MAIL_PROVIDER:smtp}
+    brevo-api-key: ${BREVO_API_KEY:}
   sms:
     # Passerelle SMS générique par HTTP POST (compatible Orange SMS API, Twilio, etc.
     # selon le format attendu par le fournisseur - à adapter dans HttpSmsGateway).
