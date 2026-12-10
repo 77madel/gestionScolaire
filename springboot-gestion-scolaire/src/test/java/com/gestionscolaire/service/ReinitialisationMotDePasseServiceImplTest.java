@@ -124,7 +124,8 @@ class ReinitialisationMotDePasseServiceImplTest {
         assertThat(tokenEnregistre.getUtilisateur()).isEqualTo(u);
         assertThat(tokenEnregistre.getUtilise()).isFalse();
         assertThat(tokenEnregistre.getEtablissementId()).isEqualTo(u.getEtablissementId());
-        assertThat(contenuEmail.getValue()).contains("http://localhost:4200/authentication/reset?token=" + tokenEnregistre.getToken());
+        // Le "#" est obligatoire : le frontend utilise HashLocationStrategy (cf. app.config.ts).
+        assertThat(contenuEmail.getValue()).contains("http://localhost:4200/#/authentication/reset?token=" + tokenEnregistre.getToken());
     }
 
     @Test

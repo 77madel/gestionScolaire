@@ -65,7 +65,11 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
         token.setEtablissementId(utilisateur.getEtablissementId());
         tokenRepository.save(token);
 
-        String lien = frontendUrl + "/authentication/reset?token=" + token.getToken();
+        // Le frontend Angular utilise HashLocationStrategy (cf. app.config.ts) : toute route doit
+        // être précédée de "#", sinon le routeur ne voit aucune route dans l'URL et retombe sur la
+        // racine (AuthGuard renvoie alors vers /authentication/signin) - cf. incident "la page de
+        // réinitialisation renvoie vers la connexion".
+        String lien = frontendUrl + "/#/authentication/reset?token=" + token.getToken();
         boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Réinitialisation de votre mot de passe",
                 "Bonjour " + utilisateur.getPrenom() + " " + utilisateur.getNom() + ",\n\n"
                         + "Vous avez demandé la réinitialisation de votre mot de passe.\n\n"
