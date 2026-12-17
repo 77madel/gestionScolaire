@@ -12,6 +12,7 @@ import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.DecisionFinAnnee;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Inscription;
 import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.model.Utilisateur;
@@ -36,11 +37,13 @@ import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.DecisionFinAnneeService;
 import com.gestionscolaire.service.InscriptionService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -54,6 +57,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
 
     private final DecisionFinAnneeRepository decisionFinAnneeRepository;
@@ -73,6 +77,11 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
 
     @Override
     public DecisionFinAnnee proposer(Eleve eleve, UUID anneeScolaireId) {
+        if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
+            throw new RegleGestionException(
+                    "L'élève " + eleve.getMatricule() + " a déjà quitté l'établissement : aucune décision de fin d'année ne peut être proposée.");
+        }
+
         AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(anneeScolaireId)
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", anneeScolaireId));
 
@@ -96,8 +105,8 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     /**
      * Détermine automatiquement passage/redoublement/sortie et le niveau de destination à partir
      * du bulletin de la période finale et du seuil de passage de l'établissement - cf. INS-09.
-     * Si la période finale, le bulletin ou l'inscription en cours sont introuvables, retombe sur
-     * une proposition neutre (passage, sans niveau) que l'administration devra ajuster elle-même.
+     * Si la période finale, l'inscription en cours ou le bulletin (avec une moyenne calculée) sont
+     * introuvables, échoue explicitement plutôt que de proposer un passage par défaut non fondé.
      */
     private PropositionAutomatique calculerPropositionAutomatique(Eleve eleve, UUID anneeScolaireId) {
         Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId)
@@ -113,7 +122,11 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 : null;
 
         if (bulletin == null || bulletin.getMoyenneGenerale() == null) {
-            return new PropositionAutomatique(TypeDecision.PASSAGE, null);
+            // Proposer "Passage" par défaut en l'absence de toute note donnait l'illusion d'une
+            // décision fondée sur des résultats réels - l'administration doit statuer elle-même.
+            throw new RegleGestionException(
+                    "Aucune note disponible pour l'élève " + eleve.getMatricule()
+                            + " sur la période finale : impossible de calculer une proposition automatique.");
         }
 
         BigDecimal seuilPassage = etablissementRepository.findById(TenantContext.get())
@@ -134,15 +147,29 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
 
     /**
      * Campagne de fin d'année : propose automatiquement une décision pour chaque élève inscrit
-     * et validé dans cette classe, qui n'a pas déjà de décision pour l'année scolaire donnée.
+     * et validé dans cette classe, qui n'a pas déjà de décision pour l'année scolaire donnée. Un
+     * élève déjà sorti est exclu (cf. SOR-03), et l'absence de note pour un élève donné n'interrompt
+     * pas la génération des autres - cf. proposer()/calculerPropositionAutomatique().
      */
     @Override
     public List<DecisionFinAnnee> proposerPourClasse(UUID classeId, UUID anneeScolaireId) {
-        return inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE).stream()
-                .map(inscription -> inscription.getEleve())
-                .filter(eleve -> decisionFinAnneeRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId).isEmpty())
-                .map(eleve -> proposer(eleve, anneeScolaireId))
-                .toList();
+        List<DecisionFinAnnee> propositions = new ArrayList<>();
+        for (Inscription inscription : inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)) {
+            Eleve eleve = inscription.getEleve();
+            if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
+                continue;
+            }
+            if (!decisionFinAnneeRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId).isEmpty()) {
+                continue;
+            }
+            try {
+                propositions.add(proposer(eleve, anneeScolaireId));
+            } catch (RegleGestionException echec) {
+                log.warn("Proposition automatique impossible pour l'élève {} (classe {}) : {}",
+                        eleve.getMatricule(), classeId, echec.getMessage());
+            }
+        }
+        return propositions;
     }
 
     @Override
@@ -156,6 +183,10 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", utilisateurValidateurId));
 
         Eleve eleve = decision.getEleve();
+        if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
+            throw new RegleGestionException(
+                    "L'élève " + eleve.getMatricule() + " a déjà quitté l'établissement : cette décision ne peut plus être validée.");
+        }
 
         switch (decision.getTypeDecision()) {
             case PASSAGE, REDOUBLEMENT -> {
@@ -164,6 +195,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 }
                 Niveau niveauValide = niveauRepository.findById(niveauValideId)
                         .orElseThrow(() -> new ResourceNotFoundException("Niveau", niveauValideId));
+                verifierCoherenceNiveauValide(decision, niveauValide);
                 decision.setNiveauValide(niveauValide);
                 // Le passage/redoublement n'est pas encore effectif : il ne le devient qu'à la validation
                 // explicite de la réinscription elle-même (cf. InscriptionService.validerInscription()).
@@ -187,6 +219,31 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
         }
 
         return decisionValidee;
+    }
+
+    /**
+     * Un passage ne peut faire avancer l'élève que d'un seul niveau à la fois (jamais en sauter un,
+     * ex. 7e -> 9e directement), et un redoublement doit le laisser au même niveau - sans ce
+     * garde-fou, rien n'empêchait l'administration de valider n'importe quel niveau de destination.
+     */
+    private void verifierCoherenceNiveauValide(DecisionFinAnnee decision, Niveau niveauValide) {
+        Niveau niveauActuel = inscriptionRepository
+                .findByEleveIdAndAnneeScolaireId(decision.getEleve().getId(), decision.getAnneeScolaire().getId())
+                .map(inscription -> inscription.getClasse().getNiveau())
+                .orElse(null);
+        if (niveauActuel == null) {
+            return; // Niveau actuel inconnu (ex. élève transféré) : aucun garde-fou possible, l'administration tranche.
+        }
+        if (decision.getTypeDecision() == TypeDecision.PASSAGE && niveauValide.getOrdre() != niveauActuel.getOrdre() + 1) {
+            throw new RegleGestionException(
+                    "Un passage ne peut mener qu'au niveau immédiatement supérieur à " + niveauActuel.getLibelle()
+                            + " : " + niveauValide.getLibelle() + " n'est pas ce niveau.");
+        }
+        if (decision.getTypeDecision() == TypeDecision.REDOUBLEMENT && !niveauValide.getId().equals(niveauActuel.getId())) {
+            throw new RegleGestionException(
+                    "Un redoublement doit laisser l'élève au même niveau (" + niveauActuel.getLibelle()
+                            + "), pas le faire passer à " + niveauValide.getLibelle() + ".");
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.dto.LoginResponseDto;
 import com.gestionscolaire.dto.RefreshRequestDto;
 import com.gestionscolaire.dto.ReinitialisationMotDePasseDto;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.RefreshToken;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
@@ -70,6 +71,11 @@ public class AuthController {
     @PostMapping("/refresh")
     public LoginResponseDto refresh(@Valid @RequestBody RefreshRequestDto dto) {
         Utilisateur utilisateur = refreshTokenService.valider(dto.refreshToken());
+        // Un compte désactivé après l'émission de ce refresh token ne doit pas pouvoir se
+        // renouveler un jeton d'accès indéfiniment - cf. JwtAuthenticationFilter.compteDesactive.
+        if (!Boolean.TRUE.equals(utilisateur.getStatutActif())) {
+            throw new RegleGestionException("Votre compte a été désactivé.");
+        }
         RefreshToken nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
         String accessToken = jwtService.genererToken(utilisateur);
 

@@ -11,6 +11,7 @@ import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.EnseignantService;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
@@ -53,12 +54,17 @@ public class EnseignantServiceImpl implements EnseignantService {
                 .telephone(enseignant.getTelephone())
                 .role(Role.ENSEIGNANT)
                 .build();
-        // Génère le mot de passe, l'envoie par e-mail et marque le compte comme devant en changer
-        // à la première connexion - cf. UtilisateurServiceImpl.creerAvecMotDePasseGenere.
-        Utilisateur compteCree = utilisateurService.creerAvecMotDePasseGenere(compte);
+        // Génère le mot de passe et marque le compte comme devant en changer à la première
+        // connexion, mais n'envoie PAS encore l'e-mail - cf. UtilisateurServiceImpl.genererCompteSansEnvoi.
+        // L'e-mail n'est envoyé qu'une fois le save() de la fiche enseignant ci-dessous réussi :
+        // sinon un échec ici (ex. matricule dupliqué) annule le compte déjà créé alors que
+        // l'enseignant a déjà reçu des identifiants pour un compte qui, finalement, n'existe pas.
+        CompteGenere compteGenere = utilisateurService.genererCompteSansEnvoi(compte);
 
-        enseignant.setUtilisateur(compteCree);
-        return enseignantRepository.save(enseignant);
+        enseignant.setUtilisateur(compteGenere.utilisateur());
+        Enseignant enregistre = enseignantRepository.saveAndFlush(enseignant);
+        utilisateurService.envoyerIdentifiants(compteGenere.utilisateur(), compteGenere.motDePasseClair());
+        return enregistre;
     }
 
     @Override

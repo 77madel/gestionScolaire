@@ -12,8 +12,10 @@ import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.GenerateurLogin;
 import com.gestionscolaire.security.GenerateurMotDePasse;
+import com.gestionscolaire.security.RefreshTokenService;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private final PasswordEncoder passwordEncoder;
     private final EmailGateway emailGateway;
     private final SecurityService securityService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     public Utilisateur create(Utilisateur utilisateur) {
@@ -48,6 +51,13 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
     @Override
     public Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur) {
+        CompteGenere compte = genererCompteSansEnvoi(utilisateur);
+        envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+        return compte.utilisateur();
+    }
+
+    @Override
+    public CompteGenere genererCompteSansEnvoi(Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
         if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
             throw new RegleGestionException(
@@ -55,6 +65,9 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         }
         if (utilisateurRepository.existsByLogin(utilisateur.getLogin())) {
             throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
+        }
+        if (utilisateurRepository.findByEmail(utilisateur.getEmail()).isPresent()) {
+            throw new RegleGestionException("Cette adresse e-mail est déjà utilisée par un autre compte : " + utilisateur.getEmail());
         }
 
         String motDePasseGenere = GenerateurMotDePasse.generer();
@@ -66,20 +79,28 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         if (utilisateur.getStatutActif() == null) {
             utilisateur.setStatutActif(Boolean.TRUE);
         }
-        Utilisateur cree = utilisateurRepository.save(utilisateur);
+        // saveAndFlush (pas save) : force l'INSERT immédiatement, pour que toute violation de
+        // contrainte (login/e-mail déjà utilisés par une requête concurrente, ou tout autre souci)
+        // remonte ICI - avant l'envoi de l'e-mail, jamais après. Un save() simple aurait pu laisser
+        // Hibernate différer l'INSERT jusqu'au commit, c'est-à-dire après le retour de cette
+        // méthode : l'e-mail aurait alors été envoyé pour un compte qui, une fois la transaction
+        // annulée par l'échec de l'INSERT, n'aurait jamais fini par exister.
+        Utilisateur cree = utilisateurRepository.saveAndFlush(utilisateur);
+        return new CompteGenere(cree, motDePasseGenere);
+    }
 
-        boolean envoye = emailGateway.envoyer(cree.getEmail(), "Vos identifiants de connexion",
-                "Bonjour " + cree.getPrenom() + " " + cree.getNom() + ",\n\n"
+    @Override
+    public void envoyerIdentifiants(Utilisateur utilisateur, String motDePasseClair) {
+        boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Vos identifiants de connexion",
+                "Bonjour " + utilisateur.getPrenom() + " " + utilisateur.getNom() + ",\n\n"
                         + "Un compte vient d'être créé pour vous.\n\n"
-                        + "Identifiant de connexion : " + cree.getLogin() + "\n"
-                        + "Mot de passe provisoire : " + motDePasseGenere + "\n\n"
+                        + "Identifiant de connexion : " + utilisateur.getLogin() + "\n"
+                        + "Mot de passe provisoire : " + motDePasseClair + "\n\n"
                         + "Pour des raisons de sécurité, vous devrez obligatoirement choisir un "
                         + "nouveau mot de passe dès votre première connexion.");
         if (!envoye) {
-            log.error("Échec de l'envoi des identifiants par e-mail au compte {} ({})", cree.getLogin(), cree.getEmail());
+            log.error("Échec de l'envoi des identifiants par e-mail au compte {} ({})", utilisateur.getLogin(), utilisateur.getEmail());
         }
-
-        return cree;
     }
 
     @Override
@@ -147,6 +168,9 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         Utilisateur utilisateur = findById(id);
         utilisateur.setStatutActif(Boolean.FALSE);
         utilisateurRepository.save(utilisateur);
+        // Sans ça, le compte désactivé pouvait continuer à renouveler indéfiniment son jeton
+        // d'accès via /api/auth/refresh - cf. JwtAuthenticationFilter.compteDesactive.
+        refreshTokenService.revoquerTous(utilisateur);
     }
 
     @Override

@@ -82,15 +82,15 @@ class EnseignantServiceImplTest {
         enseignant.setPrenom("Awa");
         enseignant.setEmail("awa.diallo@test.fr");
         when(utilisateurService.genererLoginUnique(any(), any())).thenReturn("awa.diallo");
-        when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(inv -> {
+        when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             u.setRole(Role.ENSEIGNANT);
-            return u;
+            return new CompteGenere(u, "mot-de-passe-genere");
         });
         when(enseignantRepository.count()).thenReturn(0L);
         when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
-        when(enseignantRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(enseignantRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Enseignant cree = enseignantService.creerAvecCompte(enseignant);
 
@@ -103,11 +103,41 @@ class EnseignantServiceImplTest {
      * ici : UtilisateurServiceImplTest couvre déjà ce refus à l'endroit où il a réellement lieu. */
     @Test
     void creerAvecCompte_devraitPropagerLEchec_siUtilisateurServiceRefuseLaCreation() {
-        when(utilisateurService.creerAvecMotDePasseGenere(any()))
+        when(utilisateurService.genererCompteSansEnvoi(any()))
                 .thenThrow(new IllegalArgumentException("Ce login est déjà utilisé : awa.diallo"));
 
         assertThatThrownBy(() -> enseignantService.creerAvecCompte(new Enseignant()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * Sans ça, un échec de sauvegarde de la fiche enseignant (ex. matricule dupliqué) survenant
+     * APRÈS la création du compte annule la transaction - le compte n'existe finalement jamais -
+     * mais si l'e-mail d'identifiants était déjà envoyé, l'enseignant reçoit des identifiants
+     * pour un compte qu'il ne pourra jamais utiliser (cf. règle de gestion sur l'ordre des opérations).
+     */
+    @Test
+    void creerAvecCompte_neDevraitJamaisEnvoyerLesIdentifiants_siLaSauvegardeDeLaFicheEchoue() {
+        Enseignant enseignant = new Enseignant();
+        enseignant.setNom("Diallo");
+        enseignant.setPrenom("Awa");
+        enseignant.setEmail("awa.diallo@test.fr");
+        when(utilisateurService.genererLoginUnique(any(), any())).thenReturn("awa.diallo");
+        when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> {
+            Utilisateur u = inv.getArgument(0);
+            u.setId(UUID.randomUUID());
+            u.setRole(Role.ENSEIGNANT);
+            return new CompteGenere(u, "mot-de-passe-genere");
+        });
+        when(enseignantRepository.count()).thenReturn(0L);
+        when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
+        when(enseignantRepository.saveAndFlush(any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("matricule dupliqué"));
+
+        assertThatThrownBy(() -> enseignantService.creerAvecCompte(enseignant))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+
+        org.mockito.Mockito.verify(utilisateurService, org.mockito.Mockito.never()).envoyerIdentifiants(any(), any());
     }
 
     @Test

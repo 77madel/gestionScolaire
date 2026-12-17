@@ -19,6 +19,16 @@ public interface UtilisateurService {
      */
     Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur);
     /**
+     * Même création (validations + persistance immédiate) que creerAvecMotDePasseGenere(), mais
+     * sans envoyer l'e-mail d'identifiants - à utiliser quand l'appelant doit encore persister une
+     * autre entité liée (ex. Tuteur, Enseignant) : envoyer l'e-mail seulement une fois cette autre
+     * persistance garantie réussie évite d'annoncer un compte qui, si elle échoue, n'existera
+     * jamais (cf. envoyerIdentifiants).
+     */
+    CompteGenere genererCompteSansEnvoi(Utilisateur utilisateur);
+    /** Envoie l'e-mail d'identifiants d'un compte déjà créé via genererCompteSansEnvoi(). */
+    void envoyerIdentifiants(Utilisateur utilisateur, String motDePasseClair);
+    /**
      * Génère un identifiant de connexion unique à partir du nom/prénom (ex. "jdupont", "jdupont2"
      * si déjà pris) - évite de devoir en inventer et en vérifier l'unicité manuellement à chaque
      * création de compte.

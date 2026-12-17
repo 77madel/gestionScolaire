@@ -4,5 +4,6 @@ package com.gestionscolaire.model.enums;
 public enum StatutDemandeTransfert {
     EN_ATTENTE,
     ACCEPTEE,
-    REFUSEE
+    REFUSEE,
+    ANNULEE
 }

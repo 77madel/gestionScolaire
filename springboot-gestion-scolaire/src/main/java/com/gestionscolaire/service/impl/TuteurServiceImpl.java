@@ -9,6 +9,7 @@ import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.TuteurService;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
@@ -36,8 +37,17 @@ public class TuteurServiceImpl implements TuteurService {
         if (Boolean.TRUE.equals(tuteur.getTuteurPrincipal())) {
             demarquerAutresPrincipaux(tuteur.getEleve().getId(), null);
         }
-        tuteur.setUtilisateur(creerCompteParentSiEmailFourni(tuteur));
-        return tuteurRepository.save(tuteur);
+        // L'e-mail d'identifiants n'est envoyé qu'une fois CE save() réussi (cf.
+        // creerCompteParentSiEmailFourni) : sinon un échec ici (contrainte sur le Tuteur, par
+        // exemple) annule le compte déjà créé alors que le parent a déjà reçu ses identifiants
+        // pour un compte qui, finalement, n'existe pas.
+        CompteGenere compte = creerCompteParentSiEmailFourni(tuteur);
+        tuteur.setUtilisateur(compte != null ? compte.utilisateur() : null);
+        Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
+        if (compte != null) {
+            utilisateurService.envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+        }
+        return enregistre;
     }
 
     @Override
@@ -51,19 +61,29 @@ public class TuteurServiceImpl implements TuteurService {
             demarquerAutresPrincipaux(tuteur.getEleve().getId(), id);
         }
         // Le compte, une fois créé, n'est jamais délié ni recréé depuis cet écran. S'il n'existait
-        // pas encore et qu'un e-mail vient d'être renseigné, on le crée maintenant.
-        tuteur.setUtilisateur(existant.getUtilisateur() != null
-                ? existant.getUtilisateur()
-                : creerCompteParentSiEmailFourni(tuteur));
-        return tuteurRepository.save(tuteur);
+        // pas encore et qu'un e-mail vient d'être renseigné, on le crée maintenant - mais l'e-mail
+        // d'identifiants n'est envoyé qu'une fois le save() du tuteur réussi (cf. create()).
+        CompteGenere compte = null;
+        if (existant.getUtilisateur() != null) {
+            tuteur.setUtilisateur(existant.getUtilisateur());
+        } else {
+            compte = creerCompteParentSiEmailFourni(tuteur);
+            tuteur.setUtilisateur(compte != null ? compte.utilisateur() : null);
+        }
+        Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
+        if (compte != null) {
+            utilisateurService.envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+        }
+        return enregistre;
     }
 
     /**
      * Compte de connexion (rôle PARENT) créé uniquement si un e-mail est fourni - c'est le seul
-     * canal d'envoi du mot de passe généré, cf. UtilisateurServiceImpl.creerAvecMotDePasseGenere.
+     * canal d'envoi du mot de passe généré, cf. UtilisateurServiceImpl.genererCompteSansEnvoi().
      * Identifiant généré automatiquement à partir du nom/prénom, jamais saisi manuellement.
+     * L'e-mail d'identifiants n'est volontairement pas envoyé ici - cf. create()/update().
      */
-    private Utilisateur creerCompteParentSiEmailFourni(Tuteur tuteur) {
+    private CompteGenere creerCompteParentSiEmailFourni(Tuteur tuteur) {
         if (tuteur.getEmail() == null || tuteur.getEmail().isBlank()) {
             return null;
         }
@@ -76,7 +96,7 @@ public class TuteurServiceImpl implements TuteurService {
                 .telephone(tuteur.getTelephone())
                 .role(Role.PARENT)
                 .build();
-        return utilisateurService.creerAvecMotDePasseGenere(compte);
+        return utilisateurService.genererCompteSansEnvoi(compte);
     }
 
     /** Un seul tuteur principal par élève : on retire le drapeau des autres avant d'enregistrer le nouveau. */

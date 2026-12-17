@@ -203,4 +203,53 @@ class DemandeTransfertEleveServiceImplTest {
         verify(eleveService, never()).create(any());
         verify(sortieEleveService, never()).enregistrerSortie(any());
     }
+
+    @Test
+    void annuler_devraitMarquerLaDemandeAnnulee_siAppelantEstLOrigine() {
+        TenantContext.set(etablissementOrigineId);
+        UUID demandeId = UUID.randomUUID();
+        DemandeTransfertEleve demande = DemandeTransfertEleve.builder()
+                .id(demandeId).etablissementOrigineId(etablissementOrigineId)
+                .etablissementDestinationId(etablissementDestinationId).statut(StatutDemandeTransfert.EN_ATTENTE)
+                .build();
+        when(demandeTransfertEleveRepository.findById(demandeId)).thenReturn(Optional.of(demande));
+        Utilisateur annulant = Utilisateur.builder().id(UUID.randomUUID()).build();
+        when(utilisateurRepository.findById(annulant.getId())).thenReturn(Optional.of(annulant));
+        when(demandeTransfertEleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        DemandeTransfertEleve annulee = demandeTransfertEleveService.annuler(demandeId, annulant.getId());
+
+        assertThat(annulee.getStatut()).isEqualTo(StatutDemandeTransfert.ANNULEE);
+        assertThat(annulee.getTraiteePar()).isEqualTo(annulant);
+    }
+
+    @Test
+    void annuler_devraitEchouer_siAppelantNEstPasLOrigine() {
+        TenantContext.set(etablissementDestinationId); // la destination essaie d'annuler la demande reçue
+        UUID demandeId = UUID.randomUUID();
+        DemandeTransfertEleve demande = DemandeTransfertEleve.builder()
+                .id(demandeId).etablissementOrigineId(etablissementOrigineId)
+                .etablissementDestinationId(etablissementDestinationId).statut(StatutDemandeTransfert.EN_ATTENTE)
+                .build();
+        when(demandeTransfertEleveRepository.findById(demandeId)).thenReturn(Optional.of(demande));
+
+        assertThatThrownBy(() -> demandeTransfertEleveService.annuler(demandeId, UUID.randomUUID()))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("l'origine");
+    }
+
+    @Test
+    void annuler_devraitEchouer_siDejaTraitee() {
+        TenantContext.set(etablissementOrigineId);
+        UUID demandeId = UUID.randomUUID();
+        DemandeTransfertEleve demande = DemandeTransfertEleve.builder()
+                .id(demandeId).etablissementOrigineId(etablissementOrigineId)
+                .etablissementDestinationId(etablissementDestinationId).statut(StatutDemandeTransfert.ACCEPTEE)
+                .build();
+        when(demandeTransfertEleveRepository.findById(demandeId)).thenReturn(Optional.of(demande));
+
+        assertThatThrownBy(() -> demandeTransfertEleveService.annuler(demandeId, UUID.randomUUID()))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("déjà été traitée");
+    }
 }

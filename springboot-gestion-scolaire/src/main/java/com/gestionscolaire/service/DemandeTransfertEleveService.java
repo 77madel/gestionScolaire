@@ -20,6 +20,9 @@ public interface DemandeTransfertEleveService {
     /** Refuse la demande : aucun effet sur l'élève d'origine. Seul l'établissement destinataire peut refuser. */
     DemandeTransfertEleve refuser(UUID demandeId, UUID utilisateurTraitantId, String commentaire);
 
+    /** Annule une demande encore en attente. Seul l'établissement à l'origine peut l'annuler. */
+    DemandeTransfertEleve annuler(UUID demandeId, UUID utilisateurAnnulantId);
+
     DemandeTransfertEleve findById(UUID id);
 
     /** Demandes en attente reçues par l'établissement courant (destinataire). */

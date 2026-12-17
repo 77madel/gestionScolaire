@@ -24,10 +24,8 @@ import java.math.RoundingMode;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -109,18 +107,21 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
 
         // Occupation actuelle de toute l'école pour l'année, pour ne jamais créer de conflit
         // avec un créneau déjà existant (classe/enseignant/salle), ni entre deux matières
-        // générées dans cette même passe.
+        // générées dans cette même passe. Des listes d'intervalles (pas un Set<Slot>) : deux
+        // créneaux peuvent se chevaucher sans être identiques (ex. générations avec une durée de
+        // créneau différente, ou créneau ajouté manuellement) - seule une vraie comparaison
+        // d'intervalles le détecte, une égalité exacte de Slot la manquerait.
         List<CreneauEdt> creneauxExistants = creneauEdtRepository.findByAnneeScolaireIdAndEtablissementId(anneeScolaireId, TenantContext.get());
-        Set<Slot> classeOccupee = new HashSet<>();
-        Map<UUID, Set<Slot>> enseignantOccupe = new HashMap<>();
-        Map<UUID, Set<Slot>> salleOccupee = new HashMap<>();
+        List<Slot> classeOccupee = new ArrayList<>();
+        Map<UUID, List<Slot>> enseignantOccupe = new HashMap<>();
+        Map<UUID, List<Slot>> salleOccupee = new HashMap<>();
         for (CreneauEdt c : creneauxExistants) {
             Slot s = new Slot(c.getJourSemaine(), c.getHeureDebut(), c.getHeureFin());
             if (c.getClasse().getId().equals(classeId)) {
                 classeOccupee.add(s);
             }
-            enseignantOccupe.computeIfAbsent(c.getEnseignant().getId(), k -> new HashSet<>()).add(s);
-            salleOccupee.computeIfAbsent(c.getSalle().getId(), k -> new HashSet<>()).add(s);
+            enseignantOccupe.computeIfAbsent(c.getEnseignant().getId(), k -> new ArrayList<>()).add(s);
+            salleOccupee.computeIfAbsent(c.getSalle().getId(), k -> new ArrayList<>()).add(s);
         }
 
         Map<UUID, Enseignant> enseignantParMatiere = new HashMap<>();
@@ -145,11 +146,11 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
 
             int nbCreneauxVoulus = calculerNombreCreneaux(mn.getVolumeHoraireHebdo(), parametres.dureeCreneauMinutes());
             int places = 0;
-            Set<Slot> slotsEnseignant = enseignantOccupe.computeIfAbsent(enseignant.getId(), k -> new HashSet<>());
+            List<Slot> slotsEnseignant = enseignantOccupe.computeIfAbsent(enseignant.getId(), k -> new ArrayList<>());
 
             for (Slot slot : candidats) {
                 if (places >= nbCreneauxVoulus) break;
-                if (classeOccupee.contains(slot) || slotsEnseignant.contains(slot)) continue;
+                if (chevauche(classeOccupee, slot) || chevauche(slotsEnseignant, slot)) continue;
 
                 Salle salleLibre = trouverSalleLibre(slot, salleOccupee, toutesLesSalles);
                 if (salleLibre == null) continue;
@@ -168,7 +169,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
 
                 classeOccupee.add(slot);
                 slotsEnseignant.add(slot);
-                salleOccupee.computeIfAbsent(salleLibre.getId(), k -> new HashSet<>()).add(slot);
+                salleOccupee.computeIfAbsent(salleLibre.getId(), k -> new ArrayList<>()).add(slot);
                 places++;
             }
 
@@ -231,13 +232,23 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
         return Math.max(nb.intValue(), 0);
     }
 
-    private Salle trouverSalleLibre(Slot slot, Map<UUID, Set<Slot>> salleOccupee, List<Salle> toutesLesSalles) {
+    private Salle trouverSalleLibre(Slot slot, Map<UUID, List<Slot>> salleOccupee, List<Salle> toutesLesSalles) {
         for (Salle salle : toutesLesSalles) {
-            if (!salleOccupee.getOrDefault(salle.getId(), Set.of()).contains(slot)) {
+            if (!chevauche(salleOccupee.getOrDefault(salle.getId(), List.of()), slot)) {
                 return salle;
             }
         }
         return null;
+    }
+
+    /**
+     * Deux créneaux du même jour se chevauchent dès que leurs plages horaires se recoupent, même
+     * si leurs bornes ne sont pas identiques (ex. un créneau de 45 min généré après coup sur une
+     * grille de 60 min) - une égalité exacte entre Slot ne suffit pas à le détecter.
+     */
+    private boolean chevauche(List<Slot> occupes, Slot candidat) {
+        return occupes.stream().anyMatch(s -> s.jour() == candidat.jour()
+                && s.debut().isBefore(candidat.fin()) && s.fin().isAfter(candidat.debut()));
     }
 
     @Override

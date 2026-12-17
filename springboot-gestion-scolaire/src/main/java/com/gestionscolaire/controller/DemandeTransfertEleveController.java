@@ -44,6 +44,12 @@ public class DemandeTransfertEleveController {
         return toDto(demandeTransfertEleveService.refuser(id, utilisateurTraitantId, commentaire));
     }
 
+    /** Retire une demande encore en attente - seul l'établissement à l'origine peut l'annuler. */
+    @PostMapping("/{id}/annuler")
+    public DemandeTransfertEleveDto annuler(@PathVariable UUID id, @RequestParam UUID utilisateurAnnulantId) {
+        return toDto(demandeTransfertEleveService.annuler(id, utilisateurAnnulantId));
+    }
+
     @GetMapping("/{id}")
     public DemandeTransfertEleveDto findById(@PathVariable UUID id) {
         return toDto(demandeTransfertEleveService.findById(id));

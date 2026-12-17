@@ -6,6 +6,7 @@ import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.RefreshTokenService;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.impl.UtilisateurServiceImpl;
@@ -53,6 +54,9 @@ class UtilisateurServiceImplTest {
 
     @Mock
     private SecurityService securityService;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private UtilisateurServiceImpl utilisateurService;
@@ -120,6 +124,18 @@ class UtilisateurServiceImplTest {
         verify(securityService).verifierMemeEtablissement(administrateur.getEtablissementId());
     }
 
+    /** Sans ça, un compte désactivé pouvait continuer à renouveler indéfiniment son jeton d'accès via /api/auth/refresh. */
+    @Test
+    void desactiverCompte_devraitRevoquerTousLesRefreshTokens() {
+        Utilisateur administrateur = utilisateur(Role.ADMINISTRATEUR);
+        when(utilisateurRepository.findById(administrateur.getId())).thenReturn(Optional.of(administrateur));
+
+        utilisateurService.desactiverCompte(administrateur.getId());
+
+        assertThat(administrateur.getStatutActif()).isFalse();
+        verify(refreshTokenService).revoquerTous(administrateur);
+    }
+
     @Test
     void findByLogin_devraitRefuser_siLeCompteTrouveEstSuperAdmin() {
         Utilisateur superAdmin = utilisateur(Role.SUPER_ADMIN);
@@ -168,6 +184,20 @@ class UtilisateurServiceImplTest {
         verify(utilisateurRepository, never()).save(any());
     }
 
+    /** Doit échouer AVANT tout envoi d'e-mail - sinon un compte qui ne sera jamais créé reçoit des identifiants. */
+    @Test
+    void creerAvecMotDePasseGenere_devraitRefuser_siEmailDejaUtilise() {
+        Utilisateur utilisateur = utilisateur(Role.ENSEIGNANT);
+        utilisateur.setEmail("deja.utilise@test.fr");
+        when(utilisateurRepository.existsByLogin(utilisateur.getLogin())).thenReturn(false);
+        when(utilisateurRepository.findByEmail(utilisateur.getEmail())).thenReturn(Optional.of(new Utilisateur()));
+
+        assertThatThrownBy(() -> utilisateurService.creerAvecMotDePasseGenere(utilisateur))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("déjà utilisée");
+        verifyNoInteractions(emailGateway);
+    }
+
     @Test
     void creerAvecMotDePasseGenere_devraitRefuser_siRoleSuperAdmin() {
         Utilisateur superAdmin = utilisateur(Role.SUPER_ADMIN);
@@ -183,8 +213,9 @@ class UtilisateurServiceImplTest {
         Utilisateur utilisateur = utilisateur(Role.ENSEIGNANT);
         utilisateur.setEmail("compte.test@test.fr");
         when(utilisateurRepository.existsByLogin(utilisateur.getLogin())).thenReturn(false);
+        when(utilisateurRepository.findByEmail(utilisateur.getEmail())).thenReturn(Optional.empty());
         when(passwordEncoder.encode(anyString())).thenReturn("hash");
-        when(utilisateurRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(utilisateurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(emailGateway.envoyer(anyString(), anyString(), anyString())).thenReturn(true);
 
         Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);

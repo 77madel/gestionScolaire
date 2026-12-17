@@ -168,6 +168,31 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
     }
 
     @Override
+    public DemandeTransfertEleve annuler(UUID demandeId, UUID utilisateurAnnulantId) {
+        DemandeTransfertEleve demande = findById(demandeId);
+        verifierEstOrigine(demande);
+        verifierEnAttente(demande);
+
+        Utilisateur annulant = utilisateurRepository.findById(utilisateurAnnulantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", utilisateurAnnulantId));
+
+        demande.setStatut(StatutDemandeTransfert.ANNULEE);
+        demande.setTraiteePar(annulant);
+        demande.setDateTraitement(LocalDateTime.now());
+        DemandeTransfertEleve annulee = demandeTransfertEleveRepository.save(demande);
+
+        journalAuditService.tracer(annulant, "ANNULATION_TRANSFERT_ELEVE", "DemandeTransfertEleve", demandeId, null, null);
+        return annulee;
+    }
+
+    private void verifierEstOrigine(DemandeTransfertEleve demande) {
+        UUID etablissementCourant = TenantContext.get();
+        if (etablissementCourant == null || !etablissementCourant.equals(demande.getEtablissementOrigineId())) {
+            throw new RegleGestionException("Seul l'établissement à l'origine de la demande peut l'annuler.");
+        }
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public DemandeTransfertEleve findById(UUID id) {
         DemandeTransfertEleve demande = demandeTransfertEleveRepository.findById(id)

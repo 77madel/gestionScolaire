@@ -44,17 +44,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
         boolean changementMotDePasseRequis = false;
         boolean sessionRemplacee = false;
+        boolean compteDesactive = false;
         try {
             String login = jwtService.extraireLogin(token);
             if (login != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(login);
+                // Relu en base à chaque requête (pas de délai) : un compte désactivé en cours de
+                // session ne doit pas rester utilisable jusqu'à l'expiration naturelle du jeton.
+                compteDesactive = !userDetails.isEnabled();
                 // Un seul appareil connecté à la fois : le jeton doit porter la session active du
                 // compte, relue en base à chaque requête (pas de délai, cf. motDePasseAChanger). Une
                 // connexion sur un autre appareil a renouvelé cette session -> ce jeton est périmé.
-                sessionRemplacee = jwtService.estValide(token, userDetails)
+                sessionRemplacee = !compteDesactive && jwtService.estValide(token, userDetails)
                         && userDetails instanceof CustomUserDetails cud
                         && !Objects.equals(cud.getSessionId(), jwtService.extraireSessionId(token));
-                if (!sessionRemplacee && jwtService.estValide(token, userDetails)) {
+                if (!compteDesactive && !sessionRemplacee && jwtService.estValide(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -83,6 +87,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             // /api/auth/** reste accessible (ex. déconnexion de l'appareil évincé, sans effet).
+            if (compteDesactive && !request.getServletPath().startsWith("/api/auth/")) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(
+                        "{\"statut\":401,\"erreur\":\"Compte désactivé\","
+                                + "\"message\":\"Votre compte a été désactivé. Vous avez été déconnecté.\"}");
+                return;
+            }
             if (sessionRemplacee && !request.getServletPath().startsWith("/api/auth/")) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
