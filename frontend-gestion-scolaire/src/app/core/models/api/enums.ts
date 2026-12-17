@@ -111,6 +111,7 @@ export enum StatutDemandeTransfert {
   EN_ATTENTE = 'EN_ATTENTE',
   ACCEPTEE = 'ACCEPTEE',
   REFUSEE = 'REFUSEE',
+  ANNULEE = 'ANNULEE',
 }
 
 export enum TypePaiement {

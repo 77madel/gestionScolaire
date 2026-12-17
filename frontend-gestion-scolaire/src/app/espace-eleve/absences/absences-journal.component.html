@@ -78,17 +78,19 @@
       <div class="card mt-4" *ngIf="totalParMatiereLignes.length">
         <div class="card-body">
           <h6 class="mb-3">Récapitulatif par matière</h6>
-          <table class="table table-sm mb-0">
-            <thead>
-              <tr><th>Matière</th><th class="text-end">Nombre d'absences</th></tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let ligne of totalParMatiereLignes">
-                <td>{{ ligne.matiere }}</td>
-                <td class="text-end">{{ ligne.nombre }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>Matière</th><th class="text-end">Nombre d'absences</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let ligne of totalParMatiereLignes">
+                  <td>{{ ligne.matiere }}</td>
+                  <td class="text-end">{{ ligne.nombre }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

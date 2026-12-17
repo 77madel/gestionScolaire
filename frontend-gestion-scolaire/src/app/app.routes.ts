@@ -9,8 +9,13 @@ import { Page404Component } from './authentication/page404/page404.component';
 /** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
 const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
 
-/** Données financières sensibles (dépenses) - jamais accessibles à un compte ENSEIGNANT, cf. DepenseController. */
-const FINANCE: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
+/**
+ * Écrans de gestion administrative jamais accessibles à un compte ENSEIGNANT (données financières,
+ * dossiers élèves complets - création/suppression incluses -, infrastructure de l'établissement) :
+ * un enseignant dispose de ses propres écrans dédiés (espace-enseignant/**, appel, notes) pour ses
+ * besoins pédagogiques courants - cf. DepenseController pour le cas financier.
+ */
+const STAFF_SANS_ENSEIGNANT: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
 
 export const APP_ROUTE: Route[] = [
     {
@@ -139,7 +144,7 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/eleves',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF },
+                data: { roles: STAFF_SANS_ENSEIGNANT },
                 loadChildren: () =>
                     import('./ecole/eleves/eleves.routes').then((m) => m.ELEVES_ROUTE),
             },
@@ -188,14 +193,14 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/paiements-scolarite',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF },
+                data: { roles: STAFF_SANS_ENSEIGNANT },
                 loadChildren: () =>
                     import('./ecole/paiements-scolarite/paiements-scolarite.routes').then((m) => m.PAIEMENTS_SCOLARITE_ROUTE),
             },
             {
                 path: 'ecole/depenses',
                 canActivate: [RoleGuard],
-                data: { roles: FINANCE },
+                data: { roles: STAFF_SANS_ENSEIGNANT },
                 loadChildren: () =>
                     import('./ecole/depenses/depenses.routes').then((m) => m.DEPENSES_ROUTE),
             },
@@ -279,7 +284,7 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/salles',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF },
+                data: { roles: STAFF_SANS_ENSEIGNANT },
                 loadChildren: () =>
                     import('./ecole/salles/salles.routes').then((m) => m.SALLES_ROUTE),
             },

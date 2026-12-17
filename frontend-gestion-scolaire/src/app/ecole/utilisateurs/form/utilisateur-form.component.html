@@ -40,6 +40,10 @@
                 <input type="email" class="form-control" formControlName="email"
                        [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
                 <small class="text-muted" *ngIf="!estModification">Les identifiants de connexion y seront envoyés.</small>
+                <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+                  <span *ngIf="form.get('email')?.errors?.['required']">L'e-mail est obligatoire.</span>
+                  <span *ngIf="form.get('email')?.errors?.['email']">Adresse e-mail invalide.</span>
+                </p>
               </div>
             </div>
 
@@ -61,9 +65,14 @@
                 <option [value]="Role.SECRETARIAT">Secrétariat</option>
                 <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
                 <option [value]="Role.ENSEIGNANT">Enseignant</option>
-                <option [value]="Role.PARENT">Parent</option>
+                <!-- Un compte Parent créé ici ne serait relié à aucun élève - cf. écran "Tuteurs". -->
+                <option [value]="Role.PARENT" *ngIf="estModification">Parent</option>
                 <option [value]="Role.ELEVE">Élève</option>
               </select>
+              <small class="text-muted" *ngIf="!estModification">
+                Pour créer un compte Parent, utilisez plutôt l'écran <a routerLink="/ecole/tuteurs">Tuteurs</a> :
+                il permet de le relier directement à un élève.
+              </small>
             </div>
 
             <div class="mt-3">

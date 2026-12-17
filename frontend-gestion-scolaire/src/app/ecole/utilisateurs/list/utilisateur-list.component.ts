@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { UtilisateurService, UtilisateurDto, Role } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-utilisateur-list',
@@ -72,12 +73,34 @@ export class UtilisateurListComponent implements OnInit {
   }
 
   basculerActivation(utilisateur: UtilisateurDto): void {
+    // Désactiver coupe immédiatement l'accès du titulaire (session en cours comprise) :
+    // une confirmation est nécessaire avant une action aussi impactante.
+    if (!utilisateur.statutActif) {
+      this.appliquerBasculeActivation(utilisateur);
+      return;
+    }
+    Swal.fire({
+      icon: 'warning',
+      title: `Désactiver le compte de ${utilisateur.prenom} ${utilisateur.nom} ?`,
+      text: 'Son accès sera coupé immédiatement, y compris si une session est en cours.',
+      showCancelButton: true,
+      confirmButtonText: 'Désactiver',
+      cancelButtonText: 'Annuler',
+      confirmButtonColor: '#d9534f',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.appliquerBasculeActivation(utilisateur);
+      }
+    });
+  }
+
+  private appliquerBasculeActivation(utilisateur: UtilisateurDto): void {
     const operation = utilisateur.statutActif
       ? this.utilisateurService.desactiver(utilisateur.id)
       : this.utilisateurService.activer(utilisateur.id);
     operation.subscribe({
       next: () => this.charger(),
-      error: () => alert("Échec de la mise à jour du statut du compte."),
+      error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'Échec de la mise à jour du statut du compte.' }),
     });
   }
 }

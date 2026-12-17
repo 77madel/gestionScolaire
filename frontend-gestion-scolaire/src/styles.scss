@@ -1,5 +1,14 @@
 /* You can add global styles to this file, and also import other style files */
 
+// Filet de sécurité mobile : un tableau large ou un élément mal contenu ne doit jamais faire défiler
+// toute la page horizontalement (en-têtes/sidebar coupés) - il doit défiler dans son propre conteneur
+// (ex. .table-responsive) à la place. Sans ça, un oubli ponctuel de .table-responsive casse le layout
+// entier sur petit écran plutôt que de rester localisé au tableau concerné.
+html,
+body {
+  overflow-x: hidden;
+}
+
 // À l'impression, seul le contenu de la page (router-outlet) doit apparaître :
 // l'en-tête et les deux barres latérales de l'habillage général sont masqués.
 @media print {

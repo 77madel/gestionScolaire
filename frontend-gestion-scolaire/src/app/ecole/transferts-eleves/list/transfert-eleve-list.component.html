@@ -96,7 +96,7 @@
       <div class="table-responsive" *ngIf="!chargement">
         <table class="table table-generique align-middle mb-0">
           <thead>
-            <tr><th>Élève</th><th>Établissement de destination</th><th>Statut</th><th>Réponse</th></tr>
+            <tr><th>Élève</th><th>Établissement de destination</th><th>Statut</th><th>Réponse</th><th class="text-end">Actions</th></tr>
           </thead>
           <tbody>
             <tr *ngFor="let demande of sortantes">
@@ -106,11 +106,18 @@
                 <span class="badge-statut badge-statut--orange" *ngIf="demande.statut === StatutDemandeTransfert.EN_ATTENTE">En attente</span>
                 <span class="badge-statut badge-statut--vert" *ngIf="demande.statut === StatutDemandeTransfert.ACCEPTEE">Acceptée</span>
                 <span class="badge-statut badge-statut--rouge" *ngIf="demande.statut === StatutDemandeTransfert.REFUSEE">Refusée</span>
+                <span class="badge-statut badge-statut--gris" *ngIf="demande.statut === StatutDemandeTransfert.ANNULEE">Annulée</span>
               </td>
               <td>{{ demande.commentaireReponse || '-' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn-action btn-action--rouge" *ngIf="demande.statut === StatutDemandeTransfert.EN_ATTENTE"
+                        (click)="annuler(demande)">
+                  Annuler
+                </button>
+              </td>
             </tr>
             <tr *ngIf="!sortantes.length">
-              <td colspan="4" class="text-center text-muted py-4">Aucun transfert proposé.</td>
+              <td colspan="5" class="text-center text-muted py-4">Aucun transfert proposé.</td>
             </tr>
           </tbody>
         </table>

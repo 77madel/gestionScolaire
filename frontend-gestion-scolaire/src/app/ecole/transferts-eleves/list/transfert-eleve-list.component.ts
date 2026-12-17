@@ -12,6 +12,7 @@ import {
   EtablissementAnnuaireDto,
   EtablissementService,
   StatutDemandeTransfert,
+  StatutScolarite,
 } from '@core';
 import Swal from 'sweetalert2';
 
@@ -81,7 +82,9 @@ export class TransfertEleveListComponent implements OnInit {
     this.rechercheEnCours = true;
     this.eleveService.findAll({ q: this.rechercheEleve, size: 10 }).subscribe({
       next: (page) => {
-        this.resultatsEleves = page.content;
+        // Un élève déjà sorti ne peut pas faire l'objet d'une nouvelle proposition de transfert
+        // (refusé côté serveur) - exclu ici pour ne pas laisser l'utilisateur remplir le formulaire pour rien.
+        this.resultatsEleves = page.content.filter((e) => e.statutScolarite !== StatutScolarite.SORTI);
         this.rechercheEnCours = false;
       },
       error: () => (this.rechercheEnCours = false),
@@ -149,6 +152,28 @@ export class TransfertEleveListComponent implements OnInit {
           this.charger();
         },
         error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.error?.message || "L'acceptation a échoué." }),
+      });
+    });
+  }
+
+  annuler(demande: DemandeTransfertEleveDto): void {
+    const utilisateurAnnulantId = this.authService.sessionValue?.userId;
+    if (!utilisateurAnnulantId) return;
+    Swal.fire({
+      icon: 'warning',
+      title: `Annuler la demande de transfert de ${demande.prenom} ${demande.nom} ?`,
+      showCancelButton: true,
+      confirmButtonText: 'Annuler la demande',
+      cancelButtonText: 'Retour',
+      confirmButtonColor: '#d9534f',
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.demandeTransfertEleveService.annuler(demande.id, utilisateurAnnulantId).subscribe({
+        next: () => {
+          Swal.fire({ icon: 'success', title: 'Demande annulée' });
+          this.charger();
+        },
+        error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.error?.message || "L'annulation a échoué." }),
       });
     });
   }

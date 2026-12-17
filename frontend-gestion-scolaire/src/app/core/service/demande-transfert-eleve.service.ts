@@ -30,6 +30,12 @@ export class DemandeTransfertEleveService {
     return this.http.post<DemandeTransfertEleveDto>(`${this.base}/${id}/refuser`, null, { params });
   }
 
+  /** Retire une demande encore en attente - seul l'établissement à l'origine peut l'annuler. */
+  annuler(id: string, utilisateurAnnulantId: string): Observable<DemandeTransfertEleveDto> {
+    const params = new HttpParams().set('utilisateurAnnulantId', utilisateurAnnulantId);
+    return this.http.post<DemandeTransfertEleveDto>(`${this.base}/${id}/annuler`, null, { params });
+  }
+
   entrantes(): Observable<DemandeTransfertEleveDto[]> {
     return this.http.get<DemandeTransfertEleveDto[]>(`${this.base}/entrantes`);
   }
