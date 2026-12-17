@@ -12,6 +12,7 @@ import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.pdf.TableauBordPdfGenerator;
 import com.gestionscolaire.model.enums.StatutDecision;
 import com.gestionscolaire.model.enums.StatutDossier;
+import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.ClasseRepository;
@@ -67,7 +68,10 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         long totalCreneauxPonderes = 0;
 
         for (Classe classe : classes) {
-            long effectifClasse = inscriptionRepository.findByClasseIdAndStatut(classe.getId(), StatutDossier.VALIDE).size();
+            // Exclut les élèves marqués sortis : sinon un élève sorti en cours d'année reste compté
+            // indéfiniment dans l'effectif (son dossier d'inscription reste VALIDE) - cf. SOR-03.
+            long effectifClasse = inscriptionRepository.countByClasseIdAndStatutAndEleveStatutScolariteNot(
+                    classe.getId(), StatutDossier.VALIDE, StatutScolarite.SORTI);
             effectifTotal += effectifClasse;
 
             Niveau niveau = classe.getNiveau();

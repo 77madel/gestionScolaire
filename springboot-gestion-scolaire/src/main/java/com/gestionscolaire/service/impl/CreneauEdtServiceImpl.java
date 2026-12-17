@@ -65,6 +65,13 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
     private void verifierAbsenceDeConflit(CreneauEdt creneau, UUID excludeId) {
         UUID anneeId = creneau.getAnneeScolaire().getId();
 
+        if (affectationEnseignantRepository.findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(
+                creneau.getEnseignant().getId(), creneau.getClasse().getId(),
+                creneau.getMatiere().getId(), anneeId).isEmpty()) {
+            throw new RegleGestionException(
+                    "Cet enseignant n'est pas affecté à cette matière pour cette classe sur cette année scolaire - affectez-le d'abord via la gestion des affectations.");
+        }
+
         if (!creneauEdtRepository.findConflitsEnseignant(
                 creneau.getEnseignant().getId(), creneau.getJourSemaine(), anneeId,
                 creneau.getHeureDebut(), creneau.getHeureFin(), excludeId).isEmpty()) {
@@ -96,6 +103,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
         AnneeScolaire anneeScolaire = anneeScolaireRepository.findById(anneeScolaireId)
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", anneeScolaireId));
 
+        validerParametres(parametres);
         List<Slot> candidats = construireCandidats(parametres);
         List<Salle> toutesLesSalles = salleRepository.findAll();
 
@@ -172,6 +180,24 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
 
         creneauEdtRepository.saveAll(creneauxCrees);
         return new ResultatGenerationEdt(creneauxCrees, avertissements);
+    }
+
+    /**
+     * heureFinMatin/heureFinApresMidi doivent être après leur borne de début respective - sans ça,
+     * ajouterTranches() ne produirait aucune tranche (silencieux) ou, combiné à une durée de créneau
+     * invalide, boucherait indéfiniment.
+     */
+    private void validerParametres(ParametresGenerationEdtDto parametres) {
+        if (!parametres.heureFinMatin().isAfter(parametres.heureDebutMatin())) {
+            throw new RegleGestionException("L'heure de fin du matin doit être postérieure à l'heure de début.");
+        }
+        boolean uneSeuleBorneApresMidi = (parametres.heureDebutApresMidi() == null) != (parametres.heureFinApresMidi() == null);
+        if (uneSeuleBorneApresMidi) {
+            throw new RegleGestionException("L'heure de début et l'heure de fin de l'après-midi doivent être toutes les deux renseignées, ou toutes les deux absentes.");
+        }
+        if (parametres.heureDebutApresMidi() != null && !parametres.heureFinApresMidi().isAfter(parametres.heureDebutApresMidi())) {
+            throw new RegleGestionException("L'heure de fin de l'après-midi doit être postérieure à l'heure de début.");
+        }
     }
 
     /** Ordre tranche-majeure/jour-mineure : étale naturellement chaque matière sur des jours différents. */

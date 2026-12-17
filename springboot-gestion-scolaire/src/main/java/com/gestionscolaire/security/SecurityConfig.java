@@ -83,6 +83,10 @@ public class SecurityConfig {
                 // Volontairement ouvert sans authentification : un healthcheck Docker/une sonde
                 // d'orchestrateur n'a pas de jeton - cf. docs/OBSERVABILITE.md.
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                // Lecture publique agrégée du site vitrine (futur front public, sans jeton) -
+                // cf. VitrinePubliqueController. N'expose que le contenu marketing, jamais les
+                // données métier (élèves, notes, paiements...).
+                .requestMatchers(HttpMethod.GET, "/api/public/vitrine/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -107,6 +111,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/*/activer").hasRole(SUPER_ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/*/desactiver").hasRole(SUPER_ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/etablissement/**").hasRole(SUPER_ADMIN)
+                // Contenu du site vitrine (slogan, réseaux sociaux...) : ADMIN+SECRETARIAT, à la
+                // différence de la configuration sensible ci-dessous (carte/bulletin, ADMIN/SUPER_ADMIN
+                // uniquement) - règle plus spécifique, déclarée avant le catch-all PUT générique.
+                .requestMatchers(HttpMethod.PUT, "/api/etablissement/*/vitrine").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasAnyRole(ADMIN, SUPER_ADMIN)
 
                 // --- Administration & utilisateurs : réservé à l'administrateur ---
@@ -134,13 +142,13 @@ public class SecurityConfig {
                 // --- Inscription & scolarité : administration + secrétariat ---
                 .requestMatchers(HttpMethod.POST, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
                         "/api/cartes-eleves/**", "/api/paiements-scolarite/**", "/api/sorties-eleves/**",
-                        "/api/pieces-justificatives/**")
+                        "/api/pieces-justificatives/**", "/api/vitrine/**")
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
-                        "/api/paiements-scolarite/**")
+                        "/api/paiements-scolarite/**", "/api/vitrine/**")
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.DELETE, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
-                        "/api/paiements-scolarite/**", "/api/pieces-justificatives/**")
+                        "/api/paiements-scolarite/**", "/api/pieces-justificatives/**", "/api/vitrine/**")
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même -
                 // cf. plan "Soft-delete". Règle déclarée avant le catch-all GET générique plus bas.

@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Absence;
+import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.StatutScolarite;
@@ -83,6 +84,7 @@ public class AbsenceServiceImpl implements AbsenceService {
 
     @Override
     public Absence enregistrer(Absence absence) {
+        validerDateAbsence(absence.getDate());
         if (absence.getEleve() != null && absence.getEleve().getStatutScolarite() == StatutScolarite.SORTI) {
             throw new RegleGestionException(
                     "L'élève " + absence.getEleve().getMatricule() + " est marqué sorti : il n'est plus appelable.");
@@ -175,6 +177,7 @@ public class AbsenceServiceImpl implements AbsenceService {
 
     @Override
     public List<Absence> enregistrerAppel(UUID classeId, UUID creneauId, LocalDate date, UUID saisiParId, List<AppelEntree> entrees) {
+        validerDateAbsence(date);
         CreneauEdt creneau = creneauEdtRepository.findById(creneauId)
                 .orElseThrow(() -> new ResourceNotFoundException("Créneau emploi du temps", creneauId));
         securityService.verifierMemeEtablissement(creneau.getEtablissementId());
@@ -273,6 +276,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     public Absence corriger(UUID id, LocalDate date, TypeAbsence type, TypeMotifAbsence typeMotif, String motif) {
         Absence absence = findById(id);
         verifierAbsenceEleve(absence);
+        validerDateAbsence(date);
         if (type != TypeAbsence.ABSENCE && type != TypeAbsence.RETARD) {
             throw new RegleGestionException("Le type corrigé doit être ABSENCE ou RETARD.");
         }
@@ -320,6 +324,22 @@ public class AbsenceServiceImpl implements AbsenceService {
             absence.setStatutJustification(StatutJustification.EN_ATTENTE);
         }
         return absenceRepository.save(absence);
+    }
+
+    /** Une absence/retard élève ne peut être daté ni dans le futur, ni hors de l'année scolaire active - cf. ABS-01. */
+    private void validerDateAbsence(LocalDate date) {
+        if (date == null) {
+            return; // @NotNull sur AbsenceDto.date couvre déjà ce cas côté contrôleur.
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new RegleGestionException("La date de l'absence ne peut pas être dans le futur.");
+        }
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
+        AnneeScolaire active = etablissement != null ? etablissement.getAnneeScolaireActive() : null;
+        if (active != null && (date.isBefore(active.getDateDebut()) || date.isAfter(active.getDateFin()))) {
+            throw new RegleGestionException("La date de l'absence doit être comprise dans l'année scolaire active ("
+                    + active.getDateDebut() + " au " + active.getDateFin() + ").");
+        }
     }
 
     /** Un motif/justificatif ne concerne que les absences/retards élève, pas les modifications ponctuelles d'EDT - cf. EDT-06. */

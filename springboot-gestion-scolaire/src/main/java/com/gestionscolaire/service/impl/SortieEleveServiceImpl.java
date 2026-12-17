@@ -2,9 +2,12 @@ package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.SortieEleve;
+import com.gestionscolaire.model.enums.StatutCarte;
 import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.SortieEleveRepository;
 import com.gestionscolaire.security.SecurityService;
@@ -30,12 +33,17 @@ public class SortieEleveServiceImpl implements SortieEleveService {
 
     private final SortieEleveRepository sortieEleveRepository;
     private final EleveRepository eleveRepository;
+    private final CarteEleveRepository carteEleveRepository;
     private final StorageService storageService;
     private final SecurityService securityService;
 
     @Override
     public SortieEleve enregistrerSortie(SortieEleve sortieEleve) {
         Eleve eleve = sortieEleve.getEleve();
+        securityService.verifierMemeEtablissement(eleve.getEtablissementId());
+        if (sortieEleve.getDateSortie() != null && sortieEleve.getDateSortie().isAfter(java.time.LocalDate.now())) {
+            throw new RegleGestionException("La date de sortie ne peut pas être dans le futur.");
+        }
         if (sortieEleveRepository.findByEleveId(eleve.getId()).isPresent()) {
             throw new RegleGestionException(
                     "Une sortie a déjà été enregistrée pour l'élève " + eleve.getMatricule() + ".");
@@ -45,6 +53,12 @@ public class SortieEleveServiceImpl implements SortieEleveService {
 
         eleve.setStatutScolarite(StatutScolarite.SORTI);
         eleveRepository.save(eleve);
+
+        // Une carte élève active ne doit pas rester utilisable après la sortie définitive - cf. SOR-03.
+        for (CarteEleve carte : carteEleveRepository.findByEleveIdAndStatut(eleve.getId(), StatutCarte.ACTIVE)) {
+            carte.setStatut(StatutCarte.ANNULEE);
+            carteEleveRepository.save(carte);
+        }
 
         return enregistree;
     }
@@ -86,8 +100,10 @@ public class SortieEleveServiceImpl implements SortieEleveService {
     @Override
     @Transactional(readOnly = true)
     public SortieEleve findByEleve(UUID eleveId) {
-        return sortieEleveRepository.findByEleveId(eleveId)
+        SortieEleve sortie = sortieEleveRepository.findByEleveId(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune sortie enregistrée pour l'élève " + eleveId));
+        securityService.verifierMemeEtablissement(sortie.getEtablissementId());
+        return sortie;
     }
 
     @Override

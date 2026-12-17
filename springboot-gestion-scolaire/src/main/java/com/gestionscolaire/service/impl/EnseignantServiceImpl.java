@@ -39,11 +39,12 @@ public class EnseignantServiceImpl implements EnseignantService {
     }
 
     @Override
-    public Enseignant creerAvecCompte(Enseignant enseignant, String login) {
+    public Enseignant creerAvecCompte(Enseignant enseignant) {
         if (enseignant.getMatriculeEnseignant() == null || enseignant.getMatriculeEnseignant().isBlank()) {
             enseignant.setMatriculeEnseignant(genererMatricule());
         }
 
+        String login = utilisateurService.genererLoginUnique(enseignant.getPrenom(), enseignant.getNom());
         Utilisateur compte = Utilisateur.builder()
                 .nom(enseignant.getNom())
                 .prenom(enseignant.getPrenom())

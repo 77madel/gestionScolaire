@@ -39,9 +39,15 @@ public class InscriptionController {
         return toDto(inscriptionService.findById(id));
     }
 
+    /** actifsUniquement=true exclut les élèves marqués sortis - utilisé par l'appel et les cartes élèves. */
     @GetMapping("/classe/{classeId}")
-    public Page<InscriptionDto> findByClasse(@PathVariable UUID classeId, @PageableDefault(size = 20) Pageable pageable) {
-        return inscriptionService.findByClasse(classeId, pageable).map(this::toDto);
+    public Page<InscriptionDto> findByClasse(@PathVariable UUID classeId,
+                                              @RequestParam(required = false, defaultValue = "false") boolean actifsUniquement,
+                                              @PageableDefault(size = 20) Pageable pageable) {
+        Page<Inscription> page = actifsUniquement
+                ? inscriptionService.findActifsByClasse(classeId, pageable)
+                : inscriptionService.findByClasse(classeId, pageable);
+        return page.map(this::toDto);
     }
 
     @GetMapping("/eleve/{eleveId}/historique")

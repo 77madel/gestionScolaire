@@ -25,21 +25,39 @@ public class MatiereNiveauServiceImpl implements MatiereNiveauService {
 
     @Override
     public MatiereNiveau create(MatiereNiveau matiereNiveau) {
-        UUID filiereId = matiereNiveau.getFiliere() != null ? matiereNiveau.getFiliere().getId() : null;
-        boolean existeDeja = matiereNiveauRepository.existeCombinaison(
-                matiereNiveau.getMatiere().getId(), matiereNiveau.getNiveau().getId(), filiereId);
-        if (existeDeja) {
-            throw new RegleGestionException(
-                    "Cette matière est déjà configurée pour ce niveau" + (filiereId != null ? " et cette filière." : "."));
-        }
+        verifierCoherenceEtablissement(matiereNiveau);
+        verifierUnicite(matiereNiveau, null);
         return matiereNiveauRepository.save(matiereNiveau);
     }
 
     @Override
     public MatiereNiveau update(UUID id, MatiereNiveau matiereNiveau) {
         findById(id);
+        verifierCoherenceEtablissement(matiereNiveau);
+        // Le payload peut changer la matière/le niveau/la filière : revérifié, pas seulement à la création.
+        verifierUnicite(matiereNiveau, id);
         matiereNiveau.setId(id);
         return matiereNiveauRepository.save(matiereNiveau);
+    }
+
+    /** La matière, le niveau et la filière (payload) pourraient référencer un autre établissement. */
+    private void verifierCoherenceEtablissement(MatiereNiveau matiereNiveau) {
+        securityService.verifierMemeEtablissement(matiereNiveau.getMatiere().getEtablissementId());
+        securityService.verifierMemeEtablissement(matiereNiveau.getNiveau().getEtablissementId());
+        if (matiereNiveau.getFiliere() != null) {
+            securityService.verifierMemeEtablissement(matiereNiveau.getFiliere().getEtablissementId());
+        }
+    }
+
+    private void verifierUnicite(MatiereNiveau matiereNiveau, UUID idExclu) {
+        UUID filiereId = matiereNiveau.getFiliere() != null ? matiereNiveau.getFiliere().getId() : null;
+        matiereNiveauRepository.findByMatiereIdAndNiveauIdAndFiliereId(
+                        matiereNiveau.getMatiere().getId(), matiereNiveau.getNiveau().getId(), filiereId)
+                .filter(existant -> !existant.getId().equals(idExclu))
+                .ifPresent(existant -> {
+                    throw new RegleGestionException(
+                            "Cette matière est déjà configurée pour ce niveau" + (filiereId != null ? " et cette filière." : "."));
+                });
     }
 
     @Override

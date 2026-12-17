@@ -5,6 +5,7 @@ import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -14,7 +15,7 @@ public record EleveDto(
         String matricule,
         @NotBlank String nom,
         @NotBlank String prenom,
-        @NotNull LocalDate dateNaissance,
+        @NotNull @Past LocalDate dateNaissance,
         String lieuNaissance,
         @NotNull Sexe sexe,
         String photo,

@@ -33,8 +33,9 @@ public interface MatiereNiveauRepository extends JpaRepository<MatiereNiveau, UU
 
     List<MatiereNiveau> findByNiveauIdAndFiliereIdAndEtablissementId(UUID niveauId, UUID filiereId, UUID etablissementId);
 
-    @Query("SELECT COUNT(mn) > 0 FROM MatiereNiveau mn WHERE mn.matiere.id = :matiereId AND mn.niveau.id = :niveauId "
+    /** Utilisé pour détecter les doublons matière+niveau+filière, y compris lors d'une mise à jour (cf. verifierUnicite). */
+    @Query("SELECT mn FROM MatiereNiveau mn WHERE mn.matiere.id = :matiereId AND mn.niveau.id = :niveauId "
             + "AND ((:filiereId IS NULL AND mn.filiere IS NULL) OR (mn.filiere.id = :filiereId))")
-    boolean existeCombinaison(@Param("matiereId") UUID matiereId, @Param("niveauId") UUID niveauId,
+    Optional<MatiereNiveau> findByMatiereIdAndNiveauIdAndFiliereId(@Param("matiereId") UUID matiereId, @Param("niveauId") UUID niveauId,
                               @Param("filiereId") UUID filiereId);
 }

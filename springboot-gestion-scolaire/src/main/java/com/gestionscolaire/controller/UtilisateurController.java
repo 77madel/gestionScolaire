@@ -144,7 +144,7 @@ public class UtilisateurController {
 
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
-                u.getEmail(), u.getTelephone(), u.getRole(), u.getStatutActif(),
+                u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
                 u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
     }
 }

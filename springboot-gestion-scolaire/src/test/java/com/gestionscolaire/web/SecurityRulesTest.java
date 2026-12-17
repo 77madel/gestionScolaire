@@ -258,4 +258,53 @@ class SecurityRulesTest extends ControllerTestSupport {
                         .header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
                 .andExpect(status().isOk());
     }
+
+    // --- Groupe 12 : site vitrine, ADMIN+SECRETARIAT (/api/vitrine/campus POST) - cf. plan
+    // "site vitrine éditable". Contrôleur non chargé dans cette tranche : un 404 pour le rôle
+    // autorisé suffit à prouver que la sécurité, elle, a laissé passer la requête. ---
+
+    @Test
+    void vitrine_creation_roleExclu_403() throws Exception {
+        mockMvc.perform(post("/api/vitrine/campus").header("Authorization", bearer("ens.test", Role.ENSEIGNANT)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void vitrine_creation_secretariat_passeLaSecurite() throws Exception {
+        mockMvc.perform(post("/api/vitrine/campus").header("Authorization", bearer("secr.test", Role.SECRETARIAT)))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 13 : contenu vitrine de l'établissement, ADMIN+SECRETARIAT
+    // (PUT /api/etablissement/{id}/vitrine) - à la différence du groupe 9 (PUT générique,
+    // ADMIN+SUPER_ADMIN), SECRETARIAT doit explicitement passer ici. Règle déclarée avant le
+    // catch-all PUT générique dans SecurityConfig : vérifie qu'elle est bien prioritaire. ---
+
+    @Test
+    void vitrineEtablissement_modification_roleExclu_403() throws Exception {
+        mockMvc.perform(put("/api/etablissement/" + java.util.UUID.randomUUID() + "/vitrine")
+                        .header("Authorization", bearer("ens.test", Role.ENSEIGNANT))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void vitrineEtablissement_modification_secretariat_passeLaSecurite() throws Exception {
+        mockMvc.perform(put("/api/etablissement/" + java.util.UUID.randomUUID() + "/vitrine")
+                        .header("Authorization", bearer("secr.test", Role.SECRETARIAT))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
+
+    // --- Groupe 14 : lecture publique du site vitrine, sans jeton
+    // (GET /api/public/vitrine/{id}) - cf. VitrinePubliqueController. ---
+
+    @Test
+    void vitrinePublique_sansJeton_passeLaSecurite() throws Exception {
+        mockMvc.perform(get("/api/public/vitrine/" + java.util.UUID.randomUUID()))
+                .andExpect(status().is(not(401)))
+                .andExpect(status().is(not(403)));
+    }
 }

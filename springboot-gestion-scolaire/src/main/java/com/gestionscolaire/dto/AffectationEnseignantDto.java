@@ -1,6 +1,7 @@
 package com.gestionscolaire.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -11,5 +12,5 @@ public record AffectationEnseignantDto(
         @NotNull UUID classeId,
         @NotNull UUID matiereId,
         @NotNull UUID anneeScolaireId,
-        @NotNull BigDecimal volumeHoraire
+        @NotNull @Positive BigDecimal volumeHoraire
 ) {}

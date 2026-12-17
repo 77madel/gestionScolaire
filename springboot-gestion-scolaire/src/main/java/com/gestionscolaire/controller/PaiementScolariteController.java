@@ -1,16 +1,22 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.PaiementScolariteDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.pdf.RecuPaiementPdfGenerator;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.PaiementScolariteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +33,7 @@ public class PaiementScolariteController {
     private final EleveRepository eleveRepository;
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final EtablissementRepository etablissementRepository;
     private final JournalAuditService journalAuditService;
 
     /** Corbeille : paiements soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
@@ -51,11 +58,73 @@ public class PaiementScolariteController {
         return paiementScolariteService.findByEleveEtAnnee(eleveId, anneeScolaireId).stream().map(this::toDto).toList();
     }
 
+    /**
+     * Situation de paiement consolidée (montant dû, payé, reste à payer, retard éventuel) - relie
+     * les différents types de paiement entre eux, cf. signalement "les paiements fonctionnent
+     * indépendamment les uns des autres, pas de véritable suivi".
+     */
+    @GetMapping("/situation")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChild(#eleveId, authentication)")
+    public com.gestionscolaire.dto.SituationPaiementDto situation(@RequestParam UUID eleveId, @RequestParam UUID anneeScolaireId) {
+        return paiementScolariteService.situation(eleveId, anneeScolaireId);
+    }
+
+    /** Même situation consolidée, pour tous les élèves inscrits d'une classe à la fois - vue d'ensemble. */
+    @GetMapping("/situation/classe/{classeId}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+    public List<com.gestionscolaire.dto.SituationPaiementEleveDto> situationParClasse(
+            @PathVariable UUID classeId, @RequestParam UUID anneeScolaireId) {
+        return paiementScolariteService.situationParClasse(classeId, anneeScolaireId);
+    }
+
+    /**
+     * Élèves en retard de paiement ou pas encore soldés, toutes classes confondues - alerte
+     * établissement entier, sans avoir à choisir une classe à la fois.
+     */
+    @GetMapping("/alertes")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
+    public List<com.gestionscolaire.dto.SituationPaiementEleveDto> alertes(@RequestParam UUID anneeScolaireId) {
+        return paiementScolariteService.alertesPaiement(anneeScolaireId);
+    }
+
+    /**
+     * Chiffre d'affaires, recouvrement et comparaison avec les années précédentes - cf.
+     * signalement "pas de chiffre d'affaires global, de statistiques financières détaillées".
+     */
+    @GetMapping("/statistiques")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
+    public com.gestionscolaire.dto.StatistiqueFinanciereDto statistiques(@RequestParam UUID anneeScolaireId) {
+        return paiementScolariteService.statistiquesFinancieres(anneeScolaireId);
+    }
+
+    /** Reçu PDF imprimable/téléchargeable d'un paiement - cf. signalement "pas de reçu imprimable". */
+    @GetMapping("/{id}/recu/pdf")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChildPaiement(#id, authentication)")
+    public ResponseEntity<byte[]> telechargerRecu(@PathVariable UUID id) {
+        PaiementScolarite paiement = paiementScolariteService.findById(id);
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
+        byte[] pdf = RecuPaiementPdfGenerator.generer(paiement, etablissement);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header("Content-Disposition",
+                        "inline; filename=\"recu-" + (paiement.getNumeroRecu() != null ? paiement.getNumeroRecu() : paiement.getId()) + ".pdf\"")
+                .body(pdf);
+    }
+
     @PostMapping
     public ResponseEntity<PaiementScolariteDto> enregistrer(@Valid @RequestBody PaiementScolariteDto dto) {
         PaiementScolarite p = new PaiementScolarite();
-        eleveRepository.findById(dto.eleveId()).ifPresent(p::setEleve);
-        anneeScolaireRepository.findById(dto.anneeScolaireId()).ifPresent(p::setAnneeScolaire);
+        p.setEleve(eleveRepository.findById(dto.eleveId())
+                .orElseThrow(() -> new ResourceNotFoundException("Élève", dto.eleveId())));
+        p.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
+                .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", dto.anneeScolaireId())));
         p.setType(dto.type());
         p.setMontant(dto.montant());
         p.setDatePaiement(dto.datePaiement());

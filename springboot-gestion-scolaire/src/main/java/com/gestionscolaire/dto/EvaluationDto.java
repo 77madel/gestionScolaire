@@ -2,6 +2,7 @@ package com.gestionscolaire.dto;
 
 import com.gestionscolaire.model.enums.TypeEvaluation;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,7 +16,7 @@ public record EvaluationDto(
         @NotNull UUID periodeId,
         @NotNull TypeEvaluation typeEvaluation,
         @NotNull LocalDate date,
-        BigDecimal bareme,
-        BigDecimal coefficient,
+        @Positive BigDecimal bareme,
+        @Positive BigDecimal coefficient,
         LocalDate dateLimiteDerogation
 ) {}

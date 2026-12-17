@@ -50,6 +50,10 @@ public class Utilisateur extends EntiteSupprimable {
     @Column(length = 20)
     private String telephone;
 
+    /** Chemin relatif (cf. StorageService) de la photo de profil - optionnelle, modifiable depuis Mon compte. */
+    @Column(length = 255)
+    private String photo;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;
@@ -63,6 +67,12 @@ public class Utilisateur extends EntiteSupprimable {
 
     @Column(name = "derniere_connexion")
     private LocalDateTime derniereConnexion;
+
+    /** Session active (un seul appareil connecté à la fois) : renouvelée à chaque connexion, elle
+     * invalide immédiatement les jetons des autres appareils - cf. AuthController.login et
+     * JwtAuthenticationFilter. */
+    @Column(name = "session_id")
+    private UUID sessionId;
 
     /** Compte créé avec un mot de passe généré automatiquement : doit en choisir un nouveau avant
      * de pouvoir faire autre chose - cf. JwtAuthenticationFilter/UtilisateurServiceImpl.creerAvecMotDePasseGenere. */

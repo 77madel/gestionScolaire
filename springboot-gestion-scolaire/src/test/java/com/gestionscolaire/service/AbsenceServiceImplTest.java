@@ -1,5 +1,6 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Tuteur;
@@ -26,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -127,6 +129,20 @@ class AbsenceServiceImplTest {
         absenceService.enregistrer(absence);
 
         verify(notificationService, never()).envoyer(any(), any(), any(), any());
+    }
+
+    /**
+     * L'appel (ABS-01) passait par un chemin distinct de enregistrer()/corriger() et n'appelait
+     * jamais validerDateAbsence() : une date future y était donc acceptée sans contrôle.
+     */
+    @Test
+    void enregistrerAppel_devraitEchouer_siDateDansLeFutur() {
+        LocalDate dateFuture = LocalDate.now().plusYears(1);
+
+        assertThatThrownBy(() -> absenceService.enregistrerAppel(
+                UUID.randomUUID(), UUID.randomUUID(), dateFuture, UUID.randomUUID(), List.of()))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("ne peut pas être dans le futur");
     }
 
     @Test

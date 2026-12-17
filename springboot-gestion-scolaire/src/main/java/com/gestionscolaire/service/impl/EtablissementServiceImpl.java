@@ -78,7 +78,56 @@ public class EtablissementServiceImpl implements EtablissementService {
         // repartiraient à leurs valeurs par défaut Java (false/null) à chaque enregistrement.
         etablissement.setStatutActif(existant.isStatutActif());
         etablissement.setDateCreation(existant.getDateCreation());
+        // Le contenu du site vitrine (cf. mettreAJourVitrine) n'est pas un champ de ce DTO
+        // "paramètres" - sans ce report, chaque enregistrement depuis cet écran effacerait
+        // silencieusement slogan/réseaux sociaux/vitrineActive (repartis à null/false, valeurs
+        // par défaut Java puisque la requête n'est jamais construite via le @Builder).
+        etablissement.setVitrineSlogan(existant.getVitrineSlogan());
+        etablissement.setVitrineHoraires(existant.getVitrineHoraires());
+        etablissement.setVitrineFacebook(existant.getVitrineFacebook());
+        etablissement.setVitrineLinkedin(existant.getVitrineLinkedin());
+        etablissement.setVitrineX(existant.getVitrineX());
+        etablissement.setVitrineInstagram(existant.getVitrineInstagram());
+        etablissement.setVitrineWhatsapp(existant.getVitrineWhatsapp());
+        etablissement.setVitrineActive(existant.isVitrineActive());
+        etablissement.setVitrineHeroTitre(existant.getVitrineHeroTitre());
+        etablissement.setVitrineHeroAccroche(existant.getVitrineHeroAccroche());
+        etablissement.setVitrineAPropos(existant.getVitrineAPropos());
+        etablissement.setVitrineCouleurPrimaire(existant.getVitrineCouleurPrimaire());
+        etablissement.setVitrineCouleurAccent(existant.getVitrineCouleurAccent());
+        etablissement.setVitrineImageHero(existant.getVitrineImageHero());
+        etablissement.setVitrineImageAPropos1(existant.getVitrineImageAPropos1());
+        etablissement.setVitrineImageAPropos2(existant.getVitrineImageAPropos2());
+        etablissement.setVitrineImageCta(existant.getVitrineImageCta());
         return etablissementRepository.save(etablissement);
+    }
+
+    @Override
+    public Etablissement mettreAJourVitrine(UUID id, com.gestionscolaire.dto.VitrineConfigDto dto) {
+        Etablissement etablissement = findById(id);
+        etablissement.setVitrineSlogan(dto.slogan());
+        etablissement.setVitrineHoraires(dto.horaires());
+        etablissement.setVitrineFacebook(dto.facebook());
+        etablissement.setVitrineLinkedin(dto.linkedin());
+        etablissement.setVitrineX(dto.x());
+        etablissement.setVitrineInstagram(dto.instagram());
+        etablissement.setVitrineWhatsapp(dto.whatsapp());
+        etablissement.setVitrineActive(dto.active() == null || dto.active());
+        etablissement.setVitrineHeroTitre(dto.heroTitre());
+        etablissement.setVitrineHeroAccroche(dto.heroAccroche());
+        etablissement.setVitrineAPropos(dto.aPropos());
+        etablissement.setVitrineCouleurPrimaire(couleurOuNull(dto.couleurPrimaire()));
+        etablissement.setVitrineCouleurAccent(couleurOuNull(dto.couleurAccent()));
+        return etablissementRepository.save(etablissement);
+    }
+
+    /** Couleur au format #RRGGBB, sinon null (le front public retombe alors sur ses couleurs par défaut). */
+    private String couleurOuNull(String couleur) {
+        if (couleur == null || couleur.isBlank()) return null;
+        if (!couleur.matches("^#[0-9a-fA-F]{6}$")) {
+            throw new RegleGestionException("Couleur invalide : utilisez le format #RRGGBB.");
+        }
+        return couleur;
     }
 
     @Override

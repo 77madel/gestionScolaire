@@ -1,0 +1,131 @@
+package com.gestionscolaire.pdf;
+
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.PaiementScolarite;
+import com.gestionscolaire.model.enums.StatutPaiement;
+import com.gestionscolaire.model.enums.TypePaiement;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+/** Génère le reçu PDF d'un paiement de scolarité (numéro de reçu, élève, montant, date) - cf. signalement "pas de reçu imprimable". */
+public final class RecuPaiementPdfGenerator {
+
+    private static final float MARGE = 40f;
+    private static final float LARGEUR_PAGE = PDRectangle.A4.getWidth();
+    private static final float HAUTEUR_PAGE = PDRectangle.A4.getHeight();
+    private static final DateTimeFormatter DATE_FR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final NumberFormat MONTANT_FR = NumberFormat.getNumberInstance(Locale.FRANCE);
+
+    private RecuPaiementPdfGenerator() {
+    }
+
+    public static byte[] generer(PaiementScolarite paiement, Etablissement etablissement) {
+        Eleve eleve = paiement.getEleve();
+        String nomEtablissement = etablissement != null && etablissement.getNom() != null
+                ? etablissement.getNom() : "ÉTABLISSEMENT SCOLAIRE";
+
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+
+            try (PDPageContentStream cs = new PDPageContentStream(document, page)) {
+                float y = HAUTEUR_PAGE - MARGE;
+
+                texte(cs, nomEtablissement, MARGE, y, PDType1Font.HELVETICA_BOLD, 14);
+                if (etablissement != null && etablissement.getAdresse() != null && !etablissement.getAdresse().isBlank()) {
+                    y -= 16;
+                    texte(cs, etablissement.getAdresse(), MARGE, y, PDType1Font.HELVETICA, 9);
+                }
+                y -= 30;
+
+                texteCentre(cs, "REÇU DE PAIEMENT", LARGEUR_PAGE / 2, y, PDType1Font.HELVETICA_BOLD, 16);
+                y -= 20;
+                texteCentre(cs, "N° " + (paiement.getNumeroRecu() != null ? paiement.getNumeroRecu() : "-"),
+                        LARGEUR_PAGE / 2, y, PDType1Font.HELVETICA_BOLD, 11);
+                y -= 35;
+
+                cs.setLineWidth(0.7f);
+                cs.moveTo(MARGE, y);
+                cs.lineTo(LARGEUR_PAGE - MARGE, y);
+                cs.stroke();
+                y -= 25;
+
+                y = ligne(cs, y, "Élève", eleve != null ? eleve.getPrenom() + " " + eleve.getNom() : "-");
+                y = ligne(cs, y, "Matricule", eleve != null ? eleve.getMatricule() : "-");
+                y = ligne(cs, y, "Année scolaire",
+                        paiement.getAnneeScolaire() != null ? paiement.getAnneeScolaire().getLibelle() : "-");
+                y = ligne(cs, y, "Type de paiement", libelleType(paiement.getType()));
+                y = ligne(cs, y, "Date de paiement",
+                        paiement.getDatePaiement() != null ? paiement.getDatePaiement().format(DATE_FR) : "-");
+                y = ligne(cs, y, "Statut", libelleStatut(paiement.getStatut()));
+                y -= 15;
+
+                cs.moveTo(MARGE, y);
+                cs.lineTo(LARGEUR_PAGE - MARGE, y);
+                cs.stroke();
+                y -= 30;
+
+                texte(cs, "Montant payé", MARGE, y, PDType1Font.HELVETICA_BOLD, 12);
+                texte(cs, MONTANT_FR.format(paiement.getMontant()) + " FCFA", LARGEUR_PAGE - MARGE - 120, y,
+                        PDType1Font.HELVETICA_BOLD, 14);
+
+                texte(cs, "Reçu généré le " + LocalDate.now().format(DATE_FR), MARGE, MARGE,
+                        PDType1Font.HELVETICA_OBLIQUE, 8);
+            }
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            document.save(baos);
+            return baos.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Erreur lors de la génération du reçu de paiement", e);
+        }
+    }
+
+    private static float ligne(PDPageContentStream cs, float y, String label, String valeur) throws IOException {
+        texte(cs, label, MARGE, y, PDType1Font.HELVETICA_BOLD, 10);
+        texte(cs, valeur != null ? valeur : "-", MARGE + 160, y, PDType1Font.HELVETICA, 10);
+        return y - 20;
+    }
+
+    private static String libelleType(TypePaiement type) {
+        if (type == null) return "-";
+        return switch (type) {
+            case FRAIS_INSCRIPTION -> "Frais d'inscription";
+            case TRANCHE_SCOLARITE -> "Tranche de scolarité";
+        };
+    }
+
+    private static String libelleStatut(StatutPaiement statut) {
+        if (statut == null) return "-";
+        return switch (statut) {
+            case PAYE -> "Payé";
+            case IMPAYE -> "Impayé";
+            case PARTIEL -> "Partiel";
+        };
+    }
+
+    private static void texte(PDPageContentStream cs, String contenu, float x, float y, PDType1Font police, float taille) throws IOException {
+        cs.beginText();
+        cs.setFont(police, taille);
+        cs.newLineAtOffset(x, y);
+        cs.showText(contenu != null ? contenu : "");
+        cs.endText();
+    }
+
+    private static void texteCentre(PDPageContentStream cs, String contenu, float centreX, float y, PDType1Font police, float taille) throws IOException {
+        float largeurTexte = police.getStringWidth(contenu) / 1000 * taille;
+        texte(cs, contenu, centreX - largeurTexte / 2, y, police, taille);
+    }
+}

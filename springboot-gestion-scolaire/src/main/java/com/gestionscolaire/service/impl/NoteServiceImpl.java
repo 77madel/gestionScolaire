@@ -46,6 +46,7 @@ public class NoteServiceImpl implements NoteService {
     public Note saisir(Note note) {
         verifierPeriodeOuverte(note);
         verifierAffectation(note);
+        verifierValeur(note);
         return noteRepository.save(note);
     }
 
@@ -57,8 +58,21 @@ public class NoteServiceImpl implements NoteService {
         // de la nouvelle note (sinon il pourrait réutiliser l'id d'une note d'un autre enseignant) - cf. NOT-01.
         verifierAffectation(existante);
         verifierAffectation(note);
+        verifierValeur(note);
         note.setId(id);
         return noteRepository.save(note);
+    }
+
+    /** Une note ne peut pas dépasser le barème de son évaluation (0 est déjà exclu par @PositiveOrZero côté DTO). */
+    private void verifierValeur(Note note) {
+        BigDecimal valeur = note.getValeur();
+        BigDecimal bareme = note.getEvaluation() != null ? note.getEvaluation().getBareme() : null;
+        if (valeur == null || bareme == null) {
+            return;
+        }
+        if (valeur.compareTo(bareme) > 0) {
+            throw new RegleGestionException("La note (" + valeur + ") ne peut pas dépasser le barème de l'évaluation (" + bareme + ").");
+        }
     }
 
     private void verifierAffectation(Note note) {

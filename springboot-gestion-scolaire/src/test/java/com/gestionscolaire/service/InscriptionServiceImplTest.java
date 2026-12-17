@@ -81,6 +81,31 @@ class InscriptionServiceImplTest {
     }
 
     @Test
+    void inscrire_devraitEchouer_siRedoublementSansAucunHistoriqueDinscription() {
+        when(inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaire.getId()))
+                .thenReturn(false);
+        when(inscriptionRepository.existsByEleveId(eleve.getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> inscriptionService.inscrire(eleve, classe, TypeInscription.REDOUBLEMENT))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("aucun historique d'inscription");
+    }
+
+    @Test
+    void inscrire_devraitReussir_siRedoublementAvecHistoriqueDinscription() {
+        when(inscriptionRepository.existsByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaire.getId()))
+                .thenReturn(false);
+        when(inscriptionRepository.existsByEleveId(eleve.getId())).thenReturn(true);
+        when(decisionFinAnneeRepository.findTopByEleveIdAndStatutOrderByDateValidationDesc(eq(eleve.getId()), any()))
+                .thenReturn(Optional.empty());
+        when(inscriptionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var resultat = inscriptionService.inscrire(eleve, classe, TypeInscription.REDOUBLEMENT);
+
+        assertThat(resultat.getType()).isEqualTo(TypeInscription.REDOUBLEMENT);
+    }
+
+    @Test
     void validerInscription_devraitRendreEleveActif_siTypeNonRedoublement() {
         Inscription inscription = Inscription.builder().id(UUID.randomUUID()).eleve(eleve).classe(classe)
                 .type(TypeInscription.REINSCRIPTION).statut(StatutDossier.EN_ATTENTE).build();

@@ -30,6 +30,10 @@ public interface AffectationEnseignantRepository extends JpaRepository<Affectati
     List<AffectationEnseignant> findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(
             UUID enseignantId, UUID classeId, UUID matiereId, UUID anneeScolaireId);
 
+    /** Toutes les affectations (tous enseignants confondus) d'une classe/matière - sert à plafonner le volume horaire total. */
+    List<AffectationEnseignant> findByClasseIdAndMatiereIdAndAnneeScolaireId(
+            UUID classeId, UUID matiereId, UUID anneeScolaireId);
+
     @EntityGraph(attributePaths = {"classe", "matiere"})
     List<AffectationEnseignant> findByEnseignantIdAndAnneeScolaireIdAndEtablissementId(
             UUID enseignantId, UUID anneeScolaireId, UUID etablissementId);

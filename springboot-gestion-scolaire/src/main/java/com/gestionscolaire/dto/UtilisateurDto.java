@@ -20,6 +20,8 @@ public record UtilisateurDto(
         @NotBlank String login,
         @Email String email,
         String telephone,
+        /** Chemin relatif de la photo de profil (cf. StorageService) - null si aucune n'a été envoyée. */
+        String photo,
         @NotNull Role role,
         Boolean statutActif,
         LocalDateTime dateCreation,

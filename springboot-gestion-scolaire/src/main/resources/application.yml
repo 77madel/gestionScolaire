@@ -68,9 +68,12 @@ spring:
 
 jwt:
   secret: ${JWT_SECRET:c2VjcmV0LWRlLWRldi1nZXN0aW9uLXNjb2xhaXJlLWNoYW5nZXotbW9pLWVuLXByb2R1Y3Rpb24tMjAyNg==}
-  # Jeton d'accès volontairement court : le rafraîchissement se fait via /api/auth/refresh.
-  expiration-ms: ${JWT_EXPIRATION_MS:900000}
-  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  # Le rafraîchissement automatique via /api/auth/refresh (cf. ErrorInterceptor côté frontend) reste
+  # transparent pour l'utilisateur ; ces durées sont volontairement généreuses pour éviter toute
+  # déconnexion perçue pendant une session de travail active - la déconnexion volontaire après
+  # inactivité est gérée séparément côté frontend (InactiviteService, 3 minutes).
+  expiration-ms: ${JWT_EXPIRATION_MS:7200000}
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:2592000000}
 
 app:
   # URL publique du frontend Angular - utilisée pour construire le lien cliquable dans l'e-mail

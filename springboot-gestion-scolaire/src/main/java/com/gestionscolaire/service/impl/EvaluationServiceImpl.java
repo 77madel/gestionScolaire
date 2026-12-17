@@ -31,6 +31,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     @Override
     public Evaluation create(Evaluation evaluation) {
         verifierAffectation(evaluation);
+        verifierDateDansPeriode(evaluation);
         return evaluationRepository.save(evaluation);
     }
 
@@ -41,6 +42,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         // (sinon il pourrait réutiliser l'id d'une évaluation d'un autre enseignant) - cf. NOT-01.
         verifierAffectation(existante);
         verifierAffectation(evaluation);
+        verifierDateDansPeriode(evaluation);
         evaluation.setId(id);
         // Une dérogation déjà accordée par la direction n'est jamais effacée par une modification
         // ordinaire de l'évaluation (seul accorderDerogation() la fait évoluer) - cf. NOT-05.
@@ -53,6 +55,20 @@ public class EvaluationServiceImpl implements EvaluationService {
                 evaluation.getEnseignant() != null ? evaluation.getEnseignant().getId() : null,
                 evaluation.getClasse() != null ? evaluation.getClasse().getId() : null,
                 evaluation.getMatiere() != null ? evaluation.getMatiere().getId() : null);
+    }
+
+    /** La date de l'évaluation doit tomber dans la période à laquelle elle est rattachée. */
+    private void verifierDateDansPeriode(Evaluation evaluation) {
+        if (evaluation.getDate() == null || evaluation.getPeriode() == null) {
+            return;
+        }
+        LocalDate dateDebut = evaluation.getPeriode().getDateDebut();
+        LocalDate dateFin = evaluation.getPeriode().getDateFin();
+        if (dateDebut != null && dateFin != null
+                && (evaluation.getDate().isBefore(dateDebut) || evaluation.getDate().isAfter(dateFin))) {
+            throw new RegleGestionException("La date de l'évaluation doit être comprise dans les dates de la période (du "
+                    + dateDebut + " au " + dateFin + ").");
+        }
     }
 
     @Override

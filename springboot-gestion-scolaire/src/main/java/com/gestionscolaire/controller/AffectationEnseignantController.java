@@ -1,6 +1,7 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.AffectationEnseignantDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AffectationEnseignant;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.ClasseRepository;
@@ -62,10 +63,14 @@ public class AffectationEnseignantController {
     private AffectationEnseignant toEntity(AffectationEnseignantDto dto) {
         AffectationEnseignant a = new AffectationEnseignant();
         a.setId(dto.id());
-        enseignantRepository.findById(dto.enseignantId()).ifPresent(a::setEnseignant);
-        classeRepository.findById(dto.classeId()).ifPresent(a::setClasse);
-        matiereRepository.findById(dto.matiereId()).ifPresent(a::setMatiere);
-        anneeScolaireRepository.findById(dto.anneeScolaireId()).ifPresent(a::setAnneeScolaire);
+        a.setEnseignant(enseignantRepository.findById(dto.enseignantId())
+                .orElseThrow(() -> new ResourceNotFoundException("Enseignant", dto.enseignantId())));
+        a.setClasse(classeRepository.findById(dto.classeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Classe", dto.classeId())));
+        a.setMatiere(matiereRepository.findById(dto.matiereId())
+                .orElseThrow(() -> new ResourceNotFoundException("Matière", dto.matiereId())));
+        a.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
+                .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", dto.anneeScolaireId())));
         a.setVolumeHoraire(dto.volumeHoraire());
         return a;
     }

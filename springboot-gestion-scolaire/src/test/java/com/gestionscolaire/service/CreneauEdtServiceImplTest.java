@@ -3,6 +3,7 @@ package com.gestionscolaire.service;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.*;
 import com.gestionscolaire.model.enums.JourSemaine;
+import com.gestionscolaire.repository.AffectationEnseignantRepository;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.service.impl.CreneauEdtServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,9 @@ class CreneauEdtServiceImplTest {
 
     @Mock
     private CreneauEdtRepository creneauEdtRepository;
+
+    @Mock
+    private AffectationEnseignantRepository affectationEnseignantRepository;
 
     @InjectMocks
     private CreneauEdtServiceImpl creneauEdtService;
@@ -53,8 +57,15 @@ class CreneauEdtServiceImplTest {
                 .build();
     }
 
+    /** Simule qu'une affectation existe déjà pour (enseignant, classe, matière, année) - sinon la création est refusée d'office. */
+    private void simulerEnseignantAffecte() {
+        when(affectationEnseignantRepository.findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(any(), any(), any(), any()))
+                .thenReturn(List.of(new AffectationEnseignant()));
+    }
+
     @Test
     void creer_devraitReussir_siAucunConflit() {
+        simulerEnseignantAffecte();
         when(creneauEdtRepository.findConflitsEnseignant(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
         when(creneauEdtRepository.findConflitsSalle(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
         when(creneauEdtRepository.findConflitsClasse(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
@@ -66,7 +77,18 @@ class CreneauEdtServiceImplTest {
     }
 
     @Test
+    void creer_devraitEchouer_siEnseignantNonAffecteACetteMatierePourCetteClasse() {
+        when(affectationEnseignantRepository.findByEnseignantIdAndClasseIdAndMatiereIdAndAnneeScolaireId(any(), any(), any(), any()))
+                .thenReturn(List.of());
+
+        assertThatThrownBy(() -> creneauEdtService.creer(nouveauCreneau))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("n'est pas affecté à cette matière");
+    }
+
+    @Test
     void creer_devraitEchouer_siConflitEnseignant() {
+        simulerEnseignantAffecte();
         when(creneauEdtRepository.findConflitsEnseignant(any(), any(), any(), any(), any(), any()))
                 .thenReturn(List.of(new CreneauEdt()));
 
@@ -77,6 +99,7 @@ class CreneauEdtServiceImplTest {
 
     @Test
     void creer_devraitEchouer_siConflitSalle() {
+        simulerEnseignantAffecte();
         when(creneauEdtRepository.findConflitsEnseignant(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
         when(creneauEdtRepository.findConflitsSalle(any(), any(), any(), any(), any(), any()))
                 .thenReturn(List.of(new CreneauEdt()));

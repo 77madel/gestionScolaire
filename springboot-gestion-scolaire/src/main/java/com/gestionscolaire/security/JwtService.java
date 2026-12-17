@@ -42,6 +42,10 @@ public class JwtService {
         if (utilisateur.getEtablissementId() != null) {
             claims.put("etablissementId", utilisateur.getEtablissementId().toString());
         }
+        // Session de l'appareil (un seul appareil connecté à la fois) - cf. JwtAuthenticationFilter.
+        if (utilisateur.getSessionId() != null) {
+            claims.put("sid", utilisateur.getSessionId().toString());
+        }
 
         Date maintenant = new Date();
         Date expiration = new Date(maintenant.getTime() + expirationMs);
@@ -70,6 +74,12 @@ public class JwtService {
     /** Null pour un compte SUPER_ADMIN (claim absent du jeton) - cf. genererToken. */
     public UUID extraireEtablissementId(String token) {
         String valeur = extraireClaims(token).get("etablissementId", String.class);
+        return valeur != null ? UUID.fromString(valeur) : null;
+    }
+
+    /** Null pour un jeton émis avant la session unique (claim absent) - cf. genererToken. */
+    public UUID extraireSessionId(String token) {
+        String valeur = extraireClaims(token).get("sid", String.class);
         return valeur != null ? UUID.fromString(valeur) : null;
     }
 

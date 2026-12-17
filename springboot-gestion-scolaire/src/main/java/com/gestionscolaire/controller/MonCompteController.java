@@ -8,12 +8,19 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.UtilisateurService;
+import com.gestionscolaire.storage.StorageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Set;
 
 /**
  * Profil de l'utilisateur actuellement connecté (tous rôles) : consultation, mise à jour des
@@ -26,9 +33,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class MonCompteController {
 
+    private static final Set<String> TYPES_IMAGE_AUTORISES = Set.of("image/jpeg", "image/png");
+    private static final long TAILLE_MAX_PHOTO = 3 * 1024 * 1024; // 3 Mo
+
     private final UtilisateurRepository utilisateurRepository;
     private final UtilisateurService utilisateurService;
     private final PasswordEncoder passwordEncoder;
+    private final StorageService storageService;
 
     @GetMapping
     public UtilisateurDto consulter() {
@@ -43,6 +54,46 @@ public class MonCompteController {
         utilisateur.setEmail(dto.email());
         utilisateur.setTelephone(dto.telephone());
         return toDto(utilisateurService.update(utilisateur.getId(), utilisateur));
+    }
+
+    /** Photo de profil de l'utilisateur connecté - cf. signalement "doit pouvoir modifier la photo de son profil". */
+    @PostMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UtilisateurDto uploaderPhoto(@RequestParam("fichier") MultipartFile fichier) {
+        Utilisateur utilisateur = utilisateurConnecte();
+
+        if (fichier == null || fichier.isEmpty()) {
+            throw new RegleGestionException("Aucun fichier reçu.");
+        }
+        if (fichier.getSize() > TAILLE_MAX_PHOTO) {
+            throw new RegleGestionException("La photo dépasse la taille maximale autorisée (3 Mo).");
+        }
+        String typeContenu = fichier.getContentType();
+        if (typeContenu == null || !TYPES_IMAGE_AUTORISES.contains(typeContenu.toLowerCase())) {
+            throw new RegleGestionException("Format de photo non supporté (JPEG ou PNG uniquement).");
+        }
+
+        String extension = "image/png".equals(typeContenu.toLowerCase()) ? ".png" : ".jpg";
+        byte[] contenu;
+        try {
+            contenu = fichier.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Impossible de lire la photo envoyée", e);
+        }
+
+        String chemin = storageService.sauvegarder("photos", utilisateur.getId() + extension, contenu);
+        utilisateur.setPhoto(chemin);
+        return toDto(utilisateurService.update(utilisateur.getId(), utilisateur));
+    }
+
+    @GetMapping("/photo")
+    public ResponseEntity<byte[]> telechargerPhoto() {
+        Utilisateur utilisateur = utilisateurConnecte();
+        if (utilisateur.getPhoto() == null || utilisateur.getPhoto().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] contenu = storageService.lire(utilisateur.getPhoto());
+        MediaType type = utilisateur.getPhoto().toLowerCase().endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).body(contenu);
     }
 
     @PostMapping("/mot-de-passe")
@@ -65,7 +116,7 @@ public class MonCompteController {
 
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
-                u.getEmail(), u.getTelephone(), u.getRole(), u.getStatutActif(),
+                u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
                 u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
     }
 }

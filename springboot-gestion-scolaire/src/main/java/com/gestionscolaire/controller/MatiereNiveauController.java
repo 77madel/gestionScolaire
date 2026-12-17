@@ -1,6 +1,7 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.MatiereNiveauDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.MatiereNiveau;
 import com.gestionscolaire.repository.FiliereRepository;
 import com.gestionscolaire.repository.MatiereRepository;
@@ -60,8 +61,10 @@ public class MatiereNiveauController {
     private MatiereNiveau toEntity(MatiereNiveauDto dto) {
         MatiereNiveau mn = new MatiereNiveau();
         mn.setId(dto.id());
-        matiereRepository.findById(dto.matiereId()).ifPresent(mn::setMatiere);
-        niveauRepository.findById(dto.niveauId()).ifPresent(mn::setNiveau);
+        mn.setMatiere(matiereRepository.findById(dto.matiereId())
+                .orElseThrow(() -> new ResourceNotFoundException("Matière", dto.matiereId())));
+        mn.setNiveau(niveauRepository.findById(dto.niveauId())
+                .orElseThrow(() -> new ResourceNotFoundException("Niveau", dto.niveauId())));
         mn.setCoefficient(dto.coefficient());
         mn.setVolumeHoraireHebdo(dto.volumeHoraireHebdo());
         mn.setFiliere(dto.filiereId() != null ? filiereRepository.findById(dto.filiereId()).orElse(null) : null);

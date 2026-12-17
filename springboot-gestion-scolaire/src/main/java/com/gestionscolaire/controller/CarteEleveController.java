@@ -1,7 +1,9 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.CarteEleveDto;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.CarteEleve;
+import com.gestionscolaire.model.enums.StatutCarte;
 import com.gestionscolaire.service.CarteEleveService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,9 @@ public class CarteEleveController {
                     + "or @securityService.isSelfOrChildCarte(#id, authentication)")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable UUID id) {
         CarteEleve carte = carteEleveService.findById(id);
+        if (carte.getStatut() != StatutCarte.ACTIVE) {
+            throw new RegleGestionException("Cette carte a été annulée ou a expiré : elle n'est plus téléchargeable.");
+        }
         if (carte.getFichierPdf() == null || carte.getFichierPdf().isBlank()) {
             return ResponseEntity.notFound().build();
         }

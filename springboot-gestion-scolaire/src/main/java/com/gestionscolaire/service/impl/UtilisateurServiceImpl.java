@@ -10,6 +10,7 @@ import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.GenerateurLogin;
 import com.gestionscolaire.security.GenerateurMotDePasse;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -79,6 +80,12 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         }
 
         return cree;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String genererLoginUnique(String prenom, String nom) {
+        return GenerateurLogin.genererUnique(prenom, nom, utilisateurRepository::existsByLogin);
     }
 
     @Override

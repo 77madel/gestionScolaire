@@ -1,5 +1,10 @@
 package com.gestionscolaire.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.PositiveOrZero;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -16,23 +21,44 @@ public record EtablissementDto(
         String carteCouleurSecondaire,
         String carteTitre,
         String cartePiedDePage,
-        boolean carteAfficherPhoto,
-        boolean carteAfficherQrCode,
-        BigDecimal seuilPassage,
-        Integer bulletinDecimalesMoyenne,
-        boolean bulletinAfficherRang,
-        boolean bulletinAfficherAssiduite,
-        BigDecimal bulletinSeuilFelicitations,
-        BigDecimal bulletinSeuilEncouragements,
-        BigDecimal bulletinSeuilAvertissement,
-        BigDecimal bulletinCoefDevoir,
-        BigDecimal bulletinCoefExamen,
-        BigDecimal bulletinCoefConduite,
-        BigDecimal bulletinConduiteNoteBase,
-        BigDecimal bulletinConduitePenalite,
+        // Boolean (pas boolean) : un établissement créé via creer-avec-admin n'envoie que le nom,
+        // il faut pouvoir distinguer "absent du payload" (-> true par défaut, cf. EtablissementController.toEntity)
+        // de "explicitement décoché" (false) - avec un boolean primitif les deux cas sont indiscernables
+        // et un payload partiel désactivait silencieusement ces options dès la création.
+        Boolean carteAfficherPhoto,
+        Boolean carteAfficherQrCode,
+        @DecimalMin("0.00") @DecimalMax("20.00") BigDecimal seuilPassage,
+        @PositiveOrZero @Max(4) Integer bulletinDecimalesMoyenne,
+        Boolean bulletinAfficherRang,
+        Boolean bulletinAfficherAssiduite,
+        @DecimalMin("0.00") @DecimalMax("20.00") BigDecimal bulletinSeuilFelicitations,
+        @DecimalMin("0.00") @DecimalMax("20.00") BigDecimal bulletinSeuilEncouragements,
+        @DecimalMin("0.00") @DecimalMax("20.00") BigDecimal bulletinSeuilAvertissement,
+        @PositiveOrZero BigDecimal bulletinCoefDevoir,
+        @PositiveOrZero BigDecimal bulletinCoefExamen,
+        @PositiveOrZero BigDecimal bulletinCoefConduite,
+        @DecimalMin("0.00") @DecimalMax("20.00") BigDecimal bulletinConduiteNoteBase,
+        @PositiveOrZero BigDecimal bulletinConduitePenalite,
         String bulletinMaquettePdf,
         String bulletinMaquettePositions,
         Integer seuilAlerteAbsencesNonJustifiees,
         Integer seuilAlerteRetardsNonJustifies,
-        String lettreAvertissementModele
+        String lettreAvertissementModele,
+        String vitrineSlogan,
+        String vitrineHoraires,
+        String vitrineFacebook,
+        String vitrineLinkedin,
+        String vitrineX,
+        String vitrineInstagram,
+        String vitrineWhatsapp,
+        boolean vitrineActive,
+        String vitrineHeroTitre,
+        String vitrineHeroAccroche,
+        String vitrineAPropos,
+        String vitrineCouleurPrimaire,
+        String vitrineCouleurAccent,
+        String vitrineImageHero,
+        String vitrineImageAPropos1,
+        String vitrineImageAPropos2,
+        String vitrineImageCta
 ) {}

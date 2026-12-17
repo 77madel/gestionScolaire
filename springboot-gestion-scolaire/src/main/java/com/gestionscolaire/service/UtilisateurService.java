@@ -18,6 +18,12 @@ public interface UtilisateurService {
      * cf. Utilisateur.motDePasseAChanger / JwtAuthenticationFilter.
      */
     Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur);
+    /**
+     * Génère un identifiant de connexion unique à partir du nom/prénom (ex. "jdupont", "jdupont2"
+     * si déjà pris) - évite de devoir en inventer et en vérifier l'unicité manuellement à chaque
+     * création de compte.
+     */
+    String genererLoginUnique(String prenom, String nom);
     Utilisateur update(UUID id, Utilisateur utilisateur);
     Utilisateur findById(UUID id);
     Utilisateur findByLogin(String login);

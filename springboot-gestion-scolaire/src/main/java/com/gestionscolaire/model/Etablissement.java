@@ -158,6 +158,70 @@ public class Etablissement {
     @Column(name = "bulletin_maquette_positions", columnDefinition = "TEXT")
     private String bulletinMaquettePositions;
 
+    // --- Contenu du site vitrine public (propre à l'établissement) - cf. plan "site vitrine
+    // éditable", modifiable par ADMINISTRATEUR et SECRETARIAT via un endpoint dédié
+    // (EtablissementController.mettreAJourVitrine), distinct du PUT général ci-dessus réservé
+    // ADMIN/SUPER_ADMIN. Les listes (campus, équipe, témoignages, partenaires, chiffres clés)
+    // sont des entités séparées - cf. VitrineController.
+
+    @Column(name = "vitrine_slogan", length = 200)
+    private String vitrineSlogan;
+
+    @Column(name = "vitrine_horaires", length = 150)
+    private String vitrineHoraires;
+
+    @Column(name = "vitrine_facebook", length = 255)
+    private String vitrineFacebook;
+
+    @Column(name = "vitrine_linkedin", length = 255)
+    private String vitrineLinkedin;
+
+    @Column(name = "vitrine_x", length = 255)
+    private String vitrineX;
+
+    @Column(name = "vitrine_instagram", length = 255)
+    private String vitrineInstagram;
+
+    @Column(name = "vitrine_whatsapp", length = 50)
+    private String vitrineWhatsapp;
+
+    /** Permet de désactiver la vitrine publique sans supprimer son contenu. */
+    @Column(name = "vitrine_active", nullable = false)
+    @Builder.Default
+    private boolean vitrineActive = true;
+
+    // --- Apparence du site vitrine (cf. V44__site_vitrine_design.sql) ---
+
+    @Column(name = "vitrine_hero_titre", length = 150)
+    private String vitrineHeroTitre;
+
+    /** Petite ligne en couleur d'accent au-dessus du titre d'accueil. */
+    @Column(name = "vitrine_hero_accroche", length = 200)
+    private String vitrineHeroAccroche;
+
+    /** Texte de présentation (section "Pourquoi nous choisir" et pied de page). */
+    @Column(name = "vitrine_a_propos", columnDefinition = "TEXT")
+    private String vitrineAPropos;
+
+    @Column(name = "vitrine_couleur_primaire", length = 7)
+    private String vitrineCouleurPrimaire;
+
+    @Column(name = "vitrine_couleur_accent", length = 7)
+    private String vitrineCouleurAccent;
+
+    // Chemins relatifs dans le stockage - cf. VitrineServiceImpl.uploaderImage.
+    @Column(name = "vitrine_image_hero", length = 255)
+    private String vitrineImageHero;
+
+    @Column(name = "vitrine_image_a_propos_1", length = 255)
+    private String vitrineImageAPropos1;
+
+    @Column(name = "vitrine_image_a_propos_2", length = 255)
+    private String vitrineImageAPropos2;
+
+    @Column(name = "vitrine_image_cta", length = 255)
+    private String vitrineImageCta;
+
     /** Désactivé = tous les comptes de cet établissement sont bloqués à la connexion - cf. CustomUserDetailsService. */
     @Column(name = "statut_actif", nullable = false)
     @Builder.Default

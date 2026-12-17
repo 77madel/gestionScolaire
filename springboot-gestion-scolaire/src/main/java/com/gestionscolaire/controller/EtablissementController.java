@@ -98,6 +98,13 @@ public class EtablissementController {
         return ResponseEntity.ok(toDto(etablissementService.update(id, toEntity(dto))));
     }
 
+    /** Écran "Site vitrine" - cf. SecurityConfig (ADMIN+SECRETARIAT, contrairement au PUT ci-dessus). */
+    @PutMapping("/{id}/vitrine")
+    public ResponseEntity<EtablissementDto> mettreAJourVitrine(@PathVariable UUID id,
+            @RequestBody com.gestionscolaire.dto.VitrineConfigDto dto) {
+        return ResponseEntity.ok(toDto(etablissementService.mettreAJourVitrine(id, dto)));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         etablissementService.deleteById(id);
@@ -151,12 +158,12 @@ public class EtablissementController {
         e.setCarteCouleurSecondaire(valeurOuDefaut(dto.carteCouleurSecondaire(), "#C9A227"));
         e.setCarteTitre(valeurOuDefaut(dto.carteTitre(), "Carte officielle d'identité scolaire"));
         e.setCartePiedDePage(valeurOuDefaut(dto.cartePiedDePage(), "ASSIDUITÉ • RESPECT • DISCIPLINE • EXCELLENCE"));
-        e.setCarteAfficherPhoto(dto.carteAfficherPhoto());
-        e.setCarteAfficherQrCode(dto.carteAfficherQrCode());
+        e.setCarteAfficherPhoto(dto.carteAfficherPhoto() != null ? dto.carteAfficherPhoto() : Boolean.TRUE);
+        e.setCarteAfficherQrCode(dto.carteAfficherQrCode() != null ? dto.carteAfficherQrCode() : Boolean.TRUE);
         e.setSeuilPassage(dto.seuilPassage() != null ? dto.seuilPassage() : new java.math.BigDecimal("10.00"));
         e.setBulletinDecimalesMoyenne(dto.bulletinDecimalesMoyenne() != null ? dto.bulletinDecimalesMoyenne() : 2);
-        e.setBulletinAfficherRang(dto.bulletinAfficherRang());
-        e.setBulletinAfficherAssiduite(dto.bulletinAfficherAssiduite());
+        e.setBulletinAfficherRang(dto.bulletinAfficherRang() != null ? dto.bulletinAfficherRang() : Boolean.TRUE);
+        e.setBulletinAfficherAssiduite(dto.bulletinAfficherAssiduite() != null ? dto.bulletinAfficherAssiduite() : Boolean.TRUE);
         e.setBulletinSeuilFelicitations(dto.bulletinSeuilFelicitations());
         e.setBulletinSeuilEncouragements(dto.bulletinSeuilEncouragements());
         e.setBulletinSeuilAvertissement(dto.bulletinSeuilAvertissement());
@@ -170,6 +177,11 @@ public class EtablissementController {
         e.setSeuilAlerteAbsencesNonJustifiees(dto.seuilAlerteAbsencesNonJustifiees() != null ? dto.seuilAlerteAbsencesNonJustifiees() : 3);
         e.setSeuilAlerteRetardsNonJustifies(dto.seuilAlerteRetardsNonJustifies() != null ? dto.seuilAlerteRetardsNonJustifies() : 3);
         e.setLettreAvertissementModele(dto.lettreAvertissementModele());
+        // Le contenu vitrine n'est jamais modifié depuis ce DTO "paramètres" (cf.
+        // EtablissementServiceImpl.update, qui reporte les valeurs existantes) - vitrineActive est
+        // initialisé à true ici uniquement pour que la création d'un nouvel établissement (create())
+        // reparte avec une vitrine active par défaut, cohérent avec le défaut en base (V43).
+        e.setVitrineActive(true);
         return e;
     }
 
@@ -189,6 +201,11 @@ public class EtablissementController {
                 e.getBulletinConduiteNoteBase(), e.getBulletinConduitePenalite(),
                 e.getBulletinMaquettePdf(), e.getBulletinMaquettePositions(),
                 e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(),
-                e.getLettreAvertissementModele());
+                e.getLettreAvertissementModele(),
+                e.getVitrineSlogan(), e.getVitrineHoraires(), e.getVitrineFacebook(), e.getVitrineLinkedin(),
+                e.getVitrineX(), e.getVitrineInstagram(), e.getVitrineWhatsapp(), e.isVitrineActive(),
+                e.getVitrineHeroTitre(), e.getVitrineHeroAccroche(), e.getVitrineAPropos(),
+                e.getVitrineCouleurPrimaire(), e.getVitrineCouleurAccent(), e.getVitrineImageHero(),
+                e.getVitrineImageAPropos1(), e.getVitrineImageAPropos2(), e.getVitrineImageCta());
     }
 }

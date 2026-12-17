@@ -76,7 +76,8 @@ public class TuteurController {
     private Tuteur toEntity(TuteurDto dto) {
         Tuteur t = new Tuteur();
         t.setId(dto.id());
-        eleveRepository.findById(dto.eleveId()).ifPresent(t::setEleve);
+        t.setEleve(eleveRepository.findById(dto.eleveId())
+                .orElseThrow(() -> new com.gestionscolaire.exception.ResourceNotFoundException("Élève", dto.eleveId())));
         t.setNom(dto.nom());
         t.setPrenom(dto.prenom());
         t.setLienParente(dto.lienParente());
@@ -90,6 +91,7 @@ public class TuteurController {
     private TuteurDto toDto(Tuteur t) {
         return new TuteurDto(t.getId(), t.getEleve().getId(), t.getNom(), t.getPrenom(), t.getLienParente(),
                 t.getTelephone(), t.getEmail(), t.getAdresse(), t.getTuteurPrincipal(),
-                t.getEleve().getPrenom() + " " + t.getEleve().getNom(), t.getEleve().getMatricule());
+                t.getEleve().getPrenom() + " " + t.getEleve().getNom(), t.getEleve().getMatricule(),
+                t.getUtilisateur() != null ? t.getUtilisateur().getId() : null);
     }
 }

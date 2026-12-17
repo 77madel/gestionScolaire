@@ -1,7 +1,10 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Periode;
+import com.gestionscolaire.model.enums.StatutAnneeScolaire;
 import com.gestionscolaire.repository.PeriodeRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.PeriodeService;
@@ -23,14 +26,45 @@ public class PeriodeServiceImpl implements PeriodeService {
 
     @Override
     public Periode create(Periode periode) {
+        validerCoherence(periode, true);
         return periodeRepository.save(periode);
     }
 
     @Override
     public Periode update(UUID id, Periode periode) {
         findById(id);
+        validerCoherence(periode, false);
         periode.setId(id);
         return periodeRepository.save(periode);
+    }
+
+    /**
+     * Une période ne peut être créée que pour l'année scolaire active (les années archivées sont
+     * closes), et ses dates (dont la date limite de saisie des notes) doivent rester comprises dans
+     * celles de son année scolaire - sans ça un "Trimestre 1" pouvait déborder sur l'année suivante
+     * de plusieurs mois (cf. signalement utilisateur).
+     */
+    private void validerCoherence(Periode periode, boolean creation) {
+        AnneeScolaire anneeScolaire = periode.getAnneeScolaire();
+        if (anneeScolaire == null) {
+            throw new RegleGestionException("L'année scolaire de la période est obligatoire.");
+        }
+        if (creation && anneeScolaire.getStatut() != StatutAnneeScolaire.ACTIVE) {
+            throw new RegleGestionException("Une période ne peut être créée que pour l'année scolaire active.");
+        }
+        if (periode.getDateDebut() == null || periode.getDateFin() == null || periode.getDateLimiteSaisieNotes() == null) {
+            return; // @NotNull côté PeriodeDto couvre déjà ce cas.
+        }
+        if (!periode.getDateFin().isAfter(periode.getDateDebut())) {
+            throw new RegleGestionException("La date de fin de la période doit être postérieure à la date de début.");
+        }
+        if (periode.getDateDebut().isBefore(anneeScolaire.getDateDebut()) || periode.getDateFin().isAfter(anneeScolaire.getDateFin())) {
+            throw new RegleGestionException("Les dates de la période doivent être comprises dans celles de l'année scolaire (du "
+                    + anneeScolaire.getDateDebut() + " au " + anneeScolaire.getDateFin() + ").");
+        }
+        if (periode.getDateLimiteSaisieNotes().isBefore(periode.getDateDebut()) || periode.getDateLimiteSaisieNotes().isAfter(periode.getDateFin())) {
+            throw new RegleGestionException("La date limite de saisie des notes doit être comprise dans les dates de la période.");
+        }
     }
 
     @Override

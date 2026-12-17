@@ -48,6 +48,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 active,
                 nonVerrouille,
                 List.of(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name())),
-                utilisateur.isMotDePasseAChanger());
+                utilisateur.isMotDePasseAChanger(),
+                utilisateur.getSessionId());
     }
 }

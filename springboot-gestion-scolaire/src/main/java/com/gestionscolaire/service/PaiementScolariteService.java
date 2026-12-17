@@ -1,5 +1,8 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.dto.SituationPaiementDto;
+import com.gestionscolaire.dto.SituationPaiementEleveDto;
+import com.gestionscolaire.dto.StatistiqueFinanciereDto;
 import com.gestionscolaire.model.PaiementScolarite;
 
 import java.util.List;
@@ -10,6 +13,29 @@ public interface PaiementScolariteService {
     PaiementScolarite findById(UUID id);
     List<PaiementScolarite> findByEleveEtAnnee(UUID eleveId, UUID anneeScolaireId);
     void deleteById(UUID id);
+
+    /**
+     * Relie les différents types de paiement (frais d'inscription, tranches de scolarité) au
+     * montant attendu (cf. GrilleTarifaire) pour cet élève/cette année, et signale un éventuel
+     * retard par échéance dépassée non couverte - cf. EcheanceScolarite.
+     */
+    SituationPaiementDto situation(UUID eleveId, UUID anneeScolaireId);
+
+    /** Même calcul que situation(), pour tous les élèves inscrits d'une classe à la fois. */
+    List<SituationPaiementEleveDto> situationParClasse(UUID classeId, UUID anneeScolaireId);
+
+    /**
+     * Élèves de l'établissement, toutes classes confondues, ayant un montant encore dû pour cette
+     * année (en retard d'échéance ou simplement pas encore soldés) - cf. signalement "avoir des
+     * alertes pour les élèves en retard de paiement ou qui n'ont pas soldé leur scolarité".
+     */
+    List<SituationPaiementEleveDto> alertesPaiement(UUID anneeScolaireId);
+
+    /**
+     * Chiffre d'affaires, recouvrement et comparaison avec les années précédentes - cf.
+     * signalement "pas de chiffre d'affaires global, de statistiques financières détaillées".
+     */
+    StatistiqueFinanciereDto statistiquesFinancieres(UUID anneeScolaireId);
 
     /** Paiements soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
     List<PaiementScolarite> findSupprimes();

@@ -27,4 +27,7 @@ public interface CarteEleveRepository extends JpaRepository<CarteEleve, UUID> {
     Optional<CarteEleve> findByEleveIdAndAnneeScolaireIdAndStatut(UUID eleveId, UUID anneeScolaireId, StatutCarte statut);
 
     List<CarteEleve> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutCarte statut);
+
+    /** Sert à annuler automatiquement les cartes actives d'un élève lors de sa sortie - cf. SOR-03. */
+    List<CarteEleve> findByEleveIdAndStatut(UUID eleveId, StatutCarte statut);
 }

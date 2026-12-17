@@ -30,14 +30,28 @@ public class ClasseServiceImpl implements ClasseService {
 
     @Override
     public Classe create(Classe classe) {
+        verifierCoherenceEtablissement(classe);
         return classeRepository.save(classe);
     }
 
     @Override
     public Classe update(UUID id, Classe classe) {
         findById(id);
+        verifierCoherenceEtablissement(classe);
         classe.setId(id);
         return classeRepository.save(classe);
+    }
+
+    /** Le niveau, l'année scolaire et le professeur principal (payload) pourraient référencer un autre établissement. */
+    private void verifierCoherenceEtablissement(Classe classe) {
+        securityService.verifierMemeEtablissement(classe.getNiveau().getEtablissementId());
+        securityService.verifierMemeEtablissement(classe.getAnneeScolaire().getEtablissementId());
+        if (classe.getFiliere() != null) {
+            securityService.verifierMemeEtablissement(classe.getFiliere().getEtablissementId());
+        }
+        if (classe.getProfesseurPrincipal() != null) {
+            securityService.verifierMemeEtablissement(classe.getProfesseurPrincipal().getEtablissementId());
+        }
     }
 
     @Override

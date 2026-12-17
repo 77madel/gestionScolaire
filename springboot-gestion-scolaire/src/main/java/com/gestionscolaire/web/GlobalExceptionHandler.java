@@ -72,6 +72,32 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Sans ce mapping, un @RequestParam obligatoire absent (ex. "anneeScolaireId" sur GET /periodes)
+     * tombait dans handleGeneric et renvoyait 500 avec le message technique brut de Spring.
+     */
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParameter(org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiError.of(400, "Paramètre manquant",
+                        "Le paramètre \"" + ex.getParameterName() + "\" est obligatoire."));
+    }
+
+    /** Même principe pour un paramètre/variable de chemin dont le type ne correspond pas (ex. UUID mal formé). */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiError.of(400, "Paramètre invalide",
+                        "Le paramètre \"" + ex.getName() + "\" est invalide."));
+    }
+
+    /** Corps de requête JSON absent, mal formé, ou valeur d'enum/date non reconnue. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiError.of(400, "Requête invalide", "Le corps de la requête est absent ou mal formé."));
+    }
+
+    /**
      * Violation d'une contrainte SQL (CHECK, UNIQUE, clé étrangère...). Sans ce mapping, le message
      * d'erreur brut de PostgreSQL (nom de table/colonne, contrainte interne) était renvoyé tel quel au
      * frontend. On traduit les contraintes connues en message utilisateur et on masque le reste.
@@ -85,6 +111,10 @@ public class GlobalExceptionHandler {
                 message = "La date de fin doit être postérieure à la date de début.";
             } else if (cause.contains("ck_creneau_heures")) {
                 message = "L'heure de fin doit être postérieure à l'heure de début.";
+            } else if (cause.contains("uq_niveau_libelle")) {
+                message = "Un niveau avec ce libellé existe déjà.";
+            } else if (cause.contains("uq_niveau_ordre")) {
+                message = "Un autre niveau utilise déjà cet ordre.";
             } else if (cause.contains("Duplicate") || cause.contains("duplicate") || cause.contains("unique constraint")) {
                 message = "Cette valeur existe déjà et doit être unique.";
             }

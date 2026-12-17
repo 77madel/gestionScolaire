@@ -47,6 +47,8 @@ public class InscriptionServiceImpl implements InscriptionService {
 
     @Override
     public Inscription inscrire(Eleve eleve, Classe classe, TypeInscription type) {
+        securityService.verifierMemeEtablissement(eleve.getEtablissementId());
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
         if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
             throw new RegleGestionException(
                     "L'élève " + eleve.getMatricule() + " est marqué sorti de l'établissement : il ne peut pas être (ré)inscrit.");
@@ -57,6 +59,12 @@ public class InscriptionServiceImpl implements InscriptionService {
         if (dejaInscrit) {
             throw new RegleGestionException(
                     "L'élève " + eleve.getMatricule() + " a déjà une inscription active pour cette année scolaire.");
+        }
+
+        if (type == TypeInscription.REDOUBLEMENT && !inscriptionRepository.existsByEleveId(eleve.getId())) {
+            throw new RegleGestionException(
+                    "L'élève " + eleve.getMatricule() + " n'a aucun historique d'inscription : un redoublement suppose "
+                            + "qu'il ait déjà été inscrit auparavant. Utilisez \"Nouvelle inscription\" à la place.");
         }
 
         if (type == TypeInscription.REINSCRIPTION || type == TypeInscription.REDOUBLEMENT) {
@@ -157,6 +165,11 @@ public class InscriptionServiceImpl implements InscriptionService {
     @Override
     public Inscription validerInscription(UUID id) {
         Inscription inscription = findById(id);
+        // Sans ce garde-fou, valider deux fois (double clic, nouvel essai réseau...) incrémente
+        // nombreRedoublements une seconde fois et régénère une carte élève pour rien.
+        if (inscription.getStatut() == StatutDossier.VALIDE) {
+            throw new RegleGestionException("Ce dossier est déjà validé.");
+        }
         inscription.setStatut(StatutDossier.VALIDE);
         inscription.setMotifStatut(null);
         Eleve eleve = inscription.getEleve();
@@ -208,6 +221,13 @@ public class InscriptionServiceImpl implements InscriptionService {
     @Transactional(readOnly = true)
     public List<Inscription> findByClasse(UUID classeId) {
         return inscriptionRepository.findByClasseIdAndEtablissementId(classeId, TenantContext.get());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Inscription> findActifsByClasse(UUID classeId, Pageable pageable) {
+        return inscriptionRepository.findByClasseIdAndEtablissementIdAndEleveStatutScolariteNot(
+                classeId, TenantContext.get(), StatutScolarite.SORTI, pageable);
     }
 
     @Override

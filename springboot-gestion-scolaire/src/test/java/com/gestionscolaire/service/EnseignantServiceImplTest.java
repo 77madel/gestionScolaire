@@ -81,6 +81,7 @@ class EnseignantServiceImplTest {
         enseignant.setNom("Diallo");
         enseignant.setPrenom("Awa");
         enseignant.setEmail("awa.diallo@test.fr");
+        when(utilisateurService.genererLoginUnique(any(), any())).thenReturn("awa.diallo");
         when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(inv -> {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
@@ -91,7 +92,7 @@ class EnseignantServiceImplTest {
         when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
         when(enseignantRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Enseignant cree = enseignantService.creerAvecCompte(enseignant, "awa.diallo");
+        Enseignant cree = enseignantService.creerAvecCompte(enseignant);
 
         assertThat(cree.getUtilisateur()).isNotNull();
         assertThat(cree.getUtilisateur().getRole()).isEqualTo(Role.ENSEIGNANT);
@@ -105,7 +106,7 @@ class EnseignantServiceImplTest {
         when(utilisateurService.creerAvecMotDePasseGenere(any()))
                 .thenThrow(new IllegalArgumentException("Ce login est déjà utilisé : awa.diallo"));
 
-        assertThatThrownBy(() -> enseignantService.creerAvecCompte(new Enseignant(), "awa.diallo"))
+        assertThatThrownBy(() -> enseignantService.creerAvecCompte(new Enseignant()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

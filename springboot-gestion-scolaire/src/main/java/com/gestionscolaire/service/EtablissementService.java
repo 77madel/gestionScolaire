@@ -17,6 +17,14 @@ public interface EtablissementService {
      */
     Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin);
     Etablissement update(UUID id, Etablissement etablissement);
+
+    /**
+     * Met à jour UNIQUEMENT le contenu du site vitrine public (slogan, horaires, réseaux sociaux) -
+     * accessible à ADMINISTRATEUR et SECRETARIAT, contrairement à update() ci-dessus (ADMIN/SUPER_ADMIN
+     * uniquement, qui couvre la configuration sensible carte/bulletin) - cf. SecurityConfig.
+     */
+    Etablissement mettreAJourVitrine(UUID id, com.gestionscolaire.dto.VitrineConfigDto dto);
+
     Etablissement findById(UUID id);
     Etablissement getConfiguration();
 

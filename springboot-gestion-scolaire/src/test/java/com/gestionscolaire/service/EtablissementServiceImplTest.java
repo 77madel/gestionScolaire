@@ -121,6 +121,49 @@ class EtablissementServiceImplTest {
     }
 
     @Test
+    void update_devraitPreserverLeContenuVitrine_delExistant() {
+        UUID id = UUID.randomUUID();
+        Etablissement existant = Etablissement.builder()
+                .id(id).nom("INTEC SUP").vitrineSlogan("Excellence depuis 1998").vitrineActive(true).build();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(existant));
+        when(etablissementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Entité construite par le mapper du contrôleur à partir du DTO de configuration carte/
+        // bulletin - jamais à partir de l'écran "site vitrine" (cf. mettreAJourVitrine ci-dessous).
+        Etablissement miseAJour = new Etablissement();
+        miseAJour.setNom("INTEC SUP");
+
+        Etablissement resultat = etablissementService.update(id, miseAJour);
+
+        assertThat(resultat.getVitrineSlogan()).isEqualTo("Excellence depuis 1998");
+        assertThat(resultat.isVitrineActive()).isTrue();
+    }
+
+    @Test
+    void mettreAJourVitrine_devraitModifierUniquementLesChampsVitrine() {
+        UUID id = UUID.randomUUID();
+        Etablissement existant = Etablissement.builder()
+                .id(id).nom("INTEC SUP").carteCouleurPrimaire("#111111").build();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(existant));
+        when(etablissementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        com.gestionscolaire.dto.VitrineConfigDto dto = new com.gestionscolaire.dto.VitrineConfigDto(
+                "Notre excellence, votre avenir", "Lundi-Vendredi 8h-18h",
+                "https://facebook.com/intec", null, null, null, null, true,
+                null, null, null, null, null);
+
+        Etablissement resultat = etablissementService.mettreAJourVitrine(id, dto);
+
+        assertThat(resultat.getVitrineSlogan()).isEqualTo("Notre excellence, votre avenir");
+        assertThat(resultat.getVitrineHoraires()).isEqualTo("Lundi-Vendredi 8h-18h");
+        assertThat(resultat.getVitrineFacebook()).isEqualTo("https://facebook.com/intec");
+        assertThat(resultat.isVitrineActive()).isTrue();
+        // Jamais altéré par cet endpoint - réservé au PUT général ADMIN/SUPER_ADMIN.
+        assertThat(resultat.getNom()).isEqualTo("INTEC SUP");
+        assertThat(resultat.getCarteCouleurPrimaire()).isEqualTo("#111111");
+    }
+
+    @Test
     void activer_devraitPasserStatutActifATrue() {
         UUID id = UUID.randomUUID();
         Etablissement desactive = Etablissement.builder().id(id).nom("x").statutActif(false).build();

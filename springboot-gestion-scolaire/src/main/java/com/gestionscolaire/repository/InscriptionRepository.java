@@ -33,6 +33,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
 
     boolean existsByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
 
+    /** Sert à détecter un redoublement sans aucun historique d'inscription (cf. règle de gestion INS-05). */
+    boolean existsByEleveId(UUID eleveId);
+
     List<Inscription> findByClasseId(UUID classeId);
 
     List<Inscription> findByClasseIdAndStatut(UUID classeId, StatutDossier statut);
@@ -56,6 +59,13 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     List<Inscription> findByEleveIdOrderByAnneeScolaireIdDesc(UUID eleveId);
 
     Page<Inscription> findByEleveId(UUID eleveId, Pageable pageable);
+
+    /** Comme findByClasseIdAndEtablissementId, mais exclut les élèves marqués sortis - sert à l'appel et aux cartes élèves. */
+    Page<Inscription> findByClasseIdAndEtablissementIdAndEleveStatutScolariteNot(
+            UUID classeId, UUID etablissementId, StatutScolarite statutScolarite, Pageable pageable);
+
+    /** Effectif "actif" validé d'une classe : exclut les élèves marqués sortis - cf. STA-01. */
+    long countByClasseIdAndStatutAndEleveStatutScolariteNot(UUID classeId, StatutDossier statut, StatutScolarite statutScolarite);
 
     /**
      * Liste des inscriptions de l'année scolaire active, filtrable par classe, niveau et statut

@@ -1,5 +1,6 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.enums.StatutAnneeScolaire;
@@ -12,13 +13,22 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class AnneeScolaireServiceImpl implements AnneeScolaireService {
+
+    /** Format attendu du libellé : deux années civiles consécutives, ex. "2025-2026". */
+    private static final Pattern LIBELLE_PATTERN = Pattern.compile("^(\\d{4})-(\\d{4})$");
+
+    /** Une "année scolaire" ne peut pas durer quelques jours - cf. carte élève dont la validité est calée sur dateFin. */
+    private static final long DUREE_MINIMALE_JOURS = 180;
 
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final EtablissementRepository etablissementRepository;
@@ -26,14 +36,47 @@ public class AnneeScolaireServiceImpl implements AnneeScolaireService {
 
     @Override
     public AnneeScolaire create(AnneeScolaire anneeScolaire) {
+        validerCoherence(anneeScolaire);
         return anneeScolaireRepository.save(anneeScolaire);
     }
 
     @Override
     public AnneeScolaire update(UUID id, AnneeScolaire anneeScolaire) {
         findById(id);
+        validerCoherence(anneeScolaire);
         anneeScolaire.setId(id);
         return anneeScolaireRepository.save(anneeScolaire);
+    }
+
+    /**
+     * Le libellé ("2025-2026") doit correspondre aux années civiles des dates de début/fin, et la
+     * durée doit être celle d'une vraie année scolaire - sans ce contrôle, une année mal saisie
+     * (ex. 12/12/2026 au 14/12/2026 sous le libellé "2025-2026") fausse silencieusement la date de
+     * validité des cartes élèves, calée sur dateFin (cf. CarteEleveServiceImpl.genererPourInscription).
+     */
+    private void validerCoherence(AnneeScolaire anneeScolaire) {
+        if (anneeScolaire.getDateDebut() == null || anneeScolaire.getDateFin() == null) {
+            return; // @NotNull côté AnneeScolaireDto couvre déjà ce cas.
+        }
+        if (ChronoUnit.DAYS.between(anneeScolaire.getDateDebut(), anneeScolaire.getDateFin()) < DUREE_MINIMALE_JOURS) {
+            throw new RegleGestionException("Une année scolaire doit durer au moins " + DUREE_MINIMALE_JOURS
+                    + " jours (du " + anneeScolaire.getDateDebut() + " au " + anneeScolaire.getDateFin() + ").");
+        }
+
+        String libelle = anneeScolaire.getLibelle() == null ? "" : anneeScolaire.getLibelle().trim();
+        Matcher m = LIBELLE_PATTERN.matcher(libelle);
+        if (!m.matches()) {
+            throw new RegleGestionException(
+                    "Le libellé doit suivre le format \"AAAA-AAAA\" (ex. 2025-2026), reçu : \"" + libelle + "\".");
+        }
+        int premiereAnnee = Integer.parseInt(m.group(1));
+        int deuxiemeAnnee = Integer.parseInt(m.group(2));
+        if (deuxiemeAnnee != premiereAnnee + 1
+                || anneeScolaire.getDateDebut().getYear() != premiereAnnee
+                || anneeScolaire.getDateFin().getYear() != deuxiemeAnnee) {
+            throw new RegleGestionException("Le libellé \"" + libelle + "\" ne correspond pas aux dates saisies (du "
+                    + anneeScolaire.getDateDebut() + " au " + anneeScolaire.getDateFin() + ").");
+        }
     }
 
     @Override

@@ -1,11 +1,16 @@
 package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Tuteur;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.TuteurService;
+import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,24 +26,57 @@ import java.util.UUID;
 public class TuteurServiceImpl implements TuteurService {
 
     private final TuteurRepository tuteurRepository;
+    private final EleveRepository eleveRepository;
     private final SecurityService securityService;
+    private final UtilisateurService utilisateurService;
 
     @Override
     public Tuteur create(Tuteur tuteur) {
+        securityService.verifierMemeEtablissement(tuteur.getEleve().getEtablissementId());
         if (Boolean.TRUE.equals(tuteur.getTuteurPrincipal())) {
             demarquerAutresPrincipaux(tuteur.getEleve().getId(), null);
         }
+        tuteur.setUtilisateur(creerCompteParentSiEmailFourni(tuteur));
         return tuteurRepository.save(tuteur);
     }
 
     @Override
     public Tuteur update(UUID id, Tuteur tuteur) {
-        findById(id);
+        Tuteur existant = findById(id);
+        // Vérifié aussi côté nouvel élève : le payload pourrait rattacher ce tuteur à un élève d'un
+        // autre établissement, pas seulement conserver celui d'origine déjà validé par findById().
+        securityService.verifierMemeEtablissement(tuteur.getEleve().getEtablissementId());
         tuteur.setId(id);
         if (Boolean.TRUE.equals(tuteur.getTuteurPrincipal())) {
             demarquerAutresPrincipaux(tuteur.getEleve().getId(), id);
         }
+        // Le compte, une fois créé, n'est jamais délié ni recréé depuis cet écran. S'il n'existait
+        // pas encore et qu'un e-mail vient d'être renseigné, on le crée maintenant.
+        tuteur.setUtilisateur(existant.getUtilisateur() != null
+                ? existant.getUtilisateur()
+                : creerCompteParentSiEmailFourni(tuteur));
         return tuteurRepository.save(tuteur);
+    }
+
+    /**
+     * Compte de connexion (rôle PARENT) créé uniquement si un e-mail est fourni - c'est le seul
+     * canal d'envoi du mot de passe généré, cf. UtilisateurServiceImpl.creerAvecMotDePasseGenere.
+     * Identifiant généré automatiquement à partir du nom/prénom, jamais saisi manuellement.
+     */
+    private Utilisateur creerCompteParentSiEmailFourni(Tuteur tuteur) {
+        if (tuteur.getEmail() == null || tuteur.getEmail().isBlank()) {
+            return null;
+        }
+        String login = utilisateurService.genererLoginUnique(tuteur.getPrenom(), tuteur.getNom());
+        Utilisateur compte = Utilisateur.builder()
+                .nom(tuteur.getNom())
+                .prenom(tuteur.getPrenom())
+                .login(login)
+                .email(tuteur.getEmail())
+                .telephone(tuteur.getTelephone())
+                .role(Role.PARENT)
+                .build();
+        return utilisateurService.creerAvecMotDePasseGenere(compte);
     }
 
     /** Un seul tuteur principal par élève : on retire le drapeau des autres avant d'enregistrer le nouveau. */
@@ -64,14 +102,22 @@ public class TuteurServiceImpl implements TuteurService {
     @Override
     @Transactional(readOnly = true)
     public List<Tuteur> findByEleve(UUID eleveId) {
+        verifierMemeEtablissementQueEleve(eleveId);
         return tuteurRepository.findByEleveId(eleveId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Tuteur findContactPrincipal(UUID eleveId) {
+        verifierMemeEtablissementQueEleve(eleveId);
         return tuteurRepository.findByEleveIdAndTuteurPrincipalTrue(eleveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun tuteur principal défini pour l'élève " + eleveId));
+    }
+
+    private void verifierMemeEtablissementQueEleve(UUID eleveId) {
+        Eleve eleve = eleveRepository.findById(eleveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
+        securityService.verifierMemeEtablissement(eleve.getEtablissementId());
     }
 
     @Override

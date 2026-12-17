@@ -1,6 +1,7 @@
 package com.gestionscolaire.controller;
 
 import com.gestionscolaire.dto.SortieEleveDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.SortieEleve;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
@@ -33,7 +34,8 @@ public class SortieEleveController {
     @PostMapping
     public ResponseEntity<SortieEleveDto> enregistrer(@Valid @RequestBody SortieEleveDto dto) {
         SortieEleve s = new SortieEleve();
-        eleveRepository.findById(dto.eleveId()).ifPresent(s::setEleve);
+        s.setEleve(eleveRepository.findById(dto.eleveId())
+                .orElseThrow(() -> new ResourceNotFoundException("Élève", dto.eleveId())));
         s.setMotif(dto.motif());
         s.setDateSortie(dto.dateSortie());
         if (dto.validePar() != null) {

@@ -64,6 +64,12 @@ public class RefreshTokenService {
         });
     }
 
+    /** Révoque tous les jetons encore actifs d'un compte : les autres appareils ne pourront plus
+     * renouveler leur session (un seul appareil connecté à la fois, cf. AuthController.login). */
+    public void revoquerTous(Utilisateur utilisateur) {
+        refreshTokenRepository.revoquerTousPourUtilisateur(utilisateur.getId());
+    }
+
     /** Rotation : révoque l'ancien jeton et en émet un nouveau pour le même utilisateur. */
     public RefreshToken rotation(String ancienToken, Utilisateur utilisateur) {
         revoquer(ancienToken);

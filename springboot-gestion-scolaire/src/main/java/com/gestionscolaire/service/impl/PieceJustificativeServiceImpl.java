@@ -39,6 +39,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     public PieceJustificative uploader(UUID inscriptionId, TypePieceJustificative type, MultipartFile fichier) {
         Inscription inscription = inscriptionRepository.findById(inscriptionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Inscription", inscriptionId));
+        securityService.verifierMemeEtablissement(inscription.getEtablissementId());
 
         if (fichier == null || fichier.isEmpty()) {
             throw new RegleGestionException("Aucun fichier reçu.");
@@ -81,6 +82,9 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     @Override
     @Transactional(readOnly = true)
     public List<PieceJustificative> findByInscription(UUID inscriptionId) {
+        Inscription inscription = inscriptionRepository.findById(inscriptionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscription", inscriptionId));
+        securityService.verifierMemeEtablissement(inscription.getEtablissementId());
         return pieceJustificativeRepository.findByInscriptionIdOrderByDateAjoutDesc(inscriptionId);
     }
 

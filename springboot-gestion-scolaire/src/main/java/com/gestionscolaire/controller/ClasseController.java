@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.ClasseDto;
+import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.FiliereRepository;
@@ -74,8 +75,10 @@ public class ClasseController {
     private Classe toEntity(ClasseDto dto) {
         Classe c = new Classe();
         c.setId(dto.id());
-        niveauRepository.findById(dto.niveauId()).ifPresent(c::setNiveau);
-        anneeScolaireRepository.findById(dto.anneeScolaireId()).ifPresent(c::setAnneeScolaire);
+        c.setNiveau(niveauRepository.findById(dto.niveauId())
+                .orElseThrow(() -> new ResourceNotFoundException("Niveau", dto.niveauId())));
+        c.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
+                .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", dto.anneeScolaireId())));
         c.setNom(dto.nom());
         c.setEffectifMax(dto.effectifMax());
         if (dto.professeurPrincipalId() != null) {

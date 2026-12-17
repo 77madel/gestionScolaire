@@ -11,7 +11,9 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "matiere_niveau",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"matiere_id", "niveau_id"}))
+        // cf. migration V15__filieres.sql : la contrainte d'origine (matiere_id, niveau_id) a été
+        // élargie pour permettre un coefficient/volume horaire différent par filière (CLS-04).
+        uniqueConstraints = @UniqueConstraint(columnNames = {"matiere_id", "niveau_id", "filiere_id"}))
 @Getter
 @Setter
 @NoArgsConstructor

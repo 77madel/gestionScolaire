@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Point d'entrée public unique de l'API : échange login/mot de passe contre un
@@ -47,8 +48,13 @@ public class AuthController {
         Utilisateur utilisateur = utilisateurRepository.findByLogin(dto.login())
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable après authentification"));
 
+        // Un seul appareil connecté à la fois : cette connexion ouvre une nouvelle session, ce qui
+        // invalide aussitôt les jetons d'accès des autres appareils (cf. JwtAuthenticationFilter),
+        // et on révoque leurs refresh tokens pour qu'ils ne puissent pas la renouveler.
         utilisateur.setDerniereConnexion(LocalDateTime.now());
+        utilisateur.setSessionId(UUID.randomUUID());
         utilisateurRepository.save(utilisateur);
+        refreshTokenService.revoquerTous(utilisateur);
 
         String accessToken = jwtService.genererToken(utilisateur);
         RefreshToken refreshToken = refreshTokenService.creer(utilisateur);

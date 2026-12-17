@@ -2,6 +2,7 @@ package com.gestionscolaire.dto;
 
 import com.gestionscolaire.model.enums.TypeEvaluation;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -11,6 +12,6 @@ public record ParametrageEvaluationDto(
         @NotNull UUID niveauId,
         @NotNull UUID matiereId,
         @NotNull TypeEvaluation typeEvaluation,
-        BigDecimal bareme,
-        BigDecimal coefficient
+        @Positive BigDecimal bareme,
+        @Positive BigDecimal coefficient
 ) {}

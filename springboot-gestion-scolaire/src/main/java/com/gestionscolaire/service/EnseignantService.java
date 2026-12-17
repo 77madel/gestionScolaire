@@ -14,9 +14,10 @@ public interface EnseignantService {
     /**
      * Crée la fiche enseignant et son compte de connexion (rôle ENSEIGNANT) ensemble - sinon rien
      * ne relie jamais les deux (cf. docs/BUGS.md : un enseignant créé sans compte n'apparaît
-     * jamais dans la gestion des utilisateurs, ce qui déroutait l'administration).
+     * jamais dans la gestion des utilisateurs, ce qui déroutait l'administration). L'identifiant
+     * de connexion est généré automatiquement à partir du nom/prénom (cf. UtilisateurService.genererLoginUnique).
      */
-    Enseignant creerAvecCompte(Enseignant enseignant, String login);
+    Enseignant creerAvecCompte(Enseignant enseignant);
     Enseignant update(UUID id, Enseignant enseignant);
     Enseignant findById(UUID id);
     Enseignant findByMatricule(String matricule);

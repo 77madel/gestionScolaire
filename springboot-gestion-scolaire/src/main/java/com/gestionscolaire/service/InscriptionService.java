@@ -46,5 +46,8 @@ public interface InscriptionService {
     Page<Inscription> historiqueEleve(UUID eleveId, Pageable pageable);
     Page<Inscription> findByClasse(UUID classeId, Pageable pageable);
 
+    /** Comme findByClasse, mais exclut les élèves marqués sortis - sert à l'appel et aux cartes élèves. */
+    Page<Inscription> findActifsByClasse(UUID classeId, Pageable pageable);
+
     void deleteById(UUID id);
 }
