@@ -41,7 +41,8 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Classe *</label>
-              <select class="form-select" formControlName="classeId">
+              <select class="form-select" formControlName="classeId"
+                      [class.is-invalid]="form.get('classeId')?.invalid && form.get('classeId')?.touched">
                 <option value="" disabled>Sélectionner une classe</option>
                 <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
               </select>

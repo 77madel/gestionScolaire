@@ -35,8 +35,11 @@
           <div class="row">
             <div class="col-md-4 mb-3">
               <label class="form-label">Date de naissance *</label>
-              <input type="date" class="form-control" formControlName="dateNaissance"
+              <input type="date" class="form-control" formControlName="dateNaissance" [max]="aujourdHui"
                      [class.is-invalid]="form.get('dateNaissance')?.invalid && form.get('dateNaissance')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('dateNaissance')?.errors?.['dateFuture'] && form.get('dateNaissance')?.touched">
+                La date de naissance ne peut pas être dans le futur.
+              </p>
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Lieu de naissance</label>
@@ -130,6 +133,7 @@
                 <th>Téléphone</th>
                 <th>Email</th>
                 <th>Principal</th>
+                <th>Compte</th>
                 <th></th>
               </tr>
             </thead>
@@ -140,6 +144,10 @@
                 <td>{{ t.telephone }}</td>
                 <td>{{ t.email || '—' }}</td>
                 <td><span class="badge bg-success" *ngIf="t.tuteurPrincipal">Oui</span></td>
+                <td>
+                  <span class="badge bg-light-success text-success" *ngIf="$any(t).utilisateurId">Créé</span>
+                  <span class="text-muted small" *ngIf="!$any(t).utilisateurId">—</span>
+                </td>
                 <td class="text-end text-nowrap">
                   <ng-container *ngIf="modeEdition; else actionsEnAttente">
                     <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="modifierTuteur($any(t))">Modifier</button>
@@ -165,25 +173,33 @@
           <div class="row">
             <div class="col-md-6 mb-2">
               <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="nom">
+              <input type="text" class="form-control" formControlName="nom"
+                     [class.is-invalid]="tuteurForm.get('nom')?.invalid && tuteurForm.get('nom')?.touched">
             </div>
             <div class="col-md-6 mb-2">
               <label class="form-label">Prénom *</label>
-              <input type="text" class="form-control" formControlName="prenom">
+              <input type="text" class="form-control" formControlName="prenom"
+                     [class.is-invalid]="tuteurForm.get('prenom')?.invalid && tuteurForm.get('prenom')?.touched">
             </div>
           </div>
           <div class="row">
             <div class="col-md-4 mb-2">
               <label class="form-label">Lien de parenté *</label>
-              <input type="text" class="form-control" formControlName="lienParente" placeholder="Ex: Père, Mère, Tuteur légal">
+              <input type="text" class="form-control" formControlName="lienParente" placeholder="Ex: Père, Mère, Tuteur légal"
+                     [class.is-invalid]="tuteurForm.get('lienParente')?.invalid && tuteurForm.get('lienParente')?.touched">
             </div>
             <div class="col-md-4 mb-2">
               <label class="form-label">Téléphone *</label>
-              <input type="text" class="form-control" formControlName="telephone">
+              <input type="text" class="form-control" formControlName="telephone"
+                     [class.is-invalid]="tuteurForm.get('telephone')?.invalid && tuteurForm.get('telephone')?.touched">
             </div>
             <div class="col-md-4 mb-2">
               <label class="form-label">Email</label>
               <input type="email" class="form-control" formControlName="email">
+              <small class="text-muted">
+                Si renseigné, un compte de connexion (identifiant généré automatiquement + mot de
+                passe provisoire) sera créé pour ce tuteur et envoyé à cette adresse.
+              </small>
             </div>
           </div>
           <div class="mb-2">

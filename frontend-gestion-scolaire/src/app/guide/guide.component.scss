@@ -20,4 +20,55 @@
     flex: 1;
     margin-bottom: 1rem;
   }
+
+  // Avec une liste d'étapes, c'est elle qui pousse le bouton en bas de carte.
+  &__description:has(+ .guide-carte__etapes) {
+    flex: none;
+    margin-bottom: 0.75rem;
+  }
+
+  &__etapes {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    flex: 1;
+    display: grid;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--ui-text);
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    i-feather {
+      color: var(--ui-badge-vert-text);
+      margin-top: 2px;
+    }
+  }
+
+  &__badge {
+    padding: 0.2rem 0.65rem;
+    border-radius: 50px;
+    background: var(--ui-badge-orange-bg);
+    color: var(--ui-badge-orange-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 0.75rem;
+  }
+
+  &--nouveau {
+    border: 1px solid var(--ui-brand-soft);
+
+    .guide-carte__etapes {
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      column-gap: 1.5rem;
+    }
+
+    .btn-pill { align-self: flex-start; }
+  }
 }

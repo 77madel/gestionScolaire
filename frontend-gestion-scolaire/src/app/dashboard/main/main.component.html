@@ -64,7 +64,7 @@
           <div class="carte-arrondie h-100">
             <div class="carte-arrondie__entete">
               <h6 class="mb-0">Effectifs par niveau</h6>
-              <span class="pastille-effectif">{{ tableauBord.effectifTotal }} élèves</span>
+              <span class="pastille-effectif">{{ tableauBord.effectifTotal }} élève(s)</span>
             </div>
             <p class="text-muted text-center py-4 mb-0" *ngIf="!tableauBord.effectifsParNiveau.length">
               Aucune classe pour cette année scolaire.
@@ -76,7 +76,8 @@
                        [dataLabels]="effectifsChartOptions.dataLabels"
                        [colors]="effectifsChartOptions.colors"
                        [grid]="effectifsChartOptions.grid"
-                       [xaxis]="effectifsChartOptions.xaxis">
+                       [xaxis]="effectifsChartOptions.xaxis"
+                       [yaxis]="effectifsChartOptions.yaxis">
             </apx-chart>
           </div>
         </div>
@@ -125,7 +126,7 @@
                     <div class="classe-carte__barre-remplie" [style.width.%]="tauxOccupation(ligne)"></div>
                   </div>
                   <div class="classe-carte__stats">
-                    {{ ligne.effectif }} / {{ ligne.effectifMax ?? '—' }} élèves
+                    {{ ligne.effectif }} / {{ ligne.effectifMax ?? '—' }} élève(s)
                   </div>
                 </div>
               </div>
@@ -199,6 +200,103 @@
             </ng-template>
           </div>
           <div class="text-center py-4" *ngIf="chargement">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistiques financières : chiffre d'affaires, recouvrement - cf. signalement "ajouter sur le tableau de bord admin/secrétaire". -->
+    <div class="row" *ngIf="peutVoirAlertesPaiement">
+      <div class="col-lg-12 mb-3">
+        <div class="carte-arrondie h-100">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="mb-0">Statistiques financières{{ anneeLibelle ? ' — ' + anneeLibelle : '' }}</h6>
+            <a routerLink="/ecole/paiements-scolarite" class="btn-pill btn-pill--contour">Voir le détail</a>
+          </div>
+          <div class="text-center py-4" *ngIf="chargementStatistiquesFinancieres">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          </div>
+          <div class="row g-3" *ngIf="!chargementStatistiquesFinancieres && statistiquesFinancieres">
+            <div class="col-md-3">
+              <div class="statistique-carte">
+                <span class="text-muted small d-block">Chiffre d'affaires global</span>
+                <strong class="fs-5">{{ statistiquesFinancieres.totalRecette | number }} FCFA</strong>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="statistique-carte">
+                <span class="text-muted small d-block">Montant total attendu</span>
+                <strong class="fs-5">{{ statistiquesFinancieres.totalDu | number }} FCFA</strong>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="statistique-carte">
+                <span class="text-muted small d-block">Reste à percevoir</span>
+                <strong class="fs-5">{{ statistiquesFinancieres.resteAPercevoir | number }} FCFA</strong>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="statistique-carte">
+                <span class="text-muted small d-block">Taux de recouvrement</span>
+                <strong class="fs-5">{{ statistiquesFinancieres.pourcentageRecouvrement }} %</strong>
+              </div>
+            </div>
+            <div class="col-md-3" *ngIf="statistiquesDepenses">
+              <div class="statistique-carte">
+                <span class="text-muted small d-block">Dépenses totales</span>
+                <strong class="fs-5">{{ statistiquesDepenses.totalDepenses | number }} FCFA</strong>
+              </div>
+            </div>
+            <div class="col-md-3" *ngIf="statistiquesDepenses">
+              <div class="statistique-carte" [class.statistique-carte--negatif]="resultatNet < 0">
+                <span class="text-muted small d-block">Résultat net</span>
+                <strong class="fs-5">{{ resultatNet | number }} FCFA</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alertes de paiement : élèves en retard d'échéance ou pas encore soldés, toutes classes confondues. -->
+    <div class="row" *ngIf="peutVoirAlertesPaiement">
+      <div class="col-lg-12 mb-3">
+        <div class="carte-arrondie h-100">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="mb-0">Alertes de paiement</h6>
+            <a routerLink="/ecole/paiements-scolarite" class="btn-pill btn-pill--contour">Voir tout</a>
+          </div>
+          <div class="table-responsive" *ngIf="!chargementAlertesPaiement">
+            <table class="table table-striped mb-0" *ngIf="alertesPaiement.length; else aucuneAlertePaiement">
+              <thead>
+                <tr>
+                  <th>Élève</th>
+                  <th>Classe</th>
+                  <th>Reste à payer</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let a of alertesPaiement.slice(0, 5)">
+                  <td>{{ a.elevePrenom }} {{ a.eleveNom }} — {{ a.eleveMatricule }}</td>
+                  <td>{{ a.classeNom }}</td>
+                  <td>{{ a.resteAPayer | number }} FCFA</td>
+                  <td>
+                    <span class="badge-statut badge-statut--rouge" *ngIf="a.enRetard">En retard</span>
+                    <span class="badge-statut badge-statut--orange" *ngIf="!a.enRetard">Pas encore soldé</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #aucuneAlertePaiement>
+              <p class="text-muted mb-0">Aucune alerte de paiement : tous les élèves sont à jour.</p>
+            </ng-template>
+            <p class="text-muted small mt-2 mb-0" *ngIf="alertesPaiement.length > 5">
+              Et {{ alertesPaiement.length - 5 }} de plus - voir l'onglet "Vue d'ensemble" des paiements.
+            </p>
+          </div>
+          <div class="text-center py-4" *ngIf="chargementAlertesPaiement">
             <span class="spinner-border spinner-border-sm" role="status"></span>
           </div>
         </div>

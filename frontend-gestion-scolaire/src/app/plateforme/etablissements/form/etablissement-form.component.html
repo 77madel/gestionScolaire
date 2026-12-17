@@ -15,7 +15,8 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Nom de l'établissement *</label>
-              <input type="text" class="form-control" formControlName="nomEtablissement" placeholder="Ex. Lycée Jean Moulin">
+              <input type="text" class="form-control" formControlName="nomEtablissement" placeholder="Ex. Lycée Jean Moulin"
+                     [class.is-invalid]="form.get('nomEtablissement')?.invalid && form.get('nomEtablissement')?.touched">
             </div>
           </div>
 
@@ -23,19 +24,23 @@
           <div class="row">
             <div class="col-md-4 mb-3">
               <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="adminNom">
+              <input type="text" class="form-control" formControlName="adminNom"
+                     [class.is-invalid]="form.get('adminNom')?.invalid && form.get('adminNom')?.touched">
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Prénom *</label>
-              <input type="text" class="form-control" formControlName="adminPrenom">
+              <input type="text" class="form-control" formControlName="adminPrenom"
+                     [class.is-invalid]="form.get('adminPrenom')?.invalid && form.get('adminPrenom')?.touched">
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Identifiant de connexion *</label>
-              <input type="text" class="form-control" formControlName="adminLogin">
+              <input type="text" class="form-control" formControlName="adminLogin"
+                     [class.is-invalid]="form.get('adminLogin')?.invalid && form.get('adminLogin')?.touched">
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">E-mail *</label>
-              <input type="email" class="form-control" formControlName="adminEmail">
+              <input type="email" class="form-control" formControlName="adminEmail"
+                     [class.is-invalid]="form.get('adminEmail')?.invalid && form.get('adminEmail')?.touched">
               <small class="text-muted">Les identifiants de connexion y seront envoyés.</small>
             </div>
             <div class="col-md-4 mb-3">

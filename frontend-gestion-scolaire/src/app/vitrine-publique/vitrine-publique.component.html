@@ -1,0 +1,350 @@
+<div class="vp-chargement" *ngIf="chargement">
+  <span class="spinner-border"></span>
+</div>
+
+<div class="vp-introuvable" *ngIf="!chargement && introuvable">
+  <i-feather name="alert-circle" class="icon-48 mb-3"></i-feather>
+  <h3>Site indisponible</h3>
+  <p>Cet établissement n'existe pas ou n'a pas encore activé son site vitrine.</p>
+</div>
+
+<div class="vp" *ngIf="!chargement && vitrine as v" [ngStyle]="styleTheme">
+
+  <!-- ===== Barre d'information ===== -->
+  <div class="vp-topbar d-none d-lg-block">
+    <div class="container d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center vp-topbar__infos">
+        <a *ngIf="v.telephone" [href]="'tel:' + v.telephone"><i-feather name="phone" class="icon-16"></i-feather> {{ v.telephone }}</a>
+        <span *ngIf="v.adresse"><i-feather name="map-pin" class="icon-16"></i-feather> {{ v.adresse }}</span>
+        <span *ngIf="v.horaires"><i-feather name="clock" class="icon-16"></i-feather> {{ v.horaires }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-3" *ngIf="aDesReseaux">
+        <span>Suivez-nous :</span>
+        <a [href]="v.facebook" target="_blank" rel="noopener" *ngIf="v.facebook" aria-label="Facebook"><i-feather name="facebook" class="icon-16"></i-feather></a>
+        <a [href]="v.linkedin" target="_blank" rel="noopener" *ngIf="v.linkedin" aria-label="LinkedIn"><i-feather name="linkedin" class="icon-16"></i-feather></a>
+        <a [href]="v.x" target="_blank" rel="noopener" *ngIf="v.x" aria-label="X"><i-feather name="twitter" class="icon-16"></i-feather></a>
+        <a [href]="v.instagram" target="_blank" rel="noopener" *ngIf="v.instagram" aria-label="Instagram"><i-feather name="instagram" class="icon-16"></i-feather></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== En-tête ===== -->
+  <header class="vp-entete" [class.vp-entete--scroll]="enteteAuScroll">
+    <div class="container d-flex align-items-center justify-content-between">
+      <button type="button" class="vp-marque" (click)="remonter()">
+        <img [src]="urlLogo" *ngIf="v.logo" alt="Logo" class="vp-marque__logo">
+        <span class="vp-marque__texte">
+          <span class="vp-marque__nom">{{ v.nom }}</span>
+          <span class="vp-marque__slogan" *ngIf="v.slogan">{{ v.slogan }}</span>
+        </span>
+      </button>
+
+      <button type="button" class="vp-burger d-lg-none" (click)="menuOuvert = !menuOuvert" aria-label="Menu">
+        <i-feather [name]="menuOuvert ? 'x' : 'menu'"></i-feather>
+      </button>
+
+      <nav class="vp-nav" [class.vp-nav--ouvert]="menuOuvert">
+        <button type="button" (click)="remonter(); menuOuvert = false">Accueil</button>
+        <button type="button" *ngIf="aDesFormations" (click)="scrollVers('formations')">Formations</button>
+        <button type="button" (click)="scrollVers('a-propos')">À propos</button>
+        <button type="button" *ngIf="v.equipe.length" (click)="scrollVers('equipe')">Équipe</button>
+        <button type="button" *ngIf="v.temoignages.length" (click)="scrollVers('temoignages')">Témoignages</button>
+        <button type="button" (click)="scrollVers('contact')">Contact</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="vp-hero" [class.vp-hero--sans-photo]="!diapositives.length">
+    <img *ngFor="let src of diapositives; let i = index" [src]="src" alt="" class="vp-hero__photo"
+         [class.vp-hero__photo--active]="i === diapoActive" [attr.loading]="i === 0 ? null : 'lazy'">
+    <div class="vp-hero__voile"></div>
+    <svg class="vp-hero__trait" viewBox="0 0 600 220" fill="none" aria-hidden="true">
+      <path d="M0 110 C80 30 140 200 220 140 S360 20 420 90 S540 180 600 60" stroke="currentColor" stroke-width="3" />
+    </svg>
+    <div class="vp-hero__confettis" aria-hidden="true"><span *ngFor="let i of [1,2,3,4,5,6,7,8,9,10,11,12]"></span></div>
+
+    <div class="container vp-hero__contenu">
+      <p class="vp-hero__accroche vp-reveal" *ngIf="v.heroAccroche">{{ v.heroAccroche }}</p>
+      <h1 class="vp-hero__titre vp-reveal">{{ v.heroTitre || v.nom }}</h1>
+      <p class="vp-hero__slogan vp-reveal" *ngIf="v.slogan">
+        <i-feather name="check-circle" class="icon-20"></i-feather> {{ v.slogan }}
+      </p>
+      <div class="d-flex flex-wrap gap-3 mt-4 vp-reveal">
+        <button type="button" class="vp-btn vp-btn--primaire" *ngIf="v.campus.length; else versFormations" (click)="scrollVers('contact')">
+          Nos sites <i-feather name="arrow-right" class="icon-16"></i-feather>
+        </button>
+        <ng-template #versFormations>
+          <button type="button" class="vp-btn vp-btn--primaire" *ngIf="aDesFormations" (click)="scrollVers('formations')">
+            Nos formations <i-feather name="arrow-right" class="icon-16"></i-feather>
+          </button>
+        </ng-template>
+        <button type="button" class="vp-btn vp-btn--accent" (click)="scrollVers('contact')">
+          Contactez-nous <i-feather name="arrow-right" class="icon-16"></i-feather>
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="diapositives.length > 1">
+      <button type="button" class="vp-hero__fleche vp-hero__fleche--gauche" (click)="allerDiapo(diapoActive - 1)" aria-label="Photo précédente">
+        <i-feather name="chevron-left"></i-feather>
+      </button>
+      <button type="button" class="vp-hero__fleche vp-hero__fleche--droite" (click)="allerDiapo(diapoActive + 1)" aria-label="Photo suivante">
+        <i-feather name="chevron-right"></i-feather>
+      </button>
+      <div class="vp-hero__points">
+        <button type="button" *ngFor="let src of diapositives; let i = index" [class.actif]="i === diapoActive"
+                (click)="allerDiapo(i)" [attr.aria-label]="'Photo ' + (i + 1)"></button>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- ===== Formations ===== -->
+  <section class="vp-section" id="formations" *ngIf="aDesFormations">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-md-6 col-lg-4 vp-reveal" *ngFor="let f of formationsAffichees">
+          <div class="vp-formation">
+            <div class="vp-formation__icone">
+              <img [src]="urlLogo" *ngIf="v.logo; else iconeFormation" alt="">
+              <ng-template #iconeFormation><i-feather name="book-open"></i-feather></ng-template>
+            </div>
+            <div>
+              <h3 class="vp-formation__titre">{{ f.titre }}</h3>
+              <p class="vp-formation__texte" *ngIf="f.description">{{ f.description }}</p>
+              <button type="button" class="vp-lien-fleche" (click)="scrollVers('contact')">
+                S'inscrire <i-feather name="arrow-right" class="icon-16"></i-feather>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pourquoi nous choisir ===== -->
+  <section class="vp-section vp-section--teinte" id="a-propos">
+    <div class="vp-arcs" aria-hidden="true"></div>
+    <div class="container position-relative">
+      <div class="row g-5 align-items-center">
+        <div class="col-lg-6 vp-reveal" *ngIf="v.imageAPropos1 || v.imageAPropos2">
+          <div class="vp-duo">
+            <span class="vp-duo__cercle" aria-hidden="true"></span>
+            <span class="vp-duo__points" aria-hidden="true"></span>
+            <img *ngIf="urlImage('a-propos-1', v.imageAPropos1) as src" [src]="src" alt="" class="vp-duo__principale">
+            <img *ngIf="urlImage('a-propos-2', v.imageAPropos2) as src" [src]="src" alt="" class="vp-duo__secondaire"
+                 [class.vp-duo__secondaire--seule]="!v.imageAPropos1">
+          </div>
+        </div>
+
+        <div [class]="v.imageAPropos1 || v.imageAPropos2 ? 'col-lg-6' : 'col-lg-10 mx-auto'">
+          <p class="vp-surtitre vp-reveal" *ngIf="v.heroAccroche">{{ v.heroAccroche }}</p>
+          <h2 class="vp-titre vp-reveal">Pourquoi nous choisir ?</h2>
+          <p class="vp-texte vp-reveal" *ngIf="v.aPropos">{{ v.aPropos }}</p>
+
+          <div class="vp-atouts" *ngIf="v.atouts.length">
+            <div class="vp-atout vp-reveal" *ngFor="let a of v.atouts; let i = index" [class.vp-atout--fonce]="i === 1">
+              <i-feather name="check-circle" class="vp-atout__icone"></i-feather>
+              <div>
+                <h4>{{ a.titre }}</h4>
+                <p *ngIf="a.description">{{ a.description }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Chiffres clés ===== -->
+  <section class="vp-chiffres" *ngIf="v.chiffresCles.length">
+    <svg class="vp-chiffres__ondes" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+      <path *ngFor="let i of [0,1,2,3,4,5,6,7,8,9]" [attr.d]="'M0 ' + (220 + i * 8) + ' C300 ' + (120 + i * 8) + ' 600 ' + (300 + i * 6) + ' 1200 ' + (140 + i * 8)" />
+    </svg>
+    <div class="vp-chiffres__grille">
+      <div class="vp-chiffre" *ngFor="let c of v.chiffresCles">
+        <div class="vp-chiffre__valeur" [attr.data-valeur]="c.valeur" [attr.data-suffixe]="c.suffixe">0{{ c.suffixe }}</div>
+        <div class="vp-chiffre__libelle">{{ c.libelle }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Équipe de direction ===== -->
+  <section class="vp-section" id="equipe" *ngIf="v.equipe.length">
+    <div class="container">
+      <h2 class="vp-titre vp-titre--large vp-reveal mb-5">Notre équipe<br>de direction</h2>
+      <div class="row g-4">
+        <div class="col-sm-6 col-lg-4 vp-reveal" *ngFor="let m of v.equipe">
+          <article class="vp-membre">
+            <div class="vp-membre__photo">
+              <img [src]="urlPhotoMembreEquipe(m.id)" *ngIf="m.photo" [alt]="m.nom">
+              <div class="vp-membre__initiales" *ngIf="!m.photo">{{ initiales(m.nom) }}</div>
+              <span class="vp-membre__plus" aria-hidden="true"><i-feather name="plus" class="icon-20"></i-feather></span>
+            </div>
+            <div class="vp-membre__corps">
+              <h3>{{ m.nom }}</h3>
+              <p>{{ m.fonction }}</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Témoignages ===== -->
+  <section class="vp-temoignages" id="temoignages" *ngIf="v.temoignages.length">
+    <svg class="vp-temoignages__ondes" viewBox="0 0 900 400" preserveAspectRatio="none" aria-hidden="true">
+      <path *ngFor="let i of [0,1,2,3,4,5,6,7,8,9,10,11]" [attr.d]="'M0 ' + (320 - i * 6) + ' C250 ' + (120 + i * 10) + ' 500 ' + (420 - i * 8) + ' 900 ' + (180 + i * 6)" />
+    </svg>
+    <div class="container position-relative">
+      <div class="row g-5 align-items-center">
+        <div class="col-lg-5 vp-reveal">
+          <p class="vp-temoignages__fin">Ce que disent</p>
+          <h2 class="vp-temoignages__titre">Nos lauréats !</h2>
+          <button type="button" class="vp-btn vp-btn--contour-blanc mt-4" (click)="scrollVers('contact')">
+            Contactez-nous <i-feather name="arrow-right" class="icon-16"></i-feather>
+          </button>
+        </div>
+        <div class="col-lg-7 vp-reveal">
+          <div class="vp-avatars">
+            <button type="button" *ngFor="let t of v.temoignages; let i = index" class="vp-avatars__item"
+                    [class.vp-avatars__item--actif]="i === temoignageActif" (click)="choisirTemoignage(i)" [attr.aria-label]="t.nom">
+              <img [src]="urlPhotoTemoignage(t.id)" *ngIf="t.photo" [alt]="t.nom">
+              <span *ngIf="!t.photo">{{ initiales(t.nom) }}</span>
+            </button>
+          </div>
+          <div class="vp-temoignages__separateur"></div>
+          <ng-container *ngFor="let t of v.temoignages; let i = index">
+            <blockquote class="vp-citation" *ngIf="i === temoignageActif">
+              <p>{{ t.citation }}</p>
+              <footer>
+                <strong>{{ t.nom }}</strong>
+                <span *ngIf="t.promotion">{{ t.promotion }}</span>
+              </footer>
+            </blockquote>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Partenaires ===== -->
+  <section class="vp-section" *ngIf="v.partenaires.length">
+    <div class="container">
+      <h2 class="vp-titre text-center vp-reveal mb-5">Nos partenaires</h2>
+    </div>
+    <div class="vp-defilement" [class.vp-defilement--anime]="v.partenaires.length > 3">
+      <div class="vp-defilement__piste">
+        <ng-container *ngFor="let p of partenairesDefilement">
+          <a [href]="p.lienSiteWeb" target="_blank" rel="noopener" class="vp-partenaire" *ngIf="p.lienSiteWeb; else partenaireSansLien" [title]="p.nom">
+            <img [src]="urlLogoPartenaire(p.id)" *ngIf="p.logo" [alt]="p.nom">
+            <span *ngIf="!p.logo">{{ p.nom }}</span>
+          </a>
+          <ng-template #partenaireSansLien>
+            <span class="vp-partenaire" [title]="p.nom">
+              <img [src]="urlLogoPartenaire(p.id)" *ngIf="p.logo" [alt]="p.nom">
+              <span *ngIf="!p.logo">{{ p.nom }}</span>
+            </span>
+          </ng-template>
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Appel à l'action ===== -->
+  <section class="vp-cta">
+    <div class="container position-relative">
+      <div class="vp-cta__carte vp-reveal" [class.vp-cta__carte--sans-photo]="!v.imageCta">
+        <div class="vp-cta__texte">
+          <p class="vp-cta__fin">{{ v.nom }}<ng-container *ngIf="v.slogan">, {{ v.slogan }}</ng-container></p>
+          <h2 class="vp-cta__titre">Écrivons l'histoire ensemble</h2>
+          <button type="button" class="vp-btn vp-btn--primaire mt-3" (click)="scrollVers('contact')">
+            Inscrivez-vous maintenant <i-feather name="arrow-right" class="icon-16"></i-feather>
+          </button>
+        </div>
+        <img *ngIf="urlImage('cta', v.imageCta) as src" [src]="src" alt="" class="vp-cta__photo">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pied de page ===== -->
+  <footer class="vp-pied" id="contact">
+    <svg class="vp-pied__deco vp-pied__deco--plus" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v32M4 20h32" /></svg>
+    <svg class="vp-pied__deco vp-pied__deco--chevrons" viewBox="0 0 120 110" aria-hidden="true">
+      <path d="M80 6h34v34M48 38h34v34M16 70h34v34" />
+    </svg>
+    <div class="container position-relative">
+      <div class="row g-5">
+        <div class="col-lg-4">
+          <div class="vp-pied__marque">
+            <img [src]="urlLogo" *ngIf="v.logo" alt="Logo">
+            <div>
+              <div class="vp-pied__nom">{{ v.nom }}</div>
+              <div class="vp-pied__slogan" *ngIf="v.slogan">{{ v.slogan }}</div>
+            </div>
+          </div>
+          <p class="vp-pied__texte" *ngIf="v.aPropos">{{ v.aPropos }}</p>
+          <ng-container *ngIf="aDesReseaux">
+            <h5 class="vp-pied__petit-titre">Suivez-nous :</h5>
+            <div class="vp-reseaux">
+              <a [href]="v.facebook" target="_blank" rel="noopener" *ngIf="v.facebook" aria-label="Facebook"><i-feather name="facebook" class="icon-18"></i-feather></a>
+              <a [href]="v.linkedin" target="_blank" rel="noopener" *ngIf="v.linkedin" aria-label="LinkedIn"><i-feather name="linkedin" class="icon-18"></i-feather></a>
+              <a [href]="v.x" target="_blank" rel="noopener" *ngIf="v.x" aria-label="X"><i-feather name="twitter" class="icon-18"></i-feather></a>
+              <a [href]="v.instagram" target="_blank" rel="noopener" *ngIf="v.instagram" aria-label="Instagram"><i-feather name="instagram" class="icon-18"></i-feather></a>
+              <a [href]="lienWhatsapp" target="_blank" rel="noopener" *ngIf="lienWhatsapp" aria-label="WhatsApp"><i-feather name="message-circle" class="icon-18"></i-feather></a>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="col-sm-6 col-lg-3" *ngIf="v.campus.length">
+          <h4 class="vp-pied__titre">Nos sites</h4>
+          <ul class="vp-pied__liste">
+            <li *ngFor="let c of v.campus">
+              <a [href]="c.lienGoogleMaps" target="_blank" rel="noopener" *ngIf="c.lienGoogleMaps; else campusTexte">
+                {{ c.nom }}<ng-container *ngIf="c.adresse"> – {{ c.adresse }}</ng-container>
+              </a>
+              <ng-template #campusTexte>{{ c.nom }}<ng-container *ngIf="c.adresse"> – {{ c.adresse }}</ng-container></ng-template>
+            </li>
+          </ul>
+        </div>
+
+        <div class="col-sm-6 col-lg-2">
+          <h4 class="vp-pied__titre">Liens rapides</h4>
+          <ul class="vp-pied__liste">
+            <li *ngIf="aDesFormations"><button type="button" (click)="scrollVers('formations')">Formations</button></li>
+            <li><button type="button" (click)="scrollVers('a-propos')">À propos de nous</button></li>
+            <li *ngIf="v.equipe.length"><button type="button" (click)="scrollVers('equipe')">Notre équipe</button></li>
+            <li *ngIf="v.temoignages.length"><button type="button" (click)="scrollVers('temoignages')">Témoignages</button></li>
+          </ul>
+        </div>
+
+        <div class="col-lg-3">
+          <h4 class="vp-pied__titre">Contactez-nous !</h4>
+          <ul class="vp-pied__contact">
+            <li *ngIf="v.adresse"><i-feather name="map-pin" class="icon-16"></i-feather> {{ v.adresse }}</li>
+            <li *ngIf="v.telephone"><i-feather name="phone" class="icon-16"></i-feather> <a [href]="'tel:' + v.telephone">{{ v.telephone }}</a></li>
+            <li *ngIf="v.email"><i-feather name="mail" class="icon-16"></i-feather> <a [href]="'mailto:' + v.email">{{ v.email }}</a></li>
+            <li *ngIf="v.horaires"><i-feather name="clock" class="icon-16"></i-feather> {{ v.horaires }}</li>
+          </ul>
+          <a class="vp-btn vp-btn--primaire mt-2" *ngIf="v.email" [href]="'mailto:' + v.email">
+            Nous écrire <i-feather name="send" class="icon-16"></i-feather>
+          </a>
+        </div>
+      </div>
+
+      <div class="vp-pied__bas">
+        <span>Copyright © {{ anneeCourante }} {{ v.nom }}. Tous droits réservés.</span>
+        <nav>
+          <button type="button" (click)="remonter()">Accueil</button>
+          <button type="button" *ngIf="aDesFormations" (click)="scrollVers('formations')">Formations</button>
+          <button type="button" (click)="scrollVers('a-propos')">À propos</button>
+          <button type="button" (click)="scrollVers('contact')">Contact</button>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" class="vp-haut" [class.vp-haut--visible]="boutonHautVisible" (click)="remonter()" aria-label="Revenir en haut">
+    <i-feather name="arrow-up" class="icon-20"></i-feather>
+  </button>
+</div>

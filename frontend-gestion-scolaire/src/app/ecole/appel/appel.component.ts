@@ -160,7 +160,7 @@ export class AppelComponent implements OnInit {
     this.lignes = [];
     this.chargementRoster = true;
 
-    this.inscriptionService.findByClasse(creneau.classeId, { size: 200 }).subscribe({
+    this.inscriptionService.findByClasse(creneau.classeId, { size: 200, actifsUniquement: true }).subscribe({
       next: (pageInscriptions) => {
         const eleveIds = pageInscriptions.content.map((i) => i.eleveId);
 

@@ -1,1 +1,64 @@
 @import '../../_ui-ecole.scss';
+
+.situation-paiement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f4f6fa;
+  border: 1px solid rgba(0, 0, 0, .06);
+
+  &__bloc { min-width: 140px; }
+
+  &__alerte {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: #fdecea;
+    color: #d9534f;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  &--retard {
+    background: #fff6f5;
+    border-color: #f4c4c0;
+  }
+}
+
+.table-situation--retard { background: #fff6f5; }
+
+.statistique-carte {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f4f6fa;
+  border: 1px solid rgba(0, 0, 0, .06);
+  height: 100%;
+
+  &--negatif {
+    background: #fff6f5;
+    border-color: #f4c4c0;
+    strong { color: #d9534f; }
+  }
+}
+
+:host-context(.dark) {
+  .situation-paiement {
+    background: #1c1f25;
+    border-color: rgba(255, 255, 255, .08);
+
+    &--retard { background: #2a1d1c; border-color: #5a2e2a; }
+  }
+
+  .table-situation--retard { background: #2a1d1c; }
+
+  .statistique-carte {
+    background: #1c1f25;
+    border-color: rgba(255, 255, 255, .08);
+  }
+}

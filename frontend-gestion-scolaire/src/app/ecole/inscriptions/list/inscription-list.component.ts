@@ -124,6 +124,15 @@ export class InscriptionListComponent implements OnInit {
     return this.niveaux.find((n) => n.id === niveauId)?.libelle ?? '-';
   }
 
+  libelleType(type: TypeInscription): string {
+    switch (type) {
+      case TypeInscription.NOUVELLE: return 'Nouvelle inscription';
+      case TypeInscription.REINSCRIPTION: return 'Réinscription';
+      case TypeInscription.REDOUBLEMENT: return 'Redoublement';
+      default: return type;
+    }
+  }
+
   classesPourDecision(decision: DecisionFinAnneeDto): ClasseDto[] {
     return this.classes.filter((c) => c.niveauId === decision.niveauValideId);
   }
@@ -250,7 +259,10 @@ export class InscriptionListComponent implements OnInit {
     }).then((result) => {
       if (!result.isConfirmed) return;
       this.inscriptionService.marquerIncomplet(inscription.id, result.value).subscribe({
-        next: () => this.changerClasse(),
+        next: () => {
+          this.changerClasse();
+          Swal.fire({ icon: 'success', title: 'Dossier marqué incomplet', timer: 1500, showConfirmButton: false });
+        },
         error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'opération a échoué." }),
       });
     });
@@ -271,7 +283,10 @@ export class InscriptionListComponent implements OnInit {
     }).then((result) => {
       if (!result.isConfirmed) return;
       this.inscriptionService.rejeter(inscription.id, result.value).subscribe({
-        next: () => this.changerClasse(),
+        next: () => {
+          this.changerClasse();
+          Swal.fire({ icon: 'success', title: 'Dossier rejeté', timer: 1500, showConfirmButton: false });
+        },
         error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'opération a échoué." }),
       });
     });

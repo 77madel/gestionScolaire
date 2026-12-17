@@ -1,10 +1,16 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EleveService, StatutDossier, StatutScolarite, TuteurDto, TuteurService } from '@core';
 import { Observable, catchError, forkJoin, of } from 'rxjs';
 import Swal from 'sweetalert2';
+
+/** Une date de naissance ne peut pas être dans le futur. */
+function dateNaissancePasDansLeFuturValidator(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) return null;
+  return control.value > new Date().toISOString().substring(0, 10) ? { dateFuture: true } : null;
+}
 
 @Component({
   selector: 'app-eleve-form',
@@ -21,6 +27,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
   dateInscriptionInitiale = '';
   enregistrement = false;
   erreur = '';
+  readonly aujourdHui = new Date().toISOString().substring(0, 10);
 
   readonly StatutScolarite = StatutScolarite;
   readonly StatutDossier = StatutDossier;
@@ -58,7 +65,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       nom: ['', Validators.required],
       prenom: ['', Validators.required],
-      dateNaissance: ['', Validators.required],
+      dateNaissance: ['', [Validators.required, dateNaissancePasDansLeFuturValidator]],
       lieuNaissance: [''],
       sexe: ['M', Validators.required],
       adresse: [''],
@@ -114,8 +121,10 @@ export class EleveFormComponent implements OnInit, OnDestroy {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
+    this.erreur = '';
 
     if (!this.modeEdition) {
       const { nom, prenom, dateNaissance } = this.form.value;
@@ -266,6 +275,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
   enregistrerTuteur(): void {
     if (this.tuteurForm.invalid) {
       this.tuteurForm.markAllAsTouched();
+      this.tuteurErreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.tuteurErreur = '';
@@ -295,6 +305,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
         this.tuteurEnEdition = null;
         this.tuteurForm.reset({ tuteurPrincipal: false });
         this.chargerTuteurs();
+        Swal.fire({ icon: 'success', title: 'Tuteur enregistré', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.tuteurEnregistrement = false;

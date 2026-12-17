@@ -87,6 +87,7 @@ export class InscriptionFormComponent implements OnInit {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;

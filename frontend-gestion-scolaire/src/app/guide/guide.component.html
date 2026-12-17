@@ -12,13 +12,22 @@
     </div>
 
     <div class="row">
-      <div class="col-lg-4 col-md-6 mb-3" *ngFor="let section of sections">
-        <div class="carte-arrondie h-100 guide-carte">
-          <div class="guide-carte__icone">
-            <i-feather [name]="section.icone" class="icon-22"></i-feather>
+      <div class="mb-3" *ngFor="let section of sections" [ngClass]="section.nouveau ? 'col-12' : 'col-lg-4 col-md-6'">
+        <div class="carte-arrondie h-100 guide-carte" [class.guide-carte--nouveau]="section.nouveau">
+          <div class="d-flex align-items-center gap-2">
+            <div class="guide-carte__icone">
+              <i-feather [name]="section.icone" class="icon-22"></i-feather>
+            </div>
+            <span class="guide-carte__badge" *ngIf="section.nouveau">Nouveau</span>
           </div>
           <h6 class="mb-1">{{ section.titre }}</h6>
           <p class="text-muted font-13 guide-carte__description">{{ section.description }}</p>
+          <ul class="guide-carte__etapes" *ngIf="section.etapes?.length">
+            <li *ngFor="let etape of section.etapes">
+              <i-feather name="check-circle" class="icon-16"></i-feather>
+              <span>{{ etape }}</span>
+            </li>
+          </ul>
           <a *ngIf="section.lien" [routerLink]="section.lien" class="btn-pill btn-pill--contour">
             {{ section.libelleLien }}
           </a>

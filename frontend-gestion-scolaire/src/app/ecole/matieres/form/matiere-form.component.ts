@@ -166,8 +166,18 @@ export class MatiereFormComponent implements OnInit {
   }
 
   enregistrer(): void {
-    if (this.form.invalid || this.coefficients.some((c) => !c.niveauId)) {
+    const ligneInvalide = this.coefficients.some(
+      (c) =>
+        !c.niveauId ||
+        !(c.coefficient > 0) ||
+        !(c.volumeHoraireHebdo > 0) ||
+        c.parametragesEvaluation.some((p) => !(p.bareme > 0) || !(p.coefficient > 0))
+    );
+    if (this.form.invalid || ligneInvalide) {
       this.form.markAllAsTouched();
+      this.erreur = this.form.invalid
+        ? "Veuillez corriger les champs invalides avant d'enregistrer."
+        : "Chaque ligne doit avoir un niveau sélectionné, un coefficient et un volume horaire supérieurs à 0, ainsi qu'un barème et un coefficient d'évaluation supérieurs à 0 pour chaque type.";
       return;
     }
     this.enregistrement = true;
@@ -188,6 +198,8 @@ export class MatiereFormComponent implements OnInit {
 
   private enregistrerCoefficients(matiereId: string): void {
     if (!this.coefficients.length) {
+      this.enregistrement = false;
+      Swal.fire({ icon: 'success', title: 'Matière enregistrée', timer: 1500, showConfirmButton: false });
       this.router.navigate(['/ecole/matieres']);
       return;
     }
@@ -235,6 +247,7 @@ export class MatiereFormComponent implements OnInit {
 
     if (!taches.length) {
       this.enregistrement = false;
+      Swal.fire({ icon: 'success', title: 'Matière enregistrée', timer: 1500, showConfirmButton: false });
       this.router.navigate(['/ecole/matieres']);
       return;
     }
@@ -249,6 +262,7 @@ export class MatiereFormComponent implements OnInit {
         this.erreur = "La matière a été enregistrée, mais le paramétrage de certaines évaluations a échoué.";
         return;
       }
+      Swal.fire({ icon: 'success', title: 'Matière enregistrée', timer: 1500, showConfirmButton: false });
       this.router.navigate(['/ecole/matieres']);
     };
 

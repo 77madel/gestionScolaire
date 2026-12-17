@@ -38,7 +38,7 @@
                 <div class="creneau-carte__heure">{{ c.heureDebut.substring(0,5) }} - {{ c.heureFin.substring(0,5) }}</div>
                 <div class="creneau-carte__detail">
                   {{ libelleClasse(c.classeId) }} — {{ libelleMatiere(c.matiereId) }}
-                  <span class="text-muted">(Salle {{ libelleSalle(c.salleId) }})</span>
+                  <span class="text-muted">({{ libelleSalle(c.salleId) }})</span>
                 </div>
               </div>
               <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirAppel(c)">

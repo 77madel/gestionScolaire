@@ -6,7 +6,236 @@
   </ul>
 
   <div class="section-body">
-    <div class="carte-arrondie">
+    <div class="onglet-segmente no-print mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'"
+              (click)="verOnglet('paiements')">
+        <i-feather name="credit-card" class="icon-16"></i-feather> Paiements
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'ensemble'"
+              (click)="verOnglet('ensemble')">
+        <i-feather name="users" class="icon-16"></i-feather> Vue d'ensemble
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'statistiques'"
+              (click)="verOnglet('statistiques')">
+        <i-feather name="bar-chart-2" class="icon-16"></i-feather> Statistiques
+      </button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'parametrage'"
+              (click)="verOnglet('parametrage')">
+        <i-feather name="sliders" class="icon-16"></i-feather> Paramétrage
+      </button>
+    </div>
+
+    <!-- Statistiques financières : chiffre d'affaires, recouvrement, comparaison années précédentes. -->
+    <div class="carte-arrondie" *ngIf="ongletActif === 'statistiques'">
+      <div class="alert alert-danger" *ngIf="erreurStatistiques">{{ erreurStatistiques }}</div>
+
+      <div class="mb-3" style="max-width: 280px">
+        <label class="form-label">Année scolaire</label>
+        <select class="form-select champ-arrondi" [(ngModel)]="anneeScolaireId" (change)="chargerStatistiques()">
+          <option *ngFor="let annee of annees" [value]="annee.id">{{ annee.libelle }}</option>
+        </select>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargementStatistiques"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <ng-container *ngIf="!chargementStatistiques && statistiques">
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Chiffre d'affaires global</span>
+              <strong class="fs-5">{{ statistiques.totalRecette | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Montant total attendu</span>
+              <strong class="fs-5">{{ statistiques.totalDu | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Reste à percevoir</span>
+              <strong class="fs-5">{{ statistiques.resteAPercevoir | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Taux de recouvrement</span>
+              <strong class="fs-5">{{ statistiques.pourcentageRecouvrement }} %</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4" *ngIf="statistiquesDepenses">
+          <div class="col-md-4">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Dépenses totales</span>
+              <strong class="fs-5">{{ statistiquesDepenses.totalDepenses | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="statistique-carte" [class.statistique-carte--negatif]="resultatNet < 0">
+              <span class="text-muted small d-block">Résultat net (recettes - dépenses)</span>
+              <strong class="fs-5">{{ resultatNet | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <a routerLink="/ecole/depenses" class="btn-pill btn-pill--contour h-100 d-flex align-items-center justify-content-center">
+              <i-feather name="credit-card" class="icon-16"></i-feather> Voir le détail des dépenses
+            </a>
+          </div>
+        </div>
+
+        <h6 class="mb-2">Détail par type de paiement</h6>
+        <div class="table-responsive mb-4">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Type</th><th>Total reçu</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Frais d'inscription</td>
+                <td>{{ statistiques.totalRecetteInscription | number }} FCFA</td>
+              </tr>
+              <tr>
+                <td>Tranches de scolarité</td>
+                <td>{{ statistiques.totalRecetteScolarite | number }} FCFA</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h6 class="mb-2">Recettes par niveau</h6>
+        <div class="table-responsive mb-4">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Niveau</th><th>Montant attendu</th><th>Reçu</th><th>Reste à percevoir</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let r of statistiques.recettesParNiveau">
+                <td>{{ r.niveauLibelle }}</td>
+                <td>{{ r.totalDu | number }} FCFA</td>
+                <td>{{ r.totalRecette | number }} FCFA</td>
+                <td>{{ r.resteAPercevoir | number }} FCFA</td>
+              </tr>
+              <tr *ngIf="!statistiques.recettesParNiveau.length">
+                <td colspan="4" class="text-center text-muted py-4">Aucune donnée pour cette année.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h6 class="mb-2">Comparaison avec les années précédentes</h6>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Année scolaire</th><th>Total reçu</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let a of statistiques.historiqueAnnees" [class.fw-bold]="a.anneeLibelle === statistiques.anneeLibelle">
+                <td>{{ a.anneeLibelle }}</td>
+                <td>{{ a.totalRecette | number }} FCFA</td>
+              </tr>
+              <tr *ngIf="!statistiques.historiqueAnnees.length">
+                <td colspan="2" class="text-center text-muted py-4">Aucun historique disponible.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Vue d'ensemble : tous les élèves d'une classe à la fois, sans chercher élève par élève. -->
+    <div class="carte-arrondie" *ngIf="ongletActif === 'ensemble'">
+
+      <!-- Alertes de paiement : toutes classes confondues, chargées automatiquement, sans sélection. -->
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="mb-0">
+          Alertes de paiement
+          <span class="badge-statut badge-statut--rouge ms-1" *ngIf="alertes.length">{{ alertes.length }}</span>
+        </h6>
+        <button type="button" class="btn-icone" (click)="chargerAlertes()" title="Actualiser">
+          <i-feather name="refresh-cw" class="icon-16"></i-feather>
+        </button>
+      </div>
+      <p class="text-muted small mb-3">
+        Élèves en retard d'échéance ou n'ayant pas encore soldé leur scolarité, toute l'école confondue.
+      </p>
+
+      <div class="text-center py-4" *ngIf="chargementAlertes"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="table-responsive mb-4" *ngIf="!chargementAlertes">
+        <table class="table table-generique align-middle mb-0">
+          <thead>
+            <tr><th>Élève</th><th>Classe</th><th>Reste à payer</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of alertes" [class.table-situation--retard]="a.enRetard">
+              <td>{{ a.elevePrenom }} {{ a.eleveNom }} — {{ a.eleveMatricule }}</td>
+              <td>{{ a.classeNom }}</td>
+              <td>{{ a.resteAPayer | number }} FCFA</td>
+              <td>
+                <span class="badge-statut badge-statut--rouge" *ngIf="a.enRetard">En retard</span>
+                <span class="badge-statut badge-statut--orange" *ngIf="!a.enRetard">Pas encore soldé</span>
+              </td>
+            </tr>
+            <tr *ngIf="!alertes.length">
+              <td colspan="4" class="text-center text-muted py-4">Aucune alerte de paiement : tous les élèves sont à jour.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <hr>
+
+      <h6 class="mb-3 mt-4">Détail par classe</h6>
+      <div class="alert alert-danger" *ngIf="erreurEnsemble">{{ erreurEnsemble }}</div>
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+          <label class="form-label">Niveau</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="niveauFiltreEnsemble" (change)="changerNiveauFiltreEnsemble()">
+            <option value="">Tous les niveaux</option>
+            <option *ngFor="let n of niveauxEnsemble" [value]="n.id">{{ n.libelle }}</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Classe *</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="classeFiltreEnsemble" (change)="chargerEnsemble()">
+            <option value="">Choisir une classe...</option>
+            <option *ngFor="let c of classesPourFiltreEnsemble" [value]="c.id">{{ c.nom }}</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select champ-arrondi" [(ngModel)]="anneeScolaireId" (change)="chargerEnsemble()">
+            <option *ngFor="let annee of annees" [value]="annee.id">{{ annee.libelle }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargementEnsemble"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <div class="table-responsive" *ngIf="!chargementEnsemble && classeFiltreEnsemble">
+        <table class="table table-generique align-middle mb-0">
+          <thead>
+            <tr><th>Élève</th><th>Montant dû</th><th>Payé</th><th>Reste à payer</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of situationsClasse" [class.table-situation--retard]="s.enRetard">
+              <td>{{ s.elevePrenom }} {{ s.eleveNom }} — {{ s.eleveMatricule }}</td>
+              <td>{{ s.montantDuTotal | number }} FCFA</td>
+              <td>{{ s.montantPayeTotal | number }} FCFA</td>
+              <td>{{ s.resteAPayer | number }} FCFA</td>
+              <td>
+                <span class="badge-statut badge-statut--rouge" *ngIf="s.enRetard">En retard</span>
+                <span class="badge-statut badge-statut--vert" *ngIf="!s.enRetard">À jour</span>
+              </td>
+            </tr>
+            <tr *ngIf="!situationsClasse.length">
+              <td colspan="5" class="text-center text-muted py-4">Aucun élève inscrit dans cette classe.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted" *ngIf="!classeFiltreEnsemble">Choisissez une classe pour afficher la situation de paiement de tous ses élèves.</p>
+    </div>
+
+    <app-paiement-scolarite-parametrage *ngIf="ongletActif === 'parametrage'"></app-paiement-scolarite-parametrage>
+
+    <div class="carte-arrondie" *ngIf="ongletActif === 'paiements'">
 
       <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
 
@@ -40,6 +269,51 @@
           <button type="button" class="btn-pill btn-pill--contour" (click)="changerEleve()">Changer d'élève</button>
         </div>
 
+        <!-- Situation consolidée : relie frais d'inscription et tranches de scolarité à un même montant dû. -->
+        <div class="situation-paiement mb-3" *ngIf="situation" [class.situation-paiement--retard]="situation.enRetard">
+          <div class="situation-paiement__bloc">
+            <span class="text-muted small d-block">Frais d'inscription</span>
+            <strong>{{ situation.montantPayeInscription | number }} / {{ situation.montantDuInscription | number }} FCFA</strong>
+          </div>
+          <div class="situation-paiement__bloc">
+            <span class="text-muted small d-block">Scolarité annuelle</span>
+            <strong>{{ situation.montantPayeScolarite | number }} / {{ situation.montantDuScolarite | number }} FCFA</strong>
+          </div>
+          <div class="situation-paiement__bloc">
+            <span class="text-muted small d-block">Reste à payer (total)</span>
+            <strong>{{ situation.resteAPayer | number }} FCFA</strong>
+          </div>
+          <div class="situation-paiement__bloc">
+            <span class="text-muted small d-block">Attendu à ce jour</span>
+            <strong>{{ situation.montantAttenduADate | number }} FCFA</strong>
+          </div>
+          <div class="situation-paiement__alerte" *ngIf="situation.enRetard">
+            <i-feather name="alert-triangle" class="icon-16"></i-feather> En retard de paiement
+          </div>
+          <p class="text-muted small mb-0 w-100 mt-2" *ngIf="situation.grilleTarifaireAbsente">
+            Aucun tarif n'est configuré pour le niveau de cet élève sur cette année (onglet Paramétrage) : le montant dû est affiché à 0.
+          </p>
+        </div>
+
+        <!-- Échéancier : date limite de chaque tranche, dépassée ou non, couverte par les paiements ou non. -->
+        <div class="table-responsive mb-4" *ngIf="situation && situation.echeances.length">
+          <table class="table table-generique table-sm align-middle mb-0">
+            <thead><tr><th>Échéance</th><th>Date limite</th><th>Montant</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let e of situation.echeances">
+                <td>{{ e.libelle }}</td>
+                <td>{{ e.dateEcheance | date:'dd/MM/yyyy' }}</td>
+                <td>{{ e.montant | number }} FCFA</td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="e.couverte">Couverte</span>
+                  <span class="badge-statut badge-statut--rouge" *ngIf="!e.couverte && e.depassee">En retard</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="!e.couverte && !e.depassee">À venir</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
 
         <div class="table-responsive" *ngIf="!chargement">
@@ -47,34 +321,37 @@
             <thead>
               <tr>
                 <th>Date</th><th>Type</th><th>Montant</th><th>Statut</th><th>N° reçu</th>
-                <th class="text-end" *ngIf="peutEcrire">Actions</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let paiement of paiements">
                 <td>{{ paiement.datePaiement | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ libelleType(paiement.type) }}</td>
-                <td>{{ paiement.montant }} FCFA</td>
+                <td>{{ paiement.montant | number }} FCFA</td>
                 <td>
                   <span class="badge-statut badge-statut--vert" *ngIf="paiement.statut === StatutPaiement.PAYE">Payé</span>
                   <span class="badge-statut badge-statut--rouge" *ngIf="paiement.statut === StatutPaiement.IMPAYE">Impayé</span>
                   <span class="badge-statut badge-statut--orange" *ngIf="paiement.statut === StatutPaiement.PARTIEL">Partiel</span>
                 </td>
                 <td>{{ paiement.numeroRecu || '-' }}</td>
-                <td class="text-end" *ngIf="peutEcrire">
-                  <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(paiement)" title="Supprimer">
+                <td class="text-end">
+                  <button type="button" class="btn-icone" (click)="telechargerRecu(paiement)" title="Télécharger le reçu">
+                    <i-feather name="download" class="icon-16"></i-feather>
+                  </button>
+                  <button type="button" class="btn-icone btn-icone--rouge" *ngIf="peutEcrire" (click)="supprimer(paiement)" title="Supprimer">
                     <i-feather name="trash-2" class="icon-16"></i-feather>
                   </button>
                 </td>
               </tr>
               <tr *ngIf="!paiements.length">
-                <td [attr.colspan]="peutEcrire ? 6 : 5" class="text-center text-muted py-4">Aucun paiement enregistré pour cette année.</td>
+                <td colspan="6" class="text-center text-muted py-4">Aucun paiement enregistré pour cette année.</td>
               </tr>
             </tbody>
             <tfoot *ngIf="paiements.length">
               <tr>
                 <td colspan="2" class="text-end fw-bold">Total</td>
-                <td class="fw-bold">{{ total }} FCFA</td>
+                <td class="fw-bold">{{ total | number }} FCFA</td>
                 <td colspan="3"></td>
               </tr>
             </tfoot>
@@ -94,11 +371,13 @@
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Montant *</label>
-              <input type="number" min="0" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
+              <input type="number" min="0.01" step="0.01" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
+              <p class="text-danger small mb-0" *ngIf="nouveauMontant !== null && montantInvalide">Le montant doit être supérieur à 0.</p>
             </div>
             <div class="col-md-2 mb-2">
               <label class="form-label">Date *</label>
-              <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDatePaiement">
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDatePaiement" [max]="aujourdHui">
+              <p class="text-danger small mb-0" *ngIf="dateInvalide">La date ne peut pas être dans le futur.</p>
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Statut *</label>
@@ -110,7 +389,7 @@
             </div>
           </div>
 
-          <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours || !nouveauMontant" (click)="enregistrer()">
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours || montantInvalide || dateInvalide" (click)="enregistrer()">
             <span class="spinner-border spinner-border-sm" *ngIf="enregistrementEnCours"></span>
             <i-feather name="check" class="icon-16" *ngIf="!enregistrementEnCours"></i-feather> Enregistrer le paiement
           </button>

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EtablissementAnnuaireDto, EtablissementCreationDto, EtablissementDto, EtablissementResumeDto } from '../models/api/etablissement.model';
+import { EtablissementAnnuaireDto, EtablissementCreationDto, EtablissementDto, EtablissementResumeDto, VitrineConfigDto } from '../models/api/etablissement.model';
 
 @Injectable({ providedIn: 'root' })
 export class EtablissementService {
@@ -43,6 +43,11 @@ export class EtablissementService {
 
   update(id: string, dto: EtablissementDto): Observable<EtablissementDto> {
     return this.http.put<EtablissementDto>(`${this.base}/${id}`, dto);
+  }
+
+  /** Écran "Site vitrine" - accessible ADMIN+SECRETARIAT, contrairement à update() ci-dessus. */
+  mettreAJourVitrine(id: string, dto: VitrineConfigDto): Observable<EtablissementDto> {
+    return this.http.put<EtablissementDto>(`${this.base}/${id}/vitrine`, dto);
   }
 
   uploaderLogo(id: string, fichier: File): Observable<EtablissementDto> {

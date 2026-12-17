@@ -14,11 +14,16 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="nom" placeholder="Ex. Salle A1">
+              <input type="text" class="form-control" formControlName="nom" placeholder="Ex. Salle A1"
+                     [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
             </div>
             <div class="col-md-3 mb-3">
               <label class="form-label">Capacité *</label>
-              <input type="number" class="form-control" formControlName="capacite" min="1">
+              <input type="number" class="form-control" formControlName="capacite" min="1"
+                     [class.is-invalid]="form.get('capacite')?.invalid && form.get('capacite')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('capacite')?.errors?.['min'] && form.get('capacite')?.touched">
+                La capacité doit être d'au moins 1.
+              </p>
             </div>
             <div class="col-md-3 mb-3">
               <label class="form-label">Équipement</label>

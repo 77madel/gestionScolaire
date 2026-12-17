@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FiliereService } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-filiere-form',
@@ -44,6 +45,7 @@ export class FiliereFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
@@ -54,7 +56,10 @@ export class FiliereFormComponent implements OnInit {
       : this.filiereService.create(this.form.value);
 
     operation.subscribe({
-      next: () => this.router.navigate(['/ecole/filieres']),
+      next: () => {
+        Swal.fire({ icon: 'success', title: 'Filière enregistrée', timer: 1500, showConfirmButton: false });
+        this.router.navigate(['/ecole/filieres']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

@@ -1,0 +1,92 @@
+<div class="carte-arrondie">
+  <div class="vt-entete">
+    <div class="vt-entete__icone"><i-feather name="users" class="icon-22"></i-feather></div>
+    <div class="vt-entete__texte">
+      <h5 class="vt-entete__titre">
+        Équipe de direction
+        <span class="vt-entete__compteur" *ngIf="!chargement">{{ equipe.length }}</span>
+      </h5>
+      <p class="vt-entete__aide">Les portraits affichés sur le site. Préférez des photos verticales, visage bien cadré.</p>
+    </div>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()" *ngIf="!formulaireOuvert">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau membre
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+  <form [formGroup]="form" (ngSubmit)="enregistrer()" *ngIf="formulaireOuvert" class="vt-formulaire">
+    <div class="vt-formulaire__titre">
+      <i-feather [name]="editionId ? 'edit-2' : 'user-plus'" class="icon-16"></i-feather>
+      {{ editionId ? 'Modifier le membre' : 'Nouveau membre' }}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label">Nom *</label>
+        <input type="text" class="form-control" formControlName="nom" placeholder="Ex. Jean Kouassi"
+               [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Fonction *</label>
+        <input type="text" class="form-control" formControlName="fonction" placeholder="Ex. Directeur général"
+               [class.is-invalid]="form.get('fonction')?.invalid && form.get('fonction')?.touched">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Position</label>
+        <input type="number" class="form-control" formControlName="ordre" min="1"
+               [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+      </div>
+      <div class="col-md-7">
+        <label class="form-label">Photo</label>
+        <label class="vt-fichier">
+          <span class="vt-fichier__apercu"><i-feather name="camera" class="icon-20"></i-feather></span>
+          <span class="vt-fichier__texte">
+            <span class="vt-fichier__nom">{{ fichierPhoto?.name || (editionId ? 'Changer la photo' : 'Choisir une photo') }}</span>
+            <span class="vt-fichier__aide">JPEG ou PNG, 3 Mo maximum</span>
+          </span>
+          <input type="file" accept="image/jpeg, image/png" hidden (change)="surFichierSelectionne($event)">
+        </label>
+      </div>
+    </div>
+    <div class="vt-formulaire__actions">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement">
+        <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+        <i-feather name="check" class="icon-16" *ngIf="!enregistrement"></i-feather> Enregistrer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler</button>
+    </div>
+  </form>
+
+  <div class="vt-chargement" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+  <div class="vt-grille" *ngIf="!chargement && equipe.length">
+    <div class="vt-carte" *ngFor="let m of equipe" [class.vt-carte--edition]="formulaireOuvert && editionId === m.id">
+      <div class="vt-carte__media" style="aspect-ratio: 4 / 4.4;">
+        <img *ngIf="m.photo" [src]="photoUrl(m)" [alt]="m.nom" loading="lazy">
+        <span *ngIf="!m.photo" class="vt-carte__initiales">{{ m.nom.charAt(0) | uppercase }}</span>
+      </div>
+      <span class="vt-carte__ordre">{{ m.ordre }}</span>
+      <div class="vt-carte__actions">
+        <button type="button" class="btn-icone" title="Modifier" (click)="modifier(m)">
+          <i-feather name="edit-2" class="icon-16"></i-feather>
+        </button>
+        <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(m)">
+          <i-feather name="trash-2" class="icon-16"></i-feather>
+        </button>
+      </div>
+      <div class="vt-carte__corps">
+        <h6 class="vt-carte__titre">{{ m.nom }}</h6>
+        <div class="vt-carte__sous-titre">{{ m.fonction }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vt-vide" *ngIf="!chargement && !equipe.length && !formulaireOuvert">
+    <div class="vt-vide__icone"><i-feather name="users" class="icon-32"></i-feather></div>
+    <div class="vt-vide__titre">Aucun membre</div>
+    <p class="vt-vide__texte">Présentez votre direction : un visage inspire confiance aux familles.</p>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau membre
+    </button>
+  </div>
+</div>

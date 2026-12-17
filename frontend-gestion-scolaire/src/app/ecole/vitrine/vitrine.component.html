@@ -1,0 +1,70 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Site vitrine</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Site vitrine</li>
+  </ul>
+
+  <div class="section-body">
+    <!-- En-tête : statut + adresse publique -->
+    <div class="vt-hero">
+      <div class="vt-hero__icone"><i-feather name="globe" class="icon-32"></i-feather></div>
+      <div class="vt-hero__texte">
+        <h2 class="vt-hero__titre">
+          Votre site vitrine
+          <span class="vt-statut" *ngIf="etablissement"
+                [class.vt-statut--en-ligne]="etablissement.vitrineActive" [class.vt-statut--hors-ligne]="!etablissement.vitrineActive">
+            {{ etablissement.vitrineActive ? 'En ligne' : 'Désactivé' }}
+          </span>
+        </h2>
+        <p class="vt-hero__sous-titre">
+          Personnalisez la page publique de votre établissement : chaque section ci-dessous correspond à un bloc du site.
+        </p>
+        <div class="vt-hero__lien" *ngIf="etablissement">
+          <i-feather name="link" class="icon-16 flex-shrink-0"></i-feather>
+          <a [href]="urlPublique" target="_blank" rel="noopener" [title]="urlPublique">{{ urlPublique }}</a>
+        </div>
+      </div>
+      <div class="vt-hero__actions" *ngIf="etablissement">
+        <button type="button" class="vt-btn-clair" (click)="copierLien()">
+          <i-feather [name]="lienCopie ? 'check' : 'copy'" class="icon-16"></i-feather>
+          {{ lienCopie ? 'Lien copié' : 'Copier le lien' }}
+        </button>
+        <a [href]="urlPublique" target="_blank" rel="noopener" class="vt-btn-clair vt-btn-clair--plein">
+          <i-feather name="external-link" class="icon-16"></i-feather> Voir mon site
+        </a>
+      </div>
+    </div>
+
+    <div class="vt-disposition">
+      <!-- Menu des sections -->
+      <nav class="vt-menu" aria-label="Sections du site vitrine">
+        <ng-container *ngFor="let g of groupes">
+          <div class="vt-menu__groupe">{{ g.titre }}</div>
+          <button type="button" *ngFor="let e of g.entrees" class="vt-menu__item"
+                  [class.vt-menu__item--actif]="ongletActif === e.id" (click)="verOnglet(e.id)"
+                  [attr.aria-current]="ongletActif === e.id ? 'page' : null">
+            <span class="vt-menu__icone"><i-feather [name]="e.icone" class="icon-16"></i-feather></span>
+            <span>
+              <span class="vt-menu__libelle">{{ e.libelle }}</span>
+              <span class="vt-menu__aide">{{ e.aide }}</span>
+            </span>
+          </button>
+        </ng-container>
+      </nav>
+
+      <!-- Contenu de la section -->
+      <div class="min-w-0">
+        <app-vitrine-config *ngIf="ongletActif === 'textes'" section="textes" (etablissementModifie)="surEtablissementModifie($event)"></app-vitrine-config>
+        <app-vitrine-config *ngIf="ongletActif === 'photos'" section="photos" (etablissementModifie)="surEtablissementModifie($event)"></app-vitrine-config>
+        <app-texte-liste-tab *ngIf="ongletActif === 'formations'" type="formations"></app-texte-liste-tab>
+        <app-texte-liste-tab *ngIf="ongletActif === 'atouts'" type="atouts"></app-texte-liste-tab>
+        <app-chiffre-cle-tab *ngIf="ongletActif === 'chiffres-cles'"></app-chiffre-cle-tab>
+        <app-membre-equipe-tab *ngIf="ongletActif === 'equipe'"></app-membre-equipe-tab>
+        <app-temoignage-tab *ngIf="ongletActif === 'temoignages'"></app-temoignage-tab>
+        <app-partenaire-tab *ngIf="ongletActif === 'partenaires'"></app-partenaire-tab>
+        <app-campus-tab *ngIf="ongletActif === 'campus'"></app-campus-tab>
+      </div>
+    </div>
+  </div>
+</section>

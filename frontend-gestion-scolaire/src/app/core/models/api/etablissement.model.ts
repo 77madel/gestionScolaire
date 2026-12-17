@@ -49,6 +49,43 @@ export interface EtablissementDto {
    * Placeholders disponibles : {eleve}, {classe}, {absencesNonJustifiees}, {retardsNonJustifies}, {debut}, {fin} - cf. ABS-08.
    */
   lettreAvertissementModele: string | null;
+
+  // --- Contenu du site vitrine public (ADMIN+SECRETARIAT, cf. VitrineConfigDto) ---
+  vitrineSlogan: string | null;
+  vitrineHoraires: string | null;
+  vitrineFacebook: string | null;
+  vitrineLinkedin: string | null;
+  vitrineX: string | null;
+  vitrineInstagram: string | null;
+  vitrineWhatsapp: string | null;
+  vitrineActive: boolean;
+  vitrineHeroTitre: string | null;
+  vitrineHeroAccroche: string | null;
+  vitrineAPropos: string | null;
+  vitrineCouleurPrimaire: string | null;
+  vitrineCouleurAccent: string | null;
+  /** Chemins des photos du site (null = aucune) - envoi via VitrineService.uploaderImage. */
+  vitrineImageHero: string | null;
+  vitrineImageAPropos1: string | null;
+  vitrineImageAPropos2: string | null;
+  vitrineImageCta: string | null;
+}
+
+/** Payload de PUT /api/etablissement/{id}/vitrine - ADMIN+SECRETARIAT, cf. EtablissementService.mettreAJourVitrine. */
+export interface VitrineConfigDto {
+  slogan: string | null;
+  horaires: string | null;
+  facebook: string | null;
+  linkedin: string | null;
+  x: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+  active: boolean;
+  heroTitre: string | null;
+  heroAccroche: string | null;
+  aPropos: string | null;
+  couleurPrimaire: string | null;
+  couleurAccent: string | null;
 }
 
 /** Position (en points PDF, origine en bas à gauche) d'un champ écrit par-dessus la maquette du bulletin. */

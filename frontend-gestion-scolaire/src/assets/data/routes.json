@@ -45,6 +45,17 @@
       "submenu": []
     },
     {
+      "path": "/ecole/periodes",
+      "title": "Périodes",
+      "iconType": "feather",
+      "icon": "clock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "/ecole/eleves",
       "title": "Élèves",
       "iconType": "feather",
@@ -144,6 +155,17 @@
       "submenu": []
     },
     {
+      "path": "/ecole/depenses",
+      "title": "Dépenses",
+      "iconType": "feather",
+      "icon": "credit-card",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "/ecole/transferts-eleves",
       "title": "Transferts inter-établissements",
       "iconType": "feather",
@@ -181,6 +203,17 @@
       "title": "Niveaux",
       "iconType": "feather",
       "icon": "layers",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "/ecole/vitrine",
+      "title": "Site vitrine",
+      "iconType": "feather",
+      "icon": "globe",
       "class": "",
       "groupTitle": false,
       "badge": "",

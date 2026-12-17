@@ -20,6 +20,7 @@ import {
   InConfiguration,
   LanguageService,
   RightSidebarService,
+  MonCompteService,
   NotificationInterneService,
   NotificationInterneDto,
   TypeNotificationInterne,
@@ -60,6 +61,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   nonLues = 0;
   private rafraichissement?: Subscription;
 
+  /** Photo de profil de l'utilisateur connecté, si renseignée - sinon l'image par défaut reste affichée. */
+  photoProfilUrl: string | null = null;
+
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -69,7 +73,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     public languageService: LanguageService,
-    private notificationInterneService: NotificationInterneService
+    private notificationInterneService: NotificationInterneService,
+    private monCompteService: MonCompteService
   ) { }
 
   /** Français en langue principale ; anglais disponible en option - cf. "Multilinguisme". */
@@ -95,10 +100,25 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Rafraîchit le badge/la liste au chargement puis toutes les 30 s (pas de push temps réel disponible).
     this.rafraichissement = timer(0, 30000).subscribe(() => this.chargerNotifications());
+
+    if (this.authService.estConnecte) {
+      this.monCompteService.consulter().subscribe({
+        next: (profil) => {
+          if (profil.photo) {
+            this.monCompteService.obtenirPhoto().subscribe({
+              next: (blob) => (this.photoProfilUrl = URL.createObjectURL(blob)),
+              error: () => {},
+            });
+          }
+        },
+        error: () => {},
+      });
+    }
   }
 
   ngOnDestroy(): void {
     this.rafraichissement?.unsubscribe();
+    if (this.photoProfilUrl) URL.revokeObjectURL(this.photoProfilUrl);
   }
 
   private chargerNotifications(): void {

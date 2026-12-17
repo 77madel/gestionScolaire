@@ -11,6 +11,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, finalize, map, shareReplay, switchMap } from 'rxjs/operators';
 import { AuthService } from '../service/auth.service';
 import { environment } from '../../../environments/environment';
+import Swal from 'sweetalert2';
 
 /**
  * Sur une 401 venant de l'API (jeton d'accès expiré, durée de vie 15 min côté backend),
@@ -33,7 +34,7 @@ export class ErrorInterceptor implements HttpInterceptor {
         const estRouteAuth = request.url.includes('/auth/login') || request.url.includes('/auth/refresh');
 
         if (erreur.status === 401 && estRequeteApi && !estRouteAuth) {
-          return this.rafraichirPuisRejouer(request, next);
+          return this.rafraichirPuisRejouer(request, next, erreur);
         }
 
         // Compte créé avec un mot de passe généré automatiquement, pas encore changé - cf.
@@ -49,12 +50,25 @@ export class ErrorInterceptor implements HttpInterceptor {
     );
   }
 
-  private rafraichirPuisRejouer(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+  private rafraichirPuisRejouer(
+    request: HttpRequest<any>,
+    next: HttpHandler,
+    erreurOrigine: HttpErrorResponse
+  ): Observable<HttpEvent<any>> {
     if (!this.rafraichissement$) {
       this.rafraichissement$ = this.authService.refresh().pipe(
         map((reponse) => reponse.token),
         catchError((erreurRefresh) => {
           this.authService.logout();
+          // Sans ce message, l'utilisateur se retrouvait renvoyé sur l'écran de connexion sans
+          // aucune explication ("session expirée sans prévenir") - cf. signalement utilisateur.
+          // Le message du backend ("Session remplacée", ex. connexion sur un autre appareil) est
+          // repris s'il existe, sinon un message générique de fin de session.
+          Swal.fire({
+            icon: 'info',
+            title: 'Session terminée',
+            text: erreurOrigine.error?.message || 'Votre session a expiré. Veuillez vous reconnecter.',
+          });
           this.router.navigate(['/authentication/signin']);
           return throwError(() => erreurRefresh);
         }),

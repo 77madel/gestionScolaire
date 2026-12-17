@@ -47,6 +47,9 @@
                 <span class="badge-statut badge-statut--gris" *ngIf="!utilisateur.statutActif">Désactivé</span>
               </td>
               <td class="text-end">
+                <a [routerLink]="['/ecole/utilisateurs/editer', utilisateur.id]" class="btn-action btn-action--bleu me-2">
+                  Modifier
+                </a>
                 <button type="button" class="btn-action" [class.btn-action--orange]="utilisateur.statutActif" [class.btn-action--vert]="!utilisateur.statutActif"
                         (click)="basculerActivation(utilisateur)">
                   {{ utilisateur.statutActif ? 'Désactiver' : 'Activer' }}

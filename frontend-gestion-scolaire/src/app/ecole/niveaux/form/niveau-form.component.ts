@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NiveauService } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-niveau-form',
@@ -45,6 +46,7 @@ export class NiveauFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
@@ -55,7 +57,10 @@ export class NiveauFormComponent implements OnInit {
       : this.niveauService.create(this.form.value);
 
     operation.subscribe({
-      next: () => this.router.navigate(['/ecole/niveaux']),
+      next: () => {
+        Swal.fire({ icon: 'success', title: 'Niveau enregistré', timer: 1500, showConfirmButton: false });
+        this.router.navigate(['/ecole/niveaux']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

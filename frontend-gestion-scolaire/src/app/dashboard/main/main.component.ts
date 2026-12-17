@@ -8,6 +8,7 @@ import {
   ApexNonAxisChartSeries,
   ApexChart,
   ApexXAxis,
+  ApexYAxis,
   ApexPlotOptions,
   ApexDataLabels,
   ApexGrid,
@@ -20,10 +21,15 @@ import {
   AuthService,
   ClasseService,
   DecisionFinAnneeService,
+  DepenseService,
   EffectifClasseDto,
   EleveService,
   EnseignantService,
+  PaiementScolariteService,
   Role,
+  SituationPaiementEleveDto,
+  StatistiqueDepenseDto,
+  StatistiqueFinanciereDto,
   StatistiqueService,
   StatutScolarite,
   TableauBordDto,
@@ -44,6 +50,7 @@ interface EffectifsChartOptions {
   series: ApexAxisChartSeries;
   chart: ApexChart;
   xaxis: ApexXAxis;
+  yaxis: ApexYAxis;
   plotOptions: ApexPlotOptions;
   dataLabels: ApexDataLabels;
   colors: string[];
@@ -82,6 +89,21 @@ export class MainComponent implements OnInit {
 
   readonly TypeDecision = TypeDecision;
 
+  /** Élèves en retard de paiement ou pas encore soldés, toutes classes confondues - cf. signalement "avoir des alertes". */
+  peutVoirAlertesPaiement = false;
+  alertesPaiement: SituationPaiementEleveDto[] = [];
+  chargementAlertesPaiement = true;
+
+  /** Chiffre d'affaires, recouvrement - cf. signalement "ajouter les statistiques de paiement sur le tableau de bord admin/secrétaire". */
+  statistiquesFinancieres: StatistiqueFinanciereDto | null = null;
+  statistiquesDepenses: StatistiqueDepenseDto | null = null;
+  chargementStatistiquesFinancieres = true;
+
+  /** Résultat net = chiffre d'affaires reçu - dépenses enregistrées, pour l'année en cours. */
+  get resultatNet(): number {
+    return (this.statistiquesFinancieres?.totalRecette ?? 0) - (this.statistiquesDepenses?.totalDepenses ?? 0);
+  }
+
   /** Section "Tableau de bord de direction" (STA-01/STA-03) : réservée à l'administration/la pédagogie. */
   estDirection = false;
   chargementStats = true;
@@ -95,6 +117,8 @@ export class MainComponent implements OnInit {
     dataLabels: { enabled: true, style: { fontWeight: 700 } },
     colors: ['#3f8cff', '#2c3a55', '#6c8ae4', '#8aa9f5', '#b7c9f7'],
     xaxis: { categories: [] },
+    // Effectif = un nombre entier d'élèves : sans ça, Apex graduait l'axe en décimales (0,2 ; 0,4...) sur les petits effectifs.
+    yaxis: { min: 0, forceNiceScale: true, labels: { formatter: (val: number) => Math.round(val).toString() } },
     grid: { borderColor: '#f1f3f7', strokeDashArray: 4 },
   };
 
@@ -108,28 +132,65 @@ export class MainComponent implements OnInit {
     private enseignantService: EnseignantService,
     private decisionFinAnneeService: DecisionFinAnneeService,
     private authService: AuthService,
-    private statistiqueService: StatistiqueService
+    private statistiqueService: StatistiqueService,
+    private paiementScolariteService: PaiementScolariteService,
+    private depenseService: DepenseService
   ) {}
 
   ngOnInit(): void {
+    const role = this.authService.sessionValue?.role;
+    this.peutVoirAlertesPaiement = role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT || role === Role.RESPONSABLE_PEDAGOGIQUE;
+
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.anneeLibelle = annee.libelle;
         this.chargerIndicateurs(annee.id);
+        if (this.peutVoirAlertesPaiement) {
+          this.chargerAlertesPaiement(annee.id);
+          this.chargerStatistiquesFinancieres(annee.id);
+        } else {
+          this.chargementAlertesPaiement = false;
+          this.chargementStatistiquesFinancieres = false;
+        }
       },
       error: () => {
         this.chargement = false;
+        this.chargementAlertesPaiement = false;
+        this.chargementStatistiquesFinancieres = false;
         this.erreur = "Impossible de charger l'année scolaire active.";
       },
     });
 
-    const role = this.authService.sessionValue?.role;
     this.estDirection = role === Role.ADMINISTRATEUR || role === Role.RESPONSABLE_PEDAGOGIQUE;
     if (this.estDirection) {
       this.chargerTableauBord();
     } else {
       this.chargementStats = false;
     }
+  }
+
+  private chargerAlertesPaiement(anneeScolaireId: string): void {
+    this.paiementScolariteService.alertes(anneeScolaireId).subscribe({
+      next: (alertes) => {
+        this.alertesPaiement = alertes;
+        this.chargementAlertesPaiement = false;
+      },
+      error: () => (this.chargementAlertesPaiement = false),
+    });
+  }
+
+  private chargerStatistiquesFinancieres(anneeScolaireId: string): void {
+    forkJoin({
+      statistiques: this.paiementScolariteService.statistiques(anneeScolaireId),
+      statistiquesDepenses: this.depenseService.statistiques(anneeScolaireId),
+    }).subscribe({
+      next: ({ statistiques, statistiquesDepenses }) => {
+        this.statistiquesFinancieres = statistiques;
+        this.statistiquesDepenses = statistiquesDepenses;
+        this.chargementStatistiquesFinancieres = false;
+      },
+      error: () => (this.chargementStatistiquesFinancieres = false),
+    });
   }
 
   private chargerTableauBord(): void {

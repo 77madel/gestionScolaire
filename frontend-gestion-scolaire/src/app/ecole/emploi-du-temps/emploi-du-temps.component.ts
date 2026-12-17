@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { forkJoin } from 'rxjs';
@@ -28,6 +28,31 @@ import {
   ExportService,
 } from '@core';
 import Swal from 'sweetalert2';
+
+/** L'heure de fin doit être postérieure à l'heure de début, par cohérence avec la contrainte SQL ck_creneau_heures. */
+function heuresCoherentesValidator(group: AbstractControl): ValidationErrors | null {
+  const heureDebut = group.get('heureDebut')?.value;
+  const heureFin = group.get('heureFin')?.value;
+  if (heureDebut && heureFin && heureFin <= heureDebut) {
+    return { heuresIncoherentes: true };
+  }
+  return null;
+}
+
+/** Mêmes bornes que ParametresGenerationEdtDto côté serveur (CreneauEdtServiceImpl.validerParametres). */
+function parametresGenerationCoherentsValidator(group: AbstractControl): ValidationErrors | null {
+  const debutMatin = group.get('heureDebutMatin')?.value;
+  const finMatin = group.get('heureFinMatin')?.value;
+  if (debutMatin && finMatin && finMatin <= debutMatin) {
+    return { matinIncoherent: true };
+  }
+  const debutApresMidi = group.get('heureDebutApresMidi')?.value;
+  const finApresMidi = group.get('heureFinApresMidi')?.value;
+  if (debutApresMidi && finApresMidi && finApresMidi <= debutApresMidi) {
+    return { apresMidiIncoherent: true };
+  }
+  return null;
+}
 
 const JOURS_ORDONNES: JourSemaine[] = [
   JourSemaine.LUNDI,
@@ -93,23 +118,29 @@ export class EmploiDuTempsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.formulaire = this.fb.group({
-      matiereId: ['', Validators.required],
-      enseignantId: ['', Validators.required],
-      salleId: ['', Validators.required],
-      jourSemaine: [JourSemaine.LUNDI, Validators.required],
-      heureDebut: ['08:00', Validators.required],
-      heureFin: ['10:00', Validators.required],
-    });
+    this.formulaire = this.fb.group(
+      {
+        matiereId: ['', Validators.required],
+        enseignantId: ['', Validators.required],
+        salleId: ['', Validators.required],
+        jourSemaine: [JourSemaine.LUNDI, Validators.required],
+        heureDebut: ['08:00', Validators.required],
+        heureFin: ['10:00', Validators.required],
+      },
+      { validators: heuresCoherentesValidator }
+    );
 
-    this.formulaireGeneration = this.fb.group({
-      jours: [[JourSemaine.LUNDI, JourSemaine.MARDI, JourSemaine.MERCREDI, JourSemaine.JEUDI, JourSemaine.VENDREDI], Validators.required],
-      heureDebutMatin: ['08:00', Validators.required],
-      heureFinMatin: ['12:00', Validators.required],
-      heureDebutApresMidi: ['14:00'],
-      heureFinApresMidi: ['17:00'],
-      dureeCreneauMinutes: [60, Validators.required],
-    });
+    this.formulaireGeneration = this.fb.group(
+      {
+        jours: [[JourSemaine.LUNDI, JourSemaine.MARDI, JourSemaine.MERCREDI, JourSemaine.JEUDI, JourSemaine.VENDREDI], Validators.required],
+        heureDebutMatin: ['08:00', Validators.required],
+        heureFinMatin: ['12:00', Validators.required],
+        heureDebutApresMidi: ['14:00'],
+        heureFinApresMidi: ['17:00'],
+        dureeCreneauMinutes: [60, [Validators.required, Validators.min(1)]],
+      },
+      { validators: parametresGenerationCoherentsValidator }
+    );
 
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
     this.salleService.findAll().subscribe({ next: (s) => (this.salles = s) });
@@ -191,6 +222,10 @@ export class EmploiDuTempsComponent implements OnInit {
       .sort((a, b) => a.heureDebut.localeCompare(b.heureDebut));
   }
 
+  libelleJour(jour: JourSemaine): string {
+    return jour.charAt(0) + jour.slice(1).toLowerCase();
+  }
+
   libelleMatiere(id: string): string {
     return this.matieres.find((m) => m.id === id)?.libelle ?? '-';
   }
@@ -234,7 +269,9 @@ export class EmploiDuTempsComponent implements OnInit {
     if (!this.classeId) return;
     if (this.formulaireGeneration.invalid || !this.formulaireGeneration.value.jours?.length) {
       this.formulaireGeneration.markAllAsTouched();
-      this.erreurGeneration = 'Sélectionnez au moins un jour.';
+      this.erreurGeneration = !this.formulaireGeneration.value.jours?.length
+        ? 'Sélectionnez au moins un jour.'
+        : "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
 
@@ -281,6 +318,7 @@ export class EmploiDuTempsComponent implements OnInit {
     }
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
+      this.erreurFormulaire = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;

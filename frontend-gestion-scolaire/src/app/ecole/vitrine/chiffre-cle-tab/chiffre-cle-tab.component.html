@@ -1,0 +1,87 @@
+<div class="carte-arrondie">
+  <div class="vt-entete">
+    <div class="vt-entete__icone"><i-feather name="bar-chart-2" class="icon-22"></i-feather></div>
+    <div class="vt-entete__texte">
+      <h5 class="vt-entete__titre">
+        Chiffres clés
+        <span class="vt-entete__compteur" *ngIf="!chargement">{{ chiffresCles.length }}</span>
+      </h5>
+      <p class="vt-entete__aide">Les statistiques de la bande bleue, avec un compteur animé (ex. 1200+ étudiants, 94 % de réussite).</p>
+    </div>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()" *ngIf="!formulaireOuvert">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau chiffre clé
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+  <form [formGroup]="form" (ngSubmit)="enregistrer()" *ngIf="formulaireOuvert" class="vt-formulaire">
+    <div class="vt-formulaire__titre">
+      <i-feather [name]="editionId ? 'edit-2' : 'plus-circle'" class="icon-16"></i-feather>
+      {{ editionId ? 'Modifier le chiffre clé' : 'Nouveau chiffre clé' }}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label">Libellé *</label>
+        <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Étudiants"
+               [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Valeur *</label>
+        <input type="number" class="form-control" formControlName="valeur" min="0"
+               [class.is-invalid]="form.get('valeur')?.invalid && form.get('valeur')?.touched">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Suffixe</label>
+        <input type="text" class="form-control" formControlName="suffixe" placeholder="+ ou %">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label">Position</label>
+        <input type="number" class="form-control" formControlName="ordre" min="1"
+               [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+      </div>
+      <div class="col-6 col-md-5">
+        <label class="form-label">Icône (facultatif)</label>
+        <input type="text" class="form-control" formControlName="icone" placeholder="Ex. users">
+      </div>
+    </div>
+    <div class="vt-formulaire__actions">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement">
+        <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+        <i-feather name="check" class="icon-16" *ngIf="!enregistrement"></i-feather> Enregistrer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler</button>
+    </div>
+  </form>
+
+  <div class="vt-chargement" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+  <div class="vt-grille" *ngIf="!chargement && chiffresCles.length">
+    <div class="vt-carte" *ngFor="let c of chiffresCles" [class.vt-carte--edition]="formulaireOuvert && editionId === c.id">
+      <div class="vt-carte__corps">
+        <div class="vt-carte__ligne">
+          <span class="vt-carte__ordre vt-carte__ordre--inline">{{ c.ordre }}</span>
+          <div class="vt-carte__actions">
+            <button type="button" class="btn-icone" title="Modifier" (click)="modifier(c)">
+              <i-feather name="edit-2" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(c)">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+        <div class="vt-chiffre mt-3">{{ c.valeur }}{{ c.suffixe }}</div>
+        <div class="vt-carte__titre mt-1">{{ c.libelle }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vt-vide" *ngIf="!chargement && !chiffresCles.length && !formulaireOuvert">
+    <div class="vt-vide__icone"><i-feather name="bar-chart-2" class="icon-32"></i-feather></div>
+    <div class="vt-vide__titre">Aucun chiffre clé</div>
+    <p class="vt-vide__texte">Mettez en avant vos résultats : nombre d'élèves, taux de réussite, années d'existence…</p>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau chiffre clé
+    </button>
+  </div>
+</div>

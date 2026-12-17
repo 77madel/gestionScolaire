@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { catchError, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, of, switchMap, tap, throwError } from 'rxjs';
 import * as QRCode from 'qrcode';
 import Swal from 'sweetalert2';
 import {
@@ -59,6 +59,15 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
   erreur = '';
   actionEnCours: string | null = null;
   pdfEnCours: string | null = null;
+  photoEnCours: string | null = null;
+
+  // --- Modification des photos par classe, élève par élève ---
+  modePhotosActif = false;
+  elevesPhotosClasse: CarteAffichee[] = [];
+  indexPhotos = 0;
+  fichierPhotoCourant: File | null = null;
+  previewPhotoCourante: string | null = null;
+  enregistrementPhotoEnCours = false;
 
   constructor(
     private anneeService: AnneeScolaireService,
@@ -106,7 +115,9 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
               const parClasse = this.classes.length
                 ? forkJoin(
                     this.classes.map((c) =>
-                      this.inscriptionService.findByClasse(c.id, { size: 1000 }).pipe(catchError(() => of(null))),
+                      this.inscriptionService
+                        .findByClasse(c.id, { size: 1000, actifsUniquement: true })
+                        .pipe(catchError(() => of(null))),
                     ),
                   )
                 : of([]);
@@ -212,6 +223,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.revoquerPhotos();
     if (this.logoDataUrl) URL.revokeObjectURL(this.logoDataUrl);
+    if (this.previewPhotoCourante) URL.revokeObjectURL(this.previewPhotoCourante);
   }
 
   photoSrc(l: CarteAffichee): string | null {
@@ -274,7 +286,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
               bouton.addEventListener('click', () => {
                 const id = bouton.getAttribute('data-id');
                 const carte = cartes.find((c) => c.id === id);
-                if (carte) this.carteService.telecharger(carte.id, `carte-${l.eleve.matricule}-v${carte.numeroVersion}.pdf`);
+                if (carte) this.carteService.telecharger(carte.id, this.nomFichierCarte(l, `-v${carte.numeroVersion}`));
               });
             });
           },
@@ -282,6 +294,14 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
       },
       error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: "Impossible de charger l'historique des cartes." }),
     });
+  }
+
+  /** Nom de fichier téléchargé : matricule + nom de l'élève (plus lisible qu'un matricule seul). */
+  private nomFichierCarte(l: CarteAffichee, suffixe = ''): string {
+    const nomComplet = `${l.eleve.prenom}-${l.eleve.nom}`
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return `carte-${l.eleve.matricule}-${nomComplet}${suffixe}.pdf`;
   }
 
   private formaterDate(date: string | null): string {
@@ -324,7 +344,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
             cancelButtonText: 'Plus tard',
           }).then((resultTelechargement) => {
             if (!resultTelechargement.isConfirmed) return;
-            this.carteService.telecharger(nouvelleCarte.id, `carte-${l.eleve.matricule}.pdf`);
+            this.carteService.telecharger(nouvelleCarte.id, this.nomFichierCarte(l, `-v${nouvelleCarte.numeroVersion}`));
           });
         },
         error: (err) => {
@@ -343,7 +363,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
     if (!l.carte) return;
     const element = document.getElementById(`carte-${l.eleve.id}`);
     if (!element) return;
-    const nomFichier = `carte-${l.eleve.matricule}-v${l.carte.numeroVersion}.pdf`;
+    const nomFichier = this.nomFichierCarte(l, `-v${l.carte.numeroVersion}`);
 
     this.pdfEnCours = l.eleve.id;
     try {
@@ -407,6 +427,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
         next: () => {
           this.actionEnCours = null;
           l.carte = null;
+          Swal.fire({ icon: 'success', title: 'Carte annulée', timer: 1500, showConfirmButton: false });
         },
         error: (err) => {
           this.actionEnCours = null;
@@ -418,6 +439,116 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
 
   imprimer(): void {
     window.print();
+  }
+
+  // ---------- Modification de la photo, élève par élève (cf. demande "modifier des cartes en groupe ou un à un") ----------
+
+  /** Modification ponctuelle, pour un seul élève (bouton sur chaque carte de la grille). */
+  modifierPhoto(l: CarteAffichee): void {
+    Swal.fire({
+      title: `Photo de ${l.eleve.prenom} ${l.eleve.nom}`,
+      input: 'file',
+      inputAttributes: { accept: 'image/jpeg,image/png' },
+      showCancelButton: true,
+      confirmButtonText: 'Enregistrer',
+      cancelButtonText: 'Annuler',
+      inputValidator: (fichier) => (!fichier ? 'Veuillez choisir une photo.' : undefined),
+    }).then((result) => {
+      if (!result.isConfirmed || !result.value) return;
+      this.enregistrerPhotoPour(l, result.value as File).subscribe({
+        next: () => Swal.fire({ icon: 'success', title: 'Photo mise à jour', timer: 1500, showConfirmButton: false }),
+        error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'envoi de la photo a échoué." }),
+      });
+    });
+  }
+
+  /** Envoie la photo et met à jour l'affichage de cette carte précise, sans recharger toute la grille. */
+  private enregistrerPhotoPour(l: CarteAffichee, fichier: File) {
+    this.photoEnCours = l.eleve.id;
+    return this.eleveService.uploaderPhoto(l.eleve.id, fichier).pipe(
+      tap((eleve) => {
+        if (l.photoDataUrl) URL.revokeObjectURL(l.photoDataUrl);
+        l.eleve = eleve;
+        l.photoDataUrl = URL.createObjectURL(fichier);
+        this.photoEnCours = null;
+      }),
+      catchError((err) => {
+        this.photoEnCours = null;
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  /** Mode "groupe" : parcourt une classe entière élève par élève pour saisir les photos manquantes rapidement. */
+  demarrerModePhotos(): void {
+    if (!this.classeFiltre) return;
+    this.elevesPhotosClasse = this.toutes.filter((l) => l.classe?.id === this.classeFiltre);
+    if (!this.elevesPhotosClasse.length) return;
+    this.indexPhotos = 0;
+    this.annulerSelectionPhoto();
+    this.modePhotosActif = true;
+  }
+
+  get eleveCourantPhotos(): CarteAffichee | null {
+    return this.elevesPhotosClasse[this.indexPhotos] ?? null;
+  }
+
+  onFichierPhotoChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const fichier = input.files?.[0] ?? null;
+    this.annulerSelectionPhoto();
+    if (!fichier) return;
+    this.fichierPhotoCourant = fichier;
+    this.previewPhotoCourante = URL.createObjectURL(fichier);
+  }
+
+  private annulerSelectionPhoto(): void {
+    if (this.previewPhotoCourante) URL.revokeObjectURL(this.previewPhotoCourante);
+    this.previewPhotoCourante = null;
+    this.fichierPhotoCourant = null;
+  }
+
+  /** Enregistre la photo sélectionnée pour l'élève courant puis passe automatiquement au suivant. */
+  enregistrerPhotoEtSuivant(): void {
+    const eleveCourant = this.eleveCourantPhotos;
+    if (!eleveCourant || !this.fichierPhotoCourant) return;
+    this.enregistrementPhotoEnCours = true;
+    this.enregistrerPhotoPour(eleveCourant, this.fichierPhotoCourant).subscribe({
+      next: () => {
+        this.enregistrementPhotoEnCours = false;
+        // L'aperçu et la photo affichée sur la carte sont deux URL de blob distinctes (créées
+        // séparément à partir du même fichier) : l'aperçu doit être révoqué explicitement ici.
+        if (this.previewPhotoCourante) URL.revokeObjectURL(this.previewPhotoCourante);
+        this.previewPhotoCourante = null;
+        this.fichierPhotoCourant = null;
+        this.photoSuivante();
+      },
+      error: (err) => {
+        this.enregistrementPhotoEnCours = false;
+        Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'envoi de la photo a échoué." });
+      },
+    });
+  }
+
+  photoPrecedente(): void {
+    if (this.indexPhotos <= 0) return;
+    this.annulerSelectionPhoto();
+    this.indexPhotos--;
+  }
+
+  photoSuivante(): void {
+    this.annulerSelectionPhoto();
+    if (this.indexPhotos >= this.elevesPhotosClasse.length - 1) {
+      this.terminerModePhotos();
+      return;
+    }
+    this.indexPhotos++;
+  }
+
+  terminerModePhotos(): void {
+    this.annulerSelectionPhoto();
+    this.modePhotosActif = false;
+    this.elevesPhotosClasse = [];
   }
 
   verOnglet(onglet: 'cartes' | 'parametrage'): void {

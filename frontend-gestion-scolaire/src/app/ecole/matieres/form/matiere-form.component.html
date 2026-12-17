@@ -14,7 +14,8 @@
           <div class="row">
             <div class="col-md-8 mb-3">
               <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Mathématiques">
+              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Mathématiques"
+                     [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Code</label>
@@ -54,11 +55,13 @@
                       </select>
                     </td>
                     <td>
-                      <input type="number" class="form-control form-control-sm" min="0" step="0.5"
+                      <input type="number" class="form-control form-control-sm" min="0.5" step="0.5"
+                             [class.is-invalid]="!(ligne.coefficient > 0)"
                              [(ngModel)]="ligne.coefficient" [ngModelOptions]="{standalone: true}">
                     </td>
                     <td>
-                      <input type="number" class="form-control form-control-sm" min="0" step="0.5"
+                      <input type="number" class="form-control form-control-sm" min="0.5" step="0.5"
+                             [class.is-invalid]="!(ligne.volumeHoraireHebdo > 0)"
                              [(ngModel)]="ligne.volumeHoraireHebdo" [ngModelOptions]="{standalone: true}">
                     </td>
                     <td class="text-end">
@@ -77,10 +80,12 @@
                             <td>{{ libelleTypeEvaluation(p.typeEvaluation) }}</td>
                             <td>
                               <input type="number" class="form-control form-control-sm" min="1" step="1"
+                                     [class.is-invalid]="!(p.bareme > 0)"
                                      [(ngModel)]="p.bareme" [ngModelOptions]="{standalone: true}">
                             </td>
                             <td>
                               <input type="number" class="form-control form-control-sm" min="0.5" step="0.5"
+                                     [class.is-invalid]="!(p.coefficient > 0)"
                                      [(ngModel)]="p.coefficient" [ngModelOptions]="{standalone: true}">
                             </td>
                           </tr>

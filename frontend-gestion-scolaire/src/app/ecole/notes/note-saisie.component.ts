@@ -23,6 +23,7 @@ import {
   NoteService,
   NoteDto,
   Role,
+  TypeEvaluation,
 } from '@core';
 import Swal from 'sweetalert2';
 
@@ -169,6 +170,15 @@ export class NoteSaisieComponent implements OnInit {
     return this.matieres.find((m) => m.id === matiereId)?.libelle ?? '-';
   }
 
+  libelleType(type: TypeEvaluation): string {
+    switch (type) {
+      case TypeEvaluation.DEVOIR: return 'Devoir';
+      case TypeEvaluation.COMPOSITION: return 'Composition';
+      case TypeEvaluation.EXAMEN: return 'Examen';
+      default: return type;
+    }
+  }
+
   initiales(eleve: EleveDto | null): string {
     return `${eleve?.prenom?.[0] ?? ''}${eleve?.nom?.[0] ?? ''}`.toUpperCase();
   }
@@ -182,7 +192,7 @@ export class NoteSaisieComponent implements OnInit {
     }
 
     this.chargementGrille = true;
-    this.inscriptionService.findByClasse(this.classeId, { size: 200 }).subscribe({
+    this.inscriptionService.findByClasse(this.classeId, { size: 200, actifsUniquement: true }).subscribe({
       next: (pageInscriptions) => {
         const eleveIds = pageInscriptions.content.map((i) => i.eleveId);
 
@@ -225,8 +235,20 @@ export class NoteSaisieComponent implements OnInit {
     });
   }
 
+  /** Une note ne peut pas être négative ni dépasser le barème de l'évaluation sélectionnée. */
+  valeurInvalide(ligne: LigneSaisie): boolean {
+    if (ligne.valeur === null || ligne.valeur === undefined) return false;
+    const bareme = this.evaluationSelectionnee?.bareme ?? 20;
+    return ligne.valeur < 0 || ligne.valeur > bareme;
+  }
+
   enregistrerLigne(ligne: LigneSaisie): void {
     if (ligne.valeur === null || ligne.valeur === undefined) return;
+    if (this.valeurInvalide(ligne)) {
+      const bareme = this.evaluationSelectionnee?.bareme ?? 20;
+      Swal.fire({ icon: 'warning', title: 'Note invalide', text: `La note doit être comprise entre 0 et ${bareme}.` });
+      return;
+    }
     const saisiParId = this.authService.sessionValue?.userId;
     if (!saisiParId) {
       Swal.fire({ icon: 'error', title: 'Erreur', text: 'Session expirée, veuillez vous reconnecter.' });

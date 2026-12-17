@@ -36,7 +36,7 @@ export class AbsenceService {
     return this.http.get<AlerteAssiduiteDto>(`${this.base}/eleve/${eleveId}/alerte`, { params });
   }
 
-  enregistrer(payload: { eleveId: string; date: string; type: TypeAbsence; motif?: string; saisiParId: string }): Observable<AbsenceDto> {
+  enregistrer(payload: { eleveId: string; date: string; type: TypeAbsence; typeMotif?: TypeMotifAbsence; motif?: string; saisiParId: string }): Observable<AbsenceDto> {
     return this.http.post<AbsenceDto>(this.base, payload);
   }
 

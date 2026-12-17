@@ -24,6 +24,7 @@ export class SortieEleveListComponent {
   aucuneSortie = false;
 
   motif: MotifSortie = 'DIPLOME';
+  readonly aujourdHui = new Date().toISOString().substring(0, 10);
   dateSortie = new Date().toISOString().substring(0, 10);
   fichier: File | null = null;
   enregistrementEnCours = false;
@@ -84,6 +85,35 @@ export class SortieEleveListComponent {
   }
 
   enregistrer(): void {
+    if (!this.eleveSelectionne) return;
+    if (this.dateSortie > this.aujourdHui) {
+      this.erreur = 'La date de sortie ne peut pas être dans le futur.';
+      return;
+    }
+    if (this.dateSortie < this.eleveSelectionne.dateInscriptionInitiale) {
+      Swal.fire({
+        icon: 'warning',
+        title: "Date antérieure à l'inscription",
+        text: `La date de sortie saisie (${this.formaterDate(this.dateSortie)}) est antérieure à la date d'inscription de l'élève (${this.formaterDate(this.eleveSelectionne.dateInscriptionInitiale)}). Confirmer quand même ?`,
+        showCancelButton: true,
+        confirmButtonText: 'Confirmer',
+        cancelButtonText: 'Annuler',
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.poursuivreEnregistrement();
+        }
+      });
+      return;
+    }
+    this.poursuivreEnregistrement();
+  }
+
+  private formaterDate(dateIso: string): string {
+    const [annee, mois, jour] = dateIso.split('-');
+    return `${jour}/${mois}/${annee}`;
+  }
+
+  private poursuivreEnregistrement(): void {
     if (!this.eleveSelectionne) return;
     this.enregistrementEnCours = true;
     this.erreur = '';

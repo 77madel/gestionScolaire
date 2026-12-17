@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-classe-form',
@@ -69,6 +70,7 @@ export class ClasseFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
@@ -86,7 +88,10 @@ export class ClasseFormComponent implements OnInit {
       : this.classeService.create(payload);
 
     operation.subscribe({
-      next: () => this.router.navigate(['/ecole/classes']),
+      next: () => {
+        Swal.fire({ icon: 'success', title: 'Classe enregistrée', timer: 1500, showConfirmButton: false });
+        this.router.navigate(['/ecole/classes']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

@@ -141,6 +141,10 @@ export class AffectationEnseignantListComponent implements OnInit {
 
   ajouterAffectation(): void {
     if (!this.enseignantSelectionne || !this.nouvelleClasseId || !this.nouvelleMatiereId) return;
+    if (!this.nouveauVolumeHoraire || this.nouveauVolumeHoraire <= 0) {
+      Swal.fire({ icon: 'warning', title: 'Volume horaire invalide', text: 'Le volume horaire doit être supérieur à 0.' });
+      return;
+    }
     this.enregistrementEnCours = true;
     this.affectationEnseignantService
       .affecter({
@@ -157,6 +161,7 @@ export class AffectationEnseignantListComponent implements OnInit {
           this.nouvelleMatiereId = '';
           this.nouveauVolumeHoraire = 1;
           this.chargerAffectationsEnseignant();
+          Swal.fire({ icon: 'success', title: 'Affectation ajoutée', timer: 1500, showConfirmButton: false });
         },
         error: (err) => {
           this.enregistrementEnCours = false;

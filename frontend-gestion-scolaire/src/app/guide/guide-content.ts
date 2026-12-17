@@ -4,6 +4,10 @@ export interface SectionGuide {
   icone: string;
   titre: string;
   description: string;
+  /** Étapes ou points clés affichés en liste sous la description (facultatif). */
+  etapes?: string[];
+  /** Mise en avant (nouveauté) : carte sur toute la largeur avec un badge "Nouveau". */
+  nouveau?: boolean;
   lien?: string;
   libelleLien?: string;
 }
@@ -28,12 +32,39 @@ export const LIBELLES_ROLE_GUIDE: Record<Role, string> = {
  * Contenu du guide, propre à chaque rôle - cf. page Guide (un seul écran, le contenu affiché
  * dépend du rôle réellement connecté, cf. GuideComponent).
  */
+/** Site vitrine : partagé par l'Administrateur et le Secrétariat (mêmes droits, cf. SecurityConfig). */
+const SECTION_SITE_VITRINE: SectionGuide = {
+  icone: 'globe',
+  titre: 'Site vitrine',
+  nouveau: true,
+  description:
+    "Votre établissement dispose d'un site web public, à présenter aux familles et futurs élèves. " +
+    "Son adresse porte le nom de l'établissement (ex. …/#/vitrine/intec-sup) ; elle s'affiche en haut " +
+    "de l'écran « Site vitrine », avec les boutons « Copier le lien » et « Voir mon site ».",
+  etapes: [
+    "Textes & couleurs : rendez le site visible au public, puis renseignez l'accroche, le titre, " +
+      'le slogan, le texte de présentation, les horaires, vos réseaux sociaux et vos deux couleurs ' +
+      '(aperçu en direct). Cliquez sur « Enregistrer » en bas du formulaire.',
+    "Photos : ajoutez jusqu'à 8 grandes photos d'accueil (format paysage) qui défilent automatiquement " +
+      'en haut du site — plusieurs à la fois, réordonnables avec les flèches. Ajoutez aussi les photos ' +
+      '« Pourquoi nous choisir » et « Inscrivez-vous ». JPEG, PNG ou WebP, 6 Mo maximum.',
+    "Formations et « Pourquoi nous choisir » : décrivez vos cursus (sans formation saisie, le site " +
+      'affiche vos niveaux et filières) et vos points forts.',
+    'Chiffres clés, Équipe de direction, Témoignages, Partenaires et Nos sites : chaque section ' +
+      'du site public se remplit depuis son onglet, avec photo ou logo.',
+    "Une section vide n'apparaît simplement pas sur le site : vous pouvez le compléter au fur et à mesure.",
+  ],
+  lien: '/ecole/vitrine',
+  libelleLien: 'Personnaliser mon site',
+};
+
 export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
   [Role.ADMINISTRATEUR]: {
     intro:
       "En tant qu'Administrateur, vous pilotez l'ensemble de l'établissement : paramétrage général, " +
       'gestion des droits, validation finale des inscriptions et supervision globale.',
     sections: [
+      SECTION_SITE_VITRINE,
       {
         icone: 'calendar',
         titre: 'Années scolaires',
@@ -97,6 +128,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       'En tant que Secrétariat, vous gérez la vie scolaire au quotidien : saisie des inscriptions, ' +
       'constitution des dossiers, cartes élèves et documents administratifs.',
     sections: [
+      SECTION_SITE_VITRINE,
       {
         icone: 'clipboard',
         titre: 'Inscriptions',
@@ -124,6 +156,11 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'credit-card',
         titre: 'Cartes élèves',
         description: "Éditez, dupliquez (carte perdue/abîmée) ou annulez une carte scolaire.",
+        etapes: [
+          "Le bouton « PDF » sous chaque carte produit un PDF identique à la carte affichée à l'écran, " +
+            'prêt à imprimer ou à télécharger.',
+          "L'onglet « Paramétrage » permet d'adapter la carte à votre établissement.",
+        ],
         lien: '/ecole/cartes-eleves',
         libelleLien: 'Gérer les cartes',
       },

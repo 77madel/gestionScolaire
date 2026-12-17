@@ -67,7 +67,7 @@
         <h6 class="fiche-section-titre">Scolarité</h6>
         <table class="fiche-table">
           <tr><th>Année scolaire</th><td>{{ anneeScolaire?.libelle }}</td><th>Niveau</th><td>{{ niveau?.libelle || '—' }}</td></tr>
-          <tr><th>Classe</th><td>{{ classe?.nom }}</td><th>Type d'inscription</th><td>{{ inscription.type }}</td></tr>
+          <tr><th>Classe</th><td>{{ classe?.nom }}</td><th>Type d'inscription</th><td>{{ libelleType(inscription.type) }}</td></tr>
           <tr><th>Date d'inscription</th><td>{{ inscription.dateInscription | date:'dd/MM/yyyy' }}</td><th>Statut du dossier</th><td>{{ inscription.statut }}</td></tr>
           <tr *ngIf="inscription.motifStatut"><th>Motif</th><td colspan="3">{{ inscription.motifStatut }}</td></tr>
         </table>

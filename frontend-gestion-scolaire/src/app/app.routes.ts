@@ -9,6 +9,9 @@ import { Page404Component } from './authentication/page404/page404.component';
 /** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
 const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
 
+/** Données financières sensibles (dépenses) - jamais accessibles à un compte ENSEIGNANT, cf. DepenseController. */
+const FINANCE: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
+
 export const APP_ROUTE: Route[] = [
     {
         path: '',
@@ -127,6 +130,13 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/annees-scolaires/annees-scolaires.routes').then((m) => m.ANNEES_SCOLAIRES_ROUTE),
             },
             {
+                path: 'ecole/periodes',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/periodes/periodes.routes').then((m) => m.PERIODES_ROUTE),
+            },
+            {
                 path: 'ecole/eleves',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF },
@@ -183,6 +193,13 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/paiements-scolarite/paiements-scolarite.routes').then((m) => m.PAIEMENTS_SCOLARITE_ROUTE),
             },
             {
+                path: 'ecole/depenses',
+                canActivate: [RoleGuard],
+                data: { roles: FINANCE },
+                loadChildren: () =>
+                    import('./ecole/depenses/depenses.routes').then((m) => m.DEPENSES_ROUTE),
+            },
+            {
                 path: 'ecole/transferts-eleves',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.ADMINISTRATEUR] },
@@ -223,6 +240,13 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: STAFF },
                 loadChildren: () =>
                     import('./ecole/niveaux/niveaux.routes').then((m) => m.NIVEAUX_ROUTE),
+            },
+            {
+                path: 'ecole/vitrine',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/vitrine/vitrine.routes').then((m) => m.VITRINE_ROUTE),
             },
             {
                 path: 'ecole/filieres',
@@ -315,6 +339,13 @@ export const APP_ROUTE: Route[] = [
         component: AuthLayoutComponent,
         loadChildren: () =>
             import('./authentication/auth.routes').then((m) => m.AUTH_ROUTE),
+    },
+    {
+        // Site vitrine public d'un établissement - aucune authentification, hors MainLayoutComponent
+        // (pas de sidebar/en-tête applicatif) - cf. VitrinePubliqueController (backend).
+        path: 'vitrine/:etablissementId',
+        loadChildren: () =>
+            import('./vitrine-publique/vitrine-publique.routes').then((m) => m.VITRINE_PUBLIQUE_ROUTE),
     },
     { path: '**', component: Page404Component },
 ];

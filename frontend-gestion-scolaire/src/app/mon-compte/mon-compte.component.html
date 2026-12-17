@@ -27,6 +27,26 @@
           <div class="card-body">
             <h6 class="card-title mb-3">Informations</h6>
 
+            <!-- Photo de profil -->
+            <div class="mb-3">
+              <label class="form-label">Photo de profil</label>
+              <div class="d-flex align-items-center gap-3">
+                <div class="photo-profil-apercu">
+                  <img *ngIf="photoPreviewUrl" [src]="photoPreviewUrl" alt="Photo de profil">
+                  <i-feather *ngIf="!photoPreviewUrl" name="user" class="icon-32"></i-feather>
+                </div>
+                <div class="flex-grow-1">
+                  <input type="file" accept="image/jpeg, image/png" class="form-control"
+                         (change)="onPhotoSelectionnee($event)">
+                  <div class="alert alert-danger mt-2 py-1 px-2 small" *ngIf="photoErreur">{{ photoErreur }}</div>
+                  <button type="button" class="btn btn-sm btn-outline-primary mt-2"
+                          (click)="televerserPhoto()" [disabled]="!photoSelectionnee || photoEnCours">
+                    {{ photoEnCours ? 'Envoi...' : 'Enregistrer la photo' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="mb-3">
               <label class="form-label text-muted small">Identifiant de connexion</label>
               <input type="text" class="form-control" [value]="profil.login" disabled readonly>

@@ -132,6 +132,9 @@
                 <span class="text-muted" *ngIf="!eleve.nombreRedoublements">-</span>
               </td>
               <td class="text-end">
+                <a [routerLink]="['/ecole/eleves', eleve.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
+                  <i-feather name="eye" class="icon-16"></i-feather>
+                </a>
                 <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
                   <i-feather name="edit-2" class="icon-16"></i-feather>
                 </a>
@@ -141,7 +144,9 @@
               </td>
             </tr>
             <tr *ngIf="!eleves.length">
-              <td colspan="6" class="text-center text-muted py-4">Aucun élève ne correspond à cette recherche.</td>
+              <td colspan="6" class="text-center text-muted py-4">
+                {{ recherche ? 'Aucun élève ne correspond à cette recherche.' : 'Aucun élève enregistré.' }}
+              </td>
             </tr>
           </tbody>
         </table>

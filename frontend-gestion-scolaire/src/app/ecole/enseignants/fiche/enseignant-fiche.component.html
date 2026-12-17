@@ -1,0 +1,116 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Fiche enseignant</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/enseignants">Enseignants</a></li>
+    <li class="breadcrumb-item">{{ enseignant ? (enseignant.prenom + ' ' + enseignant.nom) : 'Fiche' }}</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    <p class="text-muted" *ngIf="chargement">Chargement de la fiche...</p>
+
+    <ng-container *ngIf="enseignant && !chargement">
+      <!-- En-tête -->
+      <div class="carte-arrondie mb-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="fiche-avatar">{{ initiales() }}</div>
+          <div>
+            <h5 class="mb-0">{{ enseignant.prenom }} {{ enseignant.nom }}</h5>
+            <div class="text-muted small">Matricule {{ enseignant.matriculeEnseignant }} · {{ enseignant.specialite || 'Spécialité non renseignée' }}</div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <span class="badge-statut badge-statut--vert" *ngIf="enseignant.statut === 'ACTIF'">Actif</span>
+          <span class="badge-statut badge-statut--gris" *ngIf="enseignant.statut === 'INACTIF'">Inactif</span>
+          <a [routerLink]="['/ecole/enseignants', enseignant.id]" class="btn-pill btn-pill--contour">
+            <i-feather name="edit-2" class="icon-16"></i-feather> Modifier
+          </a>
+        </div>
+      </div>
+
+      <div class="onglet-segmente no-print mb-3">
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'identite'" (click)="verOnglet('identite')">
+          <i-feather name="user" class="icon-16"></i-feather> Identité
+        </button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'affectations'" (click)="verOnglet('affectations')">
+          <i-feather name="layers" class="icon-16"></i-feather> Affectations
+        </button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'emploi'" (click)="verOnglet('emploi')">
+          <i-feather name="calendar" class="icon-16"></i-feather> Emploi du temps
+        </button>
+      </div>
+
+      <!-- Identité -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'identite'">
+        <div class="row g-3">
+          <div class="col-md-4"><span class="text-muted small d-block">Téléphone</span>{{ enseignant.telephone || '—' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">E-mail</span>{{ enseignant.email || '—' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Date d'embauche</span>{{ (enseignant.dateEmbauche | date:'dd/MM/yyyy') || '—' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Charge horaire max.</span>{{ enseignant.volumeHoraireMax ?? 'Non limitée' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Charge horaire affectée ({{ anneeLibelle }})</span>{{ volumeHoraireTotal }} h</div>
+          <div class="col-md-4">
+            <span class="text-muted small d-block">Compte de connexion</span>
+            <span class="badge-statut badge-statut--vert" *ngIf="enseignant.utilisateurId">Créé</span>
+            <span class="text-muted" *ngIf="!enseignant.utilisateurId">Aucun</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Affectations -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'affectations'">
+        <p class="text-muted small mb-3">Classes et matières affectées pour l'année {{ anneeLibelle }}.</p>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Classe</th>
+                <th>Matière</th>
+                <th>Volume horaire hebdo.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of affectations">
+                <td>{{ nomClasse(a.classeId) }}</td>
+                <td>{{ libelleMatiere(a.matiereId) }}</td>
+                <td>{{ a.volumeHoraire }} h</td>
+              </tr>
+              <tr *ngIf="!affectations.length">
+                <td colspan="3" class="text-center text-muted py-4">Aucune affectation pour cette année.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Emploi du temps -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'emploi'">
+        <p class="text-muted small mb-3">Créneaux pour l'année {{ anneeLibelle }}.</p>
+        <div class="table-responsive" *ngFor="let jour of jours">
+          <h6 class="mt-2">{{ libelleJour(jour) }}</h6>
+          <table class="table table-generique align-middle mb-3" *ngIf="creneauxDuJour(jour).length; else aucunCreneau">
+            <thead>
+              <tr>
+                <th>Horaire</th>
+                <th>Classe</th>
+                <th>Matière</th>
+                <th>Salle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of creneauxDuJour(jour)">
+                <td>{{ c.heureDebut.substring(0,5) }} - {{ c.heureFin.substring(0,5) }}</td>
+                <td>{{ nomClasse(c.classeId) }}</td>
+                <td>{{ libelleMatiere(c.matiereId) }}</td>
+                <td>{{ nomSalle(c.salleId) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <ng-template #aucunCreneau>
+            <p class="text-muted small">Aucun créneau.</p>
+          </ng-template>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</section>

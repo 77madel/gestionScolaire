@@ -30,7 +30,7 @@
       <div class="row" *ngIf="creneaux.length">
         <div class="col-md-4 mb-3" *ngFor="let jour of jours">
           <div class="jour-colonne h-100">
-            <div class="jour-colonne__entete">{{ jour }}</div>
+            <div class="jour-colonne__entete">{{ libelleJour(jour) }}</div>
             <div class="jour-colonne__corps">
               <div class="creneau-carte" *ngFor="let creneau of creneauxDuJour(jour)">
                 <div class="creneau-carte__heure">
@@ -39,7 +39,7 @@
                 </div>
                 <div class="creneau-carte__matiere">{{ libelleMatiere(creneau.matiereId) }}</div>
                 <div class="creneau-carte__detail">{{ nomEnseignant(creneau.enseignantId) }}</div>
-                <div class="creneau-carte__detail">Salle {{ nomSalle(creneau.salleId) }}</div>
+                <div class="creneau-carte__detail">{{ nomSalle(creneau.salleId) }}</div>
               </div>
               <p class="text-muted small mb-0" *ngIf="!creneauxDuJour(jour).length">Aucun cours.</p>
             </div>

@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import Swal from 'sweetalert2';
 import {
   AffectationEnseignantDto,
   AffectationEnseignantService,
@@ -48,6 +49,21 @@ export class EvaluationFormComponent implements OnInit {
   /** Barème/coefficient configurés par niveau/matière, utilisés pour pré-remplir le formulaire - cf. NOT-02. */
   private parametrages: ParametrageEvaluationDto[] = [];
 
+  get periodeSelectionnee(): PeriodeDto | null {
+    return this.periodes.find((p) => p.id === this.form?.value.periodeId) ?? null;
+  }
+
+  /** La date de l'évaluation doit être comprise dans les dates de la période choisie. */
+  private dateDansPeriodeValidator = (group: AbstractControl): ValidationErrors | null => {
+    const periode = this.periodeSelectionnee;
+    const date = group.get('date')?.value;
+    if (!periode || !date) return null;
+    if (date < periode.dateDebut || date > periode.dateFin) {
+      return { dateHorsPeriode: true };
+    }
+    return null;
+  };
+
   constructor(
     private fb: UntypedFormBuilder,
     private anneeScolaireService: AnneeScolaireService,
@@ -63,16 +79,19 @@ export class EvaluationFormComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.form = this.fb.group({
-      classeId: ['', Validators.required],
-      matiereId: ['', Validators.required],
-      enseignantId: ['', Validators.required],
-      periodeId: ['', Validators.required],
-      typeEvaluation: [TypeEvaluation.DEVOIR, Validators.required],
-      date: [new Date().toISOString().substring(0, 10), Validators.required],
-      bareme: [20, [Validators.required, Validators.min(1)]],
-      coefficient: [1, [Validators.required, Validators.min(0.5)]],
-    });
+    this.form = this.fb.group(
+      {
+        classeId: ['', Validators.required],
+        matiereId: ['', Validators.required],
+        enseignantId: ['', Validators.required],
+        periodeId: ['', Validators.required],
+        typeEvaluation: [TypeEvaluation.DEVOIR, Validators.required],
+        date: [new Date().toISOString().substring(0, 10), Validators.required],
+        bareme: [20, [Validators.required, Validators.min(1)]],
+        coefficient: [1, [Validators.required, Validators.min(0.5)]],
+      },
+      { validators: this.dateDansPeriodeValidator }
+    );
 
     const session = this.authService.sessionValue;
     this.estEnseignant = session?.role === Role.ENSEIGNANT;
@@ -169,13 +188,17 @@ export class EvaluationFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
     this.erreur = '';
 
     this.evaluationService.create(this.form.value).subscribe({
-      next: () => this.router.navigate(['/ecole/evaluations']),
+      next: () => {
+        Swal.fire({ icon: 'success', title: 'Évaluation créée', timer: 1500, showConfirmButton: false });
+        this.router.navigate(['/ecole/evaluations']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

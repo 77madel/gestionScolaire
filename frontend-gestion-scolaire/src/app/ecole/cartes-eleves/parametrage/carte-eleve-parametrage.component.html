@@ -29,6 +29,7 @@
               <input type="file" accept="image/jpeg, image/png" class="form-control"
                      (change)="onLogoSelectionne($event)">
               <div class="alert alert-danger mt-2 py-1 px-2 small" *ngIf="logoErreur">{{ logoErreur }}</div>
+              <div class="alert alert-success mt-2 py-1 px-2 small" *ngIf="logoSucces">Logo enregistré avec succès.</div>
               <button type="button" class="btn-pill btn-pill--contour mt-2"
                       (click)="televerserLogo()" [disabled]="!logoSelectionne || logoEnCours">
                 {{ logoEnCours ? 'Envoi...' : 'Enregistrer le logo' }}
@@ -43,25 +44,29 @@
               <label class="form-label">Couleur primaire (bandeau)</label>
               <div class="input-group">
                 <input type="color" class="form-control form-control-color" formControlName="carteCouleurPrimaire">
-                <input type="text" class="form-control" formControlName="carteCouleurPrimaire">
+                <input type="text" class="form-control" formControlName="carteCouleurPrimaire"
+                       [class.is-invalid]="form.get('carteCouleurPrimaire')?.invalid && form.get('carteCouleurPrimaire')?.touched">
               </div>
             </div>
             <div class="col-6">
               <label class="form-label">Couleur secondaire (accents)</label>
               <div class="input-group">
                 <input type="color" class="form-control form-control-color" formControlName="carteCouleurSecondaire">
-                <input type="text" class="form-control" formControlName="carteCouleurSecondaire">
+                <input type="text" class="form-control" formControlName="carteCouleurSecondaire"
+                       [class.is-invalid]="form.get('carteCouleurSecondaire')?.invalid && form.get('carteCouleurSecondaire')?.touched">
               </div>
             </div>
 
             <div class="col-12">
               <label class="form-label">Titre sous le nom de l'établissement</label>
-              <input type="text" class="form-control" formControlName="carteTitre" maxlength="80">
+              <input type="text" class="form-control" formControlName="carteTitre" maxlength="80"
+                     [class.is-invalid]="form.get('carteTitre')?.invalid && form.get('carteTitre')?.touched">
             </div>
 
             <div class="col-12">
               <label class="form-label">Texte du pied de page (slogan)</label>
-              <input type="text" class="form-control" formControlName="cartePiedDePage" maxlength="120">
+              <input type="text" class="form-control" formControlName="cartePiedDePage" maxlength="120"
+                     [class.is-invalid]="form.get('cartePiedDePage')?.invalid && form.get('cartePiedDePage')?.touched">
             </div>
 
             <div class="col-6">

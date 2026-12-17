@@ -16,11 +16,13 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Nom de la classe *</label>
-              <input type="text" class="form-control" formControlName="nom" placeholder="Ex. L1-A">
+              <input type="text" class="form-control" formControlName="nom" placeholder="Ex. L1-A"
+                     [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Niveau *</label>
-              <select class="form-select" formControlName="niveauId">
+              <select class="form-select" formControlName="niveauId"
+                      [class.is-invalid]="form.get('niveauId')?.invalid && form.get('niveauId')?.touched">
                 <option value="" disabled>Sélectionner un niveau</option>
                 <option *ngFor="let niveau of niveaux" [value]="niveau.id">{{ niveau.libelle }}</option>
               </select>
@@ -30,7 +32,8 @@
           <div class="row">
             <div class="col-md-4 mb-3">
               <label class="form-label">Effectif maximum *</label>
-              <input type="number" class="form-control" formControlName="effectifMax" min="1">
+              <input type="number" class="form-control" formControlName="effectifMax" min="1"
+                     [class.is-invalid]="form.get('effectifMax')?.invalid && form.get('effectifMax')?.touched">
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Professeur principal</label>

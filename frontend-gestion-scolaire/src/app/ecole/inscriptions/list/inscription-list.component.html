@@ -57,7 +57,7 @@
                   </div>
                 </div>
               </td>
-              <td>{{ inscription.type }}</td>
+              <td>{{ libelleType(inscription.type) }}</td>
               <td>{{ inscription.dateInscription | date: 'dd/MM/yyyy' }}</td>
               <td>
                 <span class="badge-statut badge-statut--vert" *ngIf="inscription.statut === 'VALIDE'">Validé</span>

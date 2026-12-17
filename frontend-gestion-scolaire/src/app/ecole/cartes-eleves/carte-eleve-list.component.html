@@ -20,6 +20,51 @@
     <app-carte-eleve-parametrage *ngIf="ongletActif === 'parametrage'"></app-carte-eleve-parametrage>
 
     <ng-container *ngIf="ongletActif === 'cartes'">
+    <!-- Mode "saisie des photos par classe" : remplace la grille tant qu'il est actif -->
+    <div class="carte-arrondie no-print mb-3" *ngIf="modePhotosActif">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="mb-0">
+          <i-feather name="camera" class="icon-16 me-1"></i-feather>
+          Saisie des photos — {{ eleveCourantPhotos?.classe?.nom }}
+        </h6>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="terminerModePhotos()">
+          <i-feather name="x" class="icon-16"></i-feather> Terminer
+        </button>
+      </div>
+
+      <div class="row g-4 align-items-center" *ngIf="eleveCourantPhotos as ec">
+        <div class="col-md-5 text-center">
+          <div class="photo-saisie-cadre mx-auto mb-2">
+            <img *ngIf="previewPhotoCourante || photoSrc(ec) as src" [src]="previewPhotoCourante || photoSrc(ec)" alt="photo">
+            <span *ngIf="!previewPhotoCourante && !photoSrc(ec)">{{ initiales(ec) }}</span>
+          </div>
+          <input type="file" class="form-control champ-arrondi" accept="image/jpeg,image/png" (change)="onFichierPhotoChange($event)">
+        </div>
+        <div class="col-md-7">
+          <div class="mb-1 fw-bold">{{ ec.eleve.prenom }} {{ ec.eleve.nom }}</div>
+          <div class="text-muted small mb-3">Matricule {{ ec.eleve.matricule }}</div>
+          <p class="text-muted small">
+            Élève {{ indexPhotos + 1 }} / {{ elevesPhotosClasse.length }}
+            <span *ngIf="photoSrc(ec)"> — une photo est déjà enregistrée, l'envoi la remplacera.</span>
+          </p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="indexPhotos === 0" (click)="photoPrecedente()">
+              <i-feather name="arrow-left" class="icon-16"></i-feather> Précédent
+            </button>
+            <button type="button" class="btn-pill btn-pill--plein" [disabled]="!fichierPhotoCourant || enregistrementPhotoEnCours"
+                    (click)="enregistrerPhotoEtSuivant()">
+              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrementPhotoEnCours"></span>
+              Enregistrer et passer au suivant
+            </button>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="photoSuivante()">
+              Passer sans changer <i-feather name="arrow-right" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!modePhotosActif">
     <div class="alert alert-danger no-print" *ngIf="erreur">{{ erreur }}</div>
 
     <!-- Barre d'outils -->
@@ -54,6 +99,12 @@
             <i-feather name="printer" class="icon-16"></i-feather> Imprimer
           </button>
         </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 mt-2">
+        <button type="button" class="btn-pill btn-pill--contour" [disabled]="!classeFiltre" (click)="demarrerModePhotos()">
+          <i-feather name="camera" class="icon-16"></i-feather> Saisir les photos de la classe
+        </button>
+        <span class="text-muted small" *ngIf="!classeFiltre">Choisissez une classe ci-dessus pour saisir ses photos une par une.</span>
       </div>
       <p class="text-muted small mt-2 mb-0" *ngIf="niveauFiltre || classeFiltre">
         "Imprimer" imprime uniquement les cartes correspondant aux filtres ci-dessus (impression en lot par niveau et/ou classe).
@@ -127,6 +178,9 @@
           <button class="btn-action btn-action-primary" (click)="voirPdf(l)" [disabled]="!l.carte || pdfEnCours === l.eleve.id" title="Aperçu PDF">
             <i class="fas fa-file-pdf"></i>
           </button>
+          <button class="btn-action" (click)="modifierPhoto(l)" [disabled]="photoEnCours === l.eleve.id" title="Modifier la photo">
+            <i class="fas fa-camera"></i>
+          </button>
           <button class="btn-action" (click)="voirHistorique(l)" title="Historique des versions">
             <i class="fas fa-history"></i>
           </button>
@@ -141,6 +195,7 @@
         </div>
       </div>
     </div>
+    </ng-container>
     </ng-container>
   </div>
 </section>

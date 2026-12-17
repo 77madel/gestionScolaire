@@ -42,6 +42,7 @@
               <th>Email</th>
               <th>Élève rattaché</th>
               <th>Principal</th>
+              <th>Compte</th>
               <th class="text-end">Actions</th>
             </tr>
           </thead>
@@ -64,14 +65,18 @@
                 <span class="badge-statut badge-statut--vert" *ngIf="t.tuteurPrincipal">Oui</span>
                 <span class="text-muted" *ngIf="!t.tuteurPrincipal">-</span>
               </td>
+              <td>
+                <span class="badge-statut badge-statut--vert" *ngIf="t.utilisateurId">Créé</span>
+                <span class="text-muted" *ngIf="!t.utilisateurId">—</span>
+              </td>
               <td class="text-end">
-                <a [routerLink]="['/ecole/eleves', t.eleveId]" class="btn-icone" title="Voir la fiche élève">
+                <a [routerLink]="['/ecole/eleves', t.eleveId, 'fiche']" class="btn-icone" title="Voir la fiche élève">
                   <i-feather name="eye" class="icon-16"></i-feather>
                 </a>
               </td>
             </tr>
             <tr *ngIf="!tuteurs.length">
-              <td colspan="7" class="text-center text-muted py-4">Aucun résultat.</td>
+              <td colspan="8" class="text-center text-muted py-4">Aucun résultat.</td>
             </tr>
           </tbody>
         </table>

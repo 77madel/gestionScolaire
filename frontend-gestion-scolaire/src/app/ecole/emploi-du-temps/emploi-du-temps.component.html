@@ -73,16 +73,18 @@
           <div class="mb-2">
             <label class="form-label d-block">Jours *</label>
             <button type="button" class="btn-pill me-1 mb-1" [class.btn-pill--plein]="jourSelectionne(jour)" [class.btn-pill--contour]="!jourSelectionne(jour)" *ngFor="let jour of jours"
-                    (click)="basculerJour(jour)">{{ jour }}</button>
+                    (click)="basculerJour(jour)">{{ libelleJour(jour) }}</button>
           </div>
           <div class="row">
             <div class="col-md-3 mb-2">
               <label class="form-label">Début matin *</label>
-              <input type="time" class="form-control champ-arrondi" formControlName="heureDebutMatin">
+              <input type="time" class="form-control champ-arrondi" formControlName="heureDebutMatin"
+                     [class.is-invalid]="formulaireGeneration.get('heureDebutMatin')?.invalid && formulaireGeneration.get('heureDebutMatin')?.touched">
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Fin matin *</label>
-              <input type="time" class="form-control champ-arrondi" formControlName="heureFinMatin">
+              <input type="time" class="form-control champ-arrondi" formControlName="heureFinMatin"
+                     [class.is-invalid]="formulaireGeneration.get('heureFinMatin')?.invalid && formulaireGeneration.get('heureFinMatin')?.touched">
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Début après-midi</label>
@@ -93,10 +95,17 @@
               <input type="time" class="form-control champ-arrondi" formControlName="heureFinApresMidi">
             </div>
           </div>
+          <p class="text-danger small" *ngIf="formulaireGeneration.errors?.['matinIncoherent'] && (formulaireGeneration.get('heureDebutMatin')?.touched || formulaireGeneration.get('heureFinMatin')?.touched)">
+            L'heure de fin du matin doit être postérieure à l'heure de début.
+          </p>
+          <p class="text-danger small" *ngIf="formulaireGeneration.errors?.['apresMidiIncoherent'] && (formulaireGeneration.get('heureDebutApresMidi')?.touched || formulaireGeneration.get('heureFinApresMidi')?.touched)">
+            L'heure de fin de l'après-midi doit être postérieure à l'heure de début.
+          </p>
           <div class="row">
             <div class="col-md-4 mb-2">
               <label class="form-label">Durée d'un créneau *</label>
-              <select class="form-select champ-arrondi" formControlName="dureeCreneauMinutes">
+              <select class="form-select champ-arrondi" formControlName="dureeCreneauMinutes"
+                      [class.is-invalid]="formulaireGeneration.get('dureeCreneauMinutes')?.invalid && formulaireGeneration.get('dureeCreneauMinutes')?.touched">
                 <option [value]="30">30 minutes</option>
                 <option [value]="45">45 minutes</option>
                 <option [value]="60">1 heure</option>
@@ -120,42 +129,51 @@
           <div class="row">
             <div class="col-md-3 mb-2">
               <label class="form-label">Matière *</label>
-              <select class="form-select champ-arrondi" formControlName="matiereId">
+              <select class="form-select champ-arrondi" formControlName="matiereId"
+                      [class.is-invalid]="formulaire.get('matiereId')?.invalid && formulaire.get('matiereId')?.touched">
                 <option value="" disabled>Choisir</option>
                 <option *ngFor="let matiere of matieres" [value]="matiere.id">{{ matiere.libelle }}</option>
               </select>
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Enseignant *</label>
-              <select class="form-select champ-arrondi" formControlName="enseignantId">
+              <select class="form-select champ-arrondi" formControlName="enseignantId"
+                      [class.is-invalid]="formulaire.get('enseignantId')?.invalid && formulaire.get('enseignantId')?.touched">
                 <option value="" disabled>Choisir</option>
                 <option *ngFor="let enseignant of enseignants" [value]="enseignant.id">{{ enseignant.nom }} {{ enseignant.prenom }}</option>
               </select>
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Salle *</label>
-              <select class="form-select champ-arrondi" formControlName="salleId">
+              <select class="form-select champ-arrondi" formControlName="salleId"
+                      [class.is-invalid]="formulaire.get('salleId')?.invalid && formulaire.get('salleId')?.touched">
                 <option value="" disabled>Choisir</option>
                 <option *ngFor="let salle of salles" [value]="salle.id">{{ salle.nom }}</option>
               </select>
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Jour *</label>
-              <select class="form-select champ-arrondi" formControlName="jourSemaine">
-                <option *ngFor="let jour of jours" [value]="jour">{{ jour }}</option>
+              <select class="form-select champ-arrondi" formControlName="jourSemaine"
+                      [class.is-invalid]="formulaire.get('jourSemaine')?.invalid && formulaire.get('jourSemaine')?.touched">
+                <option *ngFor="let jour of jours" [value]="jour">{{ libelleJour(jour) }}</option>
               </select>
             </div>
           </div>
           <div class="row">
             <div class="col-md-3 mb-2">
               <label class="form-label">Heure début *</label>
-              <input type="time" class="form-control champ-arrondi" formControlName="heureDebut">
+              <input type="time" class="form-control champ-arrondi" formControlName="heureDebut"
+                     [class.is-invalid]="formulaire.get('heureDebut')?.invalid && formulaire.get('heureDebut')?.touched">
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Heure fin *</label>
-              <input type="time" class="form-control champ-arrondi" formControlName="heureFin">
+              <input type="time" class="form-control champ-arrondi" formControlName="heureFin"
+                     [class.is-invalid]="formulaire.get('heureFin')?.invalid && formulaire.get('heureFin')?.touched">
             </div>
           </div>
+          <p class="text-danger small" *ngIf="formulaire.errors?.['heuresIncoherentes'] && (formulaire.get('heureDebut')?.touched || formulaire.get('heureFin')?.touched)">
+            L'heure de fin doit être postérieure à l'heure de début.
+          </p>
           <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">
             <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
             Ajouter
@@ -169,7 +187,7 @@
       <div class="row" *ngIf="!chargementCreneaux && (classeId || enseignantId || salleId)">
         <div class="col-md-4 mb-3" *ngFor="let jour of jours">
           <div class="jour-colonne h-100">
-            <div class="jour-colonne__entete">{{ jour }}</div>
+            <div class="jour-colonne__entete">{{ libelleJour(jour) }}</div>
             <div class="jour-colonne__corps">
               <div class="creneau-carte" *ngFor="let creneau of creneauxDuJour(jour)">
                 <div class="creneau-carte__heure">
@@ -180,7 +198,7 @@
                 <div class="creneau-carte__detail" *ngIf="vue === 'classe'">{{ libelleEnseignant(creneau.enseignantId) }}</div>
                 <div class="creneau-carte__detail" *ngIf="vue === 'enseignant' || vue === 'salle'">{{ libelleClasse(creneau.classeId) }}</div>
                 <div class="creneau-carte__detail" *ngIf="vue === 'salle'">{{ libelleEnseignant(creneau.enseignantId) }}</div>
-                <div class="creneau-carte__detail" *ngIf="vue !== 'salle'">Salle {{ libelleSalle(creneau.salleId) }}</div>
+                <div class="creneau-carte__detail" *ngIf="vue !== 'salle'">{{ libelleSalle(creneau.salleId) }}</div>
                 <div class="creneau-carte__actions" *ngIf="vue === 'classe'">
                   <button type="button" class="btn-icone" title="Déclarer une absence enseignant" (click)="declarerAbsenceEnseignant(creneau)">
                     <i-feather name="user-x" class="icon-14"></i-feather>

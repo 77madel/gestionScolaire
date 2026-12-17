@@ -20,6 +20,7 @@ import {
   PieceJustificativeService,
   TuteurDto,
   TuteurService,
+  TypeInscription,
   TypePieceJustificative,
 } from '@core';
 import Swal from 'sweetalert2';
@@ -139,6 +140,15 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
     setTimeout(() => window.print(), 0);
   }
 
+  libelleType(type: TypeInscription): string {
+    switch (type) {
+      case TypeInscription.NOUVELLE: return 'Nouvelle inscription';
+      case TypeInscription.REINSCRIPTION: return 'Réinscription';
+      case TypeInscription.REDOUBLEMENT: return 'Redoublement';
+      default: return type;
+    }
+  }
+
   // ---------- Pièces justificatives ----------
 
   libelleTypePiece(type: TypePieceJustificative): string {
@@ -160,8 +170,16 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
 
   onFichierSelectionne(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.fichierSelectionne = input.files?.[0] ?? null;
+    const fichier = input.files?.[0] ?? null;
     this.uploadErreur = '';
+    // Même limite que PieceJustificativeServiceImpl.TAILLE_MAX : feedback immédiat sans aller-retour serveur.
+    if (fichier && fichier.size > 5 * 1024 * 1024) {
+      this.uploadErreur = 'Le fichier dépasse la taille maximale autorisée (5 Mo).';
+      this.fichierSelectionne = null;
+      input.value = '';
+      return;
+    }
+    this.fichierSelectionne = fichier;
   }
 
   uploaderPiece(): void {
@@ -173,6 +191,7 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
         this.uploadEnCours = false;
         this.fichierSelectionne = null;
         this.chargerPieces();
+        Swal.fire({ icon: 'success', title: 'Document ajouté', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.uploadEnCours = false;

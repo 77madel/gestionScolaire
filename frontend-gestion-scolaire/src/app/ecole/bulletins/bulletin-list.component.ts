@@ -500,6 +500,7 @@ export class BulletinListComponent implements OnInit {
         this.rechercheEleve = '';
         this.resultatsEleves = [];
         this.charger();
+        Swal.fire({ icon: 'success', title: 'Bulletin généré', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.generationEnCours = false;

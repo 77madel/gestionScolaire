@@ -70,7 +70,7 @@
             </div>
             <div class="col-md-4 mb-2">
               <label class="form-label">Date de sortie *</label>
-              <input type="date" class="form-control champ-arrondi" [(ngModel)]="dateSortie">
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="dateSortie" [max]="aujourdHui">
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Document justificatif</label>

@@ -18,6 +18,18 @@
 i-feather,
 feather-icon {
   vertical-align: middle;
+  flex-shrink: 0;
+  // Le <svg> injecté à l'intérieur est "inline" : il se pose sur la ligne de base du texte À
+  // L'INTÉRIEUR de l'hôte et descend d'autant que l'interligne hérité (~6 px pour une icône 16 px
+  // dans un texte à line-height 1.7), débordant sous son cadre. line-height: 0 + svg en bloc
+  // le plaquent exactement sur la boîte de l'hôte.
+  line-height: 0;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 @import 'assets/scss/theme-tokens';

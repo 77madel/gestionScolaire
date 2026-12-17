@@ -35,7 +35,9 @@
         <div class="alert alert-danger auth-alert">{{error}}</div>
       }
 
-      <button type="submit" class="auth-submit">Se connecter</button>
+      <button type="submit" class="auth-submit" [disabled]="loading">
+        {{ loading ? 'Connexion en cours…' : 'Se connecter' }}
+      </button>
     </form>
   </div>
 </main>

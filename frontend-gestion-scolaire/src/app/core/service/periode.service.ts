@@ -19,6 +19,18 @@ export class PeriodeService {
     return this.http.get<PeriodeDto>(`${this.base}/${id}`);
   }
 
+  create(periode: Omit<PeriodeDto, 'id'>): Observable<PeriodeDto> {
+    return this.http.post<PeriodeDto>(this.base, periode);
+  }
+
+  update(id: string, periode: Omit<PeriodeDto, 'id'>): Observable<PeriodeDto> {
+    return this.http.put<PeriodeDto>(`${this.base}/${id}`, periode);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
   saisieOuverte(id: string): Observable<boolean> {
     return this.http.get<boolean>(`${this.base}/${id}/saisie-ouverte`);
   }

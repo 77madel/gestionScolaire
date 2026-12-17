@@ -1,0 +1,252 @@
+<div class="carte-arrondie vt-chargement" *ngIf="chargement">
+  <span class="spinner-border spinner-border-sm me-2"></span> Chargement…
+</div>
+<div class="alert alert-danger" *ngIf="!chargement && erreur && !etablissement">{{ erreur }}</div>
+
+<!-- ======================= Textes & couleurs ======================= -->
+<div class="carte-arrondie" *ngIf="section === 'textes' && !chargement && etablissement">
+  <div class="vt-entete">
+    <div class="vt-entete__icone"><i-feather name="type" class="icon-22"></i-feather></div>
+    <div class="vt-entete__texte">
+      <h5 class="vt-entete__titre">Textes &amp; couleurs</h5>
+      <p class="vt-entete__aide">Les textes du haut de page, la présentation, vos couleurs et vos réseaux sociaux.</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="enregistrer()">
+    <label class="vt-interrupteur" for="vitrineActive">
+      <input type="checkbox" class="form-check-input" role="switch" id="vitrineActive" formControlName="active">
+      <span class="vt-interrupteur__texte">
+        <span class="vt-interrupteur__titre">Site visible par le public</span>
+        <span class="vt-interrupteur__aide">
+          {{ form.value.active ? 'Tout le monde peut consulter votre site.' : 'Les visiteurs voient « Site indisponible ».' }}
+        </span>
+      </span>
+    </label>
+
+    <div class="vt-section"><i-feather name="home" class="icon-16"></i-feather> Haut de page</div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="heroAccroche">Accroche</label>
+        <input id="heroAccroche" type="text" class="form-control" formControlName="heroAccroche" maxlength="200" placeholder="Ex. La qualité, un créneau principal.">
+        <div class="form-text">Petite ligne en couleur au-dessus du titre.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="heroTitre">Titre principal</label>
+        <input id="heroTitre" type="text" class="form-control" formControlName="heroTitre" maxlength="150" placeholder="Ex. Rejoignez-nous !">
+        <div class="form-text">Vide : le nom de l'établissement est affiché.</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="slogan">Slogan</label>
+        <input id="slogan" type="text" class="form-control" formControlName="slogan" maxlength="200" placeholder="Ex. Les meilleurs sont ici !">
+      </div>
+    </div>
+
+    <div class="vt-section"><i-feather name="file-text" class="icon-16"></i-feather> Présentation</div>
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label" for="aPropos">Texte de présentation</label>
+        <textarea id="aPropos" class="form-control" formControlName="aPropos" rows="4"
+                  placeholder="Ex. Nous vous garantissons une carrière professionnelle avec une mobilité internationale certaine, notre mission."></textarea>
+        <div class="form-text">Affiché dans « Pourquoi nous choisir ? » et en pied de page.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="horaires">Horaires d'ouverture</label>
+        <div class="vt-champ-icone">
+          <i-feather name="clock" class="icon-16"></i-feather>
+          <input id="horaires" type="text" class="form-control" formControlName="horaires" maxlength="150" placeholder="Ex. Lundi-Samedi 8h-21h">
+        </div>
+      </div>
+    </div>
+
+    <div class="vt-section"><i-feather name="droplet" class="icon-16"></i-feather> Couleurs</div>
+    <div class="row g-3 align-items-stretch">
+      <div class="col-sm-6 col-lg-4">
+        <label class="vt-couleur">
+          <input type="color" formControlName="couleurPrimaire" aria-label="Couleur principale">
+          <span class="vt-couleur__texte">
+            <span class="vt-couleur__nom">Principale</span>
+            <span class="vt-couleur__code">{{ couleurPrimaire }}</span>
+          </span>
+        </label>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <label class="vt-couleur">
+          <input type="color" formControlName="couleurAccent" aria-label="Couleur d'accent">
+          <span class="vt-couleur__texte">
+            <span class="vt-couleur__nom">Accent</span>
+            <span class="vt-couleur__code">{{ couleurAccent }}</span>
+          </span>
+        </label>
+      </div>
+      <div class="col-lg-4">
+        <div class="vt-apercu-couleurs" [style.background]="couleurPrimaire">
+          Aperçu
+          <span [style.background]="couleurAccent">Contactez-nous</span>
+        </div>
+      </div>
+      <div class="col-12">
+        <button type="button" class="btn btn-link btn-sm px-0" (click)="reinitialiserCouleurs()">
+          <i-feather name="rotate-ccw" class="icon-14"></i-feather> Revenir aux couleurs par défaut
+        </button>
+      </div>
+    </div>
+
+    <div class="vt-section"><i-feather name="share-2" class="icon-16"></i-feather> Réseaux sociaux</div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="facebook">Facebook</label>
+        <div class="vt-champ-icone">
+          <i-feather name="facebook" class="icon-16"></i-feather>
+          <input id="facebook" type="url" class="form-control" formControlName="facebook" placeholder="https://facebook.com/...">
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="linkedin">LinkedIn</label>
+        <div class="vt-champ-icone">
+          <i-feather name="linkedin" class="icon-16"></i-feather>
+          <input id="linkedin" type="url" class="form-control" formControlName="linkedin" placeholder="https://linkedin.com/...">
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="x">X (Twitter)</label>
+        <div class="vt-champ-icone">
+          <i-feather name="twitter" class="icon-16"></i-feather>
+          <input id="x" type="url" class="form-control" formControlName="x" placeholder="https://x.com/...">
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="instagram">Instagram</label>
+        <div class="vt-champ-icone">
+          <i-feather name="instagram" class="icon-16"></i-feather>
+          <input id="instagram" type="url" class="form-control" formControlName="instagram" placeholder="https://instagram.com/...">
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="whatsapp">WhatsApp</label>
+        <div class="vt-champ-icone">
+          <i-feather name="message-circle" class="icon-16"></i-feather>
+          <input id="whatsapp" type="text" class="form-control" formControlName="whatsapp" placeholder="Ex. +223 68 88 02 02">
+        </div>
+      </div>
+    </div>
+
+    <div class="vt-barre-enregistrement">
+      <span class="vt-barre-enregistrement__message vt-barre-enregistrement__message--succes" *ngIf="succes">
+        <i-feather name="check-circle" class="icon-16"></i-feather> Modifications enregistrées.
+      </span>
+      <span class="vt-barre-enregistrement__message vt-barre-enregistrement__message--erreur" *ngIf="erreur && !succes">
+        <i-feather name="alert-circle" class="icon-16"></i-feather> {{ erreur }}
+      </span>
+      <span class="vt-barre-enregistrement__message" *ngIf="!succes && !erreur">
+        <ng-container *ngIf="form.dirty"><i-feather name="edit-3" class="icon-16"></i-feather> Modifications non enregistrées</ng-container>
+      </span>
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement || !form.dirty">
+        <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+        <i-feather name="save" class="icon-16" *ngIf="!enregistrement"></i-feather>
+        Enregistrer
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- ======================= Photos ======================= -->
+<ng-container *ngIf="section === 'photos' && !chargement && etablissement">
+  <!-- Diaporama d'accueil -->
+  <div class="carte-arrondie mb-3">
+    <div class="vt-entete">
+      <div class="vt-entete__icone"><i-feather name="film" class="icon-22"></i-feather></div>
+      <div class="vt-entete__texte">
+        <h5 class="vt-entete__titre">
+          Diaporama d'accueil
+          <span class="vt-entete__compteur">{{ photosAccueil.length }} / {{ maxPhotosAccueil }}</span>
+        </h5>
+        <p class="vt-entete__aide">
+          Grandes photos du haut de page (format paysage) qui défilent automatiquement, dans cet ordre.
+          Vous pouvez en sélectionner plusieurs à la fois — JPEG, PNG ou WebP, 6 Mo max.
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6 col-xl-4" *ngFor="let photo of photosAccueil; let i = index; let premier = first; let dernier = last">
+        <div class="vt-photo">
+          <div class="vt-photo__image">
+            <img [src]="urlPhotoAccueil(photo)" [alt]="'Photo d\'accueil ' + (i + 1)" loading="lazy">
+          </div>
+          <span class="vt-photo__numero">{{ i + 1 }}</span>
+          <span class="vt-photo__vignette-premiere" *ngIf="premier">Affichée en premier</span>
+          <div class="vt-photo__barre">
+            <span class="vt-photo__info"><span class="vt-photo__aide">Position {{ i + 1 }}</span></span>
+            <button type="button" class="btn-icone" title="Déplacer avant" [disabled]="premier" (click)="deplacerPhotoAccueil(i, -1)">
+              <i-feather name="arrow-left" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone" title="Déplacer après" [disabled]="dernier" (click)="deplacerPhotoAccueil(i, 1)">
+              <i-feather name="arrow-right" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" title="Retirer la photo" (click)="supprimerPhotoAccueil(photo)">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-4" *ngIf="photosAccueil.length < maxPhotosAccueil">
+        <label class="vt-ajout" [class.vt-ajout--occupe]="envoisAccueilRestants">
+          <span class="spinner-border" *ngIf="envoisAccueilRestants"></span>
+          <i-feather name="upload-cloud" class="icon-32" *ngIf="!envoisAccueilRestants"></i-feather>
+          <span class="vt-ajout__titre">
+            {{ envoisAccueilRestants ? 'Envoi en cours… (' + envoisAccueilRestants + ' restante' + (envoisAccueilRestants > 1 ? 's' : '') + ')' : 'Ajouter des photos' }}
+          </span>
+          <span class="vt-ajout__aide" *ngIf="!envoisAccueilRestants">Cliquez pour choisir une ou plusieurs images</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+                 [disabled]="envoisAccueilRestants > 0" (change)="ajouterPhotosAccueil($event)">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photos des sections -->
+  <div class="carte-arrondie">
+    <div class="vt-entete">
+      <div class="vt-entete__icone"><i-feather name="image" class="icon-22"></i-feather></div>
+      <div class="vt-entete__texte">
+        <h5 class="vt-entete__titre">Photos des sections</h5>
+        <p class="vt-entete__aide">Illustrations de « Pourquoi nous choisir » et de l'appel à l'inscription. Chaque photo est enregistrée dès qu'elle est choisie.</p>
+      </div>
+    </div>
+
+    <div class="alert alert-warning small py-2" *ngIf="!etablissement.vitrineActive">
+      <i-feather name="eye-off" class="icon-14"></i-feather>
+      L'aperçu des photos s'affiche une fois le site rendu visible au public (onglet « Textes &amp; couleurs »).
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6 col-xl-4" *ngFor="let p of photos">
+        <div class="vt-photo">
+          <div class="vt-photo__image vt-photo__image--4x3">
+            <img *ngIf="cheminPhoto(p) && etablissement.vitrineActive" [src]="urlPhoto(p)" [alt]="p.libelle">
+            <div *ngIf="cheminPhoto(p) && !etablissement.vitrineActive" class="text-center small p-3">
+              <i-feather name="check-circle" class="icon-22 mb-1"></i-feather><br>Photo enregistrée
+            </div>
+            <i-feather *ngIf="!cheminPhoto(p)" name="image" class="icon-32"></i-feather>
+          </div>
+          <div class="vt-photo__barre">
+            <span class="vt-photo__info">
+              <span class="vt-photo__titre" [title]="p.libelle">{{ p.libelle }}</span>
+              <span class="vt-photo__aide">{{ p.aide }}</span>
+            </span>
+            <label class="btn-icone mb-0" [class.disabled]="envoiPhoto" [title]="cheminPhoto(p) ? 'Changer la photo' : 'Choisir une photo'" style="cursor: pointer;">
+              <span class="spinner-border spinner-border-sm" *ngIf="envoiPhoto === p.code"></span>
+              <i-feather name="upload" class="icon-16" *ngIf="envoiPhoto !== p.code"></i-feather>
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden [disabled]="!!envoiPhoto" (change)="choisirPhoto(p, $event)">
+            </label>
+            <button type="button" class="btn-icone btn-icone--rouge" title="Retirer la photo" *ngIf="cheminPhoto(p)" (click)="retirerPhoto(p)">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>

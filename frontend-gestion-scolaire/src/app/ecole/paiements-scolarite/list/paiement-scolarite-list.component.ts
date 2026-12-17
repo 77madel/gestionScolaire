@@ -3,30 +3,64 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
+import { forkJoin } from 'rxjs';
 import {
   AnneeScolaireDto,
   AnneeScolaireService,
   AuthService,
+  ClasseDto,
+  ClasseService,
+  DepenseService,
   EleveDto,
   EleveService,
+  NiveauDto,
+  NiveauService,
   PaiementScolariteDto,
   PaiementScolariteService,
   Role,
+  SituationPaiementDto,
+  SituationPaiementEleveDto,
+  StatistiqueDepenseDto,
+  StatistiqueFinanciereDto,
   StatutPaiement,
   TypePaiement,
 } from '@core';
 import Swal from 'sweetalert2';
+import { PaiementScolariteParametrageComponent } from '../parametrage/paiement-scolarite-parametrage.component';
 
 @Component({
   selector: 'app-paiement-scolarite-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, PaiementScolariteParametrageComponent],
   templateUrl: './paiement-scolarite-list.component.html',
   styleUrls: ['./paiement-scolarite-list.component.scss'],
 })
 export class PaiementScolariteListComponent implements OnInit {
   readonly TypePaiement = TypePaiement;
   readonly StatutPaiement = StatutPaiement;
+
+  ongletActif: 'paiements' | 'ensemble' | 'statistiques' | 'parametrage' = 'paiements';
+
+  situation: SituationPaiementDto | null = null;
+
+  // --- Vue d'ensemble (tous les élèves d'une classe) ---
+  niveauxEnsemble: NiveauDto[] = [];
+  classesEnsemble: ClasseDto[] = [];
+  niveauFiltreEnsemble = '';
+  classeFiltreEnsemble = '';
+  situationsClasse: SituationPaiementEleveDto[] = [];
+  chargementEnsemble = false;
+  erreurEnsemble = '';
+
+  // --- Alertes de paiement (toutes classes confondues) ---
+  alertes: SituationPaiementEleveDto[] = [];
+  chargementAlertes = false;
+
+  // --- Statistiques financières (chiffre d'affaires, recouvrement, comparaison années précédentes) ---
+  statistiques: StatistiqueFinanciereDto | null = null;
+  statistiquesDepenses: StatistiqueDepenseDto | null = null;
+  chargementStatistiques = false;
+  erreurStatistiques = '';
 
   peutEcrire = false;
 
@@ -44,6 +78,7 @@ export class PaiementScolariteListComponent implements OnInit {
 
   nouveauType: TypePaiement = TypePaiement.FRAIS_INSCRIPTION;
   nouveauMontant: number | null = null;
+  readonly aujourdHui = new Date().toISOString().substring(0, 10);
   nouvelleDatePaiement = new Date().toISOString().substring(0, 10);
   nouveauStatut: StatutPaiement = StatutPaiement.PAYE;
   enregistrementEnCours = false;
@@ -51,7 +86,10 @@ export class PaiementScolariteListComponent implements OnInit {
   constructor(
     private eleveService: EleveService,
     private anneeScolaireService: AnneeScolaireService,
+    private niveauService: NiveauService,
+    private classeService: ClasseService,
     private paiementScolariteService: PaiementScolariteService,
+    private depenseService: DepenseService,
     private authService: AuthService
   ) {}
 
@@ -62,10 +100,57 @@ export class PaiementScolariteListComponent implements OnInit {
     this.anneeScolaireService.findAll().subscribe({
       next: (annees) => (this.annees = annees),
     });
+    this.niveauService.findAll().subscribe({ next: (niveaux) => (this.niveauxEnsemble = niveaux) });
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.anneeScolaireId = annee.id;
         if (this.eleveSelectionne) this.charger();
+        this.classeService.findByAnneeScolaire(annee.id, { size: 200 }).subscribe({
+          next: (page) => (this.classesEnsemble = page.content),
+        });
+        this.chargerAlertes();
+      },
+    });
+  }
+
+  /** Élèves en retard de paiement ou pas encore soldés, toutes classes confondues - cf. signalement "avoir des alertes". */
+  chargerAlertes(): void {
+    if (!this.anneeScolaireId) return;
+    this.chargementAlertes = true;
+    this.paiementScolariteService.alertes(this.anneeScolaireId).subscribe({
+      next: (alertes) => {
+        this.alertes = alertes;
+        this.chargementAlertes = false;
+      },
+      error: () => (this.chargementAlertes = false),
+    });
+  }
+
+  get classesPourFiltreEnsemble(): ClasseDto[] {
+    return this.niveauFiltreEnsemble
+      ? this.classesEnsemble.filter((c) => c.niveauId === this.niveauFiltreEnsemble)
+      : this.classesEnsemble;
+  }
+
+  changerNiveauFiltreEnsemble(): void {
+    if (this.classeFiltreEnsemble && !this.classesPourFiltreEnsemble.some((c) => c.id === this.classeFiltreEnsemble)) {
+      this.classeFiltreEnsemble = '';
+      this.situationsClasse = [];
+    }
+  }
+
+  chargerEnsemble(): void {
+    if (!this.classeFiltreEnsemble || !this.anneeScolaireId) return;
+    this.chargementEnsemble = true;
+    this.erreurEnsemble = '';
+    this.paiementScolariteService.situationParClasse(this.classeFiltreEnsemble, this.anneeScolaireId).subscribe({
+      next: (situations) => {
+        this.situationsClasse = situations;
+        this.chargementEnsemble = false;
+      },
+      error: () => {
+        this.erreurEnsemble = 'Impossible de charger la situation de paiement de cette classe.';
+        this.chargementEnsemble = false;
       },
     });
   }
@@ -103,6 +188,7 @@ export class PaiementScolariteListComponent implements OnInit {
   changerEleve(): void {
     this.eleveSelectionne = null;
     this.paiements = [];
+    this.situation = null;
     this.erreur = '';
   }
 
@@ -124,6 +210,47 @@ export class PaiementScolariteListComponent implements OnInit {
         this.chargement = false;
       },
     });
+    this.chargerSituation();
+  }
+
+  /** Relie les différents types de paiement entre eux (montant dû/payé/reste) et signale un éventuel retard. */
+  private chargerSituation(): void {
+    if (!this.eleveSelectionne || !this.anneeScolaireId) return;
+    this.paiementScolariteService.situation(this.eleveSelectionne.id, this.anneeScolaireId).subscribe({
+      next: (situation) => (this.situation = situation),
+      error: () => (this.situation = null),
+    });
+  }
+
+  verOnglet(onglet: 'paiements' | 'ensemble' | 'statistiques' | 'parametrage'): void {
+    this.ongletActif = onglet;
+    if (onglet === 'statistiques' && !this.statistiques) this.chargerStatistiques();
+  }
+
+  /** Chiffre d'affaires, recouvrement, dépenses et comparaison avec les années précédentes - cf. signalement "pas de statistiques financières". */
+  chargerStatistiques(): void {
+    if (!this.anneeScolaireId) return;
+    this.chargementStatistiques = true;
+    this.erreurStatistiques = '';
+    forkJoin({
+      statistiques: this.paiementScolariteService.statistiques(this.anneeScolaireId),
+      statistiquesDepenses: this.depenseService.statistiques(this.anneeScolaireId),
+    }).subscribe({
+      next: ({ statistiques, statistiquesDepenses }) => {
+        this.statistiques = statistiques;
+        this.statistiquesDepenses = statistiquesDepenses;
+        this.chargementStatistiques = false;
+      },
+      error: () => {
+        this.erreurStatistiques = 'Impossible de charger les statistiques financières.';
+        this.chargementStatistiques = false;
+      },
+    });
+  }
+
+  /** Résultat net = chiffre d'affaires reçu - dépenses enregistrées, pour l'année sélectionnée. */
+  get resultatNet(): number {
+    return (this.statistiques?.totalRecette ?? 0) - (this.statistiquesDepenses?.totalDepenses ?? 0);
   }
 
   libelleType(type: TypePaiement): string {
@@ -143,8 +270,16 @@ export class PaiementScolariteListComponent implements OnInit {
     }
   }
 
+  get montantInvalide(): boolean {
+    return !this.nouveauMontant || this.nouveauMontant <= 0;
+  }
+
+  get dateInvalide(): boolean {
+    return this.nouvelleDatePaiement > this.aujourdHui;
+  }
+
   enregistrer(): void {
-    if (!this.eleveSelectionne || !this.anneeScolaireId || !this.nouveauMontant) return;
+    if (!this.eleveSelectionne || !this.anneeScolaireId || !this.nouveauMontant || this.nouveauMontant <= 0 || this.dateInvalide) return;
     this.enregistrementEnCours = true;
     this.paiementScolariteService
       .enregistrer({
@@ -167,6 +302,11 @@ export class PaiementScolariteListComponent implements OnInit {
           Swal.fire({ icon: 'error', title: 'Erreur', text: err?.error?.message || "L'enregistrement du paiement a échoué." });
         },
       });
+  }
+
+  telechargerRecu(paiement: PaiementScolariteDto): void {
+    const nomFichier = `recu-${paiement.numeroRecu || paiement.id}.pdf`;
+    this.paiementScolariteService.telechargerRecu(paiement.id, nomFichier);
   }
 
   supprimer(paiement: PaiementScolariteDto): void {

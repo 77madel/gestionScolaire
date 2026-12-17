@@ -1,0 +1,294 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Fiche élève</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/eleves">Élèves</a></li>
+    <li class="breadcrumb-item">{{ eleve ? (eleve.prenom + ' ' + eleve.nom) : 'Fiche' }}</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    <p class="text-muted" *ngIf="chargement">Chargement de la fiche...</p>
+
+    <ng-container *ngIf="eleve && !chargement">
+      <!-- En-tête -->
+      <div class="carte-arrondie mb-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="fiche-avatar">
+            <img *ngIf="photoDataUrl" [src]="photoDataUrl" alt="photo">
+            <span *ngIf="!photoDataUrl">{{ initiales() }}</span>
+          </div>
+          <div>
+            <h5 class="mb-0">{{ eleve.prenom }} {{ eleve.nom }}</h5>
+            <div class="text-muted small">Matricule {{ eleve.matricule }} · {{ eleve.sexe === 'M' ? 'Masculin' : 'Féminin' }}</div>
+          </div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="badge-statut badge-statut--vert" *ngIf="eleve.statutScolarite === 'ACTIF'">Actif</span>
+          <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_DECISION'">En attente de décision</span>
+          <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_PASSAGE'">En attente de passage</span>
+          <span class="badge-statut badge-statut--bleu" *ngIf="eleve.statutScolarite === 'REDOUBLANT'">Redoublant</span>
+          <span class="badge-statut badge-statut--gris" *ngIf="eleve.statutScolarite === 'SORTI'">Sorti</span>
+          <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-pill btn-pill--contour">
+            <i-feather name="edit-2" class="icon-16"></i-feather> Modifier
+          </a>
+        </div>
+      </div>
+
+      <div class="onglet-segmente no-print mb-3 onglet-segmente--scroll">
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'identite'" (click)="verOnglet('identite')">Identité</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'scolarite'" (click)="verOnglet('scolarite')">Scolarité</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">Absences</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Documents</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
+      </div>
+
+      <!-- Identité -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'identite'">
+        <div class="row g-3">
+          <div class="col-md-4"><span class="text-muted small d-block">Date de naissance</span>{{ eleve.dateNaissance | date:'dd/MM/yyyy' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Lieu de naissance</span>{{ eleve.lieuNaissance || '—' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Adresse</span>{{ eleve.adresse || '—' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Date d'inscription initiale</span>{{ eleve.dateInscriptionInitiale | date:'dd/MM/yyyy' }}</div>
+          <div class="col-md-4"><span class="text-muted small d-block">Redoublements</span>{{ eleve.nombreRedoublements || 0 }}</div>
+          <div class="col-md-4">
+            <span class="text-muted small d-block">Statut du dossier</span>
+            <span class="badge-statut badge-statut--vert" *ngIf="eleve.statutDossier === 'VALIDE'">Validé</span>
+            <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutDossier === 'EN_ATTENTE'">En attente</span>
+            <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutDossier === 'INCOMPLET'">Incomplet</span>
+            <span class="badge-statut badge-statut--gris" *ngIf="eleve.statutDossier === 'REJETE'">Rejeté</span>
+          </div>
+          <div class="col-md-6" *ngIf="sortie">
+            <span class="text-muted small d-block">Sortie de l'établissement</span>
+            Le {{ sortie.dateSortie | date:'dd/MM/yyyy' }} — motif : {{ sortie.motif }}
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" *ngIf="sortie.documentJustificatif" (click)="voirDocumentSortie()">
+              Voir le document
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tuteurs -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'tuteurs'">
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Nom</th><th>Lien</th><th>Téléphone</th><th>Email</th><th>Principal</th><th>Compte</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let t of tuteurs">
+                <td>{{ t.prenom }} {{ t.nom }}</td>
+                <td>{{ t.lienParente }}</td>
+                <td>{{ t.telephone }}</td>
+                <td>{{ t.email || '—' }}</td>
+                <td><span class="badge-statut badge-statut--vert" *ngIf="t.tuteurPrincipal">Oui</span></td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="t.utilisateurId">Créé</span>
+                  <span class="text-muted" *ngIf="!t.utilisateurId">—</span>
+                </td>
+              </tr>
+              <tr *ngIf="!tuteurs.length"><td colspan="6" class="text-center text-muted py-4">Aucun tuteur enregistré.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Scolarité -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'scolarite'">
+        <p class="text-muted small mb-3">Historique des inscriptions, de la plus récente à la plus ancienne.</p>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Date</th><th>Classe</th><th>Type</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let i of historiqueInscriptions">
+                <td>{{ i.dateInscription | date:'dd/MM/yyyy' }}</td>
+                <td>{{ nomClasse(i.classeId) }}</td>
+                <td>
+                  <span *ngIf="i.type === 'NOUVELLE'">Nouvelle inscription</span>
+                  <span *ngIf="i.type === 'REINSCRIPTION'">Réinscription</span>
+                  <span *ngIf="i.type === 'REDOUBLEMENT'">Redoublement</span>
+                </td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="i.statut === 'VALIDE'">Validé</span>
+                  <span class="badge-statut badge-statut--orange" *ngIf="i.statut === 'EN_ATTENTE'">En attente</span>
+                  <span class="badge-statut badge-statut--orange" *ngIf="i.statut === 'INCOMPLET'">Incomplet</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="i.statut === 'REJETE'">Rejeté</span>
+                </td>
+              </tr>
+              <tr *ngIf="!historiqueInscriptions.length"><td colspan="4" class="text-center text-muted py-4">Aucune inscription enregistrée.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Absences -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'absences'">
+        <p class="text-muted small mb-3">Année scolaire {{ anneeLibelle }}.</p>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Date</th><th>Type</th><th>Justification</th><th>Motif</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let a of absences">
+                <td>{{ a.date | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span *ngIf="a.type === 'ABSENCE'">Absence</span>
+                  <span *ngIf="a.type === 'RETARD'">Retard</span>
+                  <span *ngIf="a.type !== 'ABSENCE' && a.type !== 'RETARD'">{{ a.type }}</span>
+                </td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="a.statutJustification === 'JUSTIFIE'">Justifié</span>
+                  <span class="badge-statut badge-statut--orange" *ngIf="a.statutJustification === 'EN_ATTENTE'">En attente</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="a.statutJustification === 'NON_JUSTIFIE'">Non justifié</span>
+                </td>
+                <td>{{ a.motif || '—' }}</td>
+              </tr>
+              <tr *ngIf="!absences.length"><td colspan="4" class="text-center text-muted py-4">Aucune absence sur l'année en cours.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Résultats -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'resultats'">
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Date de génération</th><th>Moyenne générale</th><th>Rang</th><th>Statut</th><th class="text-end">PDF</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let b of bulletins">
+                <td>{{ b.dateGeneration | date:'dd/MM/yyyy' }}</td>
+                <td>{{ b.moyenneGenerale ?? '—' }}</td>
+                <td>{{ b.rang ?? '—' }}</td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="b.statut === 'PUBLIE'">Publié</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="b.statut === 'BROUILLON'">Brouillon</span>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn-icone" [disabled]="!b.fichierPdf" title="Télécharger" (click)="telechargerBulletin(b)">
+                    <i-feather name="download" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!bulletins.length"><td colspan="5" class="text-center text-muted py-4">Aucun bulletin généré.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Paiements -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'paiements'">
+        <p class="text-muted small mb-3">Année scolaire {{ anneeLibelle }}.</p>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Statut</th><th>N° reçu</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let p of paiements">
+                <td>{{ p.datePaiement | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span *ngIf="p.type === 'FRAIS_INSCRIPTION'">Frais d'inscription</span>
+                  <span *ngIf="p.type === 'TRANCHE_SCOLARITE'">Tranche de scolarité</span>
+                </td>
+                <td>{{ p.montant | number }} FCFA</td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="p.statut === 'PAYE'">Payé</span>
+                  <span class="badge-statut badge-statut--orange" *ngIf="p.statut === 'PARTIEL'">Partiel</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="p.statut === 'IMPAYE'">Impayé</span>
+                </td>
+                <td>{{ p.numeroRecu || '—' }}</td>
+              </tr>
+              <tr *ngIf="!paiements.length"><td colspan="5" class="text-center text-muted py-4">Aucun paiement enregistré sur l'année en cours.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Carte élève -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'carte'">
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Version</th><th>Édition</th><th>Validité</th><th>Statut</th><th class="text-end">PDF</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let c of cartes">
+                <td>v{{ c.numeroVersion }}</td>
+                <td>{{ c.dateEdition | date:'dd/MM/yyyy' }}</td>
+                <td>{{ c.dateValidite | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="badge-statut badge-statut--vert" *ngIf="c.statut === 'ACTIVE'">Active</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="c.statut === 'EXPIREE'">Expirée</span>
+                  <span class="badge-statut badge-statut--gris" *ngIf="c.statut === 'ANNULEE'">Annulée</span>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn-icone" [disabled]="!c.fichierPdf" title="Télécharger" (click)="telechargerCarte(c)">
+                    <i-feather name="download" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!cartes.length"><td colspan="5" class="text-center text-muted py-4">Aucune carte générée.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Documents -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'documents'">
+        <p class="text-muted small mb-3">Pièces justificatives du dossier d'inscription le plus récent.</p>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Type</th><th>Fichier</th><th>Ajouté le</th><th class="text-end">Voir</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let p of pieces">
+                <td>{{ p.type }}</td>
+                <td>{{ p.nomFichierOriginal }}</td>
+                <td>{{ p.dateAjout | date:'dd/MM/yyyy' }}</td>
+                <td class="text-end">
+                  <button type="button" class="btn-icone" title="Voir" (click)="voirPiece(p)">
+                    <i-feather name="eye" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!pieces.length"><td colspan="4" class="text-center text-muted py-4">Aucune pièce justificative.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Discipline -->
+      <div class="carte-arrondie" *ngIf="ongletActif === 'discipline'">
+        <h6 class="mb-3">Incidents disciplinaires</h6>
+        <div class="table-responsive mb-4">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Date</th><th>Motif</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let i of incidents">
+                <td>{{ i.date | date:'dd/MM/yyyy' }}</td>
+                <td>{{ i.motif }}</td>
+              </tr>
+              <tr *ngIf="!incidents.length"><td colspan="2" class="text-center text-muted py-4">Aucun incident enregistré.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h6 class="mb-3">Lettres d'avertissement</h6>
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead><tr><th>Période</th><th>Abs. non justifiées</th><th>Retards non justifiés</th><th class="text-end">PDF</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let l of lettres">
+                <td>{{ l.dateDebut | date:'dd/MM/yyyy' }} - {{ l.dateFin | date:'dd/MM/yyyy' }}</td>
+                <td>{{ l.absencesNonJustifiees }}</td>
+                <td>{{ l.retardsNonJustifies }}</td>
+                <td class="text-end">
+                  <button type="button" class="btn-icone" title="Télécharger" (click)="telechargerLettre(l)">
+                    <i-feather name="download" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!lettres.length"><td colspan="4" class="text-center text-muted py-4">Aucune lettre d'avertissement.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</section>

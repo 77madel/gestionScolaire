@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -22,11 +22,17 @@ function motDePasseRobusteValidator(control: AbstractControl): ValidationErrors 
   templateUrl: './mon-compte.component.html',
   styleUrls: ['./mon-compte.component.scss'],
 })
-export class MonCompteComponent implements OnInit {
+export class MonCompteComponent implements OnInit, OnDestroy {
   profil: UtilisateurDto | null = null;
   chargement = true;
   erreur = '';
   readonly Role = Role;
+
+  // --- Photo de profil ---
+  photoPreviewUrl: string | null = null;
+  photoSelectionnee: File | null = null;
+  photoEnCours = false;
+  photoErreur = '';
 
   libellesRole: Record<Role, string> = {
     [Role.ADMINISTRATEUR]: 'Administrateur',
@@ -76,6 +82,7 @@ export class MonCompteComponent implements OnInit {
         this.profil = profil;
         this.formProfil.patchValue(profil);
         this.chargement = false;
+        if (profil.photo) this.chargerPhoto();
       },
       error: () => {
         this.erreur = 'Impossible de charger votre profil.';
@@ -84,9 +91,50 @@ export class MonCompteComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    if (this.photoPreviewUrl) URL.revokeObjectURL(this.photoPreviewUrl);
+  }
+
+  private chargerPhoto(): void {
+    this.monCompteService.obtenirPhoto().subscribe({
+      next: (blob) => (this.photoPreviewUrl = URL.createObjectURL(blob)),
+      error: () => (this.photoPreviewUrl = null),
+    });
+  }
+
+  onPhotoSelectionnee(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const fichier = input.files?.[0] ?? null;
+    this.photoErreur = '';
+    this.photoSelectionnee = fichier;
+    if (fichier) {
+      if (this.photoPreviewUrl) URL.revokeObjectURL(this.photoPreviewUrl);
+      this.photoPreviewUrl = URL.createObjectURL(fichier);
+    }
+  }
+
+  televerserPhoto(): void {
+    if (!this.photoSelectionnee) return;
+    this.photoEnCours = true;
+    this.photoErreur = '';
+    this.monCompteService.uploaderPhoto(this.photoSelectionnee).subscribe({
+      next: (profil) => {
+        this.profil = profil;
+        this.photoSelectionnee = null;
+        this.photoEnCours = false;
+        Swal.fire({ icon: 'success', title: 'Photo de profil mise à jour', timer: 1500, showConfirmButton: false });
+      },
+      error: (err) => {
+        this.photoEnCours = false;
+        this.photoErreur = err?.error?.message || "Échec de l'envoi de la photo.";
+      },
+    });
+  }
+
   enregistrerProfil(): void {
     if (this.formProfil.invalid) {
       this.formProfil.markAllAsTouched();
+      this.erreurProfil = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrementProfil = true;
@@ -127,6 +175,7 @@ export class MonCompteComponent implements OnInit {
   enregistrerMotDePasse(): void {
     if (this.formMotDePasse.invalid) {
       this.formMotDePasse.markAllAsTouched();
+      this.erreurMotDePasse = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     const { ancienMotDePasse, nouveauMotDePasse, confirmationMotDePasse } = this.formMotDePasse.value;

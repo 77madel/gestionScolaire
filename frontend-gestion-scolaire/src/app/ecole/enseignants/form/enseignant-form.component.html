@@ -16,11 +16,19 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="nom">
+              <input type="text" class="form-control" formControlName="nom"
+                     [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('nom')?.invalid && form.get('nom')?.touched">
+                Le nom est obligatoire.
+              </p>
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Prénom *</label>
-              <input type="text" class="form-control" formControlName="prenom">
+              <input type="text" class="form-control" formControlName="prenom"
+                     [class.is-invalid]="form.get('prenom')?.invalid && form.get('prenom')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('prenom')?.invalid && form.get('prenom')?.touched">
+                Le prénom est obligatoire.
+              </p>
             </div>
           </div>
 
@@ -39,19 +47,34 @@
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Téléphone</label>
-              <input type="text" class="form-control" formControlName="telephone">
+              <input type="text" class="form-control" formControlName="telephone"
+                     [class.is-invalid]="form.get('telephone')?.invalid && form.get('telephone')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('telephone')?.invalid && form.get('telephone')?.touched">
+                Numéro de téléphone invalide (chiffres uniquement, 8 à 20 caractères).
+              </p>
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">E-mail <span *ngIf="!modeEdition">*</span></label>
-              <input type="email" class="form-control" formControlName="email">
+              <input type="email" class="form-control" formControlName="email"
+                     [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
               <small class="text-muted" *ngIf="!modeEdition">Les identifiants de connexion y seront envoyés.</small>
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.errors?.['required'] && form.get('email')?.touched">
+                L'e-mail est obligatoire à la création : les identifiants de connexion y seront envoyés.
+              </p>
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.errors?.['email'] && form.get('email')?.touched">
+                Adresse e-mail invalide.
+              </p>
             </div>
           </div>
 
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Date d'embauche</label>
-              <input type="date" class="form-control" formControlName="dateEmbauche">
+              <input type="date" class="form-control" formControlName="dateEmbauche"
+                     [class.is-invalid]="form.get('dateEmbauche')?.invalid && form.get('dateEmbauche')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('dateEmbauche')?.invalid && form.get('dateEmbauche')?.touched">
+                La date d'embauche ne peut pas être dans le futur.
+              </p>
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Statut</label>
@@ -72,14 +95,10 @@
 
           <div *ngIf="!modeEdition">
             <h6 class="mb-3 mt-4">Compte de connexion</h6>
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Identifiant de connexion *</label>
-                <input type="text" class="form-control" formControlName="login">
-              </div>
-            </div>
             <p class="text-muted small">
-              Un mot de passe sera généré automatiquement et envoyé par e-mail. Il devra être changé à la première connexion.
+              L'identifiant de connexion et un mot de passe provisoire seront générés automatiquement
+              à partir du nom et du prénom, puis envoyés par e-mail. Le mot de passe devra être changé
+              à la première connexion.
             </p>
           </div>
 

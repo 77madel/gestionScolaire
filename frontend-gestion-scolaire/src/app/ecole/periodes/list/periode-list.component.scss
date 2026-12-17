@@ -1,0 +1,83 @@
+@import '../../_ui-ecole.scss';
+
+/* ---------- Ligne "période" (spécifique à cette page) ---------- */
+.annee-ligne {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--ui-surface-sunken);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  border: 2px solid transparent;
+  transition: all 0.15s ease;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &--active {
+    background: var(--ui-badge-vert-bg);
+    border-color: var(--ui-badge-vert-text);
+  }
+
+  &__icone {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &--active {
+      background: var(--ui-badge-vert-bg);
+      color: var(--ui-badge-vert-text);
+    }
+  }
+
+  &__infos {
+    flex-grow: 1;
+    min-width: 0;
+  }
+
+  &__libelle {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ui-text);
+  }
+
+  &__dates {
+    font-size: 0.78rem;
+    color: var(--ui-text-muted);
+    font-weight: 600;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  .annee-ligne {
+    flex-wrap: wrap;
+
+    &__infos {
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    &__actions {
+      order: 3;
+      margin-left: auto;
+    }
+
+    .badge-statut {
+      order: 2;
+    }
+  }
+}

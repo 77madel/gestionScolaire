@@ -29,6 +29,7 @@ export class CarteEleveParametrageComponent implements OnInit, OnDestroy {
   logoSelectionne: File | null = null;
   logoEnCours = false;
   logoErreur = '';
+  logoSucces = false;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -97,11 +98,13 @@ export class CarteEleveParametrageComponent implements OnInit, OnDestroy {
     if (!this.etablissement || !this.logoSelectionne) return;
     this.logoEnCours = true;
     this.logoErreur = '';
+    this.logoSucces = false;
     this.etablissementService.uploaderLogo(this.etablissement.id, this.logoSelectionne).subscribe({
       next: (etab) => {
         this.etablissement = etab;
         this.logoEnCours = false;
         this.logoSelectionne = null;
+        this.logoSucces = true;
       },
       error: (err) => {
         this.logoEnCours = false;
@@ -113,6 +116,7 @@ export class CarteEleveParametrageComponent implements OnInit, OnDestroy {
   enregistrer(): void {
     if (!this.etablissement || this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;

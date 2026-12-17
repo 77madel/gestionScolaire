@@ -349,11 +349,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
       next: (profil) => {
         this.userFullName = `${profil.prenom} ${profil.nom}`;
         this.userType = LIBELLES_ROLE[profil.role];
+        if (profil.photo) {
+          this.monCompteService.obtenirPhoto().subscribe({
+            next: (blob) => (this.userImg = URL.createObjectURL(blob)),
+            error: () => {},
+          });
+        }
       },
     });
   }
   ngOnDestroy() {
     this.routerObj.unsubscribe();
+    if (this.userImg) URL.revokeObjectURL(this.userImg);
   }
   initLeftSidebar() {
     // eslint-disable-next-line @typescript-eslint/no-this-alias

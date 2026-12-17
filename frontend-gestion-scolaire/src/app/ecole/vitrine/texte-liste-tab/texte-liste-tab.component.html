@@ -1,0 +1,79 @@
+<div class="carte-arrondie">
+  <div class="vt-entete">
+    <div class="vt-entete__icone"><i-feather [name]="type === 'formations' ? 'book-open' : 'award'" class="icon-22"></i-feather></div>
+    <div class="vt-entete__texte">
+      <h5 class="vt-entete__titre">
+        {{ libelles.titre }}
+        <span class="vt-entete__compteur" *ngIf="!chargement">{{ elements.length }}</span>
+      </h5>
+      <p class="vt-entete__aide">{{ libelles.aide }}</p>
+    </div>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()" *ngIf="!formulaireOuvert">
+      <i-feather name="plus" class="icon-16"></i-feather> {{ libelles.nouveau }}
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+  <form [formGroup]="form" (ngSubmit)="enregistrer()" *ngIf="formulaireOuvert" class="vt-formulaire">
+    <div class="vt-formulaire__titre">
+      <i-feather [name]="editionId ? 'edit-2' : 'plus-circle'" class="icon-16"></i-feather>
+      {{ editionId ? 'Modifier' : libelles.nouveau }}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-9">
+        <label class="form-label">Titre *</label>
+        <input type="text" class="form-control" formControlName="titre" [maxlength]="type === 'formations' ? 100 : 150"
+               [placeholder]="libelles.placeholderTitre"
+               [class.is-invalid]="form.get('titre')?.invalid && form.get('titre')?.touched">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Position</label>
+        <input type="number" class="form-control" formControlName="ordre" min="1"
+               [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" formControlName="description" rows="3" [placeholder]="libelles.placeholderDescription"></textarea>
+      </div>
+    </div>
+    <div class="vt-formulaire__actions">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement">
+        <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+        <i-feather name="check" class="icon-16" *ngIf="!enregistrement"></i-feather> Enregistrer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler</button>
+    </div>
+  </form>
+
+  <div class="vt-chargement" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+  <div class="vt-grille vt-grille--large" *ngIf="!chargement && elements.length">
+    <div class="vt-carte" *ngFor="let e of elements" [class.vt-carte--edition]="formulaireOuvert && editionId === e.id">
+      <div class="vt-carte__corps">
+        <div class="vt-carte__ligne">
+          <span class="vt-carte__ordre vt-carte__ordre--inline">{{ e.ordre }}</span>
+          <h6 class="vt-carte__titre flex-grow-1">{{ e.titre }}</h6>
+          <div class="vt-carte__actions">
+            <button type="button" class="btn-icone" title="Modifier" (click)="modifier(e)">
+              <i-feather name="edit-2" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(e)">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+        <p class="vt-carte__texte">{{ e.description || 'Pas de description.' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="vt-vide" *ngIf="!chargement && !elements.length && !formulaireOuvert">
+    <div class="vt-vide__icone"><i-feather [name]="type === 'formations' ? 'book-open' : 'award'" class="icon-32"></i-feather></div>
+    <div class="vt-vide__titre">Rien pour l'instant</div>
+    <p class="vt-vide__texte">{{ libelles.vide }}</p>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()">
+      <i-feather name="plus" class="icon-16"></i-feather> {{ libelles.nouveau }}
+    </button>
+  </div>
+</div>

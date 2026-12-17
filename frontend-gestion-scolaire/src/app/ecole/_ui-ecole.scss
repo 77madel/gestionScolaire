@@ -357,6 +357,11 @@
     background: #c62828;
     &:hover:not(:disabled) { background: #ab2121; }
   }
+
+  &--bleu {
+    background: #1565c0;
+    &:hover:not(:disabled) { background: #0d4e9c; }
+  }
 }
 
 /* Bouton "plus d'actions" (menu regroupant les actions secondaires d'une ligne) */

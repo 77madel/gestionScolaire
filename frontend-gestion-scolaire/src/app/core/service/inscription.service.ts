@@ -17,10 +17,15 @@ export class InscriptionService {
     return this.http.get<InscriptionDto>(`${this.base}/${id}`);
   }
 
-  findByClasse(classeId: string, options?: { page?: number; size?: number }): Observable<Page<InscriptionDto>> {
-    const params = new HttpParams()
+  /** actifsUniquement=true exclut les élèves marqués sortis - à utiliser pour l'appel et les cartes élèves. */
+  findByClasse(
+    classeId: string,
+    options?: { page?: number; size?: number; actifsUniquement?: boolean }
+  ): Observable<Page<InscriptionDto>> {
+    let params = new HttpParams()
       .set('page', options?.page ?? 0)
       .set('size', options?.size ?? 50);
+    if (options?.actifsUniquement) params = params.set('actifsUniquement', true);
     return this.http.get<Page<InscriptionDto>>(`${this.base}/classe/${classeId}`, { params });
   }
 

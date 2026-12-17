@@ -1,0 +1,101 @@
+<div class="carte-arrondie">
+  <div class="vt-entete">
+    <div class="vt-entete__icone"><i-feather name="message-circle" class="icon-22"></i-feather></div>
+    <div class="vt-entete__texte">
+      <h5 class="vt-entete__titre">
+        Témoignages
+        <span class="vt-entete__compteur" *ngIf="!chargement">{{ temoignages.length }}</span>
+      </h5>
+      <p class="vt-entete__aide">Ce que disent vos lauréats : ils défilent automatiquement sur le site, avec leur photo.</p>
+    </div>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()" *ngIf="!formulaireOuvert">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau témoignage
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+  <form [formGroup]="form" (ngSubmit)="enregistrer()" *ngIf="formulaireOuvert" class="vt-formulaire">
+    <div class="vt-formulaire__titre">
+      <i-feather [name]="editionId ? 'edit-2' : 'plus-circle'" class="icon-16"></i-feather>
+      {{ editionId ? 'Modifier le témoignage' : 'Nouveau témoignage' }}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label">Nom *</label>
+        <input type="text" class="form-control" formControlName="nom" placeholder="Ex. Awa Diallo"
+               [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Promotion</label>
+        <input type="text" class="form-control" formControlName="promotion" placeholder="Ex. Promotion 2022">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Position</label>
+        <input type="number" class="form-control" formControlName="ordre" min="1"
+               [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+      </div>
+      <div class="col-md-7">
+        <label class="form-label">Citation *</label>
+        <textarea class="form-control" formControlName="citation" rows="4" placeholder="Ex. Un encadrement de qualité et des enseignants passionnés."
+                  [class.is-invalid]="form.get('citation')?.invalid && form.get('citation')?.touched"></textarea>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Photo</label>
+        <label class="vt-fichier">
+          <span class="vt-fichier__apercu"><i-feather name="camera" class="icon-20"></i-feather></span>
+          <span class="vt-fichier__texte">
+            <span class="vt-fichier__nom">{{ fichierPhoto?.name || (editionId ? 'Changer la photo' : 'Choisir une photo') }}</span>
+            <span class="vt-fichier__aide">JPEG ou PNG, 3 Mo maximum</span>
+          </span>
+          <input type="file" accept="image/jpeg, image/png" hidden (change)="surFichierSelectionne($event)">
+        </label>
+      </div>
+    </div>
+    <div class="vt-formulaire__actions">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enregistrement">
+        <span class="spinner-border spinner-border-sm" *ngIf="enregistrement"></span>
+        <i-feather name="check" class="icon-16" *ngIf="!enregistrement"></i-feather> Enregistrer
+      </button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler</button>
+    </div>
+  </form>
+
+  <div class="vt-chargement" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+  <div class="vt-grille vt-grille--large" *ngIf="!chargement && temoignages.length">
+    <div class="vt-carte" *ngFor="let t of temoignages" [class.vt-carte--edition]="formulaireOuvert && editionId === t.id">
+      <div class="vt-carte__corps">
+        <div class="vt-carte__ligne align-items-center">
+          <div class="vt-fichier__apercu rounded-circle" style="width: 48px; height: 48px;">
+            <img *ngIf="t.photo" [src]="photoUrl(t)" [alt]="t.nom" loading="lazy">
+            <strong *ngIf="!t.photo">{{ t.nom.charAt(0) | uppercase }}</strong>
+          </div>
+          <div class="min-w-0 flex-grow-1">
+            <h6 class="vt-carte__titre">{{ t.nom }}</h6>
+            <div class="vt-carte__sous-titre" *ngIf="t.promotion">{{ t.promotion }}</div>
+          </div>
+          <div class="vt-carte__actions">
+            <button type="button" class="btn-icone" title="Modifier" (click)="modifier(t)">
+              <i-feather name="edit-2" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(t)">
+              <i-feather name="trash-2" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+        <p class="vt-carte__texte fst-italic">« {{ t.citation }} »</p>
+        <div class="vt-carte__meta"><span>Position {{ t.ordre }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vt-vide" *ngIf="!chargement && !temoignages.length && !formulaireOuvert">
+    <div class="vt-vide__icone"><i-feather name="message-circle" class="icon-32"></i-feather></div>
+    <div class="vt-vide__titre">Aucun témoignage</div>
+    <p class="vt-vide__texte">Les avis de vos anciens élèves sont votre meilleure publicité.</p>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()">
+      <i-feather name="plus" class="icon-16"></i-feather> Nouveau témoignage
+    </button>
+  </div>
+</div>

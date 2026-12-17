@@ -9,13 +9,15 @@ $or: #b8923f;
 .carte-eleve {
   container-type: inline-size;
   position: relative;
+  isolation: isolate; // le filigrane (z-index négatif) ne doit jamais déborder sur la carte voisine
   // Un peu plus haute que le format badge classique (1.6/1) : laisse la place
   // au titre du bandeau et au slogan de pied de page sans écraser le reste.
   aspect-ratio: 1.45 / 1;
-  background: #f1f2f4;
+  background: #f4f5f7;
   border-radius: 0;
+  border: 1px solid rgba(0, 0, 0, .06);
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 24px rgba(16, 24, 40, .14);
   color: var(--carte-c1, $marine);
   font-family: 'Segoe UI', Roboto, Arial, sans-serif;
   display: flex;
@@ -24,8 +26,27 @@ $or: #b8923f;
   &.carte-inactive { filter: grayscale(.6); opacity: .85; }
 }
 
+// Texture "guilloché" discrète en fond de carte (micro-pointillé répété, façon billet/papier
+// sécurisé) - purement décorative, en CSS pur (pas d'image) pour ne rien ajouter au poids de
+// page ni dépendre d'un asset externe.
+.carte-eleve::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--carte-c1, $marine) 1px, transparent 1.6px);
+  background-size: 5.5cqw 5.5cqw;
+  opacity: .05;
+}
+
 .ce-entete {
-  background: var(--carte-c1, $marine);
+  position: relative;
+  z-index: 1;
+  // Dégradé diagonal entre les deux couleurs du paramétrage uniquement (pas de color-mix()) :
+  // html2canvas (utilisé pour l'aperçu PDF de la carte) ne sait parser que rgb()/rgba()/hsl()/hsla()
+  // et lève une exception sur toute autre fonction CSS de couleur, ce qui faisait échouer l'aperçu.
+  background: linear-gradient(135deg, var(--carte-c1, $marine) 40%, var(--carte-c2, $or) 150%);
   min-height: 25%;
   display: flex;
   align-items: center;
@@ -34,9 +55,10 @@ $or: #b8923f;
   color: #fff;
 }
 .ce-logo {
-  width: 11cqw; height: 11cqw; flex: none; border-radius: 0;
-  background: rgba(255, 255, 255, .12); display: flex; align-items: center; justify-content: center;
+  width: 11cqw; height: 11cqw; flex: none; border-radius: 1.4cqw;
+  background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center;
   overflow: hidden; font-size: 6cqw;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
   img { width: 100%; height: 100%; object-fit: contain; }
 }
 .ce-etab { flex: 1; min-width: 0; }
@@ -48,22 +70,58 @@ $or: #b8923f;
   font-size: 1.7cqw; font-style: italic; color: var(--carte-c2, $or); margin-top: .2cqw;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.ce-etab-sous { font-size: 2.2cqw; color: var(--carte-c2, $or); font-weight: 600; margin-top: .3cqw; }
+.ce-etab-sous { font-size: 2.2cqw; color: rgba(255, 255, 255, .78); font-weight: 600; margin-top: .3cqw; }
 .ce-badge {
-  font-size: 2.1cqw; font-weight: 700; border: .3cqw solid var(--carte-c2, $or); border-radius: 0;
-  padding: 1cqw 1.8cqw; color: #fff; text-align: center; white-space: nowrap;
-  &.ce-badge-ko { border-color: #d9534f; color: #ffb3b0; }
+  display: inline-flex; align-items: center; gap: .6cqw;
+  font-size: 2cqw; font-weight: 700; border-radius: 50px;
+  background: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 0 0 .25cqw var(--carte-c2, $or);
+  padding: 1cqw 2.2cqw 1cqw 1.4cqw; color: #fff; text-align: center; white-space: nowrap; flex: none;
+
+  &::before {
+    content: '✓'; display: inline-flex; align-items: center; justify-content: center;
+    width: 3cqw; height: 3cqw; border-radius: 50%; background: var(--carte-c2, $or); color: #fff;
+    font-size: 2.1cqw; font-weight: 900; flex: none;
+  }
+  &.ce-badge-ko {
+    box-shadow: inset 0 0 0 .25cqw #e26a66;
+    &::before { content: '✕'; background: #d9534f; }
+  }
 }
-.ce-vague { height: 1.1cqw; background: linear-gradient(90deg, var(--carte-c1, $marine) 0 35%, var(--carte-c2, $or) 35% 100%); flex: none; }
+
+// Liseré diagonal (au lieu d'un simple trait horizontal bicolore) : donne un effet "ruban" plus
+// dynamique qu'une barre plate, tout en restant un dégradé CSS pur (pas d'image/svg externe).
+.ce-vague {
+  height: 1.3cqw; flex: none; position: relative; z-index: 1;
+  background: linear-gradient(100deg,
+    var(--carte-c1, $marine) 0%, var(--carte-c1, $marine) 32%,
+    var(--carte-c2, $or) 32%, var(--carte-c2, $or) 38%,
+    var(--carte-c1, $marine) 38%, var(--carte-c1, $marine) 100%);
+}
 
 .ce-corps {
-  flex: 1; display: flex; gap: 3cqw; padding: 2.4cqw 4cqw .6cqw; min-height: 0; overflow: hidden;
+  position: relative; z-index: 1;
+  flex: 1; display: flex; gap: 3cqw; padding: 2.6cqw 4cqw .6cqw; min-height: 0; overflow: hidden;
 }
 .ce-photo {
-  width: 22cqw; height: 28cqw; flex: none; border: .5cqw solid var(--carte-c1, $marine);
-  overflow: hidden; background: #d9dde5; display: flex; align-items: center; justify-content: center;
-  img { width: 100%; height: 100%; object-fit: cover; }
-  span { font-size: 8cqw; font-weight: 800; color: var(--carte-c1, $marine); opacity: .6; }
+  position: relative;
+  width: 22cqw; height: 28cqw; flex: none; border-radius: 1.6cqw;
+  padding: .45cqw;
+  background: linear-gradient(160deg, var(--carte-c1, $marine), var(--carte-c2, $or));
+  box-shadow: 0 .6cqw 1.4cqw rgba(0, 0, 0, .18);
+
+  // Cadre blanc entre la bordure dégradée et la photo elle-même : effet "polaroid" soigné.
+  &::after {
+    content: ''; position: absolute; inset: .45cqw; border-radius: 1.1cqw; background: #e3e7ee; z-index: 0;
+  }
+  img, span {
+    position: relative; z-index: 1;
+  }
+  img { width: 100%; height: 100%; object-fit: cover; border-radius: 1.1cqw; display: block; }
+  span {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 8cqw; font-weight: 800; color: var(--carte-c1, $marine); opacity: .55;
+  }
 }
 .ce-infos { flex: 1; min-width: 0; }
 .ce-nom {
@@ -71,37 +129,59 @@ $or: #b8923f;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ce-role {
-  font-size: 2.8cqw; font-weight: 700; color: var(--carte-c2, $or); margin-top: .6cqw;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: inline-block; font-size: 2.6cqw; font-weight: 700; color: #fff; margin-top: .8cqw;
+  background: var(--carte-c2, $or); border-radius: 50px; padding: .35cqw 1.8cqw;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
-hr { border: 0; border-top: .25cqw solid #b9bec9; margin: 1cqw 0; }
+hr { border: 0; border-top: .25cqw dashed #c3c9d4; margin: 1.3cqw 0 1cqw; }
 .ce-ligne {
-  display: flex; flex-direction: column; font-size: 2.6cqw; margin-bottom: .6cqw; line-height: 1.1;
+  display: flex; flex-direction: column; font-size: 2.6cqw; margin-bottom: .7cqw; line-height: 1.15;
   &:last-child { margin-bottom: 0; }
-  span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 }
-.ce-lib { font-size: 2.1cqw; font-weight: 800; letter-spacing: .1cqw; text-transform: uppercase; }
+.ce-lib {
+  font-size: 1.9cqw; font-weight: 800; letter-spacing: .12cqw; text-transform: uppercase;
+  color: var(--carte-c2, $or);
+}
 
 .ce-qr {
+  position: relative; z-index: 1;
   width: 15cqw; flex: none; text-align: center; align-self: flex-end;
-  img { width: 100%; background: #fff; padding: 1cqw; border: .3cqw solid var(--carte-c1, $marine); box-sizing: border-box; }
-  .ce-qr-lib { font-size: 1.5cqw; font-weight: 700; margin-top: .8cqw; background: var(--carte-c2, $or); color: #fff; padding: .4cqw 0; }
+
+  img {
+    width: 100%; background: #fff; padding: 1.1cqw; box-sizing: border-box; border-radius: .8cqw;
+    box-shadow: 0 .4cqw 1cqw rgba(0, 0, 0, .14);
+  }
+  // Coins "viseur" façon scanner plutôt qu'un simple cadre plein, pour suggérer la vérification.
+  &::before, &::after {
+    content: ''; position: absolute; width: 2.4cqw; height: 2.4cqw; border: .35cqw solid var(--carte-c2, $or);
+    top: -.2cqw;
+  }
+  &::before { left: -.2cqw; border-right: 0; border-bottom: 0; border-radius: .4cqw 0 0 0; }
+  &::after { right: -.2cqw; border-left: 0; border-bottom: 0; border-radius: 0 .4cqw 0 0; }
+  .ce-qr-lib {
+    font-size: 1.4cqw; font-weight: 700; margin-top: .8cqw; letter-spacing: .04cqw;
+    color: var(--carte-c1, $marine); opacity: .75;
+  }
 }
 
 .ce-pied {
+  position: relative; z-index: 1;
   display: flex; align-items: stretch; justify-content: space-between;
-  background: var(--carte-c1, $marine); color: #fff; padding: 1.1cqw 4cqw;
+  background: var(--carte-c1, $marine); color: #fff; padding: 1.2cqw 4cqw;
+  border-top: .3cqw solid var(--carte-c2, $or);
 }
 .ce-matricule {
   display: flex; flex-direction: column;
-  span { font-size: 1.8cqw; letter-spacing: .15cqw; opacity: .8; }
-  strong { font-size: 3.6cqw; color: var(--carte-c2, $or); letter-spacing: .1cqw; }
+  span { font-size: 1.7cqw; letter-spacing: .18cqw; opacity: .75; text-transform: uppercase; }
+  strong { font-size: 3.6cqw; color: var(--carte-c2, $or); letter-spacing: .12cqw; }
 }
-.ce-signature { align-self: flex-end; font-size: 2cqw; opacity: .8; border-top: .25cqw solid rgba(255, 255, 255, .6); padding-top: .6cqw; }
+.ce-signature { align-self: flex-end; font-size: 1.9cqw; opacity: .8; border-top: .25cqw solid rgba(255, 255, 255, .5); padding-top: .6cqw; }
 
 .ce-slogan {
-  background: var(--carte-c1, $marine); color: var(--carte-c2, $or); text-align: center;
-  font-size: 1.3cqw; font-weight: 700; letter-spacing: .1cqw; padding: .35cqw 2cqw; flex: none;
+  position: relative; z-index: 1;
+  background: var(--carte-c1, $marine); // pas de color-mix() : html2canvas (aperçu PDF) ne le supporte pas
+  color: var(--carte-c2, $or); text-align: center;
+  font-size: 1.3cqw; font-weight: 700; letter-spacing: .12cqw; padding: .4cqw 2cqw; flex: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  border-top: 1px solid rgba(255, 255, 255, .15);
 }

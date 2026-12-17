@@ -176,6 +176,20 @@
   }
 }
 
+/* ---------- Statistiques financières ---------- */
+.statistique-carte {
+  background: var(--ui-surface-sunken);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  height: 100%;
+
+  &--negatif {
+    background: var(--ui-badge-orange-bg);
+
+    strong { color: #d9534f; }
+  }
+}
+
 /* ---------- Badges de statut (décisions, élèves) ---------- */
 .badge-statut {
   font-size: 0.72rem;

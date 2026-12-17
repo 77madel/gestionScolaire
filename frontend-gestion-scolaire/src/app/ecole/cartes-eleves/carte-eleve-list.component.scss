@@ -51,6 +51,24 @@
   }
 }
 
+.photo-saisie-cadre {
+  width: 160px;
+  height: 200px;
+  border-radius: 10px;
+  background: #e3e7ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 48px;
+  font-weight: 800;
+  color: #0b1f4d;
+  opacity: .9;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, .14);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
 @media print {
   .no-print { display: none !important; }
   .cartes-grille { grid-template-columns: repeat(3, 1fr); gap: 4mm; }

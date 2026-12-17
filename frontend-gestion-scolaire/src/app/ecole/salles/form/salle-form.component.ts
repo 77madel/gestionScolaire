@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SalleService } from '@core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-salle-form',
@@ -45,6 +46,7 @@ export class SalleFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
@@ -55,7 +57,10 @@ export class SalleFormComponent implements OnInit {
       : this.salleService.create(this.form.value);
 
     operation.subscribe({
-      next: () => this.router.navigate(['/ecole/salles']),
+      next: () => {
+        Swal.fire({ icon: 'success', title: 'Salle enregistrée', timer: 1500, showConfirmButton: false });
+        this.router.navigate(['/ecole/salles']);
+      },
       error: (err) => {
         this.enregistrement = false;
         this.erreur = err?.message || "Échec de l'enregistrement.";

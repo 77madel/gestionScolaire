@@ -1,0 +1,15 @@
+@import '../../_ui-ecole.scss';
+
+.fiche-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #0b1f4d;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex: none;
+}

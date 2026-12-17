@@ -115,6 +115,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
       next: () => {
         this.reglagesEnregistrement = false;
         this.periodes = this.periodes.map((p) => ({ ...p, periodeFinale: p.id === this.periodeFinaleId }));
+        Swal.fire({ icon: 'success', title: 'Période finale définie', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.reglagesEnregistrement = false;
@@ -125,6 +126,10 @@ export class DecisionFinAnneeListComponent implements OnInit {
 
   enregistrerSeuilPassage(): void {
     if (!this.etablissement || this.seuilPassage === null) return;
+    if (this.seuilPassage < 0 || this.seuilPassage > 20) {
+      this.reglagesErreur = 'Le seuil de passage doit être compris entre 0 et 20.';
+      return;
+    }
     this.reglagesEnregistrement = true;
     this.reglagesErreur = '';
     const dto = { ...this.etablissement, seuilPassage: this.seuilPassage };
@@ -132,6 +137,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
       next: (etab) => {
         this.etablissement = etab;
         this.reglagesEnregistrement = false;
+        Swal.fire({ icon: 'success', title: 'Seuil de passage enregistré', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.reglagesEnregistrement = false;
@@ -235,13 +241,13 @@ export class DecisionFinAnneeListComponent implements OnInit {
   valider(decision: DecisionFinAnneeDto): void {
     const utilisateurId = this.authService.sessionValue?.userId;
     if (!utilisateurId) {
-      alert('Session expirée, veuillez vous reconnecter.');
+      Swal.fire({ icon: 'warning', title: 'Session expirée', text: 'Veuillez vous reconnecter.' });
       return;
     }
 
     const niveauChoisi = this.niveauChoisiParDecision[decision.id];
     if (this.necessiteNiveau(decision) && !niveauChoisi) {
-      alert('Veuillez choisir le niveau avant de valider ce passage/redoublement.');
+      Swal.fire({ icon: 'warning', title: 'Niveau manquant', text: 'Veuillez choisir le niveau avant de valider ce passage/redoublement.' });
       return;
     }
 
@@ -263,6 +269,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
         next: () => {
           this.validationEnCours = null;
           this.charger();
+          Swal.fire({ icon: 'success', title: 'Décision validée', timer: 1500, showConfirmButton: false });
         },
         error: (err) => {
           this.validationEnCours = null;
@@ -290,10 +297,11 @@ export class DecisionFinAnneeListComponent implements OnInit {
         this.rechercheEleve = '';
         this.resultatsEleves = [];
         this.charger();
+        Swal.fire({ icon: 'success', title: 'Proposition créée', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.propositionEnCours = false;
-        alert(err?.message || 'La proposition a échoué.');
+        Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || 'La proposition a échoué.' });
       },
     });
   }

@@ -19,6 +19,17 @@ export class MonCompteService {
     return this.http.put<UtilisateurDto>(this.base, dto);
   }
 
+  uploaderPhoto(fichier: File): Observable<UtilisateurDto> {
+    const formData = new FormData();
+    formData.append('fichier', fichier);
+    return this.http.post<UtilisateurDto>(`${this.base}/photo`, formData);
+  }
+
+  /** L'endpoint est protégé par JWT : on récupère le blob via HttpClient (pas de <img src> direct). */
+  obtenirPhoto(): Observable<Blob> {
+    return this.http.get(`${this.base}/photo`, { responseType: 'blob' });
+  }
+
   changerMotDePasse(dto: ChangerMonMotDePasseDto): Observable<void> {
     return this.http.post<void>(`${this.base}/mot-de-passe`, dto);
   }

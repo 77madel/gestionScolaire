@@ -14,11 +14,17 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Première année">
+              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Première année"
+                     [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
             </div>
             <div class="col-md-3 mb-3">
               <label class="form-label">Ordre *</label>
-              <input type="number" class="form-control" formControlName="ordre" min="1">
+              <input type="number" class="form-control" formControlName="ordre" min="1"
+                     [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+              <div class="invalid-feedback d-block" *ngIf="form.get('ordre')?.invalid && form.get('ordre')?.touched">
+                <span *ngIf="form.get('ordre')?.errors?.['required']">L'ordre est obligatoire.</span>
+                <span *ngIf="form.get('ordre')?.errors?.['min']">L'ordre doit être un nombre positif (1 ou plus).</span>
+              </div>
             </div>
             <div class="col-md-3 mb-3">
               <label class="form-label">Cycle</label>

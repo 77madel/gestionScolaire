@@ -1,9 +1,21 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EnseignantService } from '@core';
 import Swal from 'sweetalert2';
+
+/** Accepte un numéro vide ou composé de chiffres (espaces/points/tirets tolérés, "+" initial autorisé) - rejette "abc". */
+const PATTERN_TELEPHONE = /^$|^\+?[0-9 .-]{8,20}$/;
+
+/** Une date d'embauche future n'a pas de sens : l'enseignant n'est pas encore en poste. */
+function dateEmbaucheNonFuture(control: AbstractControl): ValidationErrors | null {
+  if (!control.value) return null;
+  const saisie = new Date(control.value);
+  const aujourdHui = new Date();
+  aujourdHui.setHours(23, 59, 59, 999);
+  return saisie > aujourdHui ? { dateFuture: true } : null;
+}
 
 @Component({
   selector: 'app-enseignant-form',
@@ -31,20 +43,17 @@ export class EnseignantFormComponent implements OnInit {
       nom: ['', Validators.required],
       prenom: ['', Validators.required],
       specialite: [''],
-      telephone: [''],
+      telephone: ['', Validators.pattern(PATTERN_TELEPHONE)],
       email: [''],
-      dateEmbauche: [''],
+      dateEmbauche: ['', dateEmbaucheNonFuture],
       statut: ['ACTIF', Validators.required],
       volumeHoraireMax: [''],
-      // Compte de connexion : saisi uniquement à la création (cf. creerAvecCompte), jamais modifiable ici.
-      login: [''],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id && id !== 'nouveau') {
       this.modeEdition = true;
       this.enseignantId = id;
-      this.form.get('login')?.clearValidators();
       this.enseignantService.findById(id).subscribe({
         next: (enseignant) => {
           this.matriculeEnseignant = enseignant.matriculeEnseignant;
@@ -62,7 +71,6 @@ export class EnseignantFormComponent implements OnInit {
         error: () => (this.erreur = "Impossible de charger le dossier de l'enseignant."),
       });
     } else {
-      this.form.get('login')?.setValidators([Validators.required]);
       // L'e-mail est le seul canal d'envoi des identifiants générés automatiquement - obligatoire à la création.
       this.form.get('email')?.setValidators([Validators.required, Validators.email]);
     }
@@ -71,14 +79,14 @@ export class EnseignantFormComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
     this.erreur = '';
 
-    const { login, ...champsEnseignant } = this.form.value;
     const champsCommuns = {
-      ...champsEnseignant,
+      ...this.form.value,
       volumeHoraireMax: this.form.value.volumeHoraireMax || null,
       utilisateurId: null,
     };
@@ -91,7 +99,6 @@ export class EnseignantFormComponent implements OnInit {
         })
       : this.enseignantService.creerAvecCompte({
           enseignant: { ...champsCommuns, matriculeEnseignant: '' },
-          login,
         });
 
     operation.subscribe({

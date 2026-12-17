@@ -1,0 +1,26 @@
+@import '../../_ui-ecole.scss';
+
+.fiche-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #0b1f4d;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex: none;
+  overflow: hidden;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.onglet-segmente--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  .onglet-segmente__bouton { flex: none; white-space: nowrap; }
+}

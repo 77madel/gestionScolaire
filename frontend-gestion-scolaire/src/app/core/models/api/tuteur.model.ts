@@ -11,4 +11,6 @@ export interface TuteurDto {
   /** Informations de l'élève rattaché (toujours renvoyées par le backend). */
   eleveNomComplet: string;
   eleveMatricule: string;
+  /** Non nul si un compte de connexion (rôle PARENT) a été créé pour ce tuteur - jamais envoyé par le client. */
+  utilisateurId: string | null;
 }

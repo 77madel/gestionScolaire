@@ -13,8 +13,11 @@ export interface EnseignantDto {
   volumeHoraireMax: number | null;
 }
 
-/** Payload de POST /api/enseignants/creer-avec-compte : fiche enseignant + son compte de connexion. */
+/**
+ * Payload de POST /api/enseignants/creer-avec-compte : fiche enseignant + son compte de connexion.
+ * L'identifiant de connexion est généré automatiquement par le serveur à partir du nom/prénom
+ * (jamais saisi manuellement) - de même que le mot de passe, envoyé par e-mail.
+ */
 export interface EnseignantCreationDto {
   enseignant: Omit<EnseignantDto, 'id' | 'utilisateurId'>;
-  login: string;
 }

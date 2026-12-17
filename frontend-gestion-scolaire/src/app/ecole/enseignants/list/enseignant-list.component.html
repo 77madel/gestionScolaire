@@ -41,6 +41,9 @@
                 <span class="badge-statut badge-statut--gris" *ngIf="enseignant.statut === 'INACTIF'">Inactif</span>
               </td>
               <td class="text-end">
+                <a [routerLink]="['/ecole/enseignants', enseignant.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
+                  <i-feather name="eye" class="icon-16"></i-feather>
+                </a>
                 <a [routerLink]="['/ecole/enseignants', enseignant.id]" class="btn-icone" title="Modifier">
                   <i-feather name="edit-2" class="icon-16"></i-feather>
                 </a>
@@ -50,7 +53,9 @@
               </td>
             </tr>
             <tr *ngIf="!enseignants.length">
-              <td colspan="5" class="text-center text-muted py-4">Aucun enseignant ne correspond à cette recherche.</td>
+              <td colspan="5" class="text-center text-muted py-4">
+                {{ recherche ? 'Aucun enseignant ne correspond à cette recherche.' : 'Aucun enseignant enregistré.' }}
+              </td>
             </tr>
           </tbody>
         </table>

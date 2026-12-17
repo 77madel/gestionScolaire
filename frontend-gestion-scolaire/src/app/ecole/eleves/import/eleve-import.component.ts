@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, concatMap, forkJoin, from, map, of, tap } from 'rxjs';
 import { EleveService, StatutDossier, StatutScolarite, TuteurService } from '@core';
 import * as XLSX from 'xlsx';
@@ -47,11 +47,13 @@ export class EleveImportComponent {
 
   constructor(
     private eleveService: EleveService,
-    private tuteurService: TuteurService
+    private tuteurService: TuteurService,
+    private router: Router
   ) {}
 
+  /** Exclut les lignes déjà importées avec succès : un nouveau clic sur "Importer" ne les recrée pas en double. */
   get lignesValides(): LigneImport[] {
-    return this.lignes.filter((l) => !l.erreurs.length);
+    return this.lignes.filter((l) => !l.erreurs.length && l.statut !== 'IMPORTE');
   }
 
   get lignesInvalides(): LigneImport[] {
@@ -237,10 +239,16 @@ export class EleveImportComponent {
         complete: () => {
           this.importEnCours = false;
           this.importTermine = true;
+          const toutReussi = this.echecs === 0;
           Swal.fire({
-            icon: this.echecs === 0 ? 'success' : 'warning',
+            icon: toutReussi ? 'success' : 'warning',
             title: 'Import terminé',
             text: `${this.reussites} / ${aImporter.length} élève(s) importé(s).`,
+          }).then(() => {
+            // Tout a réussi : plus rien à corriger sur cette page - on repart vers la liste pour éviter
+            // qu'un nouveau clic sur "Importer" ne recrée les mêmes élèves (cf. signalement utilisateur).
+            // En cas d'échec partiel, on reste pour que l'utilisateur voie le détail ligne par ligne.
+            if (toutReussi) this.router.navigate(['/ecole/eleves']);
           });
         },
       });

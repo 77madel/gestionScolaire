@@ -66,16 +66,19 @@
           <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
             <div class="mb-3">
               <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control champ-arrondi" formControlName="libelle" placeholder="Ex: 2025-2026" maxlength="20">
+              <input type="text" class="form-control champ-arrondi" formControlName="libelle" placeholder="Ex: 2025-2026" maxlength="20"
+                     [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
             </div>
             <div class="row">
               <div class="col-6 mb-3">
                 <label class="form-label">Date de début *</label>
-                <input type="date" class="form-control champ-arrondi" formControlName="dateDebut">
+                <input type="date" class="form-control champ-arrondi" formControlName="dateDebut"
+                       [class.is-invalid]="form.get('dateDebut')?.invalid && form.get('dateDebut')?.touched">
               </div>
               <div class="col-6 mb-3">
                 <label class="form-label">Date de fin *</label>
-                <input type="date" class="form-control champ-arrondi" formControlName="dateFin">
+                <input type="date" class="form-control champ-arrondi" formControlName="dateFin"
+                       [class.is-invalid]="form.get('dateFin')?.invalid && form.get('dateFin')?.touched">
               </div>
             </div>
 
@@ -84,6 +87,15 @@
             </p>
             <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
               La date de fin doit être postérieure à la date de début.
+            </p>
+            <p class="text-danger small" *ngIf="form.errors?.['dureeInsuffisante'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
+              Une année scolaire doit durer au moins 6 mois.
+            </p>
+            <p class="text-danger small" *ngIf="form.errors?.['libelleFormatInvalide'] && form.get('libelle')?.touched">
+              Le libellé doit suivre le format "AAAA-AAAA" (ex. 2025-2026).
+            </p>
+            <p class="text-danger small" *ngIf="form.errors?.['libelleIncoherent'] && (form.get('libelle')?.touched || form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
+              Le libellé ne correspond pas aux dates saisies.
             </p>
 
             <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">

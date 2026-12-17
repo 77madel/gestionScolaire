@@ -145,6 +145,10 @@ export class EmploiDuTempsEleveComponent implements OnInit {
       .sort((a, b) => a.heureDebut.localeCompare(b.heureDebut));
   }
 
+  libelleJour(jour: JourSemaine): string {
+    return jour.charAt(0) + jour.slice(1).toLowerCase();
+  }
+
   libelleMatiere(matiereId: string): string {
     return this.matieres.find((m) => m.id === matiereId)?.libelle ?? '-';
   }

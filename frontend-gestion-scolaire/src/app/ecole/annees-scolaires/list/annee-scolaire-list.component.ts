@@ -16,6 +16,40 @@ function datesCoherentesValidator(group: AbstractControl): ValidationErrors | nu
   return null;
 }
 
+/** Durée minimale plausible d'une année scolaire - cf. AnneeScolaireServiceImpl.DUREE_MINIMALE_JOURS côté serveur. */
+const DUREE_MINIMALE_JOURS = 180;
+
+function dureeMinimaleValidator(group: AbstractControl): ValidationErrors | null {
+  const dateDebut = group.get('dateDebut')?.value;
+  const dateFin = group.get('dateFin')?.value;
+  if (!dateDebut || !dateFin) return null;
+  const jours = (Date.parse(dateFin) - Date.parse(dateDebut)) / (1000 * 60 * 60 * 24);
+  return jours < DUREE_MINIMALE_JOURS ? { dureeInsuffisante: true } : null;
+}
+
+/** Le libellé ("2025-2026") doit correspondre aux années civiles des dates - cf. AnneeScolaireServiceImpl.validerCoherence côté serveur. */
+function libelleCoherentAvecDatesValidator(group: AbstractControl): ValidationErrors | null {
+  const libelle = (group.get('libelle')?.value || '').trim();
+  const dateDebut = group.get('dateDebut')?.value;
+  const dateFin = group.get('dateFin')?.value;
+  if (!dateDebut || !dateFin) return null;
+
+  const match = /^(\d{4})-(\d{4})$/.exec(libelle);
+  if (!match) {
+    return { libelleFormatInvalide: true };
+  }
+  const premiereAnnee = Number(match[1]);
+  const deuxiemeAnnee = Number(match[2]);
+  if (
+    deuxiemeAnnee !== premiereAnnee + 1 ||
+    Number(String(dateDebut).substring(0, 4)) !== premiereAnnee ||
+    Number(String(dateFin).substring(0, 4)) !== deuxiemeAnnee
+  ) {
+    return { libelleIncoherent: true };
+  }
+  return null;
+}
+
 /** Gestion des années scolaires : création et bascule de l'année active (une seule à la fois). */
 @Component({
   selector: 'app-annee-scolaire-list',
@@ -50,7 +84,7 @@ export class AnneeScolaireListComponent implements OnInit {
         dateDebut: ['', Validators.required],
         dateFin: ['', Validators.required],
       },
-      { validators: datesCoherentesValidator }
+      { validators: [datesCoherentesValidator, dureeMinimaleValidator, libelleCoherentAvecDatesValidator] }
     );
     this.charger();
   }
@@ -85,6 +119,7 @@ export class AnneeScolaireListComponent implements OnInit {
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.formErreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;

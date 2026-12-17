@@ -40,11 +40,19 @@
           <div class="row">
             <div class="col-md-4 mb-3">
               <label class="form-label">Date *</label>
-              <input type="date" class="form-control" formControlName="date">
+              <input type="date" class="form-control" formControlName="date" [min]="anneeDebut" [max]="dateMax"
+                     [class.is-invalid]="form.get('date')?.invalid && form.get('date')?.touched">
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('date')?.errors?.['dateFuture'] && form.get('date')?.touched">
+                La date ne peut pas être dans le futur.
+              </p>
+              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('date')?.errors?.['horsAnneeScolaire'] && form.get('date')?.touched">
+                La date doit être comprise dans l'année scolaire active{{ anneeDebut && anneeFin ? ' (' + (anneeDebut | date: 'dd/MM/yyyy') + ' au ' + (anneeFin | date: 'dd/MM/yyyy') + ')' : '' }}.
+              </p>
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Type *</label>
-              <select class="form-select" formControlName="type">
+              <select class="form-select" formControlName="type"
+                      [class.is-invalid]="form.get('type')?.invalid && form.get('type')?.touched">
                 <option [value]="TypeAbsence.ABSENCE">Absence</option>
                 <option [value]="TypeAbsence.RETARD">Retard</option>
               </select>

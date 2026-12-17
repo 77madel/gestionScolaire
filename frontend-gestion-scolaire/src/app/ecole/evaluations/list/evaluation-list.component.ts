@@ -15,6 +15,7 @@ import {
   EvaluationService,
   EvaluationDto,
   Role,
+  TypeEvaluation,
 } from '@core';
 import Swal from 'sweetalert2';
 
@@ -94,6 +95,15 @@ export class EvaluationListComponent implements OnInit {
 
   libelleMatiere(matiereId: string): string {
     return this.matieres.find((m) => m.id === matiereId)?.libelle ?? '-';
+  }
+
+  libelleType(type: TypeEvaluation): string {
+    switch (type) {
+      case TypeEvaluation.DEVOIR: return 'Devoir';
+      case TypeEvaluation.COMPOSITION: return 'Composition';
+      case TypeEvaluation.EXAMEN: return 'Examen';
+      default: return type;
+    }
   }
 
   /** Dérogation exceptionnelle de date limite de saisie pour cette évaluation précise - cf. NOT-05. */

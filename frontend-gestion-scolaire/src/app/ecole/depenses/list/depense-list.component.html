@@ -1,0 +1,123 @@
+<section class="main-content depenses-page">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Dépenses</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Dépenses</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="carte-arrondie">
+
+      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+
+      <div class="mb-4" style="max-width: 280px">
+        <label class="form-label">Année scolaire</label>
+        <select class="form-select champ-arrondi" [(ngModel)]="anneeScolaireId" (change)="changerAnnee()">
+          <option *ngFor="let annee of annees" [value]="annee.id">{{ annee.libelle }}</option>
+        </select>
+      </div>
+
+      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+
+      <ng-container *ngIf="!chargement">
+        <!-- Résumé par catégorie -->
+        <div class="row g-3 mb-4" *ngIf="statistiques">
+          <div class="col-md-3">
+            <div class="depense-carte depense-carte--total">
+              <span class="text-muted small d-block">Total des dépenses</span>
+              <strong class="fs-5">{{ statistiques.totalDepenses | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3" *ngFor="let categorie of [CategorieDepense.SALAIRE, CategorieDepense.FACTURE, CategorieDepense.FOURNITURE]">
+            <div class="depense-carte">
+              <span class="text-muted small d-block">{{ libelleCategorie(categorie) }}</span>
+              <strong class="fs-5">{{ totalCategorie(categorie) | number }} FCFA</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive mb-4">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date</th><th>Catégorie</th><th>Libellé</th><th>Bénéficiaire</th><th>Montant</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let depense of depenses">
+                <td>{{ depense.dateDepense | date: 'dd/MM/yyyy' }}</td>
+                <td><span class="badge-statut badge-statut--bleu">{{ libelleCategorie(depense.categorie) }}</span></td>
+                <td>{{ depense.libelle }}</td>
+                <td>{{ depense.beneficiaire || '-' }}</td>
+                <td>{{ depense.montant | number }} FCFA</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn-icone" *ngIf="depense.nomFichierJustificatif" (click)="voirJustificatif(depense)" title="Voir le justificatif">
+                    <i-feather name="paperclip" class="icon-16"></i-feather>
+                  </button>
+                  <button type="button" class="btn-icone" *ngIf="peutEcrire" (click)="modifier(depense)" title="Modifier">
+                    <i-feather name="edit-2" class="icon-16"></i-feather>
+                  </button>
+                  <button type="button" class="btn-icone btn-icone--rouge" *ngIf="peutEcrire" (click)="supprimer(depense)" title="Supprimer">
+                    <i-feather name="trash-2" class="icon-16"></i-feather>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!depenses.length">
+                <td colspan="6" class="text-center text-muted py-4">Aucune dépense enregistrée pour cette année.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4" *ngIf="peutEcrire">
+          <h6 class="mb-3">{{ depenseEnEdition ? 'Modifier la dépense' : 'Ajouter une dépense' }}</h6>
+          <div class="row mb-3">
+            <div class="col-md-3 mb-2">
+              <label class="form-label">Catégorie *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="nouvelleCategorie">
+                <option [value]="CategorieDepense.SALAIRE">Salaire</option>
+                <option [value]="CategorieDepense.FACTURE">Facture</option>
+                <option [value]="CategorieDepense.FOURNITURE">Fourniture</option>
+                <option [value]="CategorieDepense.ENTRETIEN">Entretien</option>
+                <option [value]="CategorieDepense.AUTRE">Autre</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-2">
+              <label class="form-label">Libellé *</label>
+              <input type="text" class="form-control champ-arrondi" placeholder="Ex. Facture électricité novembre" [(ngModel)]="nouveauLibelle">
+            </div>
+            <div class="col-md-2 mb-2">
+              <label class="form-label">Montant *</label>
+              <input type="number" min="0.01" step="0.01" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
+              <p class="text-danger small mb-0" *ngIf="nouveauMontant !== null && montantInvalide">Doit être supérieur à 0.</p>
+            </div>
+            <div class="col-md-3 mb-2">
+              <label class="form-label">Date *</label>
+              <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDate" [max]="aujourdHui">
+              <p class="text-danger small mb-0" *ngIf="dateInvalide">La date ne peut pas être dans le futur.</p>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-5 mb-2">
+              <label class="form-label">Bénéficiaire / fournisseur</label>
+              <input type="text" class="form-control champ-arrondi" placeholder="Ex. nom de l'employé ou du fournisseur" [(ngModel)]="nouveauBeneficiaire">
+            </div>
+            <div class="col-md-5 mb-2">
+              <label class="form-label">Justificatif (PDF, JPEG ou PNG)</label>
+              <input type="file" class="form-control champ-arrondi" accept="application/pdf,image/jpeg,image/png" (change)="onFichierSelectionne($event)">
+            </div>
+          </div>
+
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours || !nouveauLibelle.trim() || montantInvalide || dateInvalide" (click)="enregistrer()">
+            <span class="spinner-border spinner-border-sm" *ngIf="enregistrementEnCours"></span>
+            <i-feather name="check" class="icon-16" *ngIf="!enregistrementEnCours"></i-feather>
+            {{ depenseEnEdition ? 'Mettre à jour' : 'Enregistrer la dépense' }}
+          </button>
+          <button type="button" class="btn-pill btn-pill--contour ms-2" *ngIf="depenseEnEdition" (click)="annulerEdition()">Annuler</button>
+        </div>
+      </ng-container>
+
+    </div>
+  </div>
+</section>

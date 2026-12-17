@@ -7,6 +7,8 @@ export interface UtilisateurDto {
   login: string;
   email: string | null;
   telephone: string | null;
+  /** Chemin relatif de la photo de profil - null si aucune n'a été envoyée. */
+  photo: string | null;
   role: Role;
   statutActif: boolean;
   dateCreation: string;

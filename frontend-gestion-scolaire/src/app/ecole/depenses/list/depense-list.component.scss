@@ -1,0 +1,23 @@
+@import '../../_ui-ecole.scss';
+
+.depense-carte {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f4f6fa;
+  border: 1px solid rgba(0, 0, 0, .06);
+  height: 100%;
+
+  &--total {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+  }
+}
+
+:host-context(.dark) {
+  .depense-carte {
+    background: #1c1f25;
+    border-color: rgba(255, 255, 255, .08);
+
+    &--total { background: #1e2240; border-color: #3730a3; }
+  }
+}
