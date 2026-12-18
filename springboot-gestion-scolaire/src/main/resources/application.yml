@@ -79,7 +79,7 @@ jwt:
 app:
   # URL publique du frontend Angular - utilisée pour construire le lien cliquable dans l'e-mail
   # de réinitialisation de mot de passe (cf. ReinitialisationMotDePasseServiceImpl).
-  frontend-url: ${FRONTEND_URL:https://gestionscolaire-83am.netlify.app}
+  frontend-url: ${FRONTEND_URL:https://gestionscolaire.madoumadeltitokone77.workers.dev}
   storage:
     # Répertoire où sont écrits les PDF générés (cartes, bulletins).
     dir: ${STORAGE_DIR:./storage}
