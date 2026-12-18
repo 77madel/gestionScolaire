@@ -15,7 +15,7 @@ jobs:
 
       - name: Flyway migrate
         env:
-          FLYWAY_URL: ${{ NEON_URL }}
+          FLYWAY_URL: ${{ NEON_FLYWAY_URL }}
           FLYWAY_USER: ${{ NEON_USER }}
           FLYWAY_PASSWORD: ${{ NEON_PASSWORD }}
         run: |
