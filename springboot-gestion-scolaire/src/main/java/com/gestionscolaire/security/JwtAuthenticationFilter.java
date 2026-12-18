@@ -125,7 +125,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * Rien d'autre que changer son mot de passe (et se déconnecter) n'est accessible à un compte
      * dont le mot de passe généré automatiquement n'a pas encore été changé - cf.
      * Utilisateur.motDePasseAChanger. Même la modification du profil (PUT /api/mon-compte) reste
-     * bloquée : seule la consultation de son propre profil et le changement de mot de passe le sont.
+     * bloquée : seule la consultation de son propre profil, le changement de mot de passe et la
+     * photo de profil (GET/POST /api/mon-compte/photo) le sont - cf. signalement "tous les
+     * utilisateurs doivent pouvoir mettre à jour leur photo de profil", y compris avant d'avoir
+     * changé leur mot de passe initial.
      */
     private boolean routeAutoriseeAvantChangementMotDePasse(HttpServletRequest request) {
         String chemin = request.getServletPath();
@@ -134,6 +137,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return true;
         }
         if ("/api/mon-compte".equals(chemin) && "GET".equalsIgnoreCase(methode)) {
+            return true;
+        }
+        if ("/api/mon-compte/photo".equals(chemin) && ("GET".equalsIgnoreCase(methode) || "POST".equalsIgnoreCase(methode))) {
             return true;
         }
         return "/api/mon-compte/mot-de-passe".equals(chemin) && "POST".equalsIgnoreCase(methode);
