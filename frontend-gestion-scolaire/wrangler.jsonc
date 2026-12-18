@@ -2,7 +2,7 @@
   "name": "gestionscolaire",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./dist/overa/browser",
+    "directory": "./dist/oreva/browser",
     "not_found_handling": "single-page-application"
   }
 }
