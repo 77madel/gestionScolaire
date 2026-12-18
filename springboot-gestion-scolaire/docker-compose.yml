@@ -41,7 +41,7 @@ services:
       # Utilisée pour construire le lien cliquable dans l'e-mail de réinitialisation de mot de
       # passe (cf. ReinitialisationMotDePasseServiceImpl) - adapter si le frontend n'est pas sur
       # localhost (ex. domaine de prod).
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+      FRONTEND_URL: ${FRONTEND_URL:-https://gestionscolaire-83am.netlify.app}
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:
@@ -51,7 +51,7 @@ services:
       - backup_data:/app/backups
       - storage_data:/app/storage
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "curl", "-f", "https://gestionscolaire-83am.netlify.app/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 5
