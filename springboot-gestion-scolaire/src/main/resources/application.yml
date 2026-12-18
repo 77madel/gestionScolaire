@@ -46,8 +46,8 @@ spring:
     open-in-view: false
 
   flyway:
-    url: jdbc:postgresql://ep-cold-water-bg62aw62.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require
-    user: neondb_owner
+    url: ${NEON_URL}
+    user: ${NEON_USER}
     password: ${NEON_PASSWORD}
     enabled: true
     locations: classpath:db/migration

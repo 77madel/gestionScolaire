@@ -3,9 +3,9 @@ name: Migration base Neon
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master]
     paths:
-      - 'src/main/resources/db/migration/**'   # se déclenche seulement si une migration change
+      - 'src/main/resources/db/migration/**'
 
 jobs:
   migrate:
@@ -15,9 +15,9 @@ jobs:
 
       - name: Flyway migrate
         env:
-          FLYWAY_URL: ${{ NEON_URL }}
-          FLYWAY_USER: ${{ NEON_USER }}
-          FLYWAY_PASSWORD: ${{ NEON_PASSWORD }}
+          FLYWAY_URL: ${{ secrets.NEON_FLYWAY_URL }}
+          FLYWAY_USER: ${{ secrets.NEON_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.NEON_PASSWORD }}
         run: |
           docker run --rm \
             -v "$PWD/src/main/resources/db/migration:/flyway/sql" \
