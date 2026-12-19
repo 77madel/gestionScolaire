@@ -4,6 +4,7 @@ import com.gestionscolaire.dto.SommeParAnneeDto;
 import com.gestionscolaire.dto.SommeParTypeDto;
 import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.model.enums.StatutPaiement;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,15 @@ import java.util.UUID;
 
 @Repository
 public interface PaiementScolariteRepository extends JpaRepository<PaiementScolarite, UUID> {
+
+    /**
+     * Charge l'élève et l'année scolaire avec le paiement : évite la LazyInitializationException
+     * quand le contrôleur génère le reçu PDF après la fin de la transaction du service
+     * (open-in-view=false) - cause du "Téléchargement impossible" du reçu.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"eleve", "anneeScolaire"})
+    Optional<PaiementScolarite> findById(UUID id);
 
     List<PaiementScolarite> findByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
 

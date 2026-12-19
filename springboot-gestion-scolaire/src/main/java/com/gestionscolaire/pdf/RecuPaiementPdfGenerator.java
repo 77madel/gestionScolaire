@@ -1,5 +1,6 @@
 package com.gestionscolaire.pdf;
 
+import com.gestionscolaire.dto.SituationPaiementDto;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.PaiementScolarite;
@@ -14,6 +15,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -32,6 +34,14 @@ public final class RecuPaiementPdfGenerator {
     }
 
     public static byte[] generer(PaiementScolarite paiement, Etablissement etablissement) {
+        return generer(paiement, etablissement, null);
+    }
+
+    /**
+     * Même reçu, complété de la situation de l'élève (montant dû, déjà payé, reste à payer) quand
+     * elle est fournie - cf. demande "mettre sur le reçu ce qui reste à payer".
+     */
+    public static byte[] generer(PaiementScolarite paiement, Etablissement etablissement, SituationPaiementDto situation) {
         Eleve eleve = paiement.getEleve();
         String nomEtablissement = etablissement != null && etablissement.getNom() != null
                 ? etablissement.getNom() : "ÉTABLISSEMENT SCOLAIRE";
@@ -78,8 +88,30 @@ public final class RecuPaiementPdfGenerator {
                 y -= 30;
 
                 texte(cs, "Montant payé", MARGE, y, PDType1Font.HELVETICA_BOLD, 12);
-                texte(cs, MONTANT_FR.format(paiement.getMontant()) + " FCFA", LARGEUR_PAGE - MARGE - 120, y,
+                texte(cs, montant(paiement.getMontant()) + " FCFA", LARGEUR_PAGE - MARGE - 120, y,
                         PDType1Font.HELVETICA_BOLD, 14);
+
+                if (situation != null) {
+                    y -= 40;
+                    texte(cs, "Situation de paiement au " + LocalDate.now().format(DATE_FR), MARGE, y, PDType1Font.HELVETICA_BOLD, 11);
+                    y -= 22;
+                    if (situation.grilleTarifaireAbsente()) {
+                        texte(cs, "Aucun tarif n'est configuré pour cet élève : le reste à payer ne peut pas être calculé.",
+                                MARGE, y, PDType1Font.HELVETICA_OBLIQUE, 9);
+                    } else {
+                        y = ligne(cs, y, "Frais d'inscription", "payé " + montant(situation.montantPayeInscription()) + " / "
+                                + montant(situation.montantDuInscription()) + " FCFA, reste "
+                                + montant(reste(situation.montantDuInscription(), situation.montantPayeInscription())) + " FCFA");
+                        y = ligne(cs, y, "Scolarité annuelle", "payé " + montant(situation.montantPayeScolarite()) + " / "
+                                + montant(situation.montantDuScolarite()) + " FCFA, reste "
+                                + montant(reste(situation.montantDuScolarite(), situation.montantPayeScolarite())) + " FCFA");
+                        y -= 8;
+                        boolean solde = situation.resteAPayer().signum() == 0;
+                        texte(cs, "Reste à payer", MARGE, y, PDType1Font.HELVETICA_BOLD, 12);
+                        texte(cs, solde ? "Soldé" : montant(situation.resteAPayer()) + " FCFA", LARGEUR_PAGE - MARGE - 120, y,
+                                PDType1Font.HELVETICA_BOLD, 14);
+                    }
+                }
 
                 texte(cs, "Reçu généré le " + LocalDate.now().format(DATE_FR), MARGE, MARGE,
                         PDType1Font.HELVETICA_OBLIQUE, 8);
@@ -91,6 +123,41 @@ public final class RecuPaiementPdfGenerator {
         } catch (IOException e) {
             throw new UncheckedIOException("Erreur lors de la génération du reçu de paiement", e);
         }
+    }
+
+    /**
+     * Montant au format français avec une espace ordinaire comme séparateur de milliers : depuis
+     * Java 13 le format FRANCE utilise l'espace fine insécable (U+202F), absente de la police
+     * Helvetica du PDF, ce qui faisait échouer le téléchargement de tout reçu à partir de 1 000 FCFA.
+     */
+    private static String montant(BigDecimal valeur) {
+        if (valeur == null) return "0";
+        return MONTANT_FR.format(valeur).replace('\u202F', ' ').replace('\u00A0', ' ');
+    }
+
+    private static BigDecimal reste(BigDecimal du, BigDecimal paye) {
+        BigDecimal d = du != null ? du : BigDecimal.ZERO;
+        BigDecimal p = paye != null ? paye : BigDecimal.ZERO;
+        return d.subtract(p).max(BigDecimal.ZERO);
+    }
+
+    /** Remplace tout caractère que la police ne sait pas dessiner (ex. dans un nom saisi), au lieu de faire échouer le reçu. */
+    private static String imprimable(String contenu, PDType1Font police) {
+        StringBuilder sb = new StringBuilder(contenu.length());
+        contenu.codePoints().forEach(cp -> {
+            String c = new String(Character.toChars(cp));
+            if (Character.isSpaceChar(cp)) {
+                sb.append(' ');
+                return;
+            }
+            try {
+                police.encode(c);
+                sb.append(c);
+            } catch (IOException | IllegalArgumentException e) {
+                sb.append('?');
+            }
+        });
+        return sb.toString();
     }
 
     private static float ligne(PDPageContentStream cs, float y, String label, String valeur) throws IOException {
@@ -120,12 +187,12 @@ public final class RecuPaiementPdfGenerator {
         cs.beginText();
         cs.setFont(police, taille);
         cs.newLineAtOffset(x, y);
-        cs.showText(contenu != null ? contenu : "");
+        cs.showText(contenu != null ? imprimable(contenu, police) : "");
         cs.endText();
     }
 
     private static void texteCentre(PDPageContentStream cs, String contenu, float centreX, float y, PDType1Font police, float taille) throws IOException {
-        float largeurTexte = police.getStringWidth(contenu) / 1000 * taille;
+        float largeurTexte = police.getStringWidth(imprimable(contenu, police)) / 1000 * taille;
         texte(cs, contenu, centreX - largeurTexte / 2, y, police, taille);
     }
 }

@@ -217,7 +217,10 @@ export class PaiementScolariteListComponent implements OnInit {
   private chargerSituation(): void {
     if (!this.eleveSelectionne || !this.anneeScolaireId) return;
     this.paiementScolariteService.situation(this.eleveSelectionne.id, this.anneeScolaireId).subscribe({
-      next: (situation) => (this.situation = situation),
+      next: (situation) => {
+        this.situation = situation;
+        this.proposerReliquat();
+      },
       error: () => (this.situation = null),
     });
   }
@@ -270,8 +273,38 @@ export class PaiementScolariteListComponent implements OnInit {
     }
   }
 
+  /**
+   * Ce qui reste dû pour le type choisi (frais d'inscription ou scolarité), d'après la situation de
+   * l'élève. null quand le montant dû est inconnu (situation pas encore chargée ou aucune grille
+   * tarifaire) : aucun plafond n'est alors appliqué, comme côté serveur.
+   */
+  get reliquatType(): number | null {
+    const s = this.situation;
+    if (!s || s.grilleTarifaireAbsente) return null;
+    const reste = this.nouveauType === TypePaiement.FRAIS_INSCRIPTION
+      ? s.montantDuInscription - s.montantPayeInscription
+      : s.montantDuScolarite - s.montantPayeScolarite;
+    return Math.max(0, reste);
+  }
+
+  /** Le type choisi est déjà entièrement payé : plus aucune facture ne peut être enregistrée pour lui. */
+  get typeSolde(): boolean {
+    return this.reliquatType === 0;
+  }
+
+  get montantDepasseReliquat(): boolean {
+    const reliquat = this.reliquatType;
+    return reliquat !== null && !!this.nouveauMontant && this.nouveauMontant > reliquat;
+  }
+
+  /** Propose le reliquat restant comme montant, au choix du type et au chargement de la situation de l'élève. */
+  proposerReliquat(): void {
+    const reliquat = this.reliquatType;
+    this.nouveauMontant = reliquat !== null && reliquat > 0 ? reliquat : null;
+  }
+
   get montantInvalide(): boolean {
-    return !this.nouveauMontant || this.nouveauMontant <= 0;
+    return !this.nouveauMontant || this.nouveauMontant <= 0 || this.typeSolde || this.montantDepasseReliquat;
   }
 
   get dateInvalide(): boolean {
@@ -279,14 +312,15 @@ export class PaiementScolariteListComponent implements OnInit {
   }
 
   enregistrer(): void {
-    if (!this.eleveSelectionne || !this.anneeScolaireId || !this.nouveauMontant || this.nouveauMontant <= 0 || this.dateInvalide) return;
+    const montant = this.nouveauMontant;
+    if (!this.eleveSelectionne || !this.anneeScolaireId || !montant || this.montantInvalide || this.dateInvalide) return;
     this.enregistrementEnCours = true;
     this.paiementScolariteService
       .enregistrer({
         eleveId: this.eleveSelectionne.id,
         anneeScolaireId: this.anneeScolaireId,
         type: this.nouveauType,
-        montant: this.nouveauMontant,
+        montant,
         datePaiement: this.nouvelleDatePaiement,
         statut: this.nouveauStatut,
       })
@@ -299,6 +333,8 @@ export class PaiementScolariteListComponent implements OnInit {
         },
         error: (err) => {
           this.enregistrementEnCours = false;
+          // Le serveur a pu refuser un montant au-delà du reliquat : recharger la situation à jour.
+          this.chargerSituation();
           Swal.fire({ icon: 'error', title: 'Erreur', text: err?.error?.message || "L'enregistrement du paiement a échoué." });
         },
       });
