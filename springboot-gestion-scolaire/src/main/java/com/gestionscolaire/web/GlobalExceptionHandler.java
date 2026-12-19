@@ -14,6 +14,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /** Module non activé par le profil : 404 sans détail, comme une route inexistante. */
+    @ExceptionHandler(com.gestionscolaire.exception.ModuleInactifException.class)
+    public ResponseEntity<ApiError> handleModuleInactif(com.gestionscolaire.exception.ModuleInactifException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(404, "Ressource introuvable", ex.getMessage()));
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

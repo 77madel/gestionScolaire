@@ -6,6 +6,8 @@ import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
 import com.gestionscolaire.dto.EtablissementResumeDto;
 import com.gestionscolaire.dto.ProfilEtablissementDto;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
+import com.gestionscolaire.regles.ReglesCycleResolver;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
@@ -29,6 +31,7 @@ import java.util.UUID;
 public class EtablissementController {
 
     private final EtablissementService etablissementService;
+    private final ReglesCycleResolver reglesCycleResolver;
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
@@ -101,13 +104,18 @@ public class EtablissementController {
     /** Profil de l'établissement de la requête et cycles autorisés (tout rôle d'établissement). */
     @GetMapping("/profil")
     public ProfilEtablissementDto profil() {
-        return ProfilEtablissementDto.de(etablissementService.getConfiguration().getProfil());
+        return versDto(etablissementService.getConfiguration().getProfil());
     }
 
     /** Change le profil (SUPER_ADMIN) - refusé dès qu'une inscription existe, cf. EtablissementService.changerProfil. */
     @PutMapping("/{id}/profil")
     public ProfilEtablissementDto changerProfil(@PathVariable UUID id, @Valid @RequestBody ChangementProfilDto dto) {
-        return ProfilEtablissementDto.de(etablissementService.changerProfil(id, dto.profil()).getProfil());
+        return versDto(etablissementService.changerProfil(id, dto.profil()).getProfil());
+    }
+
+    private ProfilEtablissementDto versDto(ProfilEtablissement profil) {
+        return new ProfilEtablissementDto(profil, profil.cyclesAutorises(), profil.modulesActifs(),
+                reglesCycleResolver.libellesDe(profil).enCarte());
     }
 
     @PutMapping("/{id}")

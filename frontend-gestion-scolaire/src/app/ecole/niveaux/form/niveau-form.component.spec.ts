@@ -7,7 +7,8 @@ import { NiveauFormComponent } from './niveau-form.component';
 
 /** Étape 1 : le formulaire de niveau ne propose que les cycles du profil de l'établissement. */
 describe('@etape-1 NiveauFormComponent - cycles du profil', () => {
-  function creer(profil: ProfilEtablissementDto) {
+  function creer(partiel: Pick<ProfilEtablissementDto, 'profil' | 'cyclesAutorises'>) {
+    const profil: ProfilEtablissementDto = { modulesActifs: [], libelles: {}, ...partiel };
     const etablissementService = jasmine.createSpyObj('EtablissementService', ['profil']);
     etablissementService.profil.and.returnValue(of(profil));
     const niveauService = jasmine.createSpyObj('NiveauService', ['findById', 'create', 'update']);

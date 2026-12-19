@@ -48,4 +48,20 @@ class ProfilEtablissementTest {
     void unCycleAbsentNEstJamaisAutorise() {
         assertThat(ProfilEtablissement.FONDAMENTAL_SECONDAIRE.autorise(null)).isFalse();
     }
+
+    @org.junit.jupiter.api.Tag("etape-2")
+    @Test
+    void lesModulesSuiventLeProfil() {
+        assertThat(ProfilEtablissement.FONDAMENTAL.moduleActif(com.gestionscolaire.model.enums.Module.EXAMEN_DEF)).isTrue();
+        assertThat(ProfilEtablissement.FONDAMENTAL.moduleActif(com.gestionscolaire.model.enums.Module.EXAMEN_BAC)).isFalse();
+        assertThat(ProfilEtablissement.SECONDAIRE.moduleActif(com.gestionscolaire.model.enums.Module.EXAMEN_DEF)).isFalse();
+        assertThat(ProfilEtablissement.FONDAMENTAL_SECONDAIRE.modulesActifs())
+                .contains(com.gestionscolaire.model.enums.Module.EXAMEN_DEF, com.gestionscolaire.model.enums.Module.EXAMEN_BAC);
+        assertThat(ProfilEtablissement.UNIVERSITE.modulesActifs()).containsExactly(com.gestionscolaire.model.enums.Module.LMD);
+        for (ProfilEtablissement profil : ProfilEtablissement.values()) {
+            if (profil != ProfilEtablissement.UNIVERSITE) {
+                assertThat(profil.moduleActif(com.gestionscolaire.model.enums.Module.LMD)).as(profil.name()).isFalse();
+            }
+        }
+    }
 }

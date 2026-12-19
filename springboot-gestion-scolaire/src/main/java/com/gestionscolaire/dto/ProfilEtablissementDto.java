@@ -1,19 +1,19 @@
 package com.gestionscolaire.dto;
 
 import com.gestionscolaire.model.enums.Cycle;
+import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.model.enums.ProfilEtablissement;
 
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Profil de l'établissement de la requête et cycles qu'il autorise (GET /api/etablissement/profil).
- * Chargé par l'interface à la connexion ; enrichi à l'étape 2 (modules actifs, libellés).
+ * Profil de l'établissement de la requête (GET /api/etablissement/profil), chargé par l'interface
+ * à la connexion : cycles autorisés, modules actifs et vocabulaire à afficher.
  */
 public record ProfilEtablissementDto(
         ProfilEtablissement profil,
-        Set<Cycle> cyclesAutorises
-) {
-    public static ProfilEtablissementDto de(ProfilEtablissement profil) {
-        return new ProfilEtablissementDto(profil, profil.cyclesAutorises());
-    }
-}
+        Set<Cycle> cyclesAutorises,
+        Set<Module> modulesActifs,
+        Map<String, String> libelles
+) {}

@@ -54,6 +54,12 @@ export { DepenseService } from './service/depense.service';
 export { DemandeTransfertEleveService } from './service/demande-transfert-eleve.service';
 export { VitrineService } from './service/vitrine.service';
 export { VitrinePubliqueService } from './service/vitrine-publique.service';
+export { ProfilService } from './service/profil.service';
+
+// profil d'établissement (étape 2 du plan profils)
+export { moduleGuard } from './guard/module.guard';
+export { SiModuleDirective } from './profil/si-module.directive';
+export { LibellePipe } from './profil/libelle.pipe';
 
 // models
 export { InConfiguration } from './models/config.interface';

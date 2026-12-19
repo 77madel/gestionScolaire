@@ -4,10 +4,27 @@ export type Cycle = 'FONDAMENTAL_1' | 'FONDAMENTAL_2' | 'SECONDAIRE' | 'UNIVERSI
 /** Miroir de com.gestionscolaire.model.enums.ProfilEtablissement (backend). */
 export type ProfilEtablissement = 'FONDAMENTAL' | 'SECONDAIRE' | 'FONDAMENTAL_SECONDAIRE' | 'UNIVERSITE';
 
+/** Miroir de com.gestionscolaire.model.enums.Module (backend). */
+export type Module = 'NOTES_TRIMESTRIELLES' | 'COMPETENCES' | 'EXAMEN_DEF' | 'EXAMEN_BAC' | 'LMD';
+
+/** Clés des libellés qui changent selon le profil (élève / étudiant, classe / groupe...). */
+export type CleLibelle = 'eleve' | 'eleves' | 'classe' | 'classes' | 'carte';
+
+/** Libellés utilisés tant que le profil n'est pas chargé (vocabulaire scolaire actuel). */
+export const LIBELLES_PAR_DEFAUT: Record<CleLibelle, string> = {
+  eleve: 'élève',
+  eleves: 'élèves',
+  classe: 'classe',
+  classes: 'classes',
+  carte: 'carte scolaire',
+};
+
 /** Réponse de GET /api/etablissement/profil. */
 export interface ProfilEtablissementDto {
   profil: ProfilEtablissement;
   cyclesAutorises: Cycle[];
+  modulesActifs: Module[];
+  libelles: Partial<Record<CleLibelle, string>>;
 }
 
 /** Ordre d'affichage des cycles (du plus jeune au plus avancé). */
