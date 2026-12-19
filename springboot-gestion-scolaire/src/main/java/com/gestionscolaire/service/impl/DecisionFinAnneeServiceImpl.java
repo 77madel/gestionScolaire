@@ -72,6 +72,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     private final ClasseRepository classeRepository;
     private final InscriptionService inscriptionService;
     private final SecurityService securityService;
+    private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
 
     private static final BigDecimal SEUIL_PASSAGE_DEFAUT = new BigDecimal("10.00");
 
@@ -129,9 +130,11 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                             + " sur la période finale : impossible de calculer une proposition automatique.");
         }
 
-        BigDecimal seuilPassage = etablissementRepository.findById(TenantContext.get())
-                .map(Etablissement::getSeuilPassage)
-                .orElse(SEUIL_PASSAGE_DEFAUT);
+        // Le seuil est paramétré sur 20 ; il est ramené à l'échelle du cycle de la classe.
+        BigDecimal seuilPassage = reglesCycleResolver.pour(bulletin.getClasse()).depuisParametrage(
+                etablissementRepository.findById(TenantContext.get())
+                        .map(Etablissement::getSeuilPassage)
+                        .orElse(SEUIL_PASSAGE_DEFAUT));
 
         if (bulletin.getMoyenneGenerale().compareTo(seuilPassage) >= 0) {
             return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(

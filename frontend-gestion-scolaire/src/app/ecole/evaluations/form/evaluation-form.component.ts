@@ -8,6 +8,10 @@ import {
   AffectationEnseignantService,
   AnneeScolaireService,
   AuthService,
+  BAREME_MAX_PAR_CYCLE,
+  BAREME_MAX_PAR_DEFAUT,
+  Cycle,
+  NiveauService,
   ClasseService,
   ClasseDto,
   PeriodeService,
@@ -49,6 +53,10 @@ export class EvaluationFormComponent implements OnInit {
   /** Barème/coefficient configurés par niveau/matière, utilisés pour pré-remplir le formulaire - cf. NOT-02. */
   private parametrages: ParametrageEvaluationDto[] = [];
 
+  /** Cycle de chaque niveau, pour borner le barème (10 au plus en 1er cycle du fondamental). */
+  private cycleParNiveau = new Map<string, Cycle>();
+  baremeMax = BAREME_MAX_PAR_DEFAUT;
+
   get periodeSelectionnee(): PeriodeDto | null {
     return this.periodes.find((p) => p.id === this.form?.value.periodeId) ?? null;
   }
@@ -75,7 +83,8 @@ export class EvaluationFormComponent implements OnInit {
     private evaluationService: EvaluationService,
     private parametrageEvaluationService: ParametrageEvaluationService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private niveauService: NiveauService
   ) {}
 
   ngOnInit(): void {
@@ -87,7 +96,7 @@ export class EvaluationFormComponent implements OnInit {
         periodeId: ['', Validators.required],
         typeEvaluation: [TypeEvaluation.DEVOIR, Validators.required],
         date: [new Date().toISOString().substring(0, 10), Validators.required],
-        bareme: [20, [Validators.required, Validators.min(1)]],
+        bareme: [BAREME_MAX_PAR_DEFAUT, [Validators.required, Validators.min(1), Validators.max(BAREME_MAX_PAR_DEFAUT)]],
         coefficient: [1, [Validators.required, Validators.min(0.5)]],
       },
       { validators: this.dateDansPeriodeValidator }
@@ -97,6 +106,12 @@ export class EvaluationFormComponent implements OnInit {
     this.estEnseignant = session?.role === Role.ENSEIGNANT;
 
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
+    this.niveauService.findAll().subscribe({
+      next: (niveaux) => {
+        this.cycleParNiveau = new Map(niveaux.filter((n) => n.id && n.cycle).map((n) => [n.id, n.cycle]));
+        this.appliquerBaremeMax();
+      },
+    });
 
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
@@ -139,6 +154,7 @@ export class EvaluationFormComponent implements OnInit {
   changerClasse(): void {
     this.form.patchValue({ matiereId: '' });
     this.parametrages = [];
+    this.appliquerBaremeMax();
     if (!this.estEnseignant) {
       this.matieresDisponibles = this.matieres;
       return;
@@ -146,6 +162,19 @@ export class EvaluationFormComponent implements OnInit {
     const classeId = this.form.value.classeId;
     const matiereIds = new Set(this.affectations.filter((a) => a.classeId === classeId).map((a) => a.matiereId));
     this.matieresDisponibles = this.matieres.filter((m) => matiereIds.has(m.id));
+  }
+
+  /** Borne le barème à la note maximale du cycle de la classe choisie. */
+  appliquerBaremeMax(): void {
+    const niveauId = this.classesDisponibles.find((c) => c.id === this.form.value.classeId)?.niveauId;
+    const cycle = niveauId ? this.cycleParNiveau.get(niveauId) : undefined;
+    this.baremeMax = cycle ? BAREME_MAX_PAR_CYCLE[cycle] : BAREME_MAX_PAR_DEFAUT;
+    const bareme = this.form.get('bareme');
+    bareme?.setValidators([Validators.required, Validators.min(1), Validators.max(this.baremeMax)]);
+    if (Number(bareme?.value) > this.baremeMax) {
+      bareme?.setValue(this.baremeMax);
+    }
+    bareme?.updateValueAndValidity();
   }
 
   /** Charge le barème/coefficient paramétrés pour le niveau de la classe choisie et la matière sélectionnée - cf. NOT-02. */
@@ -182,7 +211,7 @@ export class EvaluationFormComponent implements OnInit {
       [TypeEvaluation.COMPOSITION]: 2,
       [TypeEvaluation.EXAMEN]: 3,
     };
-    this.form.patchValue({ bareme: 20, coefficient: suggestions[type] });
+    this.form.patchValue({ bareme: this.baremeMax, coefficient: suggestions[type] });
   }
 
   enregistrer(): void {

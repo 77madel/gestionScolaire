@@ -1,14 +1,21 @@
 package com.gestionscolaire.regles;
 
+import com.gestionscolaire.exception.BaremeHorsCycleException;
 import com.gestionscolaire.model.enums.Cycle;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Point d'entrée unique de toutes les règles propres à un cycle. Un service métier ne teste
  * jamais le cycle lui-même (aucun "if (cycle == ...)") : il demande ReglesCycleResolver.pour(classe)
  * et appelle ces méthodes. La règle ArchUnit ArchitectureTest le vérifie.
  *
- * Étape 2 : barème, rang, carte, libellés. Les étapes 4 et 5 ajouteront le calcul de moyenne,
- * les périodes et la décision de fin d'année.
+ * Étape 2 : barème, rang, carte, libellés. Étape 4 : normalisation des notes et conversion des
+ * seuils. L'étape 5 ajoutera la décision de fin d'année (DEF, BAC).
+ *
+ * Arrondi : toute valeur calculée ici est arrondie au plus proche (HALF_UP) à 2 décimales ; la
+ * moyenne générale suit ensuite le nombre de décimales paramétré par l'établissement.
  */
 public interface ReglesCycle {
 
@@ -22,4 +29,30 @@ public interface ReglesCycle {
     ModeleCarte modeleCarte();
 
     Libelles libelles();
+
+    /** Échelle des seuils et de la note de conduite paramétrés par l'établissement. */
+    BigDecimal ECHELLE_PARAMETRAGE = new BigDecimal("20");
+
+    /** Note d'une évaluation ramenée à l'échelle des moyennes du cycle (ex. 7/10 -> 14 sur 20, 7 sur 10). */
+    default BigDecimal normaliser(BigDecimal note, BigDecimal baremeEvaluation) {
+        return note.divide(baremeEvaluation, 4, RoundingMode.HALF_UP).multiply(bareme().echelleMoyenne());
+    }
+
+    /**
+     * Valeur paramétrée sur 20 par l'établissement (seuil de passage, seuils des mentions, note de
+     * conduite) exprimée dans l'échelle du cycle : un seuil de 10/20 vaut 5 en 1er cycle sur 10.
+     */
+    default BigDecimal depuisParametrage(BigDecimal surVingt) {
+        if (surVingt == null) {
+            return null;
+        }
+        return surVingt.multiply(bareme().echelleMoyenne()).divide(ECHELLE_PARAMETRAGE, 2, RoundingMode.HALF_UP);
+    }
+
+    /** Une évaluation ne peut pas être notée au-delà de la note maximale du cycle. */
+    default void verifierBaremeEvaluation(BigDecimal baremeEvaluation) {
+        if (baremeEvaluation != null && baremeEvaluation.compareTo(bareme().noteMax()) > 0) {
+            throw new BaremeHorsCycleException(bareme().noteMax());
+        }
+    }
 }

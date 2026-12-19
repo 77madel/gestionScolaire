@@ -67,6 +67,7 @@ public class BulletinServiceImpl implements BulletinService {
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
     private final SecurityService securityService;
+    private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
     private final DecisionFinAnneeRepository decisionFinAnneeRepository;
     private final NotificationService notificationService;
 
@@ -86,6 +87,7 @@ public class BulletinServiceImpl implements BulletinService {
                 ? etablissement.getBulletinDecimalesMoyenne() : 2;
 
         List<MatiereNiveau> matieresDuNiveau = matieresApplicables(classe);
+        com.gestionscolaire.regles.ReglesCycle regles = reglesCycleResolver.pour(classe);
 
         Map<UUID, BigDecimal> moyennesParMatiere = new TreeMap<>();
         Map<UUID, String> notesDetailParMatiere = new TreeMap<>();
@@ -105,7 +107,8 @@ public class BulletinServiceImpl implements BulletinService {
             }
         }
 
-        BigDecimal noteConduite = calculerNoteConduite(eleveId, periode, etablissement);
+        // Note de conduite paramétrée sur 20, ramenée à l'échelle des moyennes du cycle.
+        BigDecimal noteConduite = regles.depuisParametrage(calculerNoteConduite(eleveId, periode, etablissement));
         BigDecimal coefConduite = poidsConduite(etablissement);
         if (coefConduite.compareTo(BigDecimal.ZERO) > 0) {
             sommePonderee = sommePonderee.add(noteConduite.multiply(coefConduite));
@@ -130,7 +133,7 @@ public class BulletinServiceImpl implements BulletinService {
                 .rang(rang)
                 .tauxAssiduite(BigDecimal.valueOf(tauxAssiduite))
                 .noteConduite(noteConduite)
-                .decisionConseil(calculerMentionAutomatique(moyenneGenerale, etablissement))
+                .decisionConseil(calculerMentionAutomatique(moyenneGenerale, etablissement, regles))
                 .decisionConseilFinale(periode.isPeriodeFinale() ? resoudreDecisionFinale(eleveId, classe) : null)
                 .statut(StatutBulletin.BROUILLON)
                 .version(1)
@@ -205,20 +208,22 @@ public class BulletinServiceImpl implements BulletinService {
      * configurés par l'établissement - remplit automatiquement la décision du conseil. Un
      * seuil non configuré (null) désactive simplement cette mention.
      */
-    private String calculerMentionAutomatique(BigDecimal moyenneGenerale, Etablissement etablissement) {
+    private String calculerMentionAutomatique(BigDecimal moyenneGenerale, Etablissement etablissement,
+                                              com.gestionscolaire.regles.ReglesCycle regles) {
         if (moyenneGenerale == null || etablissement == null) {
             return null;
         }
-        if (etablissement.getBulletinSeuilFelicitations() != null
-                && moyenneGenerale.compareTo(etablissement.getBulletinSeuilFelicitations()) >= 0) {
+        // Seuils paramétrés sur 20, comparés dans l'échelle du cycle (sur 10 en 1er cycle).
+        BigDecimal felicitations = regles.depuisParametrage(etablissement.getBulletinSeuilFelicitations());
+        BigDecimal encouragements = regles.depuisParametrage(etablissement.getBulletinSeuilEncouragements());
+        BigDecimal avertissement = regles.depuisParametrage(etablissement.getBulletinSeuilAvertissement());
+        if (felicitations != null && moyenneGenerale.compareTo(felicitations) >= 0) {
             return "Félicitations";
         }
-        if (etablissement.getBulletinSeuilEncouragements() != null
-                && moyenneGenerale.compareTo(etablissement.getBulletinSeuilEncouragements()) >= 0) {
+        if (encouragements != null && moyenneGenerale.compareTo(encouragements) >= 0) {
             return "Encouragements";
         }
-        if (etablissement.getBulletinSeuilAvertissement() != null
-                && moyenneGenerale.compareTo(etablissement.getBulletinSeuilAvertissement()) < 0) {
+        if (avertissement != null && moyenneGenerale.compareTo(avertissement) < 0) {
             return "Avertissement";
         }
         return null;
@@ -305,7 +310,8 @@ public class BulletinServiceImpl implements BulletinService {
                 }
             }
             if (coefConduite.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal noteConduiteAutre = calculerNoteConduite(autreEleveId, periode, etablissement);
+                BigDecimal noteConduiteAutre = reglesCycleResolver.pour(inscription.getClasse())
+                        .depuisParametrage(calculerNoteConduite(autreEleveId, periode, etablissement));
                 sommePonderee = sommePonderee.add(noteConduiteAutre.multiply(coefConduite));
                 sommeCoefficients = sommeCoefficients.add(coefConduite);
             }
@@ -314,14 +320,8 @@ public class BulletinServiceImpl implements BulletinService {
             }
         }
 
-        moyennes.sort(Comparator.reverseOrder());
-        int rang = 1;
-        for (BigDecimal moyenne : moyennes) {
-            if (moyenne.compareTo(moyenneEleve) > 0) {
-                rang++;
-            }
-        }
-        return rang;
+        // Ex æquo : même rang, rang suivant sauté (1, 2, 2, 4).
+        return com.gestionscolaire.regles.Moyennes.rangDe(moyenneEleve, moyennes);
     }
 
     /**

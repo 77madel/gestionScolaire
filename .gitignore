@@ -8,3 +8,6 @@ backups/
 
 # Fichiers générés à l'exécution (photos, PDF, pièces justificatives).
 storage/
+
+# Cache local de jqwik (tests par propriétés)
+.jqwik-database

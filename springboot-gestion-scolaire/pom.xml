@@ -141,6 +141,13 @@
             <version>1.3.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- Tests par propriétés des calculs de moyenne (plan profils, étape 4). 1.8.x : compatible JUnit 5.10. -->
+        <dependency>
+            <groupId>net.jqwik</groupId>
+            <artifactId>jqwik</artifactId>
+            <version>1.8.5</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

@@ -39,8 +39,22 @@ public class ReglesCycleResolver {
         return parCycle.get(cycle);
     }
 
+    /**
+     * Règles de la classe. Une classe sans niveau ou sans cycle connu (impossible en base depuis
+     * V56, mais possible dans un objet en cours de construction) reçoit les règles du secondaire,
+     * c'est-à-dire le calcul historique sur 20.
+     */
     public ReglesCycle pour(Classe classe) {
+        if (classe == null || classe.getNiveau() == null || classe.getNiveau().getCycle() == null) {
+            return parCycle.get(Cycle.SECONDAIRE);
+        }
         return pour(classe.getNiveau().getCycle());
+    }
+
+    /** Résolveur avec les implémentations du code, pour les tests et les usages hors Spring. */
+    public static ReglesCycleResolver parDefaut() {
+        return new ReglesCycleResolver(List.of(new ReglesFondamental1(), new ReglesFondamental2(),
+                new ReglesSecondaire(), new ReglesUniversite()));
     }
 
     /**

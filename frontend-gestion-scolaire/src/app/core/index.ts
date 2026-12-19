@@ -62,6 +62,7 @@ export { SiModuleDirective } from './profil/si-module.directive';
 export { LibellePipe } from './profil/libelle.pipe';
 export * from './libelles/referentiel-niveaux';
 export * from './libelles/exemples-saisie';
+export * from './libelles/baremes';
 
 // models
 export { InConfiguration } from './models/config.interface';
