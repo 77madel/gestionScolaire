@@ -60,6 +60,8 @@ export { ProfilService } from './service/profil.service';
 export { moduleGuard } from './guard/module.guard';
 export { SiModuleDirective } from './profil/si-module.directive';
 export { LibellePipe } from './profil/libelle.pipe';
+export * from './libelles/referentiel-niveaux';
+export * from './libelles/exemples-saisie';
 
 // models
 export { InConfiguration } from './models/config.interface';

@@ -7,7 +7,7 @@ export type ProfilEtablissement = 'FONDAMENTAL' | 'SECONDAIRE' | 'FONDAMENTAL_SE
 /** Miroir de com.gestionscolaire.model.enums.Module (backend). */
 export type Module = 'NOTES_TRIMESTRIELLES' | 'COMPETENCES' | 'EXAMEN_DEF' | 'EXAMEN_BAC' | 'LMD';
 
-/** Clés des libellés qui changent selon le profil (élève / étudiant, classe / groupe...). */
+/** Clés des libellés qui changent selon le profil (voir Libelles côté backend). */
 export type CleLibelle = 'eleve' | 'eleves' | 'classe' | 'classes' | 'carte';
 
 /** Libellés utilisés tant que le profil n'est pas chargé (vocabulaire scolaire actuel). */

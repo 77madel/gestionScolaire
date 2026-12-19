@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CYCLES, Cycle, EtablissementService, LIBELLES_CYCLE, NiveauService } from '@core';
+import { CYCLES, Cycle, EtablissementService, LIBELLES_CYCLE, NiveauReferentiel, NiveauService, REFERENTIEL_NIVEAUX } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -20,6 +20,10 @@ export class NiveauFormComponent implements OnInit {
   /** Cycles proposés : uniquement ceux du profil de l'établissement. */
   cyclesAutorises: Cycle[] = [];
   readonly libellesCycle = LIBELLES_CYCLE;
+  /** Niveaux du référentiel proposés pour les cycles du profil (à la création seulement). */
+  referentiel: { cycle: Cycle; niveaux: NiveauReferentiel[] }[] = [];
+  /** Exemple du champ libellé, pris dans le premier cycle autorisé. */
+  exempleLibelle = 'Ex. 7e année';
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -39,6 +43,11 @@ export class NiveauFormComponent implements OnInit {
     this.etablissementService.profil().subscribe({
       next: (profil) => {
         this.cyclesAutorises = CYCLES.filter((c) => profil.cyclesAutorises.includes(c));
+        this.referentiel = this.cyclesAutorises.map((cycle) => ({ cycle, niveaux: REFERENTIEL_NIVEAUX[cycle] }));
+        const premier = this.referentiel[0]?.niveaux[0];
+        if (premier) {
+          this.exempleLibelle = `Ex. ${premier.libelle}`;
+        }
         // Un seul cycle possible (ex. lycée) : présélectionné.
         if (this.cyclesAutorises.length === 1 && !this.form.value.cycle) {
           this.form.patchValue({ cycle: this.cyclesAutorises[0] });
@@ -55,6 +64,18 @@ export class NiveauFormComponent implements OnInit {
         next: (niveau) => this.form.patchValue(niveau),
         error: () => (this.erreur = 'Impossible de charger le niveau.'),
       });
+    }
+  }
+
+  /** Choix d'un niveau du référentiel : remplit libellé, ordre et cycle (modifiables ensuite). */
+  choisirReferentiel(valeur: string): void {
+    if (!valeur) {
+      return;
+    }
+    const [cycle, libelle] = valeur.split('|') as [Cycle, string];
+    const niveau = REFERENTIEL_NIVEAUX[cycle]?.find((n) => n.libelle === libelle);
+    if (niveau) {
+      this.form.patchValue({ libelle: niveau.libelle, ordre: niveau.ordre, cycle });
     }
   }
 

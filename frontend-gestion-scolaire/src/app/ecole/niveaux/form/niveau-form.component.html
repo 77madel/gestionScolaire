@@ -11,10 +11,21 @@
       <div class="card-body">
         <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+          <div class="row" *ngIf="!modeEdition && referentiel.length">
+            <div class="col-md-5 mb-3">
+              <label class="form-label" for="referentiel">Choisir dans le référentiel</label>
+              <select id="referentiel" class="form-select" #choix (change)="choisirReferentiel(choix.value)">
+                <option value="">Saisie libre</option>
+                <optgroup *ngFor="let groupe of referentiel" [label]="libellesCycle[groupe.cycle]">
+                  <option *ngFor="let n of groupe.niveaux" [value]="groupe.cycle + '|' + n.libelle">{{ n.libelle }}</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
           <div class="row">
             <div class="col-md-5 mb-3">
               <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. 7e année"
+              <input type="text" class="form-control" formControlName="libelle" [placeholder]="exempleLibelle"
                      [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
             </div>
             <div class="col-md-2 mb-3">

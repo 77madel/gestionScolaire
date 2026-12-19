@@ -28,6 +28,19 @@ for K in $(seq 0 "$N"); do
   echo "  etape-$K : présent"
 done
 
+if (( N >= 3 )); then
+  echo "== Étape 3 : aucun vocabulaire universitaire codé en dur dans l'interface =="
+  # Les textes propres à un profil vivent dans core/libelles (et core/profil) ; ailleurs, ils
+  # viennent de ProfilService. Les specs, qui vérifient justement ce vocabulaire, sont exclues.
+  if grep -rnE "Unité d'enseignement|crédits? ECTS|\bECTS\b|Licence|Master\b|\bDUT\b|[ÉéEe]tudiants?\b" \
+       "$RACINE/frontend-gestion-scolaire/src/app" --include=*.html --include=*.ts \
+     | grep -v "/core/libelles/\|/core/profil/\|\.spec\.ts:"; then
+    echo "Vocabulaire universitaire codé en dur ci-dessus : passer par core/libelles." >&2
+    exit 1
+  fi
+  echo "  aucun"
+fi
+
 echo "== Backend : suite complète =="
 (cd "$RACINE/springboot-gestion-scolaire" && mvn -B -q verify)
 

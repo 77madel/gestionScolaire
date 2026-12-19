@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto } from '@core';
+import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto, ProfilService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -30,10 +30,12 @@ export class ClasseFormComponent implements OnInit {
     private filiereService: FiliereService,
     private anneeScolaireService: AnneeScolaireService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    readonly profilService: ProfilService
   ) {}
 
   ngOnInit(): void {
+    this.profilService.charger().subscribe();
     this.form = this.fb.group({
       nom: ['', Validators.required],
       niveauId: ['', Validators.required],

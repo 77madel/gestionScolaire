@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Observable, catchError, distinctUntilChanged, map, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 import { EtablissementService } from './etablissement.service';
+import { EXEMPLES_PAR_DEFAUT, EXEMPLES_PAR_PROFIL, ExemplesSaisie } from '../libelles/exemples-saisie';
 import { CleLibelle, LIBELLES_PAR_DEFAUT, Module, ProfilEtablissementDto } from '../models/api/profil.model';
 
 /**
@@ -21,6 +22,12 @@ export class ProfilService {
     ...LIBELLES_PAR_DEFAUT,
     ...(this.profilCourant()?.libelles ?? {}),
   }));
+
+  /** Exemples de saisie (placeholders) du profil, scolaires par défaut. */
+  readonly exemples = computed<ExemplesSaisie>(() => {
+    const profil = this.profilCourant()?.profil;
+    return profil ? EXEMPLES_PAR_PROFIL[profil] : EXEMPLES_PAR_DEFAUT;
+  });
 
   constructor(
     private readonly etablissementService: EtablissementService,
