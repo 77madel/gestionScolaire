@@ -5,5 +5,7 @@ public enum MotifSortie {
     DIPLOME,
     DEMISSION,
     TRANSFERT,
-    EXCLUSION
+    EXCLUSION,
+    /** Admis au DEF dans un établissement sans lycée : l'élève poursuit dans un lycée (étape 5). */
+    ORIENTE_LYCEE
 }

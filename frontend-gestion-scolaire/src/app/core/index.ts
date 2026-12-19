@@ -55,6 +55,8 @@ export { DemandeTransfertEleveService } from './service/demande-transfert-eleve.
 export { VitrineService } from './service/vitrine.service';
 export { VitrinePubliqueService } from './service/vitrine-publique.service';
 export { ProfilService } from './service/profil.service';
+export { ExamenNationalService } from './service/examen-national.service';
+export * from './models/api/examen.model';
 
 // profil d'établissement (étape 2 du plan profils)
 export { moduleGuard } from './guard/module.guard';

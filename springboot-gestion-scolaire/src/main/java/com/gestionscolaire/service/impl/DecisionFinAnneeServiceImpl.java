@@ -73,6 +73,8 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     private final InscriptionService inscriptionService;
     private final SecurityService securityService;
     private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
+    private final com.gestionscolaire.regles.ExamensFinDeCycle examensFinDeCycle;
+    private final com.gestionscolaire.repository.ResultatExamenNationalRepository resultatExamenRepository;
 
     private static final BigDecimal SEUIL_PASSAGE_DEFAUT = new BigDecimal("10.00");
 
@@ -93,6 +95,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 .anneeScolaire(anneeScolaire)
                 .typeDecision(proposition.type())
                 .niveauPropose(proposition.niveau())
+                .motifSortie(proposition.motif())
                 .dateProposition(LocalDate.now())
                 .statut(StatutDecision.EN_ATTENTE)
                 .build();
@@ -113,6 +116,15 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
         Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaireId)
                 .map(inscription -> inscription.getClasse().getNiveau())
                 .orElse(null);
+
+        // Classe d'examen (9e, Terminale) : la décision suit le résultat au DEF ou au BAC.
+        if (niveauActuel != null) {
+            java.util.Optional<com.gestionscolaire.model.enums.ExamenNational> examen =
+                    examensFinDeCycle.examenPour(niveauActuel, TenantContext.get());
+            if (examen.isPresent()) {
+                return propositionSelonExamen(eleve, anneeScolaireId, niveauActuel, examen.get());
+            }
+        }
 
         Periode periodeFinale = niveauActuel != null
                 ? periodeRepository.findByAnneeScolaireIdAndPeriodeFinaleTrue(anneeScolaireId).orElse(null)
@@ -139,15 +151,63 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
         if (bulletin.getMoyenneGenerale().compareTo(seuilPassage) >= 0) {
             return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(
                             niveauActuel.getOrdre(), TenantContext.get())
-                    .map(niveauSuperieur -> new PropositionAutomatique(TypeDecision.PASSAGE, niveauSuperieur))
+                    .map(niveauSuperieur -> new PropositionAutomatique(TypeDecision.PASSAGE, niveauSuperieur, null))
                     // Pas de niveau supérieur : l'élève termine le cycle le plus élevé de l'établissement.
-                    .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null));
+                    .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null, null));
         }
 
-        return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel);
+        return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel, null);
     }
 
-    private record PropositionAutomatique(TypeDecision type, Niveau niveau) {}
+    /**
+     * Admis : passage au niveau suivant de l'établissement s'il existe (10e dans un groupe scolaire),
+     * sinon sortie (orienté vers le lycée après le DEF, diplômé après le BAC). Ajourné : redoublement.
+     * Sans résultat saisi : aucune proposition.
+     */
+    private PropositionAutomatique propositionSelonExamen(Eleve eleve, UUID anneeScolaireId, Niveau niveauActuel,
+                                                          com.gestionscolaire.model.enums.ExamenNational examen) {
+        com.gestionscolaire.model.enums.ResultatExamen resultat = resultatExamenRepository
+                .findByEleveIdAndAnneeScolaireIdAndExamen(eleve.getId(), anneeScolaireId, examen)
+                .map(com.gestionscolaire.model.ResultatExamenNational::getResultat)
+                .orElseThrow(() -> new com.gestionscolaire.exception.ResultatExamenManquantException(examen, eleve.getMatricule()));
+        if (resultat == com.gestionscolaire.model.enums.ResultatExamen.AJOURNE) {
+            return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel, null);
+        }
+        com.gestionscolaire.model.enums.MotifSortie motifSortie = examen == com.gestionscolaire.model.enums.ExamenNational.BAC
+                ? com.gestionscolaire.model.enums.MotifSortie.DIPLOME
+                : com.gestionscolaire.model.enums.MotifSortie.ORIENTE_LYCEE;
+        return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), TenantContext.get())
+                .map(suivant -> new PropositionAutomatique(TypeDecision.PASSAGE, suivant, null))
+                .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null, motifSortie));
+    }
+
+    /**
+     * Un passage depuis une classe d'examen exige un résultat « admis » : même une décision modifiée
+     * à la main ne peut pas faire passer un élève de 9e en 10e sans DEF.
+     */
+    private void verifierExamenAvantPassage(DecisionFinAnnee decision) {
+        if (decision.getTypeDecision() != TypeDecision.PASSAGE) {
+            return;
+        }
+        Eleve eleve = decision.getEleve();
+        UUID anneeId = decision.getAnneeScolaire().getId();
+        Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeId)
+                .map(inscription -> inscription.getClasse().getNiveau())
+                .orElse(null);
+        examensFinDeCycle.examenPour(niveauActuel, TenantContext.get()).ifPresent(examen -> {
+            com.gestionscolaire.model.enums.ResultatExamen resultat = resultatExamenRepository
+                    .findByEleveIdAndAnneeScolaireIdAndExamen(eleve.getId(), anneeId, examen)
+                    .map(com.gestionscolaire.model.ResultatExamenNational::getResultat)
+                    .orElseThrow(() -> new com.gestionscolaire.exception.ResultatExamenManquantException(examen, eleve.getMatricule()));
+            if (resultat != com.gestionscolaire.model.enums.ResultatExamen.ADMIS) {
+                throw new RegleGestionException("L'élève " + eleve.getMatricule() + " est ajourné au " + examen.libelle()
+                        + " : il ne peut pas passer au niveau supérieur.");
+            }
+        });
+    }
+
+    private record PropositionAutomatique(TypeDecision type, Niveau niveau,
+                                          com.gestionscolaire.model.enums.MotifSortie motif) {}
 
     /**
      * Campagne de fin d'année : propose automatiquement une décision pour chaque élève inscrit
@@ -191,6 +251,8 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
             throw new RegleGestionException(
                     "L'élève " + eleve.getMatricule() + " a déjà quitté l'établissement : cette décision ne peut plus être validée.");
         }
+
+        verifierExamenAvantPassage(decision);
 
         switch (decision.getTypeDecision()) {
             case PASSAGE, REDOUBLEMENT -> {

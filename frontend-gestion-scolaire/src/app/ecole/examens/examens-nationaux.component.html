@@ -1,0 +1,60 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Examens nationaux</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Résultats</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="card">
+      <div class="card-body">
+        <p class="text-muted">
+          Saisissez le résultat de chaque candidat. La décision de fin d'année d'une classe d'examen en dépend :
+          admis, l'élève passe au niveau suivant (ou sort de l'établissement s'il n'y en a pas) ; ajourné, il redouble.
+        </p>
+
+        <div class="btn-group mb-3" role="group" *ngIf="examens.length > 1">
+          <button type="button" class="btn" *ngFor="let e of examens" (click)="choisir(e)"
+                  [class.btn-primary]="e === examen" [class.btn-outline-primary]="e !== examen">
+            {{ libellesExamen[e] }}
+          </button>
+        </div>
+        <h6 *ngIf="examens.length === 1 && examen">{{ libellesExamen[examen] }}</h6>
+
+        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        <div class="alert alert-info" *ngIf="!chargement && !examens.length">
+          Aucun examen national n'est prévu pour le profil de votre établissement.
+        </div>
+
+        <div *ngIf="chargement" class="text-center p-3"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <ng-container *ngIf="!chargement && examen">
+          <p class="mb-2"><strong>{{ nombreSaisis }}</strong> résultat(s) saisi(s) sur {{ candidats.length }} candidat(s).</p>
+          <div class="alert alert-light" *ngIf="!candidats.length">
+            Aucun candidat : aucun élève n'est inscrit et validé dans la dernière classe du cycle cette année.
+          </div>
+          <table class="table table-hover" *ngIf="candidats.length">
+            <thead>
+              <tr><th>Classe</th><th>Matricule</th><th>Nom</th><th>Résultat</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of candidats" [attr.data-eleve]="c.eleveId">
+                <td>{{ c.classe }}</td>
+                <td>{{ c.matricule }}</td>
+                <td>{{ c.prenom }} {{ c.nom }}</td>
+                <td>
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn" [disabled]="enCours.has(c.eleveId)" (click)="saisir(c, 'ADMIS')"
+                            [class.btn-success]="c.resultat === 'ADMIS'" [class.btn-outline-success]="c.resultat !== 'ADMIS'">Admis</button>
+                    <button type="button" class="btn" [disabled]="enCours.has(c.eleveId)" (click)="saisir(c, 'AJOURNE')"
+                            [class.btn-danger]="c.resultat === 'AJOURNE'" [class.btn-outline-danger]="c.resultat !== 'AJOURNE'">Ajourné</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</section>

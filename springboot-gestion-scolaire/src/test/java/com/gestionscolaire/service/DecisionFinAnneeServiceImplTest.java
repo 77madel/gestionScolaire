@@ -55,6 +55,8 @@ class DecisionFinAnneeServiceImplTest {
     @Mock private ClasseRepository classeRepository;
     @Mock private InscriptionService inscriptionService;
     @Mock private SecurityService securityService;
+    @Mock private com.gestionscolaire.regles.ExamensFinDeCycle examensFinDeCycle;
+    @Mock private com.gestionscolaire.repository.ResultatExamenNationalRepository resultatExamenRepository;
 
     /** Vraies règles par cycle (pas de mock) : le calcul testé est celui de production. */
     @org.mockito.Spy

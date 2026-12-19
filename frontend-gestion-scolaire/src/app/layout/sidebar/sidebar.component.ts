@@ -18,7 +18,7 @@ import { RouteInfo } from './sidebar.metadata';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
-import { AuthService, MonCompteService, Role } from '@core';
+import { AuthService, MonCompteService, ProfilService, Role } from '@core';
 import { SidebarService } from './sidebar.service';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
@@ -290,7 +290,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     private sidebarService: SidebarService,
-    private monCompteService: MonCompteService
+    private monCompteService: MonCompteService,
+    private profilService: ProfilService
   ) {
     this.routerObj = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
@@ -339,7 +340,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
       this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
-        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem), MENU_GUIDE];
+        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem && !sidebarItem.modules?.length), MENU_GUIDE];
+        // Entrées liées à un module (DEF, BAC...) : ajoutées une fois le profil connu.
+        this.profilService.charger().subscribe(() => {
+          const visible = (item: RouteInfo) =>
+            !item.modules?.length || item.modules.some((m) => this.profilService.moduleActif(m));
+          this.sidebarItems = [...routes.filter((item) => item && visible(item)), MENU_GUIDE];
+        });
       });
     }
     this.initLeftSidebar();

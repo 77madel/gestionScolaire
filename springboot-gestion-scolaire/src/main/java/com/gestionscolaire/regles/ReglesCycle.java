@@ -30,6 +30,11 @@ public interface ReglesCycle {
 
     Libelles libelles();
 
+    /** Examen national passé dans la dernière classe du cycle (DEF en 9e, BAC en Terminale), s'il y en a un. */
+    default java.util.Optional<com.gestionscolaire.model.enums.ExamenNational> examenFinDeCycle() {
+        return java.util.Optional.empty();
+    }
+
     /** Échelle des seuils et de la note de conduite paramétrés par l'établissement. */
     BigDecimal ECHELLE_PARAMETRAGE = new BigDecimal("20");
 

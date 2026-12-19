@@ -157,6 +157,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes", "/api/paiements-scolarite/supprimes")
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
+                .requestMatchers("/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
                 .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",

@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guard/auth.guard';
 import { RoleGuard } from './core/guard/role.guard';
+import { moduleGuard } from './core/guard/module.guard';
 import { Role } from './core/models/api/enums';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
@@ -182,6 +183,15 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: STAFF },
                 loadChildren: () =>
                     import('./ecole/decisions-fin-annee/decisions-fin-annee.routes').then((m) => m.DECISIONS_FIN_ANNEE_ROUTE),
+            },
+            {
+                // Examens nationaux : la route n'existe que si le profil active le DEF ou le BAC.
+                path: 'ecole/examens',
+                canActivate: [RoleGuard],
+                canMatch: [moduleGuard],
+                data: { roles: STAFF, modules: ['EXAMEN_DEF', 'EXAMEN_BAC'] },
+                loadChildren: () =>
+                    import('./ecole/examens/examens.routes').then((m) => m.EXAMENS_ROUTE),
             },
             {
                 path: 'ecole/sorties-eleves',

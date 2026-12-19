@@ -1,4 +1,4 @@
-export type MotifSortie = 'DIPLOME' | 'DEMISSION' | 'TRANSFERT' | 'EXCLUSION';
+export type MotifSortie = 'DIPLOME' | 'DEMISSION' | 'TRANSFERT' | 'EXCLUSION' | 'ORIENTE_LYCEE';
 
 export interface SortieEleveDto {
   id: string;

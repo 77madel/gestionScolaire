@@ -21,4 +21,8 @@ public interface NiveauRepository extends JpaRepository<Niveau, UUID> {
      * établissement de la plateforme.
      */
     Optional<Niveau> findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(Integer ordre, UUID etablissementId);
+
+    /** Existe-t-il un niveau plus avancé dans le même cycle et le même établissement ? (sinon : classe d'examen) */
+    boolean existsByCycleAndOrdreGreaterThanAndEtablissementId(com.gestionscolaire.model.enums.Cycle cycle, Integer ordre,
+                                                               UUID etablissementId);
 }

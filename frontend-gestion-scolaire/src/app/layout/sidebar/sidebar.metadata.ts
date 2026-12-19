@@ -1,3 +1,5 @@
+import type { Module } from '@core';
+
 // Sidebar route metadata
 export interface RouteInfo {
   path: string;
@@ -9,4 +11,6 @@ export interface RouteInfo {
   badge: string;
   badgeClass: string;
   submenu: RouteInfo[];
+  /** Entrée affichée seulement si l'un de ces modules est actif pour le profil (ex. examens). */
+  modules?: Module[];
 }

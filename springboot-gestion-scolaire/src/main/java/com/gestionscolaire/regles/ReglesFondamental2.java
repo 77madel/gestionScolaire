@@ -31,4 +31,9 @@ public class ReglesFondamental2 implements ReglesCycle {
     public Libelles libelles() {
         return Libelles.SCOLAIRE;
     }
+
+    @Override
+    public java.util.Optional<com.gestionscolaire.model.enums.ExamenNational> examenFinDeCycle() {
+        return java.util.Optional.of(com.gestionscolaire.model.enums.ExamenNational.DEF);
+    }
 }
