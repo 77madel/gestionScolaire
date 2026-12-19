@@ -397,6 +397,7 @@ public class VitrineServiceImpl implements VitrineService {
         if (typeContenu == null || !TYPES_IMAGE_AUTORISES.contains(typeContenu)) {
             throw new RegleGestionException("Format d'image non supporté (JPEG, PNG ou WebP uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
         String extension = switch (typeContenu) {
             case "image/png" -> ".png";
             case "image/webp" -> ".webp";

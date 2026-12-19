@@ -170,6 +170,7 @@ public class EleveServiceImpl implements EleveService {
         if (typeContenu == null || !TYPES_IMAGE_AUTORISES.contains(typeContenu.toLowerCase())) {
             throw new RegleGestionException("Format de photo non supporté (JPEG ou PNG uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         String extension = "image/png".equals(typeContenu.toLowerCase()) ? ".png" : ".jpg";
         byte[] contenu;

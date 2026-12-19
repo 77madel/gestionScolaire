@@ -16,9 +16,11 @@ import com.gestionscolaire.security.RefreshTokenService;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.CompteGenere;
+import com.gestionscolaire.service.ReinitialisationMotDePasseService;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,10 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private final EmailGateway emailGateway;
     private final SecurityService securityService;
     private final RefreshTokenService refreshTokenService;
+    private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
+
+    @Value("${app.securite.activation-expiration-heures:48}")
+    private long activationExpirationHeures;
 
     @Override
     public Utilisateur create(Utilisateur utilisateur) {
@@ -52,7 +58,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public Utilisateur creerAvecMotDePasseGenere(Utilisateur utilisateur) {
         CompteGenere compte = genererCompteSansEnvoi(utilisateur);
-        envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+        envoyerIdentifiants(compte.utilisateur());
         return compte.utilisateur();
     }
 
@@ -70,6 +76,8 @@ public class UtilisateurServiceImpl implements UtilisateurService {
             throw new RegleGestionException("Cette adresse e-mail est déjà utilisée par un autre compte : " + utilisateur.getEmail());
         }
 
+        // Mot de passe aléatoire que personne ne connaît : le titulaire choisit le sien par le lien
+        // d'activation (étape 7). Le compte n'est donc jamais ouvert avec un mot de passe vide.
         String motDePasseGenere = GenerateurMotDePasse.generer();
         utilisateur.setMotDePasseHash(passwordEncoder.encode(motDePasseGenere));
         utilisateur.setMotDePasseAChanger(true);
@@ -86,18 +94,20 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         // méthode : l'e-mail aurait alors été envoyé pour un compte qui, une fois la transaction
         // annulée par l'échec de l'INSERT, n'aurait jamais fini par exister.
         Utilisateur cree = utilisateurRepository.saveAndFlush(utilisateur);
-        return new CompteGenere(cree, motDePasseGenere);
+        return new CompteGenere(cree);
     }
 
     @Override
-    public void envoyerIdentifiants(Utilisateur utilisateur, String motDePasseClair) {
-        boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Vos identifiants de connexion",
+    public void envoyerIdentifiants(Utilisateur utilisateur) {
+        // Étape 7 : plus aucun mot de passe en clair par e-mail, seulement un lien à usage unique.
+        String lien = reinitialisationMotDePasseService.creerLienActivation(utilisateur);
+        boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Activez votre compte",
                 "Bonjour " + utilisateur.getPrenom() + " " + utilisateur.getNom() + ",\n\n"
                         + "Un compte vient d'être créé pour vous.\n\n"
-                        + "Identifiant de connexion : " + utilisateur.getLogin() + "\n"
-                        + "Mot de passe provisoire : " + motDePasseClair + "\n\n"
-                        + "Pour des raisons de sécurité, vous devrez obligatoirement choisir un "
-                        + "nouveau mot de passe dès votre première connexion.");
+                        + "Identifiant de connexion : " + utilisateur.getLogin() + "\n\n"
+                        + "Cliquez sur ce lien pour choisir votre mot de passe (valable "
+                        + activationExpirationHeures + " heures, une seule fois) :\n" + lien + "\n\n"
+                        + "Si le lien a expiré, utilisez « Mot de passe oublié » sur la page de connexion.");
         if (!envoye) {
             log.error("Échec de l'envoi des identifiants par e-mail au compte {} ({})", utilisateur.getLogin(), utilisateur.getEmail());
         }

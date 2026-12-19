@@ -68,6 +68,7 @@ public class SupportServiceImpl implements SupportService {
             if (typeContenu == null || autorises == null || !autorises.contains(typeContenu.toLowerCase())) {
                 throw new RegleGestionException("Format non supporté pour ce type de support.");
             }
+            com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
             byte[] contenu;
             try {
                 contenu = fichier.getBytes();

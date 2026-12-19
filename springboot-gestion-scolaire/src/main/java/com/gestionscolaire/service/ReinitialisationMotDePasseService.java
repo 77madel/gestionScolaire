@@ -17,4 +17,11 @@ public interface ReinitialisationMotDePasseService {
      *         déjà utilisé ou expiré.
      */
     void reinitialiser(String token, String nouveauMotDePasse);
+
+    /**
+     * Crée un lien d'activation à usage unique (48 h par défaut) pour un compte qui vient d'être
+     * créé : le titulaire y choisit lui-même son mot de passe, qui ne circule donc jamais par
+     * e-mail (étape 7). Même page et même jeton que la réinitialisation.
+     */
+    String creerLienActivation(com.gestionscolaire.model.Utilisateur utilisateur);
 }

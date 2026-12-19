@@ -14,13 +14,15 @@
       </div>
     } @else if (reussite) {
       <div class="alert alert-success auth-alert">
-        Votre mot de passe a été réinitialisé avec succès.
+        {{ activation ? 'Votre compte est activé. Vous pouvez vous connecter avec votre nouveau mot de passe.' : 'Votre mot de passe a été réinitialisé avec succès.' }}
       </div>
       <div class="auth-card__footer">
         <a routerLink="/authentication/signin" class="auth-row__link">Se connecter</a>
       </div>
     } @else {
-      <p class="auth-card__subtitle">Choisissez votre nouveau mot de passe (8 caractères minimum).</p>
+      <p class="auth-card__subtitle">
+        {{ activation ? 'Bienvenue ! Choisissez le mot de passe de votre compte (8 caractères minimum).' : 'Choisissez votre nouveau mot de passe (8 caractères minimum).' }}
+      </p>
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="auth-field">
@@ -47,10 +49,13 @@
 
         @if (erreur) {
           <div class="alert alert-danger auth-alert">{{ erreur }}</div>
+          <div class="auth-card__footer mb-2">
+            <a routerLink="/authentication/forgot" class="auth-row__link">Recevoir un nouveau lien</a>
+          </div>
         }
 
         <button type="submit" class="auth-submit" [disabled]="envoiEnCours">
-          {{ envoiEnCours ? 'Réinitialisation…' : 'Réinitialiser le mot de passe' }}
+          {{ envoiEnCours ? 'Enregistrement…' : (activation ? 'Activer mon compte' : 'Réinitialiser le mot de passe') }}
         </button>
       </form>
     }

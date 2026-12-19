@@ -15,5 +15,7 @@ public record ProfilEtablissementDto(
         ProfilEtablissement profil,
         Set<Cycle> cyclesAutorises,
         Set<Module> modulesActifs,
-        Map<String, String> libelles
+        Map<String, String> libelles,
+        /** Minutes sans activité avant déconnexion automatique de l'interface. */
+        Integer delaiInactiviteMinutes
 ) {}

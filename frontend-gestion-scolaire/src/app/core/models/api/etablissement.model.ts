@@ -45,6 +45,7 @@ export interface EtablissementDto {
   seuilAlerteAbsencesNonJustifiees: number;
   /** Nombre de retards non justifiés sur une période à partir duquel une alerte est levée pour un élève - cf. ABS-05. */
   seuilAlerteRetardsNonJustifies: number;
+  delaiInactiviteMinutes?: number;
 
   /**
    * Modèle de lettre d'avertissement pour absences répétées (null = modèle générique par défaut).

@@ -53,6 +53,12 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(403, "Accès refusé", "Vous n'êtes pas autorisé à accéder à cette ressource."));
     }
 
+    @ExceptionHandler(com.gestionscolaire.exception.LienExpireException.class)
+    public ResponseEntity<ApiError> handleLienExpire(com.gestionscolaire.exception.LienExpireException ex) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(ApiError.of(410, "Lien expiré ou déjà utilisé", ex.getMessage()));
+    }
+
     @ExceptionHandler(RegleGestionException.class)
     public ResponseEntity<ApiError> handleRegleGestion(RegleGestionException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)

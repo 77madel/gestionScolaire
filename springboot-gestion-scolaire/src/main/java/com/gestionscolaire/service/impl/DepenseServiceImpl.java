@@ -85,6 +85,7 @@ public class DepenseServiceImpl implements DepenseService {
         if (typeContenu == null || !TYPES_AUTORISES.contains(typeContenu.toLowerCase())) {
             throw new RegleGestionException("Format non supporté (PDF, JPEG ou PNG uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         String extension = switch (typeContenu.toLowerCase()) {
             case "application/pdf" -> ".pdf";

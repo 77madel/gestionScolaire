@@ -102,6 +102,9 @@ app:
     # Durée de validité du lien de réinitialisation de mot de passe envoyé par e-mail (jeton à
     # usage unique) - cf. ReinitialisationMotDePasseServiceImpl.
     reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}
+    # Lien d'activation envoyé à la création d'un compte à la place d'un mot de passe en clair
+    # (étape 7) : usage unique, valable 48 h par défaut.
+    activation-expiration-heures: ${ACTIVATION_EXPIRATION_HEURES:48}
   mail:
     from: ${MAIL_FROM:no-reply@ecole.test}
 

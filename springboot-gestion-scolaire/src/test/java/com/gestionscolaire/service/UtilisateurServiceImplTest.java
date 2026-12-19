@@ -58,6 +58,9 @@ class UtilisateurServiceImplTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private ReinitialisationMotDePasseService reinitialisationMotDePasseService;
+
     @InjectMocks
     private UtilisateurServiceImpl utilisateurService;
 
@@ -217,6 +220,9 @@ class UtilisateurServiceImplTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hash");
         when(utilisateurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(emailGateway.envoyer(anyString(), anyString(), anyString())).thenReturn(true);
+        when(reinitialisationMotDePasseService.creerLienActivation(any()))
+                .thenReturn("http://localhost:4200/#/authentication/reset?token=jeton&activation=1");
+        ArgumentCaptor<String> motDePasseHache = ArgumentCaptor.forClass(String.class);
 
         Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
 
@@ -226,9 +232,12 @@ class UtilisateurServiceImplTest {
 
         ArgumentCaptor<String> contenuEmail = ArgumentCaptor.forClass(String.class);
         verify(emailGateway).envoyer(eq("compte.test@test.fr"), anyString(), contenuEmail.capture());
-        // Le mot de passe en clair ne doit jamais être persisté - seul son hash l'est - mais il
-        // doit bien apparaître dans l'e-mail, seul canal par lequel le titulaire peut le récupérer.
-        assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin());
+        // Étape 7 : l'e-mail donne l'identifiant et un lien d'activation, jamais le mot de passe.
+        verify(passwordEncoder).encode(motDePasseHache.capture());
+        assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin())
+                .contains("token=jeton&activation=1")
+                .doesNotContain(motDePasseHache.getValue())
+                .doesNotContain("Mot de passe provisoire");
     }
 
     @Test

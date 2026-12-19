@@ -43,6 +43,7 @@ public record EtablissementDto(
         String bulletinMaquettePositions,
         Integer seuilAlerteAbsencesNonJustifiees,
         Integer seuilAlerteRetardsNonJustifies,
+        @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(240) Integer delaiInactiviteMinutes,
         String lettreAvertissementModele,
         String vitrineSlogan,
         String vitrineHoraires,

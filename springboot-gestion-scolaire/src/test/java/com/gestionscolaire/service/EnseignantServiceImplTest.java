@@ -86,7 +86,7 @@ class EnseignantServiceImplTest {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             u.setRole(Role.ENSEIGNANT);
-            return new CompteGenere(u, "mot-de-passe-genere");
+            return new CompteGenere(u);
         });
         when(enseignantRepository.count()).thenReturn(0L);
         when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
@@ -127,7 +127,7 @@ class EnseignantServiceImplTest {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             u.setRole(Role.ENSEIGNANT);
-            return new CompteGenere(u, "mot-de-passe-genere");
+            return new CompteGenere(u);
         });
         when(enseignantRepository.count()).thenReturn(0L);
         when(enseignantRepository.existsByMatriculeEnseignant(any())).thenReturn(false);
@@ -137,7 +137,7 @@ class EnseignantServiceImplTest {
         assertThatThrownBy(() -> enseignantService.creerAvecCompte(enseignant))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
 
-        org.mockito.Mockito.verify(utilisateurService, org.mockito.Mockito.never()).envoyerIdentifiants(any(), any());
+        org.mockito.Mockito.verify(utilisateurService, org.mockito.Mockito.never()).envoyerIdentifiants(any());
     }
 
     @Test

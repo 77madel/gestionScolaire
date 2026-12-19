@@ -47,6 +47,9 @@ public class EtablissementServiceImpl implements EtablissementService {
     @Override
     public Etablissement create(Etablissement etablissement) {
         exigerProfil(etablissement);
+        if (etablissement.getDelaiInactiviteMinutes() == null) {
+            etablissement.setDelaiInactiviteMinutes(Etablissement.DELAI_INACTIVITE_DEFAUT_MINUTES);
+        }
         etablissement.setStatutActif(true);
         etablissement.setDateCreation(LocalDateTime.now());
         return etablissementRepository.save(etablissement);
@@ -55,6 +58,9 @@ public class EtablissementServiceImpl implements EtablissementService {
     @Override
     public Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin) {
         exigerProfil(etablissement);
+        if (etablissement.getDelaiInactiviteMinutes() == null) {
+            etablissement.setDelaiInactiviteMinutes(Etablissement.DELAI_INACTIVITE_DEFAUT_MINUTES);
+        }
         etablissement.setStatutActif(true);
         etablissement.setDateCreation(LocalDateTime.now());
         Etablissement etablissementCree = etablissementRepository.save(etablissement);
@@ -91,6 +97,10 @@ public class EtablissementServiceImpl implements EtablissementService {
         // Le profil ne change que par changerProfil (SUPER_ADMIN, contrôles dédiés), jamais par
         // l'écran "paramètres" de l'établissement.
         etablissement.setProfil(existant.getProfil());
+        // Un client qui n'envoie pas encore le délai d'inactivité (étape 7) ne le remet pas à zéro.
+        if (etablissement.getDelaiInactiviteMinutes() == null) {
+            etablissement.setDelaiInactiviteMinutes(existant.getDelaiInactiviteMinutes());
+        }
         // Le contenu du site vitrine (cf. mettreAJourVitrine) n'est pas un champ de ce DTO
         // "paramètres" - sans ce report, chaque enregistrement depuis cet écran effacerait
         // silencieusement slogan/réseaux sociaux/vitrineActive (repartis à null/false, valeurs
@@ -177,6 +187,7 @@ public class EtablissementServiceImpl implements EtablissementService {
         if (typeContenu == null || !TYPES_IMAGE_AUTORISES.contains(typeContenu.toLowerCase())) {
             throw new RegleGestionException("Format de logo non supporté (JPEG ou PNG uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         String extension = "image/png".equals(typeContenu.toLowerCase()) ? ".png" : ".jpg";
         byte[] contenu;
@@ -205,6 +216,7 @@ public class EtablissementServiceImpl implements EtablissementService {
         if (typeContenu == null || !"application/pdf".equalsIgnoreCase(typeContenu)) {
             throw new RegleGestionException("La maquette du bulletin doit être un fichier PDF.");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         byte[] contenu;
         try {

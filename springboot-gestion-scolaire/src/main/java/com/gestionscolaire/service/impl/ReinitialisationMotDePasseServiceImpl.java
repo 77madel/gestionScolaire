@@ -1,5 +1,6 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.exception.LienExpireException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.TokenReinitialisationMotDePasse;
@@ -41,6 +42,9 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
     @Value("${app.securite.reinitialisation-expiration-minutes}")
     private long expirationMinutes;
 
+    @Value("${app.securite.activation-expiration-heures:48}")
+    private long activationExpirationHeures;
+
     @Override
     public void demander(String identifiant) {
         Optional<Utilisateur> utilisateurOpt = utilisateurRepository.findByLogin(identifiant)
@@ -55,15 +59,7 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
             return;
         }
 
-        TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
-                .utilisateur(utilisateur)
-                .token(UUID.randomUUID().toString())
-                .dateExpiration(LocalDateTime.now().plusMinutes(expirationMinutes))
-                .utilise(Boolean.FALSE)
-                .dateCreation(LocalDateTime.now())
-                .build();
-        token.setEtablissementId(utilisateur.getEtablissementId());
-        tokenRepository.save(token);
+        TokenReinitialisationMotDePasse token = nouveauJeton(utilisateur, LocalDateTime.now().plusMinutes(expirationMinutes));
 
         // Le frontend Angular utilise HashLocationStrategy (cf. app.config.ts) : toute route doit
         // être précédée de "#", sinon le routeur ne voit aucune route dans l'URL et retombe sur la
@@ -87,11 +83,13 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
     public void reinitialiser(String token, String nouveauMotDePasse) {
         TokenReinitialisationMotDePasse tokenEntite = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new RegleGestionException("Lien de réinitialisation invalide."));
+        // 410 Gone (étape 7) : le lien a existé mais ne sert plus. Un nouveau lien s'obtient par
+        // « Mot de passe oublié ».
         if (Boolean.TRUE.equals(tokenEntite.getUtilise())) {
-            throw new RegleGestionException("Ce lien de réinitialisation a déjà été utilisé.");
+            throw new LienExpireException("Ce lien a déjà été utilisé. Demandez-en un nouveau avec « Mot de passe oublié ».");
         }
         if (tokenEntite.getDateExpiration().isBefore(LocalDateTime.now())) {
-            throw new RegleGestionException("Ce lien de réinitialisation a expiré.");
+            throw new LienExpireException("Ce lien a expiré. Demandez-en un nouveau avec « Mot de passe oublié ».");
         }
 
         Utilisateur utilisateur = tokenEntite.getUtilisateur();
@@ -107,5 +105,24 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
         // Toute session ouverte ailleurs (autre appareil) redevient invalide - cohérent avec un
         // changement de mot de passe volontaire.
         refreshTokenRepository.deleteByUtilisateurId(utilisateur.getId());
+    }
+
+    @Override
+    public String creerLienActivation(Utilisateur utilisateur) {
+        TokenReinitialisationMotDePasse token = nouveauJeton(utilisateur,
+                LocalDateTime.now().plusHours(activationExpirationHeures));
+        return frontendUrl + "/#/authentication/reset?token=" + token.getToken() + "&activation=1";
+    }
+
+    private TokenReinitialisationMotDePasse nouveauJeton(Utilisateur utilisateur, LocalDateTime expiration) {
+        TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
+                .utilisateur(utilisateur)
+                .token(UUID.randomUUID().toString())
+                .dateExpiration(expiration)
+                .utilise(Boolean.FALSE)
+                .dateCreation(LocalDateTime.now())
+                .build();
+        token.setEtablissementId(utilisateur.getEtablissementId());
+        return tokenRepository.save(token);
     }
 }

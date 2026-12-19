@@ -63,7 +63,7 @@ class TuteurServiceImplTest {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             u.setRole(Role.PARENT);
-            return new CompteGenere(u, "mot-de-passe-genere");
+            return new CompteGenere(u);
         });
         when(tuteurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -71,7 +71,7 @@ class TuteurServiceImplTest {
 
         assertThat(cree.getUtilisateur()).isNotNull();
         assertThat(cree.getUtilisateur().getRole()).isEqualTo(Role.PARENT);
-        verify(utilisateurService).envoyerIdentifiants(cree.getUtilisateur(), "mot-de-passe-genere");
+        verify(utilisateurService).envoyerIdentifiants(cree.getUtilisateur());
     }
 
     @Test
@@ -84,7 +84,7 @@ class TuteurServiceImplTest {
 
         assertThat(cree.getUtilisateur()).isNull();
         verify(utilisateurService, never()).genererCompteSansEnvoi(any());
-        verify(utilisateurService, never()).envoyerIdentifiants(any(), any());
+        verify(utilisateurService, never()).envoyerIdentifiants(any());
     }
 
     @Test
@@ -95,13 +95,13 @@ class TuteurServiceImplTest {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
             u.setRole(Role.PARENT);
-            return new CompteGenere(u, "mot-de-passe-genere");
+            return new CompteGenere(u);
         });
         when(tuteurRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("contrainte violée"));
 
         assertThatThrownBy(() -> tuteurService.create(tuteur))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        verify(utilisateurService, never()).envoyerIdentifiants(any(), any());
+        verify(utilisateurService, never()).envoyerIdentifiants(any());
     }
 }

@@ -116,18 +116,20 @@ public class EtablissementController {
     /** Profil de l'établissement de la requête et cycles autorisés (tout rôle d'établissement). */
     @GetMapping("/profil")
     public ProfilEtablissementDto profil() {
-        return versDto(etablissementService.getConfiguration().getProfil());
+        Etablissement configuration = etablissementService.getConfiguration();
+        return versDto(configuration.getProfil(), configuration.getDelaiInactiviteMinutes());
     }
 
     /** Change le profil (SUPER_ADMIN) - refusé dès qu'une inscription existe, cf. EtablissementService.changerProfil. */
     @PutMapping("/{id}/profil")
     public ProfilEtablissementDto changerProfil(@PathVariable UUID id, @Valid @RequestBody ChangementProfilDto dto) {
-        return versDto(etablissementService.changerProfil(id, dto.profil()).getProfil());
+        Etablissement modifie = etablissementService.changerProfil(id, dto.profil());
+        return versDto(modifie.getProfil(), modifie.getDelaiInactiviteMinutes());
     }
 
-    private ProfilEtablissementDto versDto(ProfilEtablissement profil) {
+    private ProfilEtablissementDto versDto(ProfilEtablissement profil, Integer delaiInactiviteMinutes) {
         return new ProfilEtablissementDto(profil, profil.cyclesAutorises(), profil.modulesActifs(),
-                reglesCycleResolver.libellesDe(profil).enCarte());
+                reglesCycleResolver.libellesDe(profil).enCarte(), delaiInactiviteMinutes);
     }
 
     @PutMapping("/{id}")
@@ -213,6 +215,8 @@ public class EtablissementController {
         e.setBulletinMaquettePositions(dto.bulletinMaquettePositions());
         e.setSeuilAlerteAbsencesNonJustifiees(dto.seuilAlerteAbsencesNonJustifiees() != null ? dto.seuilAlerteAbsencesNonJustifiees() : 3);
         e.setSeuilAlerteRetardsNonJustifies(dto.seuilAlerteRetardsNonJustifies() != null ? dto.seuilAlerteRetardsNonJustifies() : 3);
+        // null : conservé (mise à jour) ou 3 par défaut (création), cf. EtablissementServiceImpl.
+        e.setDelaiInactiviteMinutes(dto.delaiInactiviteMinutes());
         e.setLettreAvertissementModele(dto.lettreAvertissementModele());
         // Le contenu vitrine n'est jamais modifié depuis ce DTO "paramètres" (cf.
         // EtablissementServiceImpl.update, qui reporte les valeurs existantes) - vitrineActive est
@@ -237,7 +241,7 @@ public class EtablissementController {
                 e.getBulletinCoefDevoir(), e.getBulletinCoefExamen(), e.getBulletinCoefConduite(),
                 e.getBulletinConduiteNoteBase(), e.getBulletinConduitePenalite(),
                 e.getBulletinMaquettePdf(), e.getBulletinMaquettePositions(),
-                e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(),
+                e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(), e.getDelaiInactiviteMinutes(),
                 e.getLettreAvertissementModele(),
                 e.getVitrineSlogan(), e.getVitrineHoraires(), e.getVitrineFacebook(), e.getVitrineLinkedin(),
                 e.getVitrineX(), e.getVitrineInstagram(), e.getVitrineWhatsapp(), e.isVitrineActive(),

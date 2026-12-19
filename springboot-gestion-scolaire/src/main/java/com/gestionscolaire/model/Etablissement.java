@@ -149,6 +149,13 @@ public class Etablissement {
     @Builder.Default
     private Integer seuilAlerteRetardsNonJustifies = 3;
 
+    /** Minutes sans activité avant déconnexion automatique de l'interface (étape 7, plan profils). */
+    @Column(name = "delai_inactivite_minutes", nullable = false)
+    @Builder.Default
+    private Integer delaiInactiviteMinutes = DELAI_INACTIVITE_DEFAUT_MINUTES;
+
+    public static final int DELAI_INACTIVITE_DEFAUT_MINUTES = 3;
+
     /**
      * Modèle de lettre d'avertissement pour absences répétées (null = modèle générique par défaut).
      * Placeholders disponibles : {eleve}, {classe}, {absencesNonJustifiees}, {retardsNonJustifies},
