@@ -1,0 +1,275 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style no-print">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Université (LMD)</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">{{ anneeLibelle }}</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="card">
+      <div class="card-body">
+        <div *ngIf="chargement" class="text-center p-3"><span class="spinner-border spinner-border-sm"></span></div>
+
+        <ng-container *ngIf="!chargement">
+          <div class="d-flex flex-wrap gap-2 align-items-end mb-3 no-print">
+            <div>
+              <label class="form-label mb-1">Parcours</label>
+              <select class="form-select" [ngModel]="parcoursId" (ngModelChange)="choisirParcours($event)" name="parcours">
+                <option *ngIf="!parcours.length" value="">Aucun parcours</option>
+                <option *ngFor="let p of parcours" [value]="p.id">{{ p.mention }} - {{ p.libelle }}</option>
+              </select>
+            </div>
+            <div class="btn-group" role="group">
+              <button type="button" class="btn" (click)="ouvrir('offre')" [class.btn-primary]="onglet === 'offre'" [class.btn-outline-primary]="onglet !== 'offre'">Offre de formation</button>
+              <button type="button" class="btn" (click)="ouvrir('notes')" [class.btn-primary]="onglet === 'notes'" [class.btn-outline-primary]="onglet !== 'notes'" [disabled]="!ecues.length">Notes</button>
+              <button type="button" class="btn" (click)="ouvrir('resultats')" [class.btn-primary]="onglet === 'resultats'" [class.btn-outline-primary]="onglet !== 'resultats'" [disabled]="!offre.length">Résultats et relevés</button>
+              <button type="button" class="btn" (click)="ouvrir('passage')" [class.btn-primary]="onglet === 'passage'" [class.btn-outline-primary]="onglet !== 'passage'" [disabled]="!offre.length">Passage</button>
+              <button type="button" class="btn" (click)="ouvrir('reglages')" [class.btn-primary]="onglet === 'reglages'" [class.btn-outline-primary]="onglet !== 'reglages'">Réglages</button>
+            </div>
+          </div>
+
+          <div class="alert alert-danger no-print" *ngIf="erreur">{{ erreur }}</div>
+          <div class="alert alert-success no-print" *ngIf="message">{{ message }}</div>
+
+          <!-- ============================================================ Offre de formation -->
+          <ng-container *ngIf="onglet === 'offre'">
+            <div class="row">
+              <div class="col-lg-5">
+                <h6>Nouveau parcours</h6>
+                <form (ngSubmit)="creerParcours()" #fp="ngForm" class="mb-4">
+                  <input class="form-control mb-2" name="domaine" [(ngModel)]="nouveauParcours.domaine" required placeholder="Domaine (ex. Sciences et technologies)">
+                  <input class="form-control mb-2" name="mention" [(ngModel)]="nouveauParcours.mention" required placeholder="Mention (ex. Informatique)">
+                  <input class="form-control mb-2" name="libelle" [(ngModel)]="nouveauParcours.libelle" required placeholder="Parcours (ex. Génie logiciel)">
+                  <div *ngIf="groupes.length" class="mb-2">
+                    <small class="text-muted d-block">Groupes qui suivent ce parcours (aucun coché : tous les groupes du niveau) :</small>
+                    <label class="me-3" *ngFor="let g of groupes">
+                      <input type="checkbox" [checked]="nouveauParcours.groupeIds.includes(g.id)" (change)="basculerGroupe(g.id, $any($event.target).checked)"> {{ g.nom }}
+                    </label>
+                  </div>
+                  <button class="btn btn-primary btn-sm" [disabled]="fp.invalid">Créer le parcours</button>
+                </form>
+
+                <ng-container *ngIf="parcoursCourant">
+                  <h6>Ajouter au parcours « {{ parcoursCourant.libelle }} »</h6>
+                  <form class="d-flex gap-2 mb-2" (ngSubmit)="creerSemestre()">
+                    <select class="form-select" name="niveauSemestre" [(ngModel)]="nouveauSemestre.niveauId" required>
+                      <option *ngFor="let n of niveaux" [value]="n.id">{{ n.libelle }}</option>
+                    </select>
+                    <select class="form-select" name="numero" [(ngModel)]="nouveauSemestre.numero">
+                      <option *ngFor="let i of [1,2,3,4,5,6,7,8,9,10]" [ngValue]="i">S{{ i }}</option>
+                    </select>
+                    <button class="btn btn-outline-primary btn-sm text-nowrap" [disabled]="!nouveauSemestre.niveauId">+ Semestre</button>
+                  </form>
+                  <div class="alert alert-light small" *ngIf="!niveaux.length">
+                    Créez d'abord les niveaux universitaires (Licence 1, Master 1...) dans l'écran Niveaux.
+                  </div>
+                  <form class="mb-2" (ngSubmit)="creerUe()" *ngIf="offre.length" #fu="ngForm">
+                    <div class="d-flex gap-2 mb-1">
+                      <select class="form-select" name="ueSemestre" [(ngModel)]="nouvelleUe.semestreId">
+                        <option *ngFor="let s of offre" [value]="s.id">{{ s.code }}</option>
+                      </select>
+                      <input class="form-control" name="ueCode" [(ngModel)]="nouvelleUe.code" required placeholder="Code (UE1)">
+                      <input class="form-control" type="number" min="1" max="30" name="ueCredits" [(ngModel)]="nouvelleUe.credits" required title="Crédits">
+                    </div>
+                    <div class="d-flex gap-2">
+                      <input class="form-control" name="ueLibelle" [(ngModel)]="nouvelleUe.libelle" required placeholder="Intitulé de l'UE">
+                      <button class="btn btn-outline-primary btn-sm text-nowrap" [disabled]="fu.invalid">+ UE</button>
+                    </div>
+                  </form>
+                  <form class="d-flex gap-2" (ngSubmit)="creerEcue()" *ngIf="ues.length" #fe="ngForm">
+                    <select class="form-select" name="ecueUe" [(ngModel)]="nouvelEcue.ueId">
+                      <option *ngFor="let u of ues" [value]="u.id">{{ u.semestre }} · {{ u.code }}</option>
+                    </select>
+                    <input class="form-control" name="ecueLibelle" [(ngModel)]="nouvelEcue.libelle" required placeholder="ECUE (matière)">
+                    <input class="form-control" style="max-width: 6rem" type="number" min="0.01" step="0.5" name="ecueCoef" [(ngModel)]="nouvelEcue.coefficient" required title="Coefficient">
+                    <button class="btn btn-outline-primary btn-sm text-nowrap" [disabled]="fe.invalid">+ ECUE</button>
+                  </form>
+                  <button type="button" class="btn btn-link text-danger btn-sm mt-3 px-0" (click)="supprimerParcours()">Supprimer ce parcours</button>
+                </ng-container>
+              </div>
+
+              <div class="col-lg-7">
+                <ng-container *ngIf="parcoursCourant">
+                  <h6>{{ parcoursCourant.domaine }} · {{ parcoursCourant.mention }} · {{ parcoursCourant.libelle }}</h6>
+                  <p class="small text-muted" *ngIf="parcoursCourant.groupes.length">
+                    Groupes : <span *ngFor="let g of parcoursCourant.groupes; let last = last">{{ g.nom }}{{ last ? '' : ', ' }}</span>
+                  </p>
+                  <p class="small" *ngFor="let n of niveauxDuParcours">
+                    <strong>{{ n.libelle }}</strong> : {{ creditsDuNiveau(n.id) }} crédits sur 60
+                    <span class="text-warning" *ngIf="creditsDuNiveau(n.id) !== 60">(une année compte en principe 60 crédits)</span>
+                  </p>
+                  <div class="alert alert-light" *ngIf="!offre.length">Aucun semestre : ajoutez-en à gauche.</div>
+                  <div class="border rounded p-2 mb-2" *ngFor="let s of offre" [attr.data-semestre]="s.code">
+                    <div class="d-flex justify-content-between">
+                      <strong>{{ s.code }} · {{ s.niveau }} · {{ s.creditsTotal }} crédits</strong>
+                      <button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="supprimer('semestre', s.id)">Supprimer</button>
+                    </div>
+                    <table class="table table-sm mb-0 mt-1" *ngIf="s.ues.length">
+                      <tbody>
+                        <ng-container *ngFor="let u of s.ues">
+                          <tr class="table-light">
+                            <td><strong>{{ u.code }}</strong> {{ u.libelle }}</td>
+                            <td class="text-end">{{ u.credits }} crédits</td>
+                            <td class="text-end"><button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="supprimer('ue', u.id)">×</button></td>
+                          </tr>
+                          <tr *ngFor="let e of u.ecues">
+                            <td class="ps-4">{{ e.libelle }}</td>
+                            <td class="text-end text-muted">coef. {{ e.coefficient }}</td>
+                            <td class="text-end"><button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="supprimer('ecue', e.id)">×</button></td>
+                          </tr>
+                          <tr *ngIf="!u.ecues.length"><td colspan="3" class="ps-4 text-muted small">Aucun ECUE : l'UE ne peut pas encore être notée.</td></tr>
+                        </ng-container>
+                      </tbody>
+                    </table>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ============================================================ Notes -->
+          <ng-container *ngIf="onglet === 'notes'">
+            <div class="d-flex gap-2 mb-3">
+              <select class="form-select" name="ecue" [(ngModel)]="ecueId" (ngModelChange)="chargerGrille()">
+                <option *ngFor="let e of ecues" [value]="e.id">{{ e.semestre }} · {{ e.ue }} · {{ e.libelle }}</option>
+              </select>
+              <select class="form-select" style="max-width: 14rem" name="session" [(ngModel)]="session" (ngModelChange)="chargerGrille()">
+                <option value="NORMALE">Session normale</option>
+                <option value="RATTRAPAGE">Rattrapage</option>
+              </select>
+            </div>
+            <p class="small text-muted" *ngIf="session === 'RATTRAPAGE'">
+              Le rattrapage n'est ouvert qu'aux UE non acquises d'un semestre non validé après la session normale.
+            </p>
+            <div class="alert alert-light" *ngIf="!grille.length">Aucun inscrit validé dans les groupes de ce semestre.</div>
+            <table class="table table-hover" *ngIf="grille.length">
+              <thead><tr><th>Groupe</th><th>Matricule</th><th>Nom</th><th style="width: 9rem">Note /20</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let l of grille" [attr.data-eleve]="l.eleveId">
+                  <td>{{ l.groupe }}</td>
+                  <td>{{ l.matricule }}</td>
+                  <td>{{ l.prenom }} {{ l.nom }}</td>
+                  <td>
+                    <input class="form-control form-control-sm" type="number" min="0" max="20" step="0.25"
+                           [value]="l.valeur ?? ''" [disabled]="!l.saisieAutorisee || enCours.has(l.eleveId)"
+                           [title]="l.saisieAutorisee ? '' : 'Saisie fermée pour cette session'"
+                           #champ (change)="enregistrerNote(l, champ.value)">
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </ng-container>
+
+          <!-- ============================================================ Résultats et relevé -->
+          <ng-container *ngIf="onglet === 'resultats'">
+            <div class="d-flex gap-2 mb-3 no-print">
+              <select class="form-select" style="max-width: 16rem" name="semestreResultats" [(ngModel)]="semestreId" (ngModelChange)="chargerResultats()">
+                <option *ngFor="let s of offre" [value]="s.id">{{ s.code }} · {{ s.niveau }}</option>
+              </select>
+            </div>
+            <table class="table table-hover no-print" *ngIf="!releve && resultats.length">
+              <thead><tr><th>Matricule</th><th>Nom</th><th>Moyenne</th><th>Crédits</th><th>Semestre</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let r of resultats" [attr.data-eleve]="r.eleveId">
+                  <td>{{ r.matricule }}</td>
+                  <td>{{ r.prenom }} {{ r.nom }}</td>
+                  <td>{{ r.resultat.moyenne ?? '-' }}</td>
+                  <td>{{ r.resultat.creditsAcquis }} / {{ r.resultat.creditsTotal }}</td>
+                  <td>
+                    <span class="badge bg-success" *ngIf="r.resultat.valide">Validé{{ r.resultat.parCompensation ? ' (compensation)' : '' }}</span>
+                    <span class="badge bg-warning text-dark" *ngIf="!r.resultat.valide && r.resultat.rattrapageOuvert">Rattrapage : {{ r.resultat.uesARattraper.join(', ') }}</span>
+                    <span class="badge bg-secondary" *ngIf="!r.resultat.complet">Notes incomplètes</span>
+                    <span class="badge bg-danger" *ngIf="r.resultat.complet && !r.resultat.valide && !r.resultat.rattrapageOuvert">Non validé</span>
+                  </td>
+                  <td><button type="button" class="btn btn-outline-primary btn-sm" (click)="ouvrirReleve(r.eleveId)">Relevé</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="alert alert-light" *ngIf="!releve && !resultats.length">Aucun inscrit validé dans ce semestre.</div>
+
+            <div *ngIf="releve" class="releve">
+              <div class="d-flex justify-content-between no-print mb-2">
+                <button type="button" class="btn btn-link px-0" (click)="releve = null">← Retour aux résultats</button>
+                <button type="button" class="btn btn-primary btn-sm" (click)="imprimer()">Imprimer</button>
+              </div>
+              <h5 class="text-center mb-0">{{ releve.etablissement }}</h5>
+              <p class="text-center mb-3">Relevé de notes · {{ releve.semestre }} · Année universitaire {{ releve.anneeUniversitaire }}</p>
+              <p class="mb-1"><strong>{{ releve.prenom }} {{ releve.nom }}</strong> · Matricule {{ releve.matricule }}
+                <span *ngIf="releve.dateNaissance"> · né(e) le {{ releve.dateNaissance | date: 'dd/MM/yyyy' }}<span *ngIf="releve.lieuNaissance"> à {{ releve.lieuNaissance }}</span></span></p>
+              <p class="mb-3">{{ releve.domaine }} · Mention {{ releve.mention }} · Parcours {{ releve.parcours }} · {{ releve.niveau }}</p>
+              <table class="table table-bordered table-sm">
+                <thead><tr><th>UE / ECUE</th><th>Coef.</th><th>Normale</th><th>Rattrapage</th><th>Note retenue</th><th>Crédits</th><th>Résultat</th></tr></thead>
+                <tbody>
+                  <ng-container *ngFor="let u of releve.resultat.ues">
+                    <tr class="table-light">
+                      <td><strong>{{ u.code }} · {{ u.libelle }}</strong></td><td></td><td></td><td></td>
+                      <td><strong>{{ u.moyenne ?? '-' }}</strong></td>
+                      <td>{{ u.acquise || u.parCompensation ? u.credits : 0 }} / {{ u.credits }}</td>
+                      <td>{{ u.capitalisee ? 'Capitalisée' : u.acquise ? 'Acquise' : u.parCompensation ? 'Compensée' : u.moyenne === null ? '-' : 'Non acquise' }}</td>
+                    </tr>
+                    <tr *ngFor="let e of u.ecues">
+                      <td class="ps-4">{{ e.libelle }}</td><td>{{ e.coefficient }}</td>
+                      <td>{{ e.noteNormale ?? '-' }}</td><td>{{ e.noteRattrapage ?? '-' }}</td><td>{{ e.noteRetenue ?? '-' }}</td><td></td><td></td>
+                    </tr>
+                  </ng-container>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="4">Moyenne du semestre</th><th>{{ releve.resultat.moyenne ?? '-' }}</th>
+                    <th>{{ releve.resultat.creditsAcquis }} / {{ releve.resultat.creditsTotal }}</th>
+                    <th>{{ releve.resultat.valide ? (releve.resultat.parCompensation ? 'Validé par compensation' : 'Validé') : 'Non validé' }}</th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </ng-container>
+
+          <!-- ============================================================ Passage -->
+          <ng-container *ngIf="onglet === 'passage'">
+            <div class="d-flex gap-2 mb-3">
+              <select class="form-select" style="max-width: 16rem" name="niveauPassage" [(ngModel)]="niveauPassageId" (ngModelChange)="chargerProgression()">
+                <option *ngFor="let n of niveauxDuParcours" [value]="n.id">{{ n.libelle }}</option>
+              </select>
+            </div>
+            <p class="small text-muted" *ngIf="parametres">
+              Admis avec dette : il manque au plus {{ parametres.detteCreditsMax }} crédits sur l'année (réglable dans Réglages).
+            </p>
+            <table class="table table-hover" *ngIf="progression.length">
+              <thead><tr><th>Matricule</th><th>Nom</th><th>Semestres</th><th>Crédits de l'année</th><th>Décision</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let p of progression" [attr.data-eleve]="p.eleveId">
+                  <td>{{ p.matricule }}</td>
+                  <td>{{ p.prenom }} {{ p.nom }}</td>
+                  <td><span *ngFor="let s of p.semestres" class="me-2">{{ s.semestre }} : {{ s.creditsAcquis }}/{{ s.creditsTotal }}</span></td>
+                  <td>{{ p.creditsAcquis }} / {{ p.creditsTotal }}</td>
+                  <td>{{ libellesDecision[p.decision] }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="alert alert-light" *ngIf="!progression.length">Aucun inscrit validé à ce niveau.</div>
+          </ng-container>
+
+          <!-- ============================================================ Réglages -->
+          <ng-container *ngIf="onglet === 'reglages' && parametres">
+            <form (ngSubmit)="enregistrerParametres()" style="max-width: 32rem">
+              <label class="form-label">UE acquise à partir de (note sur 20)</label>
+              <input class="form-control mb-3" type="number" min="0" max="20" step="0.5" name="seuil" [(ngModel)]="parametres.seuilValidation" required>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="compensation" name="compensation" [(ngModel)]="parametres.compensation">
+                <label class="form-check-label" for="compensation">Compensation entre les UE d'un même semestre (semestre validé si sa moyenne atteint le seuil)</label>
+              </div>
+              <label class="form-label">Note retenue au rattrapage</label>
+              <select class="form-select mb-3" name="rattrapage" [(ngModel)]="parametres.regleRattrapage">
+                <option value="MEILLEURE_NOTE">La meilleure des deux notes</option>
+                <option value="NOTE_RATTRAPAGE">La note du rattrapage</option>
+              </select>
+              <label class="form-label">Passage avec dette : crédits manquants tolérés sur l'année</label>
+              <input class="form-control mb-3" type="number" min="0" max="60" name="dette" [(ngModel)]="parametres.detteCreditsMax" required>
+              <button class="btn btn-primary">Enregistrer</button>
+            </form>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</section>
