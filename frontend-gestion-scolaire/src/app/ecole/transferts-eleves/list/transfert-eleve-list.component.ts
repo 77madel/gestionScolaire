@@ -27,6 +27,8 @@ export class TransfertEleveListComponent implements OnInit {
   readonly StatutDemandeTransfert = StatutDemandeTransfert;
 
   annuaire: EtablissementAnnuaireDto[] = [];
+  /** Destinations possibles pour l'élève choisi : établissements qui accueillent son cycle. */
+  destinations: EtablissementAnnuaireDto[] = [];
 
   rechercheEleve = '';
   resultatsEleves: EleveDto[] = [];
@@ -95,6 +97,9 @@ export class TransfertEleveListComponent implements OnInit {
     this.eleveSelectionne = eleve;
     this.resultatsEleves = [];
     this.rechercheEleve = '';
+    this.destinations = [];
+    this.etablissementDestinationId = '';
+    this.etablissementService.annuaire(eleve.id).subscribe({ next: (d) => (this.destinations = d) });
   }
 
   changerEleve(): void {

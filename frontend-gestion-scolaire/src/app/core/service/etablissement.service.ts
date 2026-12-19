@@ -26,8 +26,10 @@ export class EtablissementService {
   }
 
   /** Annuaire minimal (id + nom) des autres établissements actifs - pour choisir une destination de transfert. */
-  annuaire(): Observable<EtablissementAnnuaireDto[]> {
-    return this.http.get<EtablissementAnnuaireDto[]>(`${this.base}/annuaire`);
+  annuaire(eleveId?: string): Observable<EtablissementAnnuaireDto[]> {
+    // Avec un élève : seulement les établissements qui accueillent son cycle (destinations de transfert).
+    const options = eleveId ? { params: { eleveId } } : {};
+    return this.http.get<EtablissementAnnuaireDto[]>(`${this.base}/annuaire`, options);
   }
 
   /** Inscrit un nouvel établissement et son premier compte administrateur (réservé SUPER_ADMIN). */

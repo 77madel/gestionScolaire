@@ -51,6 +51,14 @@ public class ReglesCycleResolver {
         return pour(classe.getNiveau().getCycle());
     }
 
+    /** Règles d'un niveau ; sans cycle connu, règles du secondaire (même repli que pour une classe). */
+    public ReglesCycle pour(com.gestionscolaire.model.Niveau niveau) {
+        if (niveau == null || niveau.getCycle() == null) {
+            return parCycle.get(Cycle.SECONDAIRE);
+        }
+        return pour(niveau.getCycle());
+    }
+
     /** Résolveur avec les implémentations du code, pour les tests et les usages hors Spring. */
     public static ReglesCycleResolver parDefaut() {
         return new ReglesCycleResolver(List.of(new ReglesFondamental1(), new ReglesFondamental2(),

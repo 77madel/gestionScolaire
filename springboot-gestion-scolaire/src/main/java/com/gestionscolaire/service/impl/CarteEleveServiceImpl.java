@@ -43,6 +43,7 @@ public class CarteEleveServiceImpl implements CarteEleveService {
     private final InscriptionRepository inscriptionRepository;
     private final StorageService storageService;
     private final SecurityService securityService;
+    private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
 
     @Override
     public CarteEleve genererPourInscription(Inscription inscription) {
@@ -78,11 +79,14 @@ public class CarteEleveServiceImpl implements CarteEleveService {
         // toute LazyInitializationException : la session qui a chargé l'inscription peut déjà être fermée.
         Classe classe = inscription.getClasse();
         String nomClasse = classe != null ? classe.getNom() : null;
-        String libelleNiveau = classe != null && classe.getNiveau() != null
-                ? niveauRepository.findById(classe.getNiveau().getId()).map(n -> n.getLibelle()).orElse(null)
+        com.gestionscolaire.model.Niveau niveau = classe != null && classe.getNiveau() != null
+                ? niveauRepository.findById(classe.getNiveau().getId()).orElse(null)
                 : null;
+        String libelleNiveau = niveau != null ? niveau.getLibelle() : null;
+        // Carte scolaire, de lycéen ou d'étudiant selon le cycle du niveau (étape 6).
+        com.gestionscolaire.regles.ModeleCarte modele = reglesCycleResolver.pour(niveau).modeleCarte();
 
-        byte[] pdf = CartePdfGenerator.generer(carte, etablissement, nomClasse, libelleNiveau, cheminPhotoAbsolu, cheminLogoAbsolu);
+        byte[] pdf = CartePdfGenerator.generer(carte, etablissement, nomClasse, libelleNiveau, cheminPhotoAbsolu, cheminLogoAbsolu, modele);
         String chemin = storageService.sauvegarder("cartes", carte.getId() + ".pdf", pdf);
         carte.setFichierPdf(chemin);
 

@@ -35,6 +35,8 @@ public class EtablissementController {
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
+    private final com.gestionscolaire.service.EleveService eleveService;
+    private final com.gestionscolaire.service.CompatibiliteTransfert compatibiliteTransfert;
 
     /**
      * Vue plateforme (rôle SUPER_ADMIN, cf. SecurityConfig) : tous les établissements, pour
@@ -58,9 +60,19 @@ public class EtablissementController {
      * de transfert - cf. DemandeTransfertEleveController. Accessible à tout ADMINISTRATEUR
      * (contrairement à /tous, réservé SUPER_ADMIN) : aucune donnée sensible exposée ici.
      */
+    /**
+     * Annuaire des autres établissements actifs. Avec eleveId : seulement ceux qui accueillent le
+     * cycle de cet élève, pour choisir une destination de transfert (S2, étape 6).
+     */
     @GetMapping("/annuaire")
-    public List<EtablissementAnnuaireDto> annuaire() {
+    public List<EtablissementAnnuaireDto> annuaire(@RequestParam(required = false) UUID eleveId) {
+        java.util.function.Predicate<com.gestionscolaire.model.Etablissement> accueille = e -> true;
+        if (eleveId != null) {
+            com.gestionscolaire.model.Eleve eleve = eleveService.findById(eleveId);
+            accueille = e -> compatibiliteTransfert.accepte(e, eleve);
+        }
         return etablissementService.findAutresActifs().stream()
+                .filter(accueille)
                 .map(e -> new EtablissementAnnuaireDto(e.getId(), e.getNom()))
                 .toList();
     }

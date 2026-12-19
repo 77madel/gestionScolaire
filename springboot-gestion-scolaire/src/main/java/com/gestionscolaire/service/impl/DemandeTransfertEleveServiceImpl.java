@@ -43,6 +43,7 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
     private final SecurityService securityService;
     private final JournalAuditService journalAuditService;
     private final NotificationInterneService notificationInterneService;
+    private final com.gestionscolaire.service.CompatibiliteTransfert compatibiliteTransfert;
 
     @Override
     public DemandeTransfertEleve proposer(UUID eleveId, UUID etablissementDestinationId, String motif, UUID utilisateurProposantId) {
@@ -63,6 +64,11 @@ public class DemandeTransfertEleveServiceImpl implements DemandeTransfertEleveSe
                 .orElseThrow(() -> new ResourceNotFoundException("Établissement", etablissementDestinationId));
         if (!destination.isStatutActif()) {
             throw new RegleGestionException("L'établissement de destination n'est pas actif.");
+        }
+        // S2 : une élève de 7e ne peut pas être transférée vers une université (même par un appel direct à l'API).
+        if (!compatibiliteTransfert.accepte(destination, eleve)) {
+            throw new RegleGestionException("L'établissement " + destination.getNom()
+                    + " n'accueille pas le cycle de cet élève : transfert impossible.");
         }
 
         Utilisateur proposant = utilisateurRepository.findById(utilisateurProposantId)

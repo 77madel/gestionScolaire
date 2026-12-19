@@ -49,6 +49,14 @@ public final class CartePdfGenerator {
 
     public static byte[] generer(CarteEleve carte, Etablissement etablissement, String nomClasse, String libelleNiveau,
                                   String cheminPhotoAbsolu, String cheminLogoAbsolu) {
+        return generer(carte, etablissement, nomClasse, libelleNiveau, cheminPhotoAbsolu, cheminLogoAbsolu,
+                com.gestionscolaire.regles.ModeleCarte.SCOLAIRE_FONDAMENTAL);
+    }
+
+    /** Carte selon le modèle du cycle (étape 6) : seule la qualité du porteur change (élève, lycéen, étudiant). */
+    public static byte[] generer(CarteEleve carte, Etablissement etablissement, String nomClasse, String libelleNiveau,
+                                  String cheminPhotoAbsolu, String cheminLogoAbsolu, com.gestionscolaire.regles.ModeleCarte modele) {
+        String qualite = modele != null ? modele.qualite() : "ÉLÈVE";
         Eleve eleve = carte.getEleve();
         String nomEtablissement = etablissement != null && etablissement.getNom() != null
                 ? etablissement.getNom() : "ÉTABLISSEMENT SCOLAIRE";
@@ -70,7 +78,7 @@ public final class CartePdfGenerator {
             try (PDPageContentStream cs = new PDPageContentStream(document, recto)) {
                 dessinerEntete(document, cs, nomEtablissement, titre, libelleAnnee, couleurPrimaire, couleurSecondaire, cheminLogoAbsolu);
                 dessinerVague(cs, couleurPrimaire, couleurSecondaire);
-                dessinerCorps(document, cs, eleve, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire,
+                dessinerCorps(document, cs, eleve, qualite, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire,
                         afficherPhoto, afficherQrCode, cheminPhotoAbsolu);
                 dessinerPied(cs, eleve, couleurPrimaire, couleurSecondaire);
                 dessinerSlogan(cs, piedDePage, couleurPrimaire, couleurSecondaire);
@@ -159,7 +167,7 @@ public final class CartePdfGenerator {
 
     // ---------- .ce-corps : photo, identité (classe/niveau/naissance/validité), QR code ----------
 
-    private static void dessinerCorps(PDDocument document, PDPageContentStream cs, Eleve eleve, String nomClasse, String libelleNiveau,
+    private static void dessinerCorps(PDDocument document, PDPageContentStream cs, Eleve eleve, String qualite, String nomClasse, String libelleNiveau,
                                        CarteEleve carte, Color couleurPrimaire, Color couleurSecondaire,
                                        boolean afficherPhoto, boolean afficherQrCode, String cheminPhotoAbsolu) throws IOException {
         float corpsHaut = HAUTEUR - HAUTEUR_ENTETE - HAUTEUR_VAGUE;
@@ -182,7 +190,7 @@ public final class CartePdfGenerator {
         float xQr = LARGEUR - padH - largeurQr;
         float largeurInfos = (afficherQrCode ? xQr - gap : LARGEUR - padH) - xInfos;
 
-        dessinerIdentite(cs, eleve, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire, xInfos, largeurInfos, corpsHaut);
+        dessinerIdentite(cs, eleve, qualite, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire, xInfos, largeurInfos, corpsHaut);
 
         if (afficherQrCode) {
             dessinerQrCode(document, cs, carte, couleurSecondaire, couleurPrimaire, xQr, largeurQr, corpsBas);
@@ -223,14 +231,14 @@ public final class CartePdfGenerator {
         return valeur != null ? valeur : "";
     }
 
-    private static void dessinerIdentite(PDPageContentStream cs, Eleve eleve, String nomClasse, String libelleNiveau, CarteEleve carte,
+    private static void dessinerIdentite(PDPageContentStream cs, Eleve eleve, String qualite, String nomClasse, String libelleNiveau, CarteEleve carte,
                                           Color couleurPrimaire, Color couleurSecondaire, float x, float largeur, float corpsHaut) throws IOException {
         float y = corpsHaut - 7.68f - 11;
         texte(cs, PDType1Font.HELVETICA_BOLD, 15, couleurPrimaire, x, y,
                 tronquer((eleve.getPrenom() + " " + eleve.getNom()).toUpperCase(), (int) (largeur / 5)));
 
         y -= 11;
-        String role = "ÉLÈVE — " + (nomClasse != null && !nomClasse.isBlank() ? nomClasse : "-");
+        String role = qualite + " — " + (nomClasse != null && !nomClasse.isBlank() ? nomClasse : "-");
         texte(cs, PDType1Font.HELVETICA_BOLD, 8.5f, couleurSecondaire, x, y, tronquer(role, (int) (largeur / 4)));
 
         y -= 10;
