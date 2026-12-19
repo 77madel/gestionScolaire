@@ -109,6 +109,7 @@
               <input type="date" class="form-control champ-arrondi" formControlName="dateLimiteSaisieNotes"
                      [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
                      [class.is-invalid]="form.get('dateLimiteSaisieNotes')?.invalid && form.get('dateLimiteSaisieNotes')?.touched">
+              <small class="text-muted">Peut dépasser la fin de la période, le temps de saisir les notes.</small>
             </div>
 
             <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
@@ -118,7 +119,7 @@
               Les dates doivent être comprises dans l'année scolaire ({{ anneeSelectionnee?.dateDebut | date: 'dd/MM/yyyy' }} au {{ anneeSelectionnee?.dateFin | date: 'dd/MM/yyyy' }}).
             </p>
             <p class="text-danger small" *ngIf="form.errors?.['dateLimiteHorsPeriode'] && form.get('dateLimiteSaisieNotes')?.touched">
-              La date limite de saisie des notes doit être comprise dans les dates de la période.
+              La date limite de saisie des notes ne peut pas précéder le début de la période.
             </p>
 
             <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">

@@ -16,16 +16,16 @@ function datesCoherentesValidator(group: AbstractControl): ValidationErrors | nu
   return null;
 }
 
-/** La date limite de saisie des notes doit être comprise dans les dates de la période. */
+/**
+ * La date limite de saisie des notes ne peut pas précéder le début de la période. Elle peut
+ * dépasser la fin de la période (le temps de corriger les copies) ; la borne haute, la fin de
+ * l'année scolaire, est contrôlée par le champ (max) et par le serveur.
+ */
 function dateLimiteDansPeriodeValidator(group: AbstractControl): ValidationErrors | null {
   const dateDebut = group.get('dateDebut')?.value;
-  const dateFin = group.get('dateFin')?.value;
   const dateLimite = group.get('dateLimiteSaisieNotes')?.value;
-  if (!dateDebut || !dateFin || !dateLimite) return null;
-  if (dateLimite < dateDebut || dateLimite > dateFin) {
-    return { dateLimiteHorsPeriode: true };
-  }
-  return null;
+  if (!dateDebut || !dateLimite) return null;
+  return dateLimite < dateDebut ? { dateLimiteHorsPeriode: true } : null;
 }
 
 /** Gestion des périodes (trimestres/semestres) d'une année scolaire : création, modification et période finale. */

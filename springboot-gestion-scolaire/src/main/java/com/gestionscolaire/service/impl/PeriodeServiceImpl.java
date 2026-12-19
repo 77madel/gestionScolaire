@@ -62,8 +62,14 @@ public class PeriodeServiceImpl implements PeriodeService {
             throw new RegleGestionException("Les dates de la période doivent être comprises dans celles de l'année scolaire (du "
                     + anneeScolaire.getDateDebut() + " au " + anneeScolaire.getDateFin() + ").");
         }
-        if (periode.getDateLimiteSaisieNotes().isBefore(periode.getDateDebut()) || periode.getDateLimiteSaisieNotes().isAfter(periode.getDateFin())) {
-            throw new RegleGestionException("La date limite de saisie des notes doit être comprise dans les dates de la période.");
+        // La saisie des notes se termine souvent après la fin de la période (copies à corriger) :
+        // la date limite peut dépasser la fin de période, mais pas l'année scolaire.
+        if (periode.getDateLimiteSaisieNotes().isBefore(periode.getDateDebut())) {
+            throw new RegleGestionException("La date limite de saisie des notes ne peut pas précéder le début de la période.");
+        }
+        if (periode.getDateLimiteSaisieNotes().isAfter(anneeScolaire.getDateFin())) {
+            throw new RegleGestionException("La date limite de saisie des notes doit rester dans l'année scolaire (au plus tard le "
+                    + anneeScolaire.getDateFin() + ").");
         }
     }
 
