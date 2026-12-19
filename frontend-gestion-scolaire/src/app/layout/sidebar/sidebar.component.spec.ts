@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
 describe('SidebarComponent', () => {
@@ -5,6 +6,7 @@ describe('SidebarComponent', () => {
   let fixture: ComponentFixture<SidebarComponent>;
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      providers: providersDeTest,
     imports: [SidebarComponent]
 }).compileComponents();
   }));

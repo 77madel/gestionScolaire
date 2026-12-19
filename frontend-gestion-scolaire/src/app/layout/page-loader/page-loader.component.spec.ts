@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { PageLoaderComponent } from './page-loader.component';
 describe('PageLoaderComponent', () => {
@@ -5,6 +6,7 @@ describe('PageLoaderComponent', () => {
   let fixture: ComponentFixture<PageLoaderComponent>;
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      providers: providersDeTest,
     imports: [PageLoaderComponent]
 }).compileComponents();
   }));

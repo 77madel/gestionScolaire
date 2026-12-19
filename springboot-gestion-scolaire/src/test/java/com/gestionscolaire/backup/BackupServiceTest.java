@@ -35,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * machine qui lance les tests.
  */
 @SpringBootTest
-@Testcontainers
+// Ignoré (et non en échec) sur un poste sans Docker ; toujours exécuté en CI.
+@Testcontainers(disabledWithoutDocker = true)
 class BackupServiceTest {
 
     private static final String DOSSIER_SAUVEGARDE_TEST = "./backups-test-" + System.currentTimeMillis();

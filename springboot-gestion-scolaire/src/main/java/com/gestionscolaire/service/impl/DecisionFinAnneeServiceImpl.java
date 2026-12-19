@@ -134,7 +134,8 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 .orElse(SEUIL_PASSAGE_DEFAUT);
 
         if (bulletin.getMoyenneGenerale().compareTo(seuilPassage) >= 0) {
-            return niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(niveauActuel.getOrdre())
+            return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(
+                            niveauActuel.getOrdre(), TenantContext.get())
                     .map(niveauSuperieur -> new PropositionAutomatique(TypeDecision.PASSAGE, niveauSuperieur))
                     // Pas de niveau supérieur : l'élève termine le cycle le plus élevé de l'établissement.
                     .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null));

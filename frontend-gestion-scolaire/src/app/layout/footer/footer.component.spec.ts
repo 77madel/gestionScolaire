@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FooterComponent } from './footer.component';
@@ -8,6 +9,7 @@ describe('FooterComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: providersDeTest,
     imports: [FooterComponent]
 })
     .compileComponents();

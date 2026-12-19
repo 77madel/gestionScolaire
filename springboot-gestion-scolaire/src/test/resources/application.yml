@@ -21,8 +21,17 @@ app:
     # Filet de sécurité indépendant de tout test individuel : aucun test ne doit pouvoir arrêter
     # la JVM de Maven (cf. BackupService.restaurer / planifierRedemarrageSiActive).
     restart-after-restore: false
+  # Requis par ReinitialisationMotDePasseServiceImpl (lien de réinitialisation) : sans cette clé,
+  # aucun test @SpringBootTest ne pouvait démarrer le contexte.
+  frontend-url: http://localhost:4200
   mail:
     from: test@ecole.test
+    gas-url: ""
+    gas-token: ""
+  securite:
+    tentatives-max-connexion: 5
+    duree-verrouillage-minutes: 15
+    reinitialisation-expiration-minutes: 30
   sms:
     api-url: ""
     api-key: ""

@@ -15,10 +15,10 @@ public interface NiveauRepository extends JpaRepository<Niveau, UUID> {
 
     Optional<Niveau> findByLibelle(String libelle);
 
-    Optional<Niveau> findByOrdre(Integer ordre);
-
-    /** Utile pour proposer automatiquement le niveau supérieur lors du passage (cf. INS-09). */
-    Optional<Niveau> findFirstByOrdreGreaterThanOrderByOrdreAsc(Integer ordre);
-
+    /**
+     * Niveau supérieur dans le MÊME établissement, pour proposer le passage (cf. INS-09).
+     * La variante sans etablissementId a été retirée : elle pouvait renvoyer le niveau d'un autre
+     * établissement de la plateforme.
+     */
     Optional<Niveau> findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(Integer ordre, UUID etablissementId);
 }

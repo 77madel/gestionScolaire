@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ActivatedRoute } from '@angular/router';
@@ -12,6 +13,7 @@ describe('ResetComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ResetComponent, HttpClientTestingModule],
       providers: [
+        ...providersDeTest,
         { provide: ActivatedRoute, useValue: { snapshot: { queryParams: {} } } },
       ],
     })

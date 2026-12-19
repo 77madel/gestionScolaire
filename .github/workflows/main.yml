@@ -1,22 +1,31 @@
 name: Migration base Neon
 
+# Applique les migrations Flyway à la base de PRODUCTION (Neon).
+# Avant : déclenché directement par un push sur main, sans qu'aucun test n'ait tourné.
+# Maintenant : seulement après un succès du workflow "tests" sur un push vers main
+# (ou à la main via workflow_dispatch). Flyway ne rejoue pas une migration déjà appliquée :
+# un run sans nouvelle migration ne change rien.
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'springboot-gestion-scolaire/src/main/resources/db/migration/**'
 
 jobs:
   migrate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Migre exactement le commit qui vient de passer les tests, pas la tête de main.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verifier les fichiers de migration
-        run: |
-          ls
-          ls springboot-gestion-scolaire/src/main/resources/db/migration | head -5
+        run: ls springboot-gestion-scolaire/src/main/resources/db/migration | tail -5
 
       - name: Flyway migrate
         env:

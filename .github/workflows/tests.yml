@@ -1,0 +1,35 @@
+name: tests
+
+# Porte de validation exécutée à chaque push et sur chaque pull request. La migration de la base
+# de production (main.yml) ne part qu'après le succès de ce workflow sur main.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  porte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend-gestion-scolaire/package-lock.json
+
+      - name: Dépendances frontend
+        working-directory: frontend-gestion-scolaire
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      # Docker est disponible sur les runners ubuntu : les tests d'intégration utilisent
+      # Testcontainers (PostgreSQL 16) et les vraies migrations Flyway.
+      - name: Porte de l'étape courante
+        run: ./scripts/verifier-etape.sh

@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
 describe('HeaderComponent', () => {
@@ -5,6 +6,7 @@ describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      providers: providersDeTest,
     imports: [HeaderComponent]
 }).compileComponents();
   }));
