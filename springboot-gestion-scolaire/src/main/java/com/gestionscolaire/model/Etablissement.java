@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -24,6 +25,14 @@ public class Etablissement {
 
     @Column(nullable = false, length = 150)
     private String nom;
+
+    /**
+     * Profil choisi à la création (cycles que l'établissement peut ouvrir). Non modifiable dès
+     * qu'une inscription existe - cf. EtablissementService.changerProfil.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ProfilEtablissement profil;
 
     @Column(length = 255)
     private String logo;

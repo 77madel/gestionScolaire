@@ -36,6 +36,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     /** Sert à détecter un redoublement sans aucun historique d'inscription (cf. règle de gestion INS-05). */
     boolean existsByEleveId(UUID eleveId);
 
+    /** Verrou du profil d'établissement : une seule inscription suffit à le figer. */
+    boolean existsByEtablissementId(UUID etablissementId);
+
     List<Inscription> findByClasseId(UUID classeId);
 
     List<Inscription> findByClasseIdAndStatut(UUID classeId, StatutDossier statut);

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ProfilEtablissementDto } from '../models/api/profil.model';
 import { EtablissementAnnuaireDto, EtablissementCreationDto, EtablissementDto, EtablissementResumeDto, VitrineConfigDto } from '../models/api/etablissement.model';
 
 @Injectable({ providedIn: 'root' })
@@ -12,6 +13,11 @@ export class EtablissementService {
 
   getConfiguration(): Observable<EtablissementDto> {
     return this.http.get<EtablissementDto>(this.base);
+  }
+
+  /** Profil de l'établissement connecté et cycles qu'il autorise. */
+  profil(): Observable<ProfilEtablissementDto> {
+    return this.http.get<ProfilEtablissementDto>(`${this.base}/profil`);
   }
 
   /** Vue plateforme (SUPER_ADMIN) : tous les établissements. */

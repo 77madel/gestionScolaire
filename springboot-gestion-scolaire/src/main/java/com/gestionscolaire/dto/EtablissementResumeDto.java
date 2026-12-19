@@ -1,5 +1,6 @@
 package com.gestionscolaire.dto;
 
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -7,6 +8,7 @@ import java.util.UUID;
 public record EtablissementResumeDto(
         UUID id,
         String nom,
+        ProfilEtablissement profil,
         boolean statutActif,
         LocalDateTime dateCreation,
         long nombreUtilisateurs

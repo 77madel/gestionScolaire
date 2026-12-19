@@ -2,6 +2,7 @@ package com.gestionscolaire.service;
 
 import com.gestionscolaire.dto.PremierAdminDto;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -49,4 +50,10 @@ public interface EtablissementService {
      * jamais un élève à soi-même.
      */
     List<Etablissement> findAutresActifs();
+
+    /**
+     * Change le profil d'un établissement (SUPER_ADMIN). Refusé dès qu'une inscription existe
+     * (ProfilVerrouilleException), ou si un niveau existant n'appartient pas au nouveau profil.
+     */
+    Etablissement changerProfil(UUID id, ProfilEtablissement profil);
 }

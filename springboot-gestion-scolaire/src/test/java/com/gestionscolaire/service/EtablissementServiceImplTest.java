@@ -3,8 +3,16 @@ package com.gestionscolaire.service;
 import com.gestionscolaire.dto.PremierAdminDto;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.exception.CycleNonAutoriseException;
+import com.gestionscolaire.exception.ProfilVerrouilleException;
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.Niveau;
+import com.gestionscolaire.model.enums.Cycle;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.EtablissementServiceImpl;
 import com.gestionscolaire.storage.StorageService;
@@ -16,11 +24,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +57,12 @@ class EtablissementServiceImplTest {
     @Mock
     private SecurityService securityService;
 
+    @Mock
+    private InscriptionRepository inscriptionRepository;
+
+    @Mock
+    private NiveauRepository niveauRepository;
+
     @InjectMocks
     private EtablissementServiceImpl etablissementService;
 
@@ -64,6 +81,7 @@ class EtablissementServiceImplTest {
     void create_devraitActiverEtHorodater_unNouvelEtablissement() {
         Etablissement nouveau = new Etablissement();
         nouveau.setNom("Lycée Test");
+        nouveau.setProfil(ProfilEtablissement.SECONDAIRE);
         when(etablissementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Etablissement cree = etablissementService.create(nouveau);
@@ -76,6 +94,7 @@ class EtablissementServiceImplTest {
     void creerAvecPremierAdmin_devraitActiverEtablissement_etRattacherLAdminAuBonEtablissement() {
         Etablissement nouveau = new Etablissement();
         nouveau.setNom("Lycée Test");
+        nouveau.setProfil(ProfilEtablissement.SECONDAIRE);
         PremierAdminDto premierAdmin = new PremierAdminDto(
                 "Diallo", "Ibrahim", "admin.test", "admin@test.fr", null);
 
@@ -185,5 +204,74 @@ class EtablissementServiceImplTest {
         Etablissement resultat = etablissementService.desactiver(id);
 
         assertThat(resultat.isStatutActif()).isFalse();
+    }
+
+    // ---- Étape 1 : profil d'établissement ----
+
+    @org.junit.jupiter.api.Tag("etape-1")
+    @Test
+    void creerAvecPremierAdmin_devraitRefuserUnEtablissementSansProfil() {
+        Etablissement sansProfil = Etablissement.builder().nom("Sans profil").build();
+        PremierAdminDto premierAdmin = new PremierAdminDto("Diallo", "Ibrahim", "admin.x", "x@test.fr", null);
+
+        assertThatThrownBy(() -> etablissementService.creerAvecPremierAdmin(sansProfil, premierAdmin))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("profil");
+        verify(etablissementRepository, never()).save(any());
+    }
+
+    @org.junit.jupiter.api.Tag("etape-1")
+    @Test
+    void changerProfil_devraitEtreRefuse_desQuUneInscriptionExiste() {
+        UUID id = UUID.randomUUID();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(
+                Etablissement.builder().id(id).profil(ProfilEtablissement.FONDAMENTAL).build()));
+        when(inscriptionRepository.existsByEtablissementId(id)).thenReturn(true);
+
+        assertThatThrownBy(() -> etablissementService.changerProfil(id, ProfilEtablissement.SECONDAIRE))
+                .isInstanceOf(ProfilVerrouilleException.class);
+        verify(etablissementRepository, never()).save(any());
+    }
+
+    @org.junit.jupiter.api.Tag("etape-1")
+    @Test
+    void changerProfil_devraitEtreRefuse_siUnNiveauExistantSortDuNouveauProfil() {
+        UUID id = UUID.randomUUID();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(
+                Etablissement.builder().id(id).profil(ProfilEtablissement.FONDAMENTAL_SECONDAIRE).build()));
+        when(niveauRepository.findByEtablissementId(id)).thenReturn(List.of(
+                Niveau.builder().libelle("7e année").cycle(Cycle.FONDAMENTAL_2).build(),
+                Niveau.builder().libelle("10e année").cycle(Cycle.SECONDAIRE).build()));
+
+        assertThatThrownBy(() -> etablissementService.changerProfil(id, ProfilEtablissement.SECONDAIRE))
+                .isInstanceOf(CycleNonAutoriseException.class)
+                .hasMessageContaining("7e année");
+    }
+
+    @org.junit.jupiter.api.Tag("etape-1")
+    @Test
+    void changerProfil_devraitReussir_sansInscriptionEtAvecDesNiveauxCompatibles() {
+        UUID id = UUID.randomUUID();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(
+                Etablissement.builder().id(id).profil(ProfilEtablissement.SECONDAIRE).build()));
+        when(niveauRepository.findByEtablissementId(id)).thenReturn(List.of(
+                Niveau.builder().libelle("10e année").cycle(Cycle.SECONDAIRE).build()));
+        when(etablissementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Etablissement modifie = etablissementService.changerProfil(id, ProfilEtablissement.FONDAMENTAL_SECONDAIRE);
+
+        assertThat(modifie.getProfil()).isEqualTo(ProfilEtablissement.FONDAMENTAL_SECONDAIRE);
+    }
+
+    @org.junit.jupiter.api.Tag("etape-1")
+    @Test
+    void update_neDevraitJamaisModifierLeProfil() {
+        UUID id = UUID.randomUUID();
+        when(etablissementRepository.findById(id)).thenReturn(Optional.of(
+                Etablissement.builder().id(id).profil(ProfilEtablissement.FONDAMENTAL).build()));
+        when(etablissementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        Etablissement depuisLEcranParametres = Etablissement.builder().nom("X").profil(ProfilEtablissement.UNIVERSITE).build();
+
+        assertThat(etablissementService.update(id, depuisLEcranParametres).getProfil()).isEqualTo(ProfilEtablissement.FONDAMENTAL);
     }
 }

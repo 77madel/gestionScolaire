@@ -4,8 +4,8 @@
 -- Identifiants fixes, préfixe "bbbb" pour les reconnaître dans les réponses JSON.
 -- Mot de passe du compte admin.lyceeb : le même que les comptes du seed (Password123!).
 
-INSERT INTO etablissement (id, nom, adresse) VALUES
-    ('bbbb0000-0000-0000-0000-00000000e7ab', 'Lycée B (test)', 'Ségou, Mali')
+INSERT INTO etablissement (id, nom, adresse, profil) VALUES
+    ('bbbb0000-0000-0000-0000-00000000e7ab', 'Lycée B (test)', 'Ségou, Mali', 'SECONDAIRE')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO annee_scolaire (id, libelle, date_debut, date_fin, statut, etablissement_id) VALUES
@@ -21,8 +21,8 @@ INSERT INTO utilisateur (id, nom, prenom, login, mot_de_passe_hash, role, statut
      'bbbb0000-0000-0000-0000-00000000e7ab')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO niveau (id, libelle, ordre, etablissement_id) VALUES
-    ('bbbb0000-0000-0000-0000-0000000b0010', '10e année', 10, 'bbbb0000-0000-0000-0000-00000000e7ab')
+INSERT INTO niveau (id, libelle, ordre, cycle, etablissement_id) VALUES
+    ('bbbb0000-0000-0000-0000-0000000b0010', '10e année', 10, 'SECONDAIRE', 'bbbb0000-0000-0000-0000-00000000e7ab')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO classe (id, niveau_id, annee_scolaire_id, nom, effectif_max, etablissement_id) VALUES

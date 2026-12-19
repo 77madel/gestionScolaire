@@ -1,9 +1,11 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.ChangementProfilDto;
 import com.gestionscolaire.dto.EtablissementAnnuaireDto;
 import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
 import com.gestionscolaire.dto.EtablissementResumeDto;
+import com.gestionscolaire.dto.ProfilEtablissementDto;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
@@ -41,6 +43,7 @@ public class EtablissementController {
                 .map(e -> new EtablissementResumeDto(
                         e.getId(),
                         e.getNom(),
+                        e.getProfil(),
                         e.isStatutActif(),
                         e.getDateCreation(),
                         utilisateurRepository.countByEtablissementIdAndRoleNot(e.getId(), Role.SUPER_ADMIN)))
@@ -89,8 +92,22 @@ public class EtablissementController {
      */
     @PostMapping("/creer-avec-admin")
     public ResponseEntity<EtablissementDto> creerAvecAdmin(@Valid @RequestBody EtablissementCreationDto dto) {
-        Etablissement cree = etablissementService.creerAvecPremierAdmin(toEntity(dto.etablissement()), dto.premierAdmin());
+        Etablissement aCreer = toEntity(dto.etablissement());
+        aCreer.setProfil(dto.profil());
+        Etablissement cree = etablissementService.creerAvecPremierAdmin(aCreer, dto.premierAdmin());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    /** Profil de l'établissement de la requête et cycles autorisés (tout rôle d'établissement). */
+    @GetMapping("/profil")
+    public ProfilEtablissementDto profil() {
+        return ProfilEtablissementDto.de(etablissementService.getConfiguration().getProfil());
+    }
+
+    /** Change le profil (SUPER_ADMIN) - refusé dès qu'une inscription existe, cf. EtablissementService.changerProfil. */
+    @PutMapping("/{id}/profil")
+    public ProfilEtablissementDto changerProfil(@PathVariable UUID id, @Valid @RequestBody ChangementProfilDto dto) {
+        return ProfilEtablissementDto.de(etablissementService.changerProfil(id, dto.profil()).getProfil());
     }
 
     @PutMapping("/{id}")

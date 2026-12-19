@@ -28,17 +28,29 @@ public abstract class BaseIntegrationTest {
 
     @DynamicPropertySource
     static void proprietesBase(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", BaseIntegrationTest::urlBase);
+        registry.add("spring.datasource.username", BaseIntegrationTest::utilisateurBase);
+        registry.add("spring.datasource.password", BaseIntegrationTest::motDePasseBase);
+    }
+
+    /** URL JDBC de la base de test (démarre le conteneur au premier appel si nécessaire). */
+    public static String urlBase() {
         String urlExterne = System.getenv("TEST_DB_URL");
         if (urlExterne != null && !urlExterne.isBlank()) {
-            registry.add("spring.datasource.url", () -> urlExterne);
-            registry.add("spring.datasource.username", () -> envOuDefaut("TEST_DB_USER", "postgres"));
-            registry.add("spring.datasource.password", () -> envOuDefaut("TEST_DB_PASSWORD", "postgres"));
-            return;
+            return urlExterne;
         }
         demarrerConteneurSiNecessaire();
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+        return postgres.getJdbcUrl();
+    }
+
+    public static String utilisateurBase() {
+        urlBase();
+        return postgres != null ? postgres.getUsername() : envOuDefaut("TEST_DB_USER", "postgres");
+    }
+
+    public static String motDePasseBase() {
+        urlBase();
+        return postgres != null ? postgres.getPassword() : envOuDefaut("TEST_DB_PASSWORD", "postgres");
     }
 
     private static synchronized void demarrerConteneurSiNecessaire() {

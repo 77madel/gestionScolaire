@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { NiveauService, NiveauDto } from '@core';
+import { LIBELLES_CYCLE, NiveauService, NiveauDto } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -16,6 +16,7 @@ export class NiveauListComponent implements OnInit {
   niveaux: NiveauDto[] = [];
   chargement = true;
   erreur = '';
+  readonly libellesCycle = LIBELLES_CYCLE;
 
   constructor(private niveauService: NiveauService) {}
 

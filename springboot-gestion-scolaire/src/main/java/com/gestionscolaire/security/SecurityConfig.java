@@ -114,6 +114,8 @@ public class SecurityConfig {
                 // Contenu du site vitrine (slogan, réseaux sociaux...) : ADMIN+SECRETARIAT, à la
                 // différence de la configuration sensible ci-dessous (carte/bulletin, ADMIN/SUPER_ADMIN
                 // uniquement) - règle plus spécifique, déclarée avant le catch-all PUT générique.
+                // Changement de profil : contrôles dédiés (verrou dès la première inscription), plateforme uniquement.
+                .requestMatchers(HttpMethod.PUT, "/api/etablissement/*/profil").hasRole(SUPER_ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/etablissement/*/vitrine").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/etablissement/**").hasAnyRole(ADMIN, SUPER_ADMIN)
 

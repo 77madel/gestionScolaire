@@ -68,6 +68,7 @@ export * from './models/api/annee-scolaire.model';
 export * from './models/api/sauvegarde.model';
 export * from './models/api/mon-compte.model';
 export * from './models/api/niveau.model';
+export * from './models/api/profil.model';
 export * from './models/api/matiere.model';
 export * from './models/api/utilisateur.model';
 export * from './models/api/inscription.model';

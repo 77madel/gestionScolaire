@@ -1,12 +1,18 @@
 package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.dto.PremierAdminDto;
+import com.gestionscolaire.exception.CycleNonAutoriseException;
+import com.gestionscolaire.exception.ProfilVerrouilleException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.Niveau;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EtablissementRepository;
+import com.gestionscolaire.repository.InscriptionRepository;
+import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EtablissementService;
@@ -35,9 +41,12 @@ public class EtablissementServiceImpl implements EtablissementService {
     private final UtilisateurService utilisateurService;
     private final StorageService storageService;
     private final SecurityService securityService;
+    private final InscriptionRepository inscriptionRepository;
+    private final NiveauRepository niveauRepository;
 
     @Override
     public Etablissement create(Etablissement etablissement) {
+        exigerProfil(etablissement);
         etablissement.setStatutActif(true);
         etablissement.setDateCreation(LocalDateTime.now());
         return etablissementRepository.save(etablissement);
@@ -45,6 +54,7 @@ public class EtablissementServiceImpl implements EtablissementService {
 
     @Override
     public Etablissement creerAvecPremierAdmin(Etablissement etablissement, PremierAdminDto premierAdmin) {
+        exigerProfil(etablissement);
         etablissement.setStatutActif(true);
         etablissement.setDateCreation(LocalDateTime.now());
         Etablissement etablissementCree = etablissementRepository.save(etablissement);
@@ -78,6 +88,9 @@ public class EtablissementServiceImpl implements EtablissementService {
         // repartiraient à leurs valeurs par défaut Java (false/null) à chaque enregistrement.
         etablissement.setStatutActif(existant.isStatutActif());
         etablissement.setDateCreation(existant.getDateCreation());
+        // Le profil ne change que par changerProfil (SUPER_ADMIN, contrôles dédiés), jamais par
+        // l'écran "paramètres" de l'établissement.
+        etablissement.setProfil(existant.getProfil());
         // Le contenu du site vitrine (cf. mettreAJourVitrine) n'est pas un champ de ce DTO
         // "paramètres" - sans ce report, chaque enregistrement depuis cet écran effacerait
         // silencieusement slogan/réseaux sociaux/vitrineActive (repartis à null/false, valeurs
@@ -238,5 +251,37 @@ public class EtablissementServiceImpl implements EtablissementService {
         return etablissementRepository.findByStatutActifTrue().stream()
                 .filter(e -> !e.getId().equals(etablissementCourant))
                 .toList();
+    }
+
+    @Override
+    public Etablissement changerProfil(UUID id, ProfilEtablissement profil) {
+        if (profil == null) {
+            throw new RegleGestionException("Le profil de l'établissement est obligatoire.");
+        }
+        Etablissement etablissement = findById(id);
+        if (etablissement.getProfil() == profil) {
+            return etablissement;
+        }
+        if (inscriptionRepository.existsByEtablissementId(id)) {
+            throw new ProfilVerrouilleException();
+        }
+        List<String> niveauxIncompatibles = niveauRepository.findByEtablissementId(id).stream()
+                .filter(niveau -> !profil.autorise(niveau.getCycle()))
+                .map(Niveau::getLibelle)
+                .sorted()
+                .toList();
+        if (!niveauxIncompatibles.isEmpty()) {
+            throw new CycleNonAutoriseException("Ces niveaux n'appartiennent pas au nouveau profil de l'établissement : "
+                    + String.join(", ", niveauxIncompatibles) + ".");
+        }
+        etablissement.setProfil(profil);
+        return etablissementRepository.save(etablissement);
+    }
+
+    /** Le profil se choisit obligatoirement à la création : il conditionne niveaux, règles et modules. */
+    private void exigerProfil(Etablissement etablissement) {
+        if (etablissement.getProfil() == null) {
+            throw new RegleGestionException("Le profil de l'établissement (fondamental, secondaire, groupe scolaire ou université) est obligatoire.");
+        }
     }
 }

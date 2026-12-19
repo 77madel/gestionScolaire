@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NiveauService } from '@core';
+import { CYCLES, Cycle, EtablissementService, LIBELLES_CYCLE, NiveauService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -17,10 +17,14 @@ export class NiveauFormComponent implements OnInit {
   niveauId: string | null = null;
   enregistrement = false;
   erreur = '';
+  /** Cycles proposés : uniquement ceux du profil de l'établissement. */
+  cyclesAutorises: Cycle[] = [];
+  readonly libellesCycle = LIBELLES_CYCLE;
 
   constructor(
     private fb: UntypedFormBuilder,
     private niveauService: NiveauService,
+    private etablissementService: EtablissementService,
     private route: ActivatedRoute,
     private router: Router
   ) {}
@@ -29,7 +33,18 @@ export class NiveauFormComponent implements OnInit {
     this.form = this.fb.group({
       libelle: ['', Validators.required],
       ordre: [1, [Validators.required, Validators.min(1)]],
-      cycle: [''],
+      cycle: [null, Validators.required],
+    });
+
+    this.etablissementService.profil().subscribe({
+      next: (profil) => {
+        this.cyclesAutorises = CYCLES.filter((c) => profil.cyclesAutorises.includes(c));
+        // Un seul cycle possible (ex. lycée) : présélectionné.
+        if (this.cyclesAutorises.length === 1 && !this.form.value.cycle) {
+          this.form.patchValue({ cycle: this.cyclesAutorises[0] });
+        }
+      },
+      error: () => (this.erreur = "Impossible de charger le profil de l'établissement."),
     });
 
     const id = this.route.snapshot.paramMap.get('id');

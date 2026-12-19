@@ -1,7 +1,11 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.exception.CycleNonAutoriseException;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Niveau;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -21,17 +25,32 @@ public class NiveauServiceImpl implements NiveauService {
 
     private final NiveauRepository niveauRepository;
     private final SecurityService securityService;
+    private final EtablissementRepository etablissementRepository;
 
     @Override
     public Niveau create(Niveau niveau) {
+        verifierCycleAutorise(niveau, TenantContext.get());
         return niveauRepository.save(niveau);
     }
 
     @Override
     public Niveau update(UUID id, Niveau niveau) {
-        findById(id);
+        Niveau existant = findById(id);
+        verifierCycleAutorise(niveau, existant.getEtablissementId());
         niveau.setId(id);
         return niveauRepository.save(niveau);
+    }
+
+    /** Un niveau ne peut appartenir qu'à un cycle ouvert par le profil de son établissement. */
+    private void verifierCycleAutorise(Niveau niveau, UUID etablissementId) {
+        if (niveau.getCycle() == null) {
+            throw new RegleGestionException("Le cycle du niveau est obligatoire.");
+        }
+        Etablissement etablissement = etablissementRepository.findById(etablissementId)
+                .orElseThrow(() -> new ResourceNotFoundException("Etablissement", etablissementId));
+        if (!etablissement.getProfil().autorise(niveau.getCycle())) {
+            throw new CycleNonAutoriseException();
+        }
     }
 
     @Override

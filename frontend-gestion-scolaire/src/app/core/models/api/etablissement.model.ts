@@ -1,3 +1,5 @@
+import { ProfilEtablissement } from './profil.model';
+
 export interface EtablissementDto {
   id: string;
   nom: string;
@@ -109,6 +111,7 @@ export interface PositionTableauMaquette {
 export interface EtablissementResumeDto {
   id: string;
   nom: string;
+  profil: ProfilEtablissement;
   statutActif: boolean;
   dateCreation: string;
   nombreUtilisateurs: number;
@@ -132,6 +135,8 @@ export interface PremierAdminDto {
 /** Payload de POST /api/etablissement/creer-avec-admin (réservé SUPER_ADMIN). */
 export interface EtablissementCreationDto {
   etablissement: { nom: string };
+  /** Obligatoire, verrouillé dès la première inscription. */
+  profil: ProfilEtablissement;
   premierAdmin: PremierAdminDto;
 }
 
