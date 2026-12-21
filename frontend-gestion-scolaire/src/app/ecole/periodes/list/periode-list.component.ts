@@ -16,16 +16,16 @@ function datesCoherentesValidator(group: AbstractControl): ValidationErrors | nu
   return null;
 }
 
-/** La date limite de saisie des notes doit être comprise dans les dates de la période. */
+/**
+ * La date limite de saisie des notes ne peut pas précéder le début de la période. Elle peut
+ * dépasser la fin de la période (le temps de corriger les copies) ; la borne haute, la fin de
+ * l'année scolaire, est contrôlée par le champ (max) et par le serveur.
+ */
 function dateLimiteDansPeriodeValidator(group: AbstractControl): ValidationErrors | null {
   const dateDebut = group.get('dateDebut')?.value;
-  const dateFin = group.get('dateFin')?.value;
   const dateLimite = group.get('dateLimiteSaisieNotes')?.value;
-  if (!dateDebut || !dateFin || !dateLimite) return null;
-  if (dateLimite < dateDebut || dateLimite > dateFin) {
-    return { dateLimiteHorsPeriode: true };
-  }
-  return null;
+  if (!dateDebut || !dateLimite) return null;
+  return dateLimite < dateDebut ? { dateLimiteHorsPeriode: true } : null;
 }
 
 /** Gestion des périodes (trimestres/semestres) d'une année scolaire : création, modification et période finale. */
@@ -51,6 +51,10 @@ export class PeriodeListComponent implements OnInit {
 
   marquageEnCours: string | null = null;
   suppressionEnCours: string | null = null;
+
+  /** Paramétrage de l'établissement : chevauchement des périodes autorisé ou non (refusé par défaut). */
+  chevauchementAutorise = false;
+  parametrageEnCours = false;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -79,7 +83,26 @@ export class PeriodeListComponent implements OnInit {
     return null;
   };
 
+  /** Période existante (hors celle en cours de modification) que les dates saisies chevauchent. */
+  private chevauchementValidator = (group: AbstractControl): ValidationErrors | null => {
+    if (this.chevauchementAutorise) return null;
+    const dateDebut = group.get('dateDebut')?.value;
+    const dateFin = group.get('dateFin')?.value;
+    if (!dateDebut || !dateFin) return null;
+    const autre = this.periodes.find(
+      (p) => p.id !== this.periodeEnEdition?.id && dateDebut <= p.dateFin && p.dateDebut <= dateFin
+    );
+    return autre ? { chevauchement: autre.libelle } : null;
+  };
+
   ngOnInit(): void {
+    this.periodeService.getParametrage().subscribe({
+      next: (p) => {
+        this.chevauchementAutorise = p.chevauchementAutorise;
+        this.form.updateValueAndValidity();
+      },
+    });
+
     this.form = this.fb.group(
       {
         libelle: ['', [Validators.required, Validators.maxLength(30)]],
@@ -87,7 +110,7 @@ export class PeriodeListComponent implements OnInit {
         dateFin: ['', Validators.required],
         dateLimiteSaisieNotes: ['', Validators.required],
       },
-      { validators: [datesCoherentesValidator, dateLimiteDansPeriodeValidator, this.datesDansAnneeValidator] }
+      { validators: [datesCoherentesValidator, dateLimiteDansPeriodeValidator, this.datesDansAnneeValidator, this.chevauchementValidator] }
     );
 
     this.anneeScolaireService.findAll().subscribe({
@@ -173,6 +196,22 @@ export class PeriodeListComponent implements OnInit {
       error: (err) => {
         this.enregistrement = false;
         this.formErreur = err?.message || "Erreur lors de l'enregistrement.";
+      },
+    });
+  }
+
+  basculerChevauchement(): void {
+    const valeur = !this.chevauchementAutorise;
+    this.parametrageEnCours = true;
+    this.periodeService.modifierParametrage({ chevauchementAutorise: valeur }).subscribe({
+      next: (p) => {
+        this.chevauchementAutorise = p.chevauchementAutorise;
+        this.parametrageEnCours = false;
+        this.form.updateValueAndValidity();
+      },
+      error: (err) => {
+        this.parametrageEnCours = false;
+        Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "Impossible d'enregistrer le paramétrage." });
       },
     });
   }

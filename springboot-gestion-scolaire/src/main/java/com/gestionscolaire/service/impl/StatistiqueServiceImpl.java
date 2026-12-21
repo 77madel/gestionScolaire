@@ -83,8 +83,11 @@ public class StatistiqueServiceImpl implements StatistiqueService {
 
             // Approximation du volume de cours de la classe (cf. ABS-07, même convention que le
             // récapitulatif d'assiduité) : nombre de créneaux hebdomadaires x effectif.
-            long creneauxHebdo = creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classe.getId(), anneeId).size();
-            totalCreneauxPonderes += effectifClasse * creneauxHebdo;
+            // Créneaux programmés depuis le début de l'année (et non ceux d'une seule semaine).
+            long creneauxAnnee = com.gestionscolaire.regles.CreneauxSurPlage.compter(
+                    creneauEdtRepository.findByClasseIdAndAnneeScolaireId(classe.getId(), anneeId),
+                    anneeActive.getDateDebut(), com.gestionscolaire.regles.CreneauxSurPlage.finEffective(anneeActive.getDateFin()));
+            totalCreneauxPonderes += effectifClasse * creneauxAnnee;
         }
 
         List<EffectifNiveauDto> effectifsParNiveau = effectifParNiveau.entrySet().stream()

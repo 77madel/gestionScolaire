@@ -75,7 +75,7 @@ public class EleveController {
             "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#id, authentication)")
     public EleveDto findById(@PathVariable UUID id) {
-        return toDto(eleveService.findById(id));
+        return toDtoAvecEmail(eleveService.findById(id));
     }
 
     /** Recherche par matricule réservée au personnel - cf. COM-03 (sinon énumération triviale des élèves). */
@@ -104,7 +104,7 @@ public class EleveController {
 
     @PostMapping
     public ResponseEntity<EleveDto> create(@Valid @RequestBody EleveDto dto) {
-        Eleve cree = eleveService.create(toEntity(dto));
+        Eleve cree = eleveService.create(toEntity(dto), dto.email());
         journalAuditService.tracer(utilisateurConnecte(), "CREATION_ELEVE", "Eleve", cree.getId(),
                 null, cree.getMatricule() + " " + cree.getNom() + " " + cree.getPrenom());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
@@ -114,7 +114,7 @@ public class EleveController {
     public EleveDto update(@PathVariable UUID id, @Valid @RequestBody EleveDto dto) {
         Eleve existant = eleveService.findById(id);
         String ancienneValeur = existant.getMatricule() + " " + existant.getNom() + " " + existant.getPrenom();
-        Eleve miseAJour = eleveService.update(id, toEntity(dto));
+        Eleve miseAJour = eleveService.update(id, toEntity(dto), dto.email());
         journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION_ELEVE", "Eleve", id,
                 ancienneValeur, miseAJour.getMatricule() + " " + miseAJour.getNom() + " " + miseAJour.getPrenom());
         return toDto(miseAJour);
@@ -186,6 +186,22 @@ public class EleveController {
         return new EleveDto(e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(), e.getDateNaissance(),
                 e.getLieuNaissance(), e.getSexe(), e.getPhoto(), e.getAdresse(), e.getStatutScolarite(),
                 e.getStatutDossier(), e.getDateInscriptionInitiale(),
-                e.getUtilisateur() != null ? e.getUtilisateur().getId() : null, e.getNombreRedoublements());
+                e.getUtilisateur() != null ? e.getUtilisateur().getId() : null, e.getNombreRedoublements(), null);
+    }
+
+    /**
+     * Fiche d'un élève avec l'e-mail de son compte. Le compte est chargé à part : le lien
+     * Eleve.utilisateur est paresseux et la session est déjà fermée ici (open-in-view: false) ;
+     * les listes, elles, n'exposent pas l'e-mail pour ne pas charger un compte par ligne.
+     */
+    private EleveDto toDtoAvecEmail(Eleve e) {
+        EleveDto dto = toDto(e);
+        if (dto.utilisateurId() == null) {
+            return dto;
+        }
+        String email = utilisateurRepository.findById(dto.utilisateurId()).map(Utilisateur::getEmail).orElse(null);
+        return new EleveDto(dto.id(), dto.matricule(), dto.nom(), dto.prenom(), dto.dateNaissance(), dto.lieuNaissance(),
+                dto.sexe(), dto.photo(), dto.adresse(), dto.statutScolarite(), dto.statutDossier(),
+                dto.dateInscriptionInitiale(), dto.utilisateurId(), dto.nombreRedoublements(), email);
     }
 }

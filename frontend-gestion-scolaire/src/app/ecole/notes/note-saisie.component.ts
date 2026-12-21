@@ -45,6 +45,9 @@ interface LigneSaisie {
 export class NoteSaisieComponent implements OnInit {
   classes: ClasseDto[] = [];
   periodes: PeriodeDto[] = [];
+  /** Vrai une fois les périodes de l'année active chargées : distingue "aucune période" du chargement. */
+  periodesChargees = false;
+  erreurPeriodes = '';
   matieres: MatiereDto[] = [];
   evaluations: EvaluationDto[] = [];
 
@@ -90,6 +93,11 @@ export class NoteSaisieComponent implements OnInit {
         this.periodeService.findByAnneeScolaire(annee.id).subscribe({
           next: (p) => {
             this.periodes = p;
+            this.periodesChargees = true;
+          },
+          error: () => {
+            this.erreurPeriodes = 'Impossible de charger les périodes de l\'année scolaire active.';
+            this.periodesChargees = true;
           },
         });
 

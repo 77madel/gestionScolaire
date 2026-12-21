@@ -103,6 +103,7 @@ public class SecurityConfig {
                 // Règles déclarées avant le catch-all POST/PUT/DELETE "/api/etablissement/**" ADMIN
                 // plus bas, qui continue de couvrir le reste (logo, maquette de bulletin).
                 .requestMatchers(HttpMethod.GET, "/api/etablissement/tous").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/etablissement/plateforme/*").hasRole(SUPER_ADMIN)
                 // --- Annuaire minimal + transferts inter-établissements : ADMINISTRATEUR uniquement,
                 // des deux côtés (origine ET destination) - cf. DemandeTransfertEleveController.
                 .requestMatchers(HttpMethod.GET, "/api/etablissement/annuaire").hasRole(ADMIN)

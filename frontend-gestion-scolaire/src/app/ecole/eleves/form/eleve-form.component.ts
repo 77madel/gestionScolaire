@@ -61,6 +61,9 @@ export class EleveFormComponent implements OnInit, OnDestroy {
     return this.modeEdition ? this.tuteurs : this.tuteursEnAttente;
   }
 
+  /** Vrai si l'élève modifié a déjà un compte de connexion. */
+  aDejaUnCompte = false;
+
   ngOnInit(): void {
     this.form = this.fb.group({
       nom: ['', Validators.required],
@@ -69,6 +72,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
       lieuNaissance: [''],
       sexe: ['M', Validators.required],
       adresse: [''],
+      email: ['', Validators.email],
       statutScolarite: [StatutScolarite.EN_ATTENTE_DECISION, Validators.required],
       statutDossier: [StatutDossier.EN_ATTENTE, Validators.required],
     });
@@ -91,6 +95,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
         next: (eleve) => {
           this.matricule = eleve.matricule;
           this.dateInscriptionInitiale = eleve.dateInscriptionInitiale;
+          this.aDejaUnCompte = !!eleve.utilisateurId;
           this.form.patchValue({
             nom: eleve.nom,
             prenom: eleve.prenom,
@@ -98,6 +103,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
             lieuNaissance: eleve.lieuNaissance,
             sexe: eleve.sexe,
             adresse: eleve.adresse,
+            email: eleve.email ?? '',
             statutScolarite: eleve.statutScolarite,
             statutDossier: eleve.statutDossier,
           });
@@ -168,6 +174,7 @@ export class EleveFormComponent implements OnInit, OnDestroy {
         ? this.dateInscriptionInitiale
         : new Date().toISOString().substring(0, 10),
       utilisateurId: null,
+      email: this.form.value.email?.trim() || null,
     };
 
     const operation = this.modeEdition

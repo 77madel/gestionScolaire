@@ -15,6 +15,21 @@
       </div>
     </div>
 
+    <div class="row mb-3">
+      <div class="col-lg-12">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="chevauchementAutorise"
+                 [checked]="chevauchementAutorise" [disabled]="parametrageEnCours" (change)="basculerChevauchement()">
+          <label class="form-check-label" for="chevauchementAutorise">
+            Autoriser deux périodes à se chevaucher
+          </label>
+        </div>
+        <small class="text-muted">
+          Paramétrage propre à votre établissement. Désactivé par défaut : chaque date appartient à une seule période.
+        </small>
+      </div>
+    </div>
+
     <div class="row" *ngIf="anneeScolaireId">
 
       <!-- Liste des périodes -->
@@ -59,7 +74,13 @@
               </div>
             </div>
 
-            <p class="text-muted text-center py-4 mb-0" *ngIf="!periodes.length">Aucune période enregistrée pour cette année.</p>
+            <div class="text-muted text-center py-4 mb-0" *ngIf="!periodes.length">
+              <p class="mb-1">Aucune période enregistrée pour cette année.</p>
+              <p class="small mb-0" *ngIf="anneeEstActive">
+                Créez les trimestres ou semestres avec le formulaire « Nouvelle période » : ils apparaîtront ensuite
+                dans les évaluations et la saisie des notes.
+              </p>
+            </div>
           </ng-container>
 
           <div class="text-center py-4" *ngIf="chargement">
@@ -109,6 +130,7 @@
               <input type="date" class="form-control champ-arrondi" formControlName="dateLimiteSaisieNotes"
                      [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
                      [class.is-invalid]="form.get('dateLimiteSaisieNotes')?.invalid && form.get('dateLimiteSaisieNotes')?.touched">
+              <small class="text-muted">Peut dépasser la fin de la période, le temps de saisir les notes.</small>
             </div>
 
             <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
@@ -117,8 +139,11 @@
             <p class="text-danger small" *ngIf="form.errors?.['datesHorsAnnee'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
               Les dates doivent être comprises dans l'année scolaire ({{ anneeSelectionnee?.dateDebut | date: 'dd/MM/yyyy' }} au {{ anneeSelectionnee?.dateFin | date: 'dd/MM/yyyy' }}).
             </p>
+            <p class="text-danger small" *ngIf="form.errors?.['chevauchement'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
+              Ces dates chevauchent la période « {{ form.errors?.['chevauchement'] }} ». Modifiez-les, ou autorisez le chevauchement ci-dessus.
+            </p>
             <p class="text-danger small" *ngIf="form.errors?.['dateLimiteHorsPeriode'] && form.get('dateLimiteSaisieNotes')?.touched">
-              La date limite de saisie des notes doit être comprise dans les dates de la période.
+              La date limite de saisie des notes ne peut pas précéder le début de la période.
             </p>
 
             <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">

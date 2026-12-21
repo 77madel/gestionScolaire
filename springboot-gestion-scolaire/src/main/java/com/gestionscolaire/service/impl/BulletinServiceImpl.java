@@ -116,9 +116,10 @@ public class BulletinServiceImpl implements BulletinService {
                 ? sommePonderee.divide(sommeCoefficients, decimales, RoundingMode.HALF_UP)
                 : null;
 
-        long nombreCreneauxHebdo = creneauEdtRepository
-                .findByClasseIdAndAnneeScolaireIdAndEtablissementId(classeId, classe.getAnneeScolaire().getId(), TenantContext.get()).size();
-        double tauxAssiduite = absenceService.tauxAssiduite(eleveId, Math.max(nombreCreneauxHebdo, 1));
+        // Sur la période du bulletin : absences de la période / créneaux programmés sur la période
+        // (avant : toutes les absences depuis toujours / créneaux d'une seule semaine, au moins 1).
+        double tauxAssiduite = absenceService.tauxAssiduiteSurPeriode(eleveId, classeId, classe.getAnneeScolaire().getId(),
+                periode.getDateDebut(), periode.getDateFin());
 
         int rang = calculerRang(classeId, periode, eleveId, moyenneGenerale, decimales, etablissement);
 

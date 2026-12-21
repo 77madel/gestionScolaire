@@ -67,19 +67,26 @@
         </div>
 
         <div class="row g-3 mb-4" *ngIf="statistiquesDepenses">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <div class="statistique-carte">
-              <span class="text-muted small d-block">Dépenses totales</span>
+              <span class="text-muted small d-block">Inscriptions encaissées</span>
+              <strong class="fs-5">{{ statistiques.totalRecetteInscription | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Scolarité encaissée</span>
+              <strong class="fs-5">{{ statistiques.totalRecetteScolarite | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Dépenses enregistrées</span>
               <strong class="fs-5">{{ statistiquesDepenses.totalDepenses | number }} FCFA</strong>
+              <small class="text-muted d-block">Suivies à part : jamais retirées du chiffre d'affaires.</small>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="statistique-carte" [class.statistique-carte--negatif]="resultatNet < 0">
-              <span class="text-muted small d-block">Résultat net (recettes - dépenses)</span>
-              <strong class="fs-5">{{ resultatNet | number }} FCFA</strong>
-            </div>
-          </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <a routerLink="/ecole/depenses" class="btn-pill btn-pill--contour h-100 d-flex align-items-center justify-content-center">
               <i-feather name="credit-card" class="icon-16"></i-feather> Voir le détail des dépenses
             </a>

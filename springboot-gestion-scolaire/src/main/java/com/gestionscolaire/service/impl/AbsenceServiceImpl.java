@@ -378,6 +378,16 @@ public class AbsenceServiceImpl implements AbsenceService {
         return calculerTaux(absencesNonJustifiees, nombreTotalCreneauxPeriode);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public double tauxAssiduiteSurPeriode(UUID eleveId, UUID classeId, UUID anneeScolaireId, LocalDate debut, LocalDate fin) {
+        LocalDate finEffective = com.gestionscolaire.regles.CreneauxSurPlage.finEffective(fin);
+        long creneaux = com.gestionscolaire.regles.CreneauxSurPlage.compter(
+                creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(classeId, anneeScolaireId, TenantContext.get()),
+                debut, finEffective);
+        return calculerTaux(compterNonJustifiees(eleveId, debut, fin), creneaux);
+    }
+
     /** Formule du taux d'assiduité (%), partagée entre le calcul "depuis toujours" (bulletin) et le calcul borné à une période (ABS-07). */
     private double calculerTaux(long absencesNonJustifiees, long nombreTotalCreneaux) {
         if (nombreTotalCreneaux <= 0) {
@@ -396,8 +406,10 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public long compterNonJustifiees(UUID eleveId, LocalDate debut, LocalDate fin) {
-        return absenceRepository.countByEleveIdAndStatutJustificationNotAndDateBetween(
-                eleveId, StatutJustification.JUSTIFIE, debut, fin);
+        // Absences seulement : un retard n'est pas une absence et ne doit pas coûter autant de points
+        // de conduite (le réglage parle de "pénalité par absence non justifiée / incident").
+        return absenceRepository.countByEleveIdAndTypeAndStatutJustificationNotAndDateBetween(
+                eleveId, TypeAbsence.ABSENCE, StatutJustification.JUSTIFIE, debut, fin);
     }
 
     @Override
@@ -484,11 +496,14 @@ public class AbsenceServiceImpl implements AbsenceService {
         long retardsNonJustifies = absenceRepository.countByEleveIdAndTypeAndStatutJustificationNotAndDateBetween(
                 eleve.getId(), TypeAbsence.RETARD, StatutJustification.JUSTIFIE, debut, fin);
 
+        // Créneaux réellement programmés sur la plage (et non ceux d'une seule semaine) ; un retard
+        // n'est pas une absence et ne fait pas baisser le taux d'assiduité.
         long nombreCreneauxPeriode = classeId != null && etablissement != null && etablissement.getAnneeScolaireActive() != null
-                ? creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
-                        classeId, etablissement.getAnneeScolaireActive().getId(), TenantContext.get()).size()
+                ? com.gestionscolaire.regles.CreneauxSurPlage.compter(creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
+                        classeId, etablissement.getAnneeScolaireActive().getId(), TenantContext.get()),
+                        debut, com.gestionscolaire.regles.CreneauxSurPlage.finEffective(fin))
                 : 0;
-        double taux = calculerTaux(absencesNonJustifiees + retardsNonJustifies, nombreCreneauxPeriode);
+        double taux = calculerTaux(absencesNonJustifiees, nombreCreneauxPeriode);
 
         int seuilAbsences = etablissement != null ? etablissement.getSeuilAlerteAbsencesNonJustifiees() : 3;
         int seuilRetards = etablissement != null ? etablissement.getSeuilAlerteRetardsNonJustifies() : 3;

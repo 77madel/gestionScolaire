@@ -26,6 +26,17 @@ public class PeriodeController {
         return periodeService.findByAnneeScolaire(anneeScolaireId).stream().map(this::toDto).toList();
     }
 
+    /** Paramétrage des périodes de l'établissement (lecture : tout rôle ; modification : direction, cf. SecurityConfig). */
+    @GetMapping("/parametrage")
+    public com.gestionscolaire.dto.ParametragePeriodesDto parametrage() {
+        return periodeService.getParametrage();
+    }
+
+    @PutMapping("/parametrage")
+    public com.gestionscolaire.dto.ParametragePeriodesDto modifierParametrage(@RequestBody com.gestionscolaire.dto.ParametragePeriodesDto dto) {
+        return periodeService.modifierParametrage(dto);
+    }
+
     @GetMapping("/{id}")
     public PeriodeDto findById(@PathVariable UUID id) {
         return toDto(periodeService.findById(id));

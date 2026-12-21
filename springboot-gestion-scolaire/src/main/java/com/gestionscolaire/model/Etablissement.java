@@ -141,6 +141,14 @@ public class Etablissement {
     private Integer seuilAlerteRetardsNonJustifies = 3;
 
     /**
+     * Deux périodes d'une même année scolaire peuvent-elles se chevaucher ? Refusé par défaut ;
+     * réglable par l'établissement depuis l'écran Périodes (cf. V60).
+     */
+    @Column(name = "periodes_chevauchement_autorise", nullable = false)
+    @Builder.Default
+    private boolean periodesChevauchementAutorise = false;
+
+    /**
      * Modèle de lettre d'avertissement pour absences répétées (null = modèle générique par défaut).
      * Placeholders disponibles : {eleve}, {classe}, {absencesNonJustifiees}, {retardsNonJustifies},
      * {debut}, {fin} - cf. ABS-08.

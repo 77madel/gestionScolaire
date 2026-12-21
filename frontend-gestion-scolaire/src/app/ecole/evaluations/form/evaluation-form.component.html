@@ -54,6 +54,12 @@
                 <option value="" disabled>Sélectionner une période</option>
                 <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
               </select>
+              <small class="text-danger d-block mt-1" *ngIf="erreurPeriodes">{{ erreurPeriodes }}</small>
+              <small class="text-warning d-block mt-1" *ngIf="periodesChargees && !erreurPeriodes && !periodes.length">
+                Aucune période n'est définie pour l'année scolaire active.
+                <a *ngIf="!estEnseignant" routerLink="/ecole/periodes">Créer les périodes</a>
+                <span *ngIf="estEnseignant">Demandez à la direction de les créer.</span>
+              </small>
             </div>
           </div>
 

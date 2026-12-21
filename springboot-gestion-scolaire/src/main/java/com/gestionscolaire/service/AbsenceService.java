@@ -46,9 +46,16 @@ public interface AbsenceService {
     /** Taux d'assiduité (%) d'un élève sur une période, utilisé pour alimenter le bulletin - cf. ABS-09. */
     double tauxAssiduite(UUID eleveId, long nombreTotalCreneauxPeriode);
 
+    /**
+     * Taux d'assiduité (%) sur une période : absences (hors retards) non justifiées de la période,
+     * rapportées aux créneaux de l'emploi du temps de la classe effectivement programmés sur cette
+     * période (jusqu'à aujourd'hui si elle est en cours). 100 % sans emploi du temps.
+     */
+    double tauxAssiduiteSurPeriode(UUID eleveId, UUID classeId, UUID anneeScolaireId, LocalDate debut, LocalDate fin);
+
     long compterNonJustifiees(UUID eleveId);
 
-    /** Absences non justifiées sur une plage de dates (ex. une période), utilisé pour la note de conduite. */
+    /** Absences (hors retards) non justifiées sur une plage de dates (ex. une période), utilisé pour la note de conduite. */
     long compterNonJustifiees(UUID eleveId, LocalDate debut, LocalDate fin);
 
     /**

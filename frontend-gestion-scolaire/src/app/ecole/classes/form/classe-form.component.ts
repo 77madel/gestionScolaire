@@ -18,9 +18,15 @@ export class ClasseFormComponent implements OnInit {
   enregistrement = false;
   erreur = '';
   niveaux: NiveauDto[] = [];
+  niveauxCharges = false;
   enseignants: EnseignantDto[] = [];
   filieres: FiliereDto[] = [];
   private anneeScolaireId = '';
+  /**
+   * Une classe appartient à l'année scolaire active : sans année active, l'enregistrement partait
+   * avec un anneeScolaireId vide et le serveur répondait "anneeScolaireId : must not be null".
+   */
+  anneeActiveManquante = false;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -42,10 +48,22 @@ export class ClasseFormComponent implements OnInit {
       filiereId: [''],
     });
 
-    this.niveauService.findAll().subscribe({ next: (n) => (this.niveaux = n) });
+    this.niveauService.findAll().subscribe({
+      next: (n) => {
+        this.niveaux = n;
+        this.niveauxCharges = true;
+      },
+      error: () => (this.erreur = 'Impossible de charger les niveaux.'),
+    });
     this.enseignantService.findAll({ size: 200 }).subscribe({ next: (p) => (this.enseignants = p.content) });
     this.filiereService.findAll().subscribe({ next: (f) => (this.filieres = f) });
-    this.anneeScolaireService.findActive().subscribe({ next: (a) => (this.anneeScolaireId = a.id) });
+    this.anneeScolaireService.findActive().subscribe({
+      next: (a) => {
+        if (!this.modeEdition) this.anneeScolaireId = a.id;
+        this.anneeActiveManquante = false;
+      },
+      error: () => (this.anneeActiveManquante = !this.modeEdition),
+    });
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id && id !== 'nouveau') {
@@ -71,6 +89,12 @@ export class ClasseFormComponent implements OnInit {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
+      return;
+    }
+    if (!this.anneeScolaireId) {
+      this.erreur = this.anneeActiveManquante
+        ? "Aucune année scolaire active : activez une année dans « Années scolaires » avant de créer une classe."
+        : "L'année scolaire est encore en cours de chargement, réessayez dans un instant.";
       return;
     }
     this.enregistrement = true;

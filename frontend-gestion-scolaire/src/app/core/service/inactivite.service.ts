@@ -5,13 +5,13 @@ import { switchMap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import Swal from 'sweetalert2';
 
-/** Déconnexion volontaire après ce délai sans activité souris/clavier - cf. demande utilisateur. */
-const DELAI_INACTIVITE_MS = 3 * 60 * 1000;
+/** Déconnexion après ce délai sans activité souris/clavier (15 à 30 minutes conseillées). */
+const DELAI_INACTIVITE_MS = 15 * 60 * 1000;
 
 const EVENEMENTS_ACTIVITE = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 
 /**
- * Déconnecte automatiquement l'utilisateur après 3 minutes sans activité souris/clavier, pour
+ * Déconnecte automatiquement l'utilisateur après 15 minutes sans activité souris/clavier, pour
  * protéger un poste resté ouvert sans surveillance - indépendant de la durée de vie du jeton JWT
  * (cf. jwt.expiration-ms/refresh-expiration-ms, rafraîchis silencieusement par ErrorInterceptor
  * tant que l'utilisateur est réellement actif). Ne surveille que pendant une session connectée :
@@ -55,7 +55,7 @@ export class InactiviteService {
     Swal.fire({
       icon: 'info',
       title: 'Déconnecté pour inactivité',
-      text: 'Vous avez été déconnecté après 3 minutes sans activité, pour protéger votre compte.',
+      text: 'Vous avez été déconnecté après 15 minutes sans activité, pour protéger votre compte.',
     });
     this.router.navigate(['/authentication/signin']);
   }

@@ -248,12 +248,6 @@
                 <strong class="fs-5">{{ statistiquesDepenses.totalDepenses | number }} FCFA</strong>
               </div>
             </div>
-            <div class="col-md-3" *ngIf="statistiquesDepenses">
-              <div class="statistique-carte" [class.statistique-carte--negatif]="resultatNet < 0">
-                <span class="text-muted small d-block">Résultat net</span>
-                <strong class="fs-5">{{ resultatNet | number }} FCFA</strong>
-              </div>
-            </div>
           </div>
         </div>
       </div>

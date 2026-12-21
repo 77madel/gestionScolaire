@@ -70,4 +70,9 @@ export class EtablissementService {
   obtenirMaquetteBulletin(id: string): Observable<Blob> {
     return this.http.get(`${this.base}/${id}/maquette-bulletin`, { responseType: 'blob' });
   }
+
+  /** Détail d'un établissement quelconque (SUPER_ADMIN), pour l'écran plateforme de modification. */
+  trouverPourPlateforme(id: string): Observable<EtablissementDto> {
+    return this.http.get<EtablissementDto>(`${this.base}/plateforme/${id}`);
+  }
 }

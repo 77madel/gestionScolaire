@@ -251,10 +251,6 @@ export class PaiementScolariteListComponent implements OnInit {
     });
   }
 
-  /** Résultat net = chiffre d'affaires reçu - dépenses enregistrées, pour l'année sélectionnée. */
-  get resultatNet(): number {
-    return (this.statistiques?.totalRecette ?? 0) - (this.statistiquesDepenses?.totalDepenses ?? 0);
-  }
 
   libelleType(type: TypePaiement): string {
     switch (type) {

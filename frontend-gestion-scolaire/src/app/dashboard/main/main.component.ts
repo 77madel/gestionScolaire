@@ -99,10 +99,6 @@ export class MainComponent implements OnInit {
   statistiquesDepenses: StatistiqueDepenseDto | null = null;
   chargementStatistiquesFinancieres = true;
 
-  /** Résultat net = chiffre d'affaires reçu - dépenses enregistrées, pour l'année en cours. */
-  get resultatNet(): number {
-    return (this.statistiquesFinancieres?.totalRecette ?? 0) - (this.statistiquesDepenses?.totalDepenses ?? 0);
-  }
 
   /** Section "Tableau de bord de direction" (STA-01/STA-03) : réservée à l'administration/la pédagogie. */
   estDirection = false;

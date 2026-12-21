@@ -51,11 +51,11 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     List<Absence> findByCreneauId(UUID creneauId);
 
-    /** Absences/retards non justifiés de toute l'année scolaire (toutes classes confondues) - cf. STA-01. */
+    /** Absences (hors retards) non justifiées de toute l'année scolaire (toutes classes confondues) - cf. STA-01. */
     @Query("""
             SELECT COUNT(a) FROM Absence a
             WHERE a.creneau.classe.anneeScolaire.id = :anneeScolaireId
-              AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE, com.gestionscolaire.model.enums.TypeAbsence.RETARD)
+              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE
               AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE
             """)
     long countAbsencesNonJustifieesAnnee(@Param("anneeScolaireId") UUID anneeScolaireId);

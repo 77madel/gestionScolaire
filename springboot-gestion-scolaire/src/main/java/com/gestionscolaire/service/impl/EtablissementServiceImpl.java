@@ -78,6 +78,8 @@ public class EtablissementServiceImpl implements EtablissementService {
         // repartiraient à leurs valeurs par défaut Java (false/null) à chaque enregistrement.
         etablissement.setStatutActif(existant.isStatutActif());
         etablissement.setDateCreation(existant.getDateCreation());
+        // Réglé depuis l'écran Périodes, absent du DTO "paramètres" : on le conserve.
+        etablissement.setPeriodesChevauchementAutorise(existant.isPeriodesChevauchementAutorise());
         // Le contenu du site vitrine (cf. mettreAJourVitrine) n'est pas un champ de ce DTO
         // "paramètres" - sans ce report, chaque enregistrement depuis cet écran effacerait
         // silencieusement slogan/réseaux sociaux/vitrineActive (repartis à null/false, valeurs
