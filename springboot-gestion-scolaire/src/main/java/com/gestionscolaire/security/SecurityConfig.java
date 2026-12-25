@@ -208,6 +208,15 @@ public class SecurityConfig {
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---
                 .requestMatchers(HttpMethod.POST, "/api/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
 
+                // --- Espace université (404 hors profil Université, cf. ModuleRequis) : personnel uniquement.
+                // La direction valide les maquettes, le responsable pédagogique les compose, la scolarité
+                // tient la structure (facultés, départements, formations).
+                .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",
+                        "/api/universite/maquettes/*/archiver").hasRole(ADMIN)
+                .requestMatchers("/api/universite/maquettes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT)
+
                 // --- Lecture : ouverte à tout utilisateur authentifié d'un établissement (pas SUPER_ADMIN,
                 // qui n'a accès qu'aux sauvegardes et à son propre profil - règles ci-dessus) ---
                 .requestMatchers(HttpMethod.GET, "/api/**")

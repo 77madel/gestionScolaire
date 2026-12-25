@@ -1,0 +1,94 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Facultés et départements</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Structure académique</li>
+    @if (universite.peutGererStructure) {
+      <li class="breadcrumb-item ms-auto">
+        <button type="button" class="btn-pill btn-pill--plein" (click)="nouvelle('FACULTE')">
+          <i-feather name="plus" class="icon-16"></i-feather> Nouvelle faculté
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (saisie) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-3">{{ saisie.id ? 'Modifier' : 'Nouvelle unité' }}</h6>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #f="ngForm" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-3 mb-3">
+              <label class="form-label" for="type">Type *</label>
+              <select id="type" name="type" class="form-select" [(ngModel)]="saisie.type" required>
+                @for (t of types; track t) { <option [value]="t">{{ libelles[t] }}</option> }
+              </select>
+            </div>
+            @if (saisie.type === 'DEPARTEMENT') {
+              <div class="col-md-3 mb-3">
+                <label class="form-label" for="parent">Rattaché à *</label>
+                <select id="parent" name="parent" class="form-select" [(ngModel)]="saisie.parentId" required>
+                  <option [ngValue]="null" disabled>Choisir</option>
+                  @for (p of parentsPossibles; track p.id) { <option [ngValue]="p.id">{{ p.intitule }}</option> }
+                </select>
+              </div>
+            }
+            <div class="col-md-2 mb-3">
+              <label class="form-label" for="code">Code *</label>
+              <input id="code" name="code" class="form-control" [(ngModel)]="saisie.code" required maxlength="20" placeholder="Ex. FST">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="intitule">Intitulé *</label>
+              <input id="intitule" name="intitule" class="form-control" [(ngModel)]="saisie.intitule" required maxlength="150"
+                     placeholder="Ex. Faculté des sciences et techniques">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+        </form>
+      </div>
+    } @else if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
+
+    <div class="carte-arrondie">
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Intitulé</th><th>Code</th><th>Type</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (u of lignes; track u.id) {
+                <tr [class.ligne-departement]="u.parentId" [class.ligne-archivee]="u.archivee">
+                  <td [class.fw-bold]="!u.parentId">{{ u.intitule }}
+                    @if (u.archivee) { <span class="badge-statut badge-statut--gris ms-2">Archivé</span> }
+                  </td>
+                  <td>{{ u.code }}</td>
+                  <td>{{ libelles[u.type] }}</td>
+                  <td class="text-end text-nowrap">
+                    @if (universite.peutGererStructure) {
+                      @if (!u.parentId && !u.archivee) {
+                        <button type="button" class="btn-icone" title="Ajouter un département" (click)="nouvelle('DEPARTEMENT', u.id)">
+                          <i-feather name="plus" class="icon-16"></i-feather></button>
+                      }
+                      <button type="button" class="btn-icone" title="Modifier" (click)="modifier(u)">
+                        <i-feather name="edit-2" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-icone" [title]="u.archivee ? 'Réactiver' : 'Archiver'" (click)="archiver(u)">
+                        <i-feather [name]="u.archivee ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(u)">
+                        <i-feather name="trash-2" class="icon-16"></i-feather></button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="text-center text-muted py-4">Aucune faculté créée. Commencez par la première.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

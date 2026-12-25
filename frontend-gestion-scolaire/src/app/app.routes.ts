@@ -6,6 +6,7 @@ import { moduleGuard } from './core/guard/module.guard';
 import { Role } from './core/models/api/enums';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
+import { universiteGuard } from './universite/universite.guard';
 
 /** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
 const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
@@ -25,6 +26,24 @@ export const APP_ROUTE: Route[] = [
         canActivate: [AuthGuard],
         children: [
             { path: '', redirectTo: '/authentication/signin', pathMatch: 'full' },
+            // Espace université : même adresse d'accueil que les écoles, autre tableau de bord. Pour tout
+            // autre profil, universiteGuard ignore ces routes et la suivante s'applique.
+            {
+                path: 'dashboard',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.TABLEAU_DE_BORD_UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'universite',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.UNIVERSITE_ROUTE),
+            },
             {
                 path: 'dashboard',
                 canActivate: [RoleGuard],

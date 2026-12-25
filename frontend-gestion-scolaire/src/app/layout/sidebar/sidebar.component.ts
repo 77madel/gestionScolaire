@@ -20,6 +20,7 @@ import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService, MonCompteService, ProfilService, Role } from '@core';
 import { SidebarService } from './sidebar.service';
+import { MENU_UNIVERSITE } from '../../universite/menu-universite';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
 const LIBELLES_ROLE: Record<Role, string> = {
@@ -343,6 +344,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem && !sidebarItem.modules?.length), MENU_GUIDE];
         // Entrées liées à un module (DEF, BAC...) : ajoutées une fois le profil connu.
         this.profilService.charger().subscribe(() => {
+          if (this.profilService.moduleActif('LMD')) {
+            this.sidebarItems = [...MENU_UNIVERSITE, MENU_GUIDE];
+            return;
+          }
           const visible = (item: RouteInfo) =>
             !item.modules?.length || item.modules.some((m) => this.profilService.moduleActif(m));
           this.sidebarItems = [...routes.filter((item) => item && visible(item)), MENU_GUIDE];

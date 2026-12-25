@@ -1,0 +1,111 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Formations</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Structure académique</li>
+    @if (universite.peutGererStructure && unites.length) {
+      <li class="breadcrumb-item ms-auto">
+        <button type="button" class="btn-pill btn-pill--plein" (click)="nouvelle()">
+          <i-feather name="plus" class="icon-16"></i-feather> Nouvelle formation
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (saisie) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-3">{{ saisie.id ? 'Modifier la formation' : 'Nouvelle formation' }}</h6>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #f="ngForm" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="unite">Faculté ou département *</label>
+              <select id="unite" name="unite" class="form-select" [(ngModel)]="saisie.uniteId" required>
+                <option value="" disabled>Choisir</option>
+                @for (u of unitesPossibles; track u.id) { <option [value]="u.id">{{ u.intitule }}</option> }
+              </select>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label" for="diplome">Diplôme *</label>
+              <select id="diplome" name="diplome" class="form-select" [(ngModel)]="saisie.diplome" (ngModelChange)="choisirDiplome($event)" required>
+                @for (d of diplomes; track d) { <option [value]="d">{{ libelles[d] }}</option> }
+              </select>
+            </div>
+            <div class="col-md-2 mb-3">
+              <label class="form-label" for="semestres">Semestres *</label>
+              <input id="semestres" name="semestres" type="number" class="form-control" [(ngModel)]="saisie.nombreSemestres" required min="1" max="12">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label" for="code">Code *</label>
+              <input id="code" name="code" class="form-control" [(ngModel)]="saisie.code" required maxlength="20" placeholder="Ex. LINFO">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="intitule">Intitulé *</label>
+              <input id="intitule" name="intitule" class="form-control" [(ngModel)]="saisie.intitule" required maxlength="150" placeholder="Ex. Licence en informatique">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="domaine">Domaine</label>
+              <input id="domaine" name="domaine" class="form-control" [(ngModel)]="saisie.domaine" maxlength="120" placeholder="Ex. Sciences et technologies">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="mention">Mention</label>
+              <input id="mention" name="mention" class="form-control" [(ngModel)]="saisie.mention" maxlength="120">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="specialite">Spécialité</label>
+              <input id="specialite" name="specialite" class="form-control" [(ngModel)]="saisie.specialite" maxlength="120">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+        </form>
+      </div>
+    } @else if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
+
+    <div class="carte-arrondie">
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Formation</th><th>Code</th><th>Diplôme</th><th>Rattachement</th><th>Semestres</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (x of formations; track x.id) {
+                <tr [class.ligne-archivee]="x.archivee">
+                  <td><strong>{{ x.intitule }}</strong>
+                    @if (x.archivee) { <span class="badge-statut badge-statut--gris ms-2">Archivée</span> }
+                  </td>
+                  <td>{{ x.code }}</td>
+                  <td>{{ libelles[x.diplome] }}</td>
+                  <td>{{ x.uniteIntitule }}</td>
+                  <td>{{ x.nombreSemestres }}</td>
+                  <td class="text-end text-nowrap">
+                    <a class="btn-icone" title="Maquettes" routerLink="/universite/maquettes" [queryParams]="{ formation: x.id }">
+                      <i-feather name="layers" class="icon-16"></i-feather></a>
+                    @if (universite.peutGererStructure) {
+                      <button type="button" class="btn-icone" title="Modifier" (click)="modifier(x)">
+                        <i-feather name="edit-2" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-icone" [title]="x.archivee ? 'Réactiver' : 'Archiver'" (click)="archiver(x)">
+                        <i-feather [name]="x.archivee ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(x)">
+                        <i-feather name="trash-2" class="icon-16"></i-feather></button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center text-muted py-4">
+                  @if (unites.length) { Aucune formation créée. } @else {
+                    Créez d'abord une <a routerLink="/universite/structure">faculté ou un département</a>.
+                  }
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

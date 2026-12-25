@@ -1,0 +1,46 @@
+.regles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.ligne-ue td {
+  background: var(--ui-surface-sunken);
+}
+
+.ligne-ec td:first-child {
+  padding-left: 1.8rem;
+}
+
+.nombre {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .hors-impression {
+    display: none !important;
+  }
+
+  .carte-arrondie {
+    box-shadow: none;
+    padding: 0 0 1rem;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  // Le cadre de l'application (menu, en-tête, pied de page) n'est pas imprimé.
+  ::ng-deep app-sidebar,
+  ::ng-deep app-header,
+  ::ng-deep app-footer,
+  ::ng-deep app-right-sidebar {
+    display: none !important;
+  }
+
+  .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
