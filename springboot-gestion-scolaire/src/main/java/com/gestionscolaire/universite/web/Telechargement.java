@@ -13,6 +13,8 @@ final class Telechargement {
     static final MediaType EXCEL =
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
+    static final MediaType CALENDRIER = MediaType.parseMediaType("text/calendar;charset=UTF-8");
+
     private Telechargement() {
     }
 

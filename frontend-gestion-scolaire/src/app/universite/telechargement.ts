@@ -2,7 +2,8 @@ import { Observable } from 'rxjs';
 import Swal from 'sweetalert2';
 
 /** Enregistre sur l'ordinateur le fichier renvoyé par le serveur. */
-export function telecharger(fichier: Observable<Blob>, nom: string, ensuite: () => void = () => undefined): void {
+export function telecharger(fichier: Observable<Blob>, nom: string, ensuite: () => void = () => undefined,
+  texteErreur = 'Le document n’a pas pu être produit.'): void {
   fichier.subscribe({
     next: (blob) => {
       const url = URL.createObjectURL(blob);
@@ -13,6 +14,6 @@ export function telecharger(fichier: Observable<Blob>, nom: string, ensuite: () 
       URL.revokeObjectURL(url);
       ensuite();
     },
-    error: () => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: 'Le document n’a pas pu être produit.' }),
+    error: () => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: texteErreur }),
   });
 }

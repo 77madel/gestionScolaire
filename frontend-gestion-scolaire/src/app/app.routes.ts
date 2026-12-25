@@ -45,6 +45,22 @@ export const APP_ROUTE: Route[] = [
                     import('./universite/universite.routes').then((m) => m.UNIVERSITE_ROUTE),
             },
             {
+                path: 'espace-enseignant/emploi-du-temps',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MON_PLANNING_ROUTE),
+            },
+            {
+                path: 'espace-eleve/emploi-du-temps',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MON_PLANNING_ROUTE),
+            },
+            {
                 path: 'dashboard',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF },

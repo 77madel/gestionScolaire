@@ -10,9 +10,11 @@ import com.gestionscolaire.universite.model.Groupe;
 import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.StatutInscription;
+import com.gestionscolaire.universite.repository.AffectationCoursRepository;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
+import com.gestionscolaire.universite.repository.SeanceGroupeRepository;
 import com.gestionscolaire.universite.web.ScolariteDto.AffectationDto;
 import com.gestionscolaire.universite.web.ScolariteDto.GroupeDetailDto;
 import com.gestionscolaire.universite.web.ScolariteDto.GroupeDto;
@@ -44,6 +46,8 @@ public class GroupeService {
 
     private final GroupeRepository groupeRepository;
     private final GroupeMembreRepository membreRepository;
+    private final AffectationCoursRepository affectationRepository;
+    private final SeanceGroupeRepository seanceGroupeRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final EleveRepository eleveRepository;
     private final AnneeUniversitaireService anneeService;
@@ -118,6 +122,9 @@ public class GroupeService {
         Groupe groupe = groupeModifiable(id);
         if (membreRepository.existsByGroupeId(id)) {
             throw new RegleGestionException("Le groupe « " + groupe.getCode() + " » contient des étudiants : retirez-les d'abord.");
+        }
+        if (affectationRepository.existsByGroupeId(id) || seanceGroupeRepository.existsByGroupeId(id)) {
+            throw new RegleGestionException("Le groupe « " + groupe.getCode() + " » a déjà des enseignants ou des séances : il ne peut pas être supprimé.");
         }
         groupeRepository.delete(groupe);
         contexte.tracer("SUPPRESSION_GROUPE", "Groupe", id, decrire(groupe), null);

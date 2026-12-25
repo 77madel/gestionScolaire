@@ -14,6 +14,10 @@ import { InscriptionDetailComponent } from './inscriptions/inscription-detail.co
 import { ReinscriptionsComponent } from './inscriptions/reinscriptions.component';
 import { CartesComponent } from './cartes/cartes.component';
 import { DepartsComponent } from './departs/departs.component';
+import { PlanningComponent } from './planning/planning.component';
+import { AffectationsComponent } from './planning/affectations.component';
+import { ContraintesComponent } from './planning/contraintes.component';
+import { MonPlanningComponent } from './planning/mon-planning.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -23,6 +27,9 @@ export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
   { path: 'main', component: TableauDeBordUniversiteComponent },
   { path: '**', component: Page404Component },
 ];
+
+/** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
+export const MON_PLANNING_ROUTE: Route[] = [{ path: '', component: MonPlanningComponent }];
 
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
@@ -42,5 +49,8 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: 'cartes', component: CartesComponent },
   { path: 'departs', component: DepartsComponent },
+  { path: 'emploi-du-temps', component: PlanningComponent },
+  { path: 'affectations', component: AffectationsComponent },
+  { path: 'jours-feries', component: ContraintesComponent },
   { path: '**', component: Page404Component },
 ];

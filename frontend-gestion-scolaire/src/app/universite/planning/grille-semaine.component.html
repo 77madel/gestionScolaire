@@ -1,0 +1,32 @@
+<div class="grille">
+  <div class="grille__heures">
+    @for (h of heures; track h) { <div [style.height.px]="hauteurHeure">{{ h }} h</div> }
+  </div>
+  @for (jour of jours; track jour.date) {
+    <div class="grille__jour">
+      <div class="grille__titre" [class.grille__titre--courant]="jour.date === aujourdHui">{{ jour.nom }} <strong>{{ jour.date | date: 'dd/MM' }}</strong></div>
+      <div class="grille__corps" [class.grille__corps--ferme]="jour.ferme" [class.grille__corps--cliquable]="modifiable && !jour.ferme"
+           [style.height.px]="heures.length * hauteurHeure" [style.background-size]="'100% ' + hauteurHeure + 'px'" (click)="cliquer(jour, $event)">
+        @if (jour.ferme) { <span class="grille__ferme">{{ jour.ferme }}</span> }
+        @for (b of jour.blocages; track $index) {
+          <div class="grille__blocage" [style.top.px]="b.haut" [style.height.px]="b.hauteur">{{ b.libelle }}</div>
+        }
+        @for (p of jour.seances; track p.seance.id) {
+          @let s = p.seance;
+          <button type="button" class="seance" [class]="'seance seance--' + s.type.toLowerCase()" [class.seance--brouillon]="!s.publiee"
+                  [class.seance--retiree]="s.statut === 'REPORTEE' || s.statut === 'ANNULEE'" [class.seance--choisie]="s.id === choisie"
+                  [style.top.px]="haut(p.debut)" [style.height.px]="hauteur(p.fin - p.debut) - 2" [style.left.%]="(100 / p.colonnes) * p.colonne"
+                  [style.width.%]="100 / p.colonnes" [title]="s.ecIntitule + ', ' + groupes(s) + ', ' + s.enseignant + ', ' + s.salle" (click)="choisir.emit(s)">
+            <span class="seance__heure">{{ heure(s.debut) }} - {{ heure(s.fin) }}</span>
+            <strong class="seance__cours">{{ s.ecIntitule }}</strong>
+            <span>{{ groupes(s) }} · {{ s.salle }}</span>
+            <span>{{ s.enseignant }}</span>
+            @if (s.statut === 'REPORTEE') { <em>Reportée</em> } @else if (s.statut === 'ANNULEE') { <em>Annulée</em> }
+            @else if (s.alertes.length) { <em class="seance__alerte">À déplacer</em> } @else if (s.statut === 'FAITE') { <em>Faite</em> }
+          </button>
+        }
+        @if (!jour.ferme && !jour.seances.length) { <span class="grille__vide">Pas de séance</span> }
+      </div>
+    </div>
+  }
+</div>

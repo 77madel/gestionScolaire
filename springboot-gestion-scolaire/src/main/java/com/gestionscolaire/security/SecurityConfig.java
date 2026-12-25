@@ -219,6 +219,11 @@ public class SecurityConfig {
                 // tient la structure (facultés, départements, formations).
                 // Candidatures, inscriptions et frais : fermés aux enseignants ; l'ouverture d'une année, les frais,
                 // les dérogations et les annulations reviennent à la direction.
+                // Emploi du temps : l'étudiant et l'enseignant lisent le leur ; l'enseignant déclare ses séances faites.
+                .requestMatchers(HttpMethod.GET, "/api/universite/mon-planning/**").hasAnyRole(ENSEIGNANT, "ELEVE")
+                .requestMatchers(HttpMethod.POST, "/api/universite/planning/seances/*/faite")
+                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/universite/planning/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
                         "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
                         "/api/universite/cartes/**", "/api/universite/departs/**")

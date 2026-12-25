@@ -41,7 +41,7 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
 
     @BeforeEach
     void preparer() throws Exception {
-        for (String table : new String[]{"univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_versement", "univ_inscription",
+        for (String table : new String[]{"univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_versement", "univ_inscription",
                 "univ_candidature_piece", "univ_candidature", "univ_campagne_piece", "univ_campagne", "univ_groupe",
                 "univ_tarif", "univ_periode", "univ_annee", "univ_ec", "univ_ue", "univ_maquette", "univ_formation"}) {
             jdbc.update("DELETE FROM " + table);
@@ -51,6 +51,8 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
         jdbc.update("DELETE FROM eleve WHERE etablissement_id = ?", UNIVERSITE);
         jdbc.update("UPDATE etablissement SET annee_scolaire_active_id = NULL WHERE id = ?", UNIVERSITE);
         jdbc.update("DELETE FROM annee_scolaire WHERE etablissement_id = ?", UNIVERSITE);
+        jdbc.update("DELETE FROM salle WHERE etablissement_id = ?", UNIVERSITE);
+        jdbc.update("DELETE FROM enseignant WHERE etablissement_id = ?", UNIVERSITE);
         direction = jetonDe("admin.univc");
         responsable = jetonDe("resp.univc");
         scolarite = jetonDe("scol.univc");
