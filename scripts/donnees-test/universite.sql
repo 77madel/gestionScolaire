@@ -1,0 +1,320 @@
+-- Données de test de l'espace université : « Université de démonstration », avec ses propres comptes.
+--
+-- Ne touche à aucun autre établissement. Relancer ce script efface la démonstration et la recrée à neuf,
+-- avec des dates placées autour du jour courant. Tout est fait en une fois : en cas d'erreur, rien n'est enregistré.
+-- Lancement : scripts/donnees-test/universite.cmd, ou l'outil de requête de pgAdmin sur la base locale.
+
+SET client_encoding = 'UTF8';
+SET client_min_messages = warning;
+
+DO $demo$
+DECLARE
+    -- Mot de passe de tous les comptes : Password123!
+    hache       CONSTANT text := '$2b$10$QByaXiYKMFODmuYRgEP4x.jL.DsDKuG1ov7kWvzOQBnPh6wh4rWhC';
+    univ        CONSTANT uuid := 'dddd0000-0000-0000-0000-00000000de30';
+    adresse     inet := inet_server_addr();
+    jour        date := current_date;
+    premiere    int;
+    parite      int;
+    sem         int;
+    lundi       date;
+    annee       uuid;
+    precedente  uuid;
+    debut_an    date;
+    fin_an      date;
+    direction   uuid;
+    responsable uuid;
+    scolarite   uuid;
+    compte      uuid;
+    faculte     uuid;
+    unite       uuid;
+    cible       uuid;
+    r           record;
+    i           int;
+    reste       boolean;
+    avance      boolean;
+    n           bigint;
+    noms        text[] := ARRAY['Diallo','Traoré','Coulibaly','Keïta','Diarra','Sidibé','Koné','Touré','Sangaré','Cissé','Doumbia','Maïga','Dembélé','Camara','Sissoko','Kanté','Bagayoko','Sow','Fofana'];
+    prenoms_f   text[] := ARRAY['Awa','Fatoumata','Mariam','Aïssata','Kadiatou','Oumou','Rokia','Djénéba','Hawa','Salimata','Nana'];
+    prenoms_m   text[] := ARRAY['Moussa','Ibrahim','Seydou','Bakary','Amadou','Cheick','Boubacar','Modibo','Adama','Souleymane','Lassana'];
+BEGIN
+    -- 1. Jamais dans une base en ligne ---------------------------------------------------------------------------
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('neon_superuser', 'rds_superuser', 'cloudsqlsuperuser', 'azure_pg_admin', 'supabase_admin'))
+        OR NOT (adresse IS NULL OR adresse <<= '127.0.0.0/8' OR adresse = '::1' OR adresse <<= '10.0.0.0/8'
+                OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
+        RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
+    END IF;
+    IF to_regclass('univ_justificatif') IS NULL THEN
+        RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
+    END IF;
+
+    -- 2. Efface la démonstration précédente, table par table, jusqu'à ce qu'il n'en reste rien -------------------
+    UPDATE etablissement SET annee_scolaire_active_id = NULL WHERE id = univ;
+    FOR passage IN 1..15 LOOP
+        reste := false;
+        avance := false;
+        FOR r IN SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+                 WHERE c.table_schema = current_schema() AND c.column_name = 'etablissement_id' AND t.table_type = 'BASE TABLE' LOOP
+            BEGIN
+                EXECUTE format('DELETE FROM %I WHERE etablissement_id = $1', r.table_name) USING univ;
+                GET DIAGNOSTICS n = ROW_COUNT;
+                avance := avance OR n > 0;
+            EXCEPTION WHEN foreign_key_violation THEN
+                reste := true;
+            END;
+        END LOOP;
+        EXIT WHEN NOT reste OR NOT avance;
+    END LOOP;
+    IF reste THEN
+        RAISE EXCEPTION 'La démonstration précédente ne peut pas être effacée entièrement. Rien n''a été modifié.';
+    END IF;
+    DELETE FROM etablissement WHERE id = univ;
+
+    -- 3. Université, comptes et réglages --------------------------------------------------------------------------
+    INSERT INTO etablissement (id, nom, adresse, telephone, profil, carte_afficher_photo)
+    VALUES (univ, 'Université de démonstration', 'Bamako, Mali', '20 00 00 00', 'UNIVERSITE', false);
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    VALUES (univ, 'Traoré', 'Aminata', 'direction.demo', hache, 'ADMINISTRATEUR', now()) RETURNING id INTO direction;
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    VALUES (univ, 'Keïta', 'Oumar', 'responsable.demo', hache, 'RESPONSABLE_PEDAGOGIQUE', now()) RETURNING id INTO responsable;
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    VALUES (univ, 'Coulibaly', 'Fanta', 'scolarite.demo', hache, 'SECRETARIAT', now()) RETURNING id INTO scolarite;
+    INSERT INTO univ_reglage_presence (etablissement_id, delai_heures, seuil_alerte, seuil_exclusion) VALUES (univ, 24, 10, 25);
+
+    -- 4. Structure et maquettes -----------------------------------------------------------------------------------
+    CREATE TEMP TABLE d_formation (code text PRIMARY KEY, prefixe text, id uuid, maquette uuid) ON COMMIT DROP;
+    INSERT INTO univ_unite (etablissement_id, type, code, intitule) VALUES (univ, 'FACULTE', 'FST', 'Sciences et techniques') RETURNING id INTO faculte;
+    INSERT INTO univ_unite (etablissement_id, parent_id, type, code, intitule) VALUES (univ, faculte, 'DEPARTEMENT', 'INFO', 'Informatique') RETURNING id INTO unite;
+    INSERT INTO univ_formation (etablissement_id, unite_id, code, intitule, diplome, domaine, nombre_semestres)
+    VALUES (univ, unite, 'L-INFO', 'Licence en informatique', 'LICENCE', 'Sciences et technologies', 6) RETURNING id INTO cible;
+    INSERT INTO d_formation VALUES ('L-INFO', 'INF', cible, gen_random_uuid());
+    INSERT INTO univ_formation (etablissement_id, unite_id, code, intitule, diplome, domaine, nombre_semestres)
+    VALUES (univ, unite, 'LP-RES', 'Licence professionnelle réseaux', 'LICENCE_PRO', 'Sciences et technologies', 2) RETURNING id INTO cible;
+    INSERT INTO d_formation VALUES ('LP-RES', 'RES', cible, gen_random_uuid());
+    INSERT INTO univ_unite (etablissement_id, type, code, intitule) VALUES (univ, 'FACULTE', 'FSEG', 'Sciences économiques et de gestion') RETURNING id INTO faculte;
+    INSERT INTO univ_unite (etablissement_id, parent_id, type, code, intitule) VALUES (univ, faculte, 'DEPARTEMENT', 'GEST', 'Gestion') RETURNING id INTO unite;
+    INSERT INTO univ_formation (etablissement_id, unite_id, code, intitule, diplome, domaine, nombre_semestres)
+    VALUES (univ, unite, 'L-GEST', 'Licence en gestion', 'LICENCE', 'Économie et gestion', 6) RETURNING id INTO cible;
+    INSERT INTO d_formation VALUES ('L-GEST', 'GES', cible, gen_random_uuid());
+
+    INSERT INTO univ_maquette (id, etablissement_id, formation_id, version, promotion, statut, soumise_par_id, soumise_le, validee_par_id, validee_le)
+    SELECT maquette, univ, id, 1, 'Promotion ' || extract(year FROM jour)::int - 1, CASE code WHEN 'LP-RES' THEN 'SOUMISE' ELSE 'VALIDEE' END,
+           responsable, now(), CASE code WHEN 'LP-RES' THEN NULL ELSE direction END, CASE code WHEN 'LP-RES' THEN NULL ELSE now() END
+    FROM d_formation;
+
+    -- Cinq UE de 6 crédits par semestre. Les deux dernières matières de chaque ligne sont les deux choix d'une même option.
+    CREATE TEMP TABLE d_cours (formation text, semestre int, rang int, ue uuid DEFAULT gen_random_uuid(), ec uuid DEFAULT gen_random_uuid(), intitule text) ON COMMIT DROP;
+    INSERT INTO d_cours (formation, semestre, rang, intitule)
+    SELECT m.formation, m.semestre, x.rang, x.intitule
+    FROM (VALUES
+        ('L-INFO', 1, ARRAY['Algorithmique', 'Analyse', 'Architecture des ordinateurs', 'Techniques d''expression', 'Anglais technique', 'Arabe']),
+        ('L-INFO', 2, ARRAY['Programmation en C', 'Algèbre linéaire', 'Systèmes d''exploitation', 'Probabilités', 'Anglais technique', 'Arabe']),
+        ('L-INFO', 3, ARRAY['Structures de données', 'Bases de données', 'Réseaux', 'Statistiques', 'Développement web', 'Électronique']),
+        ('L-INFO', 4, ARRAY['Programmation orientée objet', 'Administration de bases de données', 'Réseaux avancés', 'Recherche opérationnelle', 'Développement mobile', 'Infographie']),
+        ('L-INFO', 5, ARRAY['Génie logiciel', 'Sécurité informatique', 'Compilation', 'Gestion de projet', 'Intelligence artificielle', 'Systèmes embarqués']),
+        ('L-INFO', 6, ARRAY['Projet de fin d''études', 'Systèmes répartis', 'Droit du numérique', 'Entrepreneuriat', 'Science des données', 'Informatique en nuage']),
+        ('L-GEST', 1, ARRAY['Comptabilité générale', 'Introduction à l''économie', 'Mathématiques financières', 'Techniques d''expression', 'Anglais des affaires', 'Arabe']),
+        ('L-GEST', 2, ARRAY['Comptabilité des sociétés', 'Microéconomie', 'Statistiques descriptives', 'Droit des affaires', 'Anglais des affaires', 'Arabe']),
+        ('L-GEST', 3, ARRAY['Comptabilité analytique', 'Macroéconomie', 'Marketing', 'Droit du travail', 'Informatique de gestion', 'Sociologie']),
+        ('L-GEST', 4, ARRAY['Fiscalité', 'Gestion financière', 'Ressources humaines', 'Théorie des organisations', 'Commerce international', 'Logistique']),
+        ('L-GEST', 5, ARRAY['Contrôle de gestion', 'Audit', 'Management stratégique', 'Gestion de projet', 'Finance islamique', 'Microfinance']),
+        ('L-GEST', 6, ARRAY['Mémoire de fin d''études', 'Gestion de trésorerie', 'Éthique des affaires', 'Entrepreneuriat', 'Marchés financiers', 'Assurances']),
+        ('LP-RES', 1, ARRAY['Administration système', 'Réseaux locaux', 'Sécurité des réseaux', 'Communication', 'Téléphonie IP', 'Fibre optique']),
+        ('LP-RES', 2, ARRAY['Stage en entreprise', 'Supervision', 'Virtualisation', 'Gestion de projet', 'Réseaux sans fil', 'Informatique en nuage'])
+    ) AS m (formation, semestre, cours) CROSS JOIN LATERAL unnest(m.cours) WITH ORDINALITY AS x (intitule, rang);
+    INSERT INTO univ_ue (id, etablissement_id, maquette_id, semestre, code, intitule, nature, credits, groupe_option)
+    SELECT c.ue, univ, f.maquette, c.semestre, f.prefixe || c.semestre || '0' || c.rang, c.intitule,
+           CASE WHEN c.rang >= 5 THEN 'OPTIONNELLE' WHEN c.rang = 4 THEN 'TRANSVERSALE' ELSE 'FONDAMENTALE' END, 6, CASE WHEN c.rang >= 5 THEN 'Option ' || c.semestre END
+    FROM d_cours c JOIN d_formation f ON f.code = c.formation;
+    INSERT INTO univ_ec (id, etablissement_id, maquette_id, ue_id, code, intitule, coefficient, heures_cm, heures_td, heures_tpe)
+    SELECT c.ec, univ, f.maquette, c.ue, 'EC-' || f.prefixe || c.semestre || '0' || c.rang, c.intitule, 1,
+           CASE c.rang WHEN 1 THEN 30 ELSE 20 END, CASE c.rang WHEN 1 THEN 30 ELSE 20 END, 20
+    FROM d_cours c JOIN d_formation f ON f.code = c.formation;
+
+    -- 5. Années académiques : l'année en cours est ouverte, la précédente est clôturée ----------------------------
+    premiere := extract(year FROM jour)::int - CASE WHEN extract(month FROM jour) >= 10 THEN 0 ELSE 1 END;
+    FOR k IN 0..1 LOOP
+        debut_an := make_date(premiere - 1 + k, 10, 1);
+        fin_an := make_date(premiere + k, 7, 31);
+        INSERT INTO annee_scolaire (etablissement_id, libelle, date_debut, date_fin, statut)
+        VALUES (univ, (premiere - 1 + k) || '-' || (premiere + k), debut_an, fin_an, CASE k WHEN 1 THEN 'ACTIVE' ELSE 'ARCHIVEE' END) RETURNING id INTO annee;
+        INSERT INTO univ_annee VALUES (annee, univ, CASE k WHEN 1 THEN 'OUVERTE' ELSE 'CLOTUREE' END);
+        INSERT INTO univ_periode (etablissement_id, annee_id, semestre, type, debut, fin)
+        SELECT univ, annee, p.semestre, p.type, make_date(premiere + k - p.recul, p.m1, p.j1), make_date(premiere + k, p.m2, p.j2)
+        FROM (VALUES (1, 'COURS', 1, 10, 1, 1, 31), (1, 'SESSION_NORMALE', 0, 2, 1, 2, 14), (1, 'RATTRAPAGE', 0, 2, 20, 2, 27),
+                     (2, 'COURS', 0, 3, 1, 6, 20), (2, 'SESSION_NORMALE', 0, 6, 22, 7, 5), (2, 'RATTRAPAGE', 0, 7, 15, 7, 25)
+             ) AS p (semestre, type, recul, m1, j1, m2, j2);
+        INSERT INTO univ_tarif (etablissement_id, annee_id, formation_id, niveau, montant, minimum)
+        SELECT univ, annee, id, niveau, 150000, 50000 FROM d_formation, generate_series(1, CASE code WHEN 'LP-RES' THEN 1 ELSE 3 END) AS niveau;
+        IF k = 0 THEN
+            precedente := annee;
+        END IF;
+    END LOOP;
+    UPDATE etablissement SET annee_scolaire_active_id = annee WHERE id = univ;
+    parite := CASE WHEN extract(month FROM jour) BETWEEN 3 AND 9 THEN 2 ELSE 1 END;
+    INSERT INTO univ_jour_ferie (etablissement_id, libelle, debut, fin)
+    VALUES (univ, 'Noël', make_date(premiere, 12, 25), make_date(premiere, 12, 25)), (univ, 'Nouvel An', make_date(premiere + 1, 1, 1), make_date(premiere + 1, 1, 1)),
+           (univ, 'Fête du Travail', make_date(premiere + 1, 5, 1), make_date(premiere + 1, 5, 1));
+
+    -- 6. Étudiants ------------------------------------------------------------------------------------------------
+    -- 1 à 20 : informatique, année 1 ; 21 à 28 : informatique, année 2 ; 29 à 40 : gestion, année 1 ; 41 à 45 : pas encore réinscrits.
+    CREATE TEMP TABLE d_etudiant ON COMMIT DROP AS
+    SELECT num, gen_random_uuid() AS id, gen_random_uuid() AS inscription, 'DEMO-' || lpad(num::text, 4, '0') AS matricule, noms[1 + (num - 1) % 19] AS nom,
+           CASE num % 2 WHEN 1 THEN prenoms_f[1 + (num / 2) % 11] ELSE prenoms_m[1 + (num / 2 - 1) % 11] END AS prenom, CASE num % 2 WHEN 1 THEN 'F' ELSE 'M' END AS sexe,
+           CASE WHEN num BETWEEN 29 AND 40 THEN 'L-GEST' ELSE 'L-INFO' END AS formation, CASE WHEN num BETWEEN 21 AND 28 THEN 2 WHEN num > 40 THEN NULL ELSE 1 END AS niveau,
+           CASE WHEN num IN (19, 20) THEN 'EN_ATTENTE' ELSE 'VALIDEE' END AS statut
+    FROM generate_series(1, 45) AS num;
+    INSERT INTO eleve (id, etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
+    SELECT id, univ, matricule, nom, prenom, make_date(premiere - 19 - num % 4, 1 + num % 12, 1 + num % 28), (ARRAY['Bamako', 'Ségou', 'Sikasso', 'Kayes', 'Mopti'])[1 + num % 5], sexe,
+           'Bamako', CASE num WHEN 40 THEN 'SORTI' ELSE 'ACTIF' END, CASE statut WHEN 'VALIDEE' THEN 'VALIDE' ELSE 'EN_ATTENTE' END,
+           least(jour, make_date(premiere - CASE WHEN num BETWEEN 21 AND 28 OR num > 40 THEN 1 ELSE 0 END, 10, 1))
+    FROM d_etudiant;
+    INSERT INTO univ_coordonnees (eleve_id, etablissement_id, telephone, garant_nom, garant_lien, garant_telephone, mise_a_jour_le)
+    SELECT id, univ, '70 00 00 ' || lpad(num::text, 2, '0'), 'Parent de ' || prenom, 'PERE', '60 00 00 ' || lpad(num::text, 2, '0'), now() FROM d_etudiant;
+    FOR r IN SELECT * FROM d_etudiant WHERE num IN (1, 2) ORDER BY num LOOP
+        INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+        VALUES (univ, r.nom, r.prenom, CASE r.num WHEN 1 THEN 'etudiant.demo' ELSE 'etudiant2.demo' END, hache, 'ELEVE', now()) RETURNING id INTO compte;
+        UPDATE eleve SET utilisateur_id = compte WHERE id = r.id;
+    END LOOP;
+
+    -- L'année précédente explique le passage en année 2 et la liste des étudiants à réinscrire.
+    INSERT INTO univ_inscription (etablissement_id, annee_id, formation_id, maquette_id, eleve_id, niveau, type, statut, date_inscription, justification, montant, minimum, validee_par_id, validee_le)
+    SELECT univ, precedente, f.id, f.maquette, e.id, 1, 'REPRISE', 'VALIDEE', make_date(premiere - 1, 10, 5), 'Données de test', 150000, 50000, scolarite, make_date(premiere - 1, 10, 5)
+    FROM d_etudiant e JOIN d_formation f ON f.code = e.formation WHERE e.num BETWEEN 21 AND 28 OR e.num > 40;
+    INSERT INTO univ_inscription (id, etablissement_id, annee_id, formation_id, maquette_id, eleve_id, niveau, type, statut, date_inscription, justification, montant, minimum,
+                                  derogation_motif, derogation_echeance, derogation_par_id, validee_par_id, validee_le)
+    SELECT e.inscription, univ, annee, f.id, f.maquette, e.id, e.niveau, CASE e.niveau WHEN 2 THEN 'PASSAGE' ELSE 'REPRISE' END, e.statut, make_date(premiere, 10, 1),
+           CASE e.niveau WHEN 2 THEN 'Admis en année 2' ELSE 'Données de test' END, 150000, 50000, CASE e.num WHEN 18 THEN 'Bourse en attente de versement' END,
+           CASE e.num WHEN 18 THEN least(jour + 30, fin_an) END, CASE e.num WHEN 18 THEN direction END, CASE e.statut WHEN 'VALIDEE' THEN scolarite END,
+           CASE e.statut WHEN 'VALIDEE' THEN make_date(premiere, 10, 1) + time '10:00' END
+    FROM d_etudiant e JOIN d_formation f ON f.code = e.formation WHERE e.niveau IS NOT NULL;
+    INSERT INTO univ_inscription_ue (etablissement_id, inscription_id, ue_id)
+    SELECT univ, e.inscription, c.ue FROM d_etudiant e JOIN d_cours c ON c.formation = e.formation AND c.semestre IN (2 * e.niveau - 1, 2 * e.niveau)
+    WHERE c.rang < 5 OR c.rang = CASE WHEN e.num % 4 = 0 THEN 6 ELSE 5 END;
+    -- 18 a une dérogation, 19 n'a versé qu'une partie du minimum, 20 n'a rien versé.
+    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, reference, date_versement, recu_par_id)
+    SELECT univ, inscription, 'V-' || extract(year FROM jour)::int || '-' || lpad(row_number() OVER (ORDER BY num)::text, 5, '0'),
+           CASE WHEN num = 19 THEN 20000 WHEN num % 3 = 0 THEN 150000 WHEN num % 3 = 1 THEN 75000 ELSE 50000 END, CASE num % 2 WHEN 0 THEN 'ESPECES' ELSE 'MOBILE_MONEY' END,
+           CASE num % 2 WHEN 1 THEN 'OM-' || 1000 + num END, make_date(premiere, 10, 1) + time '09:30', scolarite
+    FROM d_etudiant WHERE niveau IS NOT NULL AND num NOT IN (18, 20);
+
+    -- Réinscriptions autorisées ; 41 a déjà reçu son code : DEMO-CODE-TEST.
+    INSERT INTO univ_reinscription (etablissement_id, annee_id, eleve_id, formation_id, niveau, decision, limite, code_empreinte)
+    SELECT univ, annee, e.id, f.id, CASE e.num WHEN 43 THEN 1 ELSE 2 END, CASE e.num WHEN 43 THEN 'Redoublement, jury de juillet' ELSE 'Admis en année 2, jury de juillet' END,
+           least(jour + 30, fin_an), CASE e.num WHEN 41 THEN encode(sha256(convert_to('DEMOCODETEST', 'UTF8')), 'hex') END
+    FROM d_etudiant e JOIN d_formation f ON f.code = e.formation WHERE e.num BETWEEN 41 AND 43;
+
+    -- Cartes imprimées pour dix étudiants ; celle du numéro 10 est déclarée perdue.
+    INSERT INTO univ_carte (etablissement_id, inscription_id, version, code, etat, contenu, editee_le, editee_par_id)
+    SELECT univ, e.inscription, 1, upper(substr(x.h, 1, 4) || '-' || substr(x.h, 5, 4) || '-' || substr(x.h, 9, 4)), CASE e.num WHEN 10 THEN 'PERDUE' ELSE 'ACTIVE' END,
+           concat_ws(E'\n', e.matricule, e.nom, e.prenom, s.date_naissance::text, 'Licence en informatique', e.niveau, a.libelle, a.date_fin::text, ''), now(), scolarite
+    FROM d_etudiant e JOIN eleve s ON s.id = e.id JOIN annee_scolaire a ON a.id = annee CROSS JOIN LATERAL (SELECT md5(e.inscription::text) AS h) x WHERE e.num <= 10;
+
+    INSERT INTO univ_depart (etablissement_id, eleve_id, type, date_effet, retour_prevu, decision, saisi_par_id, saisi_le)
+    SELECT univ, id, 'SUSPENSION', greatest(jour - 10, make_date(premiere, 10, 1)), jour + 60, 'Raison de santé, demande de l''étudiant', scolarite, now() FROM d_etudiant WHERE num = 39;
+    INSERT INTO univ_depart (etablissement_id, eleve_id, type, motif, date_effet, decision, saisi_par_id, saisi_le)
+    SELECT univ, id, 'SORTIE', 'ABANDON', greatest(jour - 15, make_date(premiere, 10, 1)), 'Lettre d''abandon reçue', scolarite, now() FROM d_etudiant WHERE num = 40;
+
+    -- 7. Campagnes et candidatures --------------------------------------------------------------------------------
+    INSERT INTO univ_campagne (etablissement_id, annee_id, formation_id, niveau, debut, fin, capacite, en_ligne)
+    SELECT univ, annee, id, 1, make_date(premiere, 7, 1), make_date(premiere, 9, 30), 60, false FROM d_formation WHERE code = 'L-INFO';
+    INSERT INTO univ_campagne (etablissement_id, annee_id, formation_id, niveau, debut, fin, capacite, en_ligne)
+    SELECT univ, annee, id, 1, make_date(premiere, 7, 1), greatest(make_date(premiere, 10, 31), least(jour + 45, fin_an)), 40, true FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;
+    INSERT INTO univ_campagne_piece (etablissement_id, campagne_id, intitule, obligatoire) VALUES (univ, cible, 'Copie du diplôme', false), (univ, cible, 'Extrait de naissance', false);
+    INSERT INTO univ_candidature (etablissement_id, campagne_id, numero, statut, nom, prenom, date_naissance, lieu_naissance, sexe, nationalite, telephone, garant_nom, garant_lien,
+                                  garant_telephone, diplome, diplome_numero, diplome_serie, diplome_annee, diplome_mention, diplome_moyenne, motif_decision, creee_par_id, decidee_par_id, decidee_le, creee_le)
+    SELECT univ, cible, 'C-' || extract(year FROM jour)::int || '-0000' || c.k, c.statut, c.nom, c.prenom, make_date(premiere - 19, c.k, 10 + c.k), 'Bamako', c.sexe, 'Malienne', '76 00 00 0' || c.k,
+           'Parent de ' || c.prenom, 'MERE', '66 00 00 0' || c.k, 'Baccalauréat', 'BAC-' || 4000 + c.k, 'Sciences économiques', premiere, c.mention, c.moyenne, c.motif, scolarite,
+           CASE WHEN c.statut IN ('ADMISE', 'LISTE_ATTENTE', 'REFUSEE') THEN responsable END, CASE WHEN c.statut IN ('ADMISE', 'LISTE_ATTENTE', 'REFUSEE') THEN now() END, now()
+    FROM (VALUES (1, 'SOUMISE', 'Ballo', 'Assitan', 'F', 'Bien', 14.5, NULL), (2, 'SOUMISE', 'Samaké', 'Issa', 'M', 'Passable', 10.8, NULL),
+                 (3, 'SOUMISE', 'Diabaté', 'Mamadou', 'M', 'Assez bien', 12.7, NULL), (4, 'BROUILLON', 'Tounkara', 'Bintou', 'F', 'Passable', 11.2, NULL),
+                 (5, 'ADMISE', 'Kouyaté', 'Ramata', 'F', 'Bien', 15.1, 'Très bon dossier'), (6, 'LISTE_ATTENTE', 'Berthé', 'Yacouba', 'M', 'Passable', 11.0, 'Places limitées'),
+                 (7, 'REFUSEE', 'Konaté', 'Drissa', 'M', 'Passable', 10.0, 'Série non acceptée')) AS c (k, statut, nom, prenom, sexe, mention, moyenne, motif);
+
+    -- 8. Groupes, enseignants et salles ---------------------------------------------------------------------------
+    CREATE TEMP TABLE d_groupe (formation text, niveau int, semestre int, code text, id uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
+    INSERT INTO d_groupe (formation, niveau, semestre, code)
+    SELECT g.formation, g.niveau, 2 * g.niveau - 2 + p, g.code
+    FROM (VALUES ('L-INFO', 1, 'CM1'), ('L-INFO', 1, 'TD1'), ('L-INFO', 1, 'TD2'), ('L-INFO', 2, 'CM1'), ('L-INFO', 2, 'TD1'), ('L-GEST', 1, 'CM1'), ('L-GEST', 1, 'TD1')) AS g (formation, niveau, code),
+         generate_series(1, 2) AS p;
+    INSERT INTO univ_groupe (id, etablissement_id, annee_id, formation_id, semestre, type, code, capacite)
+    SELECT g.id, univ, annee, f.id, g.semestre, left(g.code, 2), g.code, CASE left(g.code, 2) WHEN 'CM' THEN 100 ELSE 30 END FROM d_groupe g JOIN d_formation f ON f.code = g.formation;
+    INSERT INTO univ_groupe_membre (etablissement_id, groupe_id, inscription_id)
+    SELECT univ, g.id, e.inscription FROM d_groupe g JOIN d_etudiant e ON e.formation = g.formation AND e.niveau = g.niveau
+    WHERE e.statut = 'VALIDEE' AND e.num < 39 AND (g.code = 'CM1' OR g.formation <> 'L-INFO' OR g.niveau <> 1 OR g.code = CASE WHEN e.num <= 9 THEN 'TD1' ELSE 'TD2' END);
+
+    CREATE TEMP TABLE d_enseignant (num int, id uuid) ON COMMIT DROP;
+    FOR r IN SELECT * FROM (VALUES (1, 'Sidibé', 'Moussa', 'Informatique'), (2, 'Diarra', 'Mariam', 'Mathématiques'), (3, 'Maïga', 'Abdoulaye', 'Réseaux'),
+                                   (4, 'Cissé', 'Salif', 'Lettres'), (5, 'Dembélé', 'Hawa', 'Comptabilité'), (6, 'Sanogo', 'Karim', 'Économie')) AS x (num, nom, prenom, specialite) LOOP
+        compte := NULL;
+        IF r.num <= 2 THEN
+            INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+            VALUES (univ, r.nom, r.prenom, CASE r.num WHEN 1 THEN 'enseignant.demo' ELSE 'enseignant2.demo' END, hache, 'ENSEIGNANT', now()) RETURNING id INTO compte;
+        END IF;
+        INSERT INTO enseignant (etablissement_id, utilisateur_id, matricule_enseignant, nom, prenom, specialite, telephone, date_embauche, statut)
+        VALUES (univ, compte, 'DEMO-E' || r.num, r.nom, r.prenom, r.specialite, '75 00 00 0' || r.num, make_date(premiere - 5, 10, 1), 'ACTIF') RETURNING id INTO cible;
+        INSERT INTO d_enseignant VALUES (r.num, cible);
+    END LOOP;
+    INSERT INTO univ_indisponibilite (etablissement_id, enseignant_id, debut, fin, jour, motif) SELECT univ, id, debut_an, fin_an, 3, 'Autre établissement' FROM d_enseignant WHERE num = 3;
+    INSERT INTO salle (etablissement_id, nom, capacite, type_equipement)
+    VALUES (univ, 'Amphi A', 200, 'Vidéoprojecteur'), (univ, 'Amphi B', 120, 'Vidéoprojecteur'), (univ, 'Salle 101', 40, NULL), (univ, 'Salle 102', 40, NULL), (univ, 'Salle 103', 40, 'Ordinateurs');
+
+    -- 9. Emploi du temps publié : de trois semaines avant à trois semaines après aujourd'hui ----------------------
+    CREATE TEMP TABLE d_modele ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS serie, m.*, c.ec, g.id AS groupe, t.id AS enseignant, s.id AS salle_id
+    FROM (VALUES (1, 8, 'L-INFO', 1, 'CM1', 1, 1, 'Amphi A'), (1, 10, 'L-INFO', 1, 'CM1', 2, 2, 'Amphi A'), (1, 14, 'L-INFO', 1, 'TD1', 1, 1, 'Salle 101'), (1, 14, 'L-INFO', 1, 'TD2', 2, 2, 'Salle 102'),
+                 (2, 8, 'L-INFO', 1, 'CM1', 3, 3, 'Amphi A'), (2, 10, 'L-INFO', 1, 'TD1', 2, 2, 'Salle 101'), (2, 10, 'L-INFO', 1, 'TD2', 1, 1, 'Salle 102'),
+                 (3, 8, 'L-INFO', 1, 'CM1', 4, 4, 'Amphi A'), (3, 10, 'L-INFO', 1, 'CM1', 1, 1, 'Amphi A'),
+                 (4, 8, 'L-INFO', 1, 'TD1', 3, 3, 'Salle 101'), (4, 10, 'L-INFO', 1, 'TD1', 1, 1, 'Salle 101'), (4, 14, 'L-INFO', 1, 'CM1', 5, 6, 'Amphi A'),
+                 (5, 8, 'L-INFO', 1, 'TD2', 1, 1, 'Salle 102'), (5, 10, 'L-INFO', 1, 'TD1', 4, 4, 'Salle 101'),
+                 (1, 14, 'L-INFO', 2, 'CM1', 2, 4, 'Amphi B'), (2, 8, 'L-INFO', 2, 'CM1', 1, 1, 'Amphi B'), (3, 8, 'L-INFO', 2, 'CM1', 3, 2, 'Amphi B'), (4, 8, 'L-INFO', 2, 'TD1', 2, 4, 'Salle 103'),
+                 (5, 14, 'L-INFO', 2, 'CM1', 4, 5, 'Amphi B'), (6, 8, 'L-INFO', 2, 'CM1', 1, 1, 'Amphi B'), (6, 10, 'L-INFO', 2, 'TD1', 1, 1, 'Salle 103'),
+                 (1, 8, 'L-GEST', 1, 'CM1', 1, 5, 'Amphi B'), (2, 10, 'L-GEST', 1, 'CM1', 2, 6, 'Amphi B'), (3, 10, 'L-GEST', 1, 'TD1', 1, 5, 'Salle 101'), (4, 8, 'L-GEST', 1, 'CM1', 3, 6, 'Amphi B'),
+                 (5, 8, 'L-GEST', 1, 'CM1', 4, 5, 'Amphi B'), (6, 8, 'L-GEST', 1, 'TD1', 2, 6, 'Salle 101')) AS m (jour_semaine, heure, formation, niveau, code, rang, prof, salle)
+         JOIN d_cours c ON c.formation = m.formation AND c.semestre = 2 * m.niveau - 2 + parite AND c.rang = m.rang
+         JOIN d_groupe g ON g.formation = m.formation AND g.semestre = c.semestre AND g.code = m.code
+         JOIN d_enseignant t ON t.num = m.prof JOIN salle s ON s.etablissement_id = univ AND s.nom = m.salle;
+    INSERT INTO univ_affectation (etablissement_id, enseignant_id, ec_id, groupe_id) SELECT DISTINCT univ, enseignant, ec, groupe FROM d_modele;
+
+    lundi := jour - (extract(isodow FROM jour)::int - 1);
+    CREATE TEMP TABLE d_seance ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS id, row_number() OVER (ORDER BY x.date_cours, m.heure, m.formation, m.niveau, m.code) AS num, m.*, x.date_cours + make_time(m.heure, 0, 0) AS debut,
+           x.date_cours + make_time(m.heure + 2, 0, 0) AS fin, m.formation = 'L-GEST' AND m.jour_semaine = 2 AND x.semaine = 1 AS reportee
+    FROM d_modele m CROSS JOIN LATERAL (SELECT semaine, lundi + 7 * semaine + m.jour_semaine - 1 AS date_cours FROM generate_series(-3, 3) AS semaine) x
+    WHERE NOT EXISTS (SELECT 1 FROM univ_jour_ferie j WHERE j.etablissement_id = univ AND x.date_cours BETWEEN j.debut AND j.fin)
+      AND EXISTS (SELECT 1 FROM univ_periode p WHERE p.annee_id = annee AND p.type = 'COURS' AND p.semestre = parite AND x.date_cours BETWEEN p.debut AND p.fin);
+    -- Les séances des dernières 24 heures restent sans appel, pour l'essayer ; celles de l'enseignant 6 ne l'ont jamais.
+    ALTER TABLE d_seance ADD COLUMN appel boolean;
+    UPDATE d_seance SET appel = fin < now() - interval '24 hours' AND prof <> 6;
+    INSERT INTO univ_seance (id, etablissement_id, annee_id, serie_id, ec_id, enseignant_id, salle_id, type, debut, fin, statut, occupe, publiee, motif)
+    SELECT id, univ, annee, serie, ec, enseignant, salle_id, left(code, 2), debut, fin, CASE WHEN reportee THEN 'REPORTEE' WHEN appel THEN 'FAITE' ELSE 'PLANIFIEE' END, NOT reportee, true,
+           CASE WHEN reportee THEN 'Enseignant en mission' END FROM d_seance;
+    INSERT INTO univ_seance_groupe (etablissement_id, seance_id, groupe_id, debut, fin, occupe) SELECT univ, id, groupe, debut, fin, NOT reportee FROM d_seance;
+
+    -- 10. Appels, absences et justificatifs -----------------------------------------------------------------------
+    INSERT INTO univ_appel (seance_id, etablissement_id, version, fait_le, fait_par_id)
+    SELECT s.id, univ, 1, s.debut + interval '10 minutes', coalesce(t.utilisateur_id, scolarite) FROM d_seance s JOIN enseignant t ON t.id = s.enseignant WHERE s.appel;
+    -- L'étudiant 1 approche du seuil dans le premier cours, le 5 le dépasse ; les autres sont rarement absents.
+    INSERT INTO univ_presence (etablissement_id, seance_id, inscription_id, statut, minutes_retard, saisie_le)
+    SELECT univ, x.seance, x.inscription, x.statut, CASE x.statut WHEN 'RETARD' THEN 15 END, x.debut + interval '10 minutes'
+    FROM (SELECT s.id AS seance, s.debut, e.inscription, CASE
+                     WHEN e.num = 5 AND s.rang = 1 THEN 'ABSENT'
+                     WHEN e.num = 1 THEN CASE WHEN s.rang = 1 AND s.jour_semaine = 1 AND s.code = 'CM1' THEN 'ABSENT' ELSE 'PRESENT' END
+                     WHEN (s.num * 37 + e.num * e.num * 11 + s.num * e.num) % 100 < 5 THEN 'ABSENT'
+                     WHEN (s.num * 37 + e.num * e.num * 11 + s.num * e.num) % 100 < 10 THEN 'RETARD'
+                     WHEN (s.num * 37 + e.num * e.num * 11 + s.num * e.num) % 100 = 10 THEN 'DISPENSE'
+                     ELSE 'PRESENT' END AS statut
+          FROM d_seance s JOIN univ_groupe_membre m ON m.groupe_id = s.groupe JOIN d_etudiant e ON e.inscription = m.inscription_id
+          WHERE s.appel AND (s.rang < 5 OR e.num % 4 <> 0)) x;
+    INSERT INTO univ_justificatif (etablissement_id, eleve_id, debut, fin, motif, statut, depose_le, depose_par_id)
+    SELECT univ, e.id, max(s.debut)::date, max(s.debut)::date, 'Consultation médicale, papier remis au guichet', 'DEPOSE', now(), scolarite
+    FROM d_etudiant e JOIN univ_presence p ON p.inscription_id = e.inscription AND p.statut = 'ABSENT' JOIN d_seance s ON s.id = p.seance_id WHERE e.num = 1 GROUP BY e.id;
+    INSERT INTO univ_justificatif (etablissement_id, eleve_id, debut, fin, motif, statut, depose_le, depose_par_id, decide_le, decide_par_id)
+    SELECT univ, e.id, min(s.debut)::date, min(s.debut)::date, 'Décès dans la famille', 'ACCEPTE', now(), scolarite, now(), scolarite
+    FROM d_etudiant e JOIN univ_presence p ON p.inscription_id = e.inscription AND p.statut = 'ABSENT' JOIN d_seance s ON s.id = p.seance_id WHERE e.num = 5 GROUP BY e.id;
+END
+$demo$;
+
+SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_inscription WHERE etablissement_id = e.id) || ' inscriptions, '
+       || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels.' AS resultat
+FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';
