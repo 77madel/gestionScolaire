@@ -4,32 +4,26 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, of, switchMap } from 'rxjs';
-import { bornesNaissance } from '../bornes-dates';
+import Swal from 'sweetalert2';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import {
   CandidatureDto,
   CandidatureSaisieDto,
+  DOSSIER_VIDE,
   DecisionDto,
   DoublonDto,
   ETATS_PIECE,
-  LIBELLES_LIEN_GARANT,
-  LienGarant,
   PieceDeposeeDto,
   STATUTS_CANDIDATURE,
+  sansVides,
 } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
-
-/** Rien n'est présélectionné : une valeur sensible non saisie doit rester vide (PR-06). */
-const DOSSIER_VIDE: CandidatureSaisieDto = {
-  nom: '', prenom: '', dateNaissance: null, lieuNaissance: null, sexe: null, nationalite: null, telephone: null, email: null,
-  adresse: null, garantNom: null, garantLien: null, garantTelephone: null, diplome: null, diplomeNumero: null, diplomeSerie: null,
-  diplomeAnnee: null, diplomeMention: null, diplomeMoyenne: null, matriculeExistant: null,
-};
+import { ChampsDossierComponent } from './champs-dossier.component';
 
 /** Dossier d'un candidat : saisie, pièces, décision, puis inscription. */
 @Component({
   selector: 'app-candidature',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsDossierComponent],
   templateUrl: './candidature.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -44,10 +38,6 @@ export class CandidatureComponent implements OnInit {
   erreur = '';
   readonly statuts = STATUTS_CANDIDATURE;
   readonly etatsPiece = ETATS_PIECE;
-  readonly liens = LIBELLES_LIEN_GARANT;
-  readonly codesLien = Object.keys(LIBELLES_LIEN_GARANT) as LienGarant[];
-  readonly naissance = bornesNaissance();
-  readonly anneeCourante = new Date().getFullYear();
 
   constructor(readonly scolarite: ScolariteService, private route: ActivatedRoute, private router: Router) {}
 
@@ -73,7 +63,7 @@ export class CandidatureComponent implements OnInit {
 
   enregistrer(): void {
     const c = this.candidature;
-    const dossier = this.nettoyer();
+    const dossier = sansVides(this.dossier);
     const action = c
       ? this.scolarite.modifierCandidature(c.id, dossier)
       : this.apresDoublons(this.scolarite.doublons(this.campagneId, dossier, null), 'Créer quand même').pipe(
@@ -130,6 +120,15 @@ export class CandidatureComponent implements OnInit {
     );
   }
 
+  nouveauCode(c: CandidatureDto): void {
+    executer(
+      confirmer('Donner un nouveau code au candidat ?', 'Nouveau code', "L'ancien code ne fonctionnera plus.").pipe(
+        switchMap(() => this.scolarite.nouveauCode(c.id))
+      ),
+      (acces) => Swal.fire({ icon: 'success', title: acces.code, text: `Code d'accès du dossier ${acces.numero}. Notez-le : il ne sera plus affiché.` })
+    );
+  }
+
   // --- Décision ---
 
   ouvrirDecision(decision: DecisionDto['decision']): void {
@@ -163,10 +162,6 @@ export class CandidatureComponent implements OnInit {
           : of(undefined)
       )
     );
-  }
-
-  private nettoyer(): CandidatureSaisieDto {
-    return Object.fromEntries(Object.entries(this.dossier).map(([cle, valeur]) => [cle, valeur === '' ? null : valeur])) as unknown as CandidatureSaisieDto;
   }
 
   /** Les pièces changent sans toucher à une saisie en cours dans le formulaire. */

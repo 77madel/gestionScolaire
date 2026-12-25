@@ -21,9 +21,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class InscriptionUniversitaireController {
 
-    private static final MediaType EXCEL =
-            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-
     private final InscriptionUniversitaireService inscriptionService;
 
     @GetMapping("/inscriptions")
@@ -35,7 +32,7 @@ public class InscriptionUniversitaireController {
     public ResponseEntity<byte[]> liste(@RequestParam UUID annee, @RequestParam(required = false) UUID formation,
                                         @RequestParam(required = false) Integer niveau) {
         InscriptionUniversitaireService.Document document = inscriptionService.listeNominative(annee, formation, niveau);
-        return Telechargement.reponse(document.nom(), EXCEL, document.contenu());
+        return Telechargement.reponse(document.nom(), Telechargement.EXCEL, document.contenu());
     }
 
     @GetMapping("/inscriptions/{id}")

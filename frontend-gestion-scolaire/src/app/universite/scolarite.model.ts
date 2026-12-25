@@ -93,6 +93,8 @@ export interface CampagneSaisieDto {
   fin: string;
   capacite: number;
   pieces: PieceDemandeeDto[];
+  /** Visible du public, qui y dépose ses candidatures. */
+  enLigne: boolean;
 }
 
 export interface CampagneDto extends CampagneSaisieDto {
@@ -128,6 +130,24 @@ export interface CandidatureSaisieDto {
   matriculeExistant: string | null;
 }
 
+/** Rien n'est présélectionné : une valeur sensible non saisie doit rester vide (PR-06). */
+export const DOSSIER_VIDE: CandidatureSaisieDto = {
+  nom: '', prenom: '', dateNaissance: null, lieuNaissance: null, sexe: null, nationalite: null, telephone: null, email: null,
+  adresse: null, garantNom: null, garantLien: null, garantTelephone: null, diplome: null, diplomeNumero: null, diplomeSerie: null,
+  diplomeAnnee: null, diplomeMention: null, diplomeMoyenne: null, matriculeExistant: null,
+};
+
+/** Un champ effacé s'envoie comme une valeur absente. */
+export function sansVides(dossier: CandidatureSaisieDto): CandidatureSaisieDto {
+  return Object.fromEntries(Object.entries(dossier).map(([cle, valeur]) => [cle, valeur === '' ? null : valeur])) as unknown as CandidatureSaisieDto;
+}
+
+/** Numéro et code d'accès d'un dossier en ligne ; le serveur ne redonne jamais le code. */
+export interface AccesCandidatDto {
+  numero: string;
+  code: string;
+}
+
 export interface CandidatureResumeDto {
   id: string;
   numero: string;
@@ -138,6 +158,7 @@ export interface CandidatureResumeDto {
   diplomeMention: string | null;
   statut: StatutCandidature;
   inscrit: boolean;
+  enLigne: boolean;
 }
 
 export interface PieceDeposeeDto {
@@ -165,6 +186,8 @@ export interface CandidatureDto {
   creditsReconnus: number | null;
   notifieeLe: string | null;
   inscriptionId: string | null;
+  enLigne: boolean;
+  doublons: DoublonDto[];
 }
 
 export interface DoublonDto {
@@ -323,3 +346,30 @@ export const LIBELLES_MODE_VERSEMENT: Record<ModeVersement, string> = {
 export function niveauxDe(nombreSemestres: number): number[] {
   return Array.from({ length: Math.ceil(nombreSemestres / 2) }, (_, i) => i + 1);
 }
+
+// --- Import de classeurs ---
+
+export interface LigneImportDto {
+  numero: number;
+  libelle: string;
+  /** Raison du rejet ; null si la ligne est acceptée. */
+  motif: string | null;
+}
+
+export interface RapportImportDto {
+  importId: string | null;
+  acceptees: number;
+  rejetees: number;
+  lignes: LigneImportDto[];
+}
+
+export interface LotImportDto {
+  id: string;
+  fichier: string;
+  lignes: number;
+  importePar: string | null;
+  importeLe: string;
+}
+
+/** Où importer : une campagne pour des candidats, une année pour des inscriptions. */
+export type CibleImport = { type: 'candidats'; campagne: string } | { type: 'inscriptions'; annee: string };

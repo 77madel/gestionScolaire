@@ -36,12 +36,16 @@ import com.gestionscolaire.universite.web.ScolariteDto.DoublonDto;
 import com.gestionscolaire.universite.web.ScolariteDto.PieceDemandeeDto;
 import com.gestionscolaire.universite.web.ScolariteDto.PieceDeposeeDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -56,6 +60,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Campagnes, candidatures saisies au guichet, pièces et décisions (EF-ADM-01 à 07 et 10). */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -65,7 +70,7 @@ public class AdmissionService {
             Map.of("application/pdf", ".pdf", "image/jpeg", ".jpg", "image/png", ".png");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final long TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
-    private static final int AGE_MINIMAL = 14;
+    static final int AGE_MINIMAL = 14;
     private static final int MOIS_ADMISSION_AVANT_RENTREE = 9;
 
     private final CampagneRepository campagneRepository;
@@ -99,7 +104,8 @@ public class AdmissionService {
         }
         verifierDates(dto, annee);
         Campagne campagne = campagneRepository.save(Campagne.builder().anneeId(dto.anneeId()).formationId(dto.formationId())
-                .niveau(dto.niveau()).debut(dto.debut()).fin(dto.fin()).capacite(dto.capacite()).build());
+                .niveau(dto.niveau()).debut(dto.debut()).fin(dto.fin()).capacite(dto.capacite())
+                .enLigne(dto.enLigne()).build());
         enregistrerPieces(campagne, dto.pieces());
         contexte.tracer("CREATION_CAMPAGNE", "Campagne", campagne.getId(), null, decrire(campagne));
         return toDto(campagne);
@@ -117,6 +123,7 @@ public class AdmissionService {
         campagne.setDebut(dto.debut());
         campagne.setFin(dto.fin());
         campagne.setCapacite(dto.capacite());
+        campagne.setEnLigne(dto.enLigne());
         enregistrerPieces(campagne, dto.pieces());
         contexte.tracer("MODIFICATION_CAMPAGNE", "Campagne", id, avant, decrire(campagne));
         return toDto(campagne);
@@ -180,7 +187,7 @@ public class AdmissionService {
                 .sorted(Comparator.comparing(Candidature::getDiplomeMoyenne, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Candidature::getNumero))
                 .map(c -> new CandidatureResumeDto(c.getId(), c.getNumero(), c.getNom(), c.getPrenom(), c.getTelephone(),
-                        c.getDiplomeMoyenne(), c.getDiplomeMention(), c.getStatut(), estInscrit(c))).toList();
+                        c.getDiplomeMoyenne(), c.getDiplomeMention(), c.getStatut(), estInscrit(c), c.isEnLigne())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -199,16 +206,30 @@ public class AdmissionService {
 
     /** confirme : l'agent a vu les doublons possibles et maintient la création. */
     public CandidatureDto creer(UUID campagneId, CandidatureSaisieDto dto, boolean confirme) {
+        return toDto(creer(campagneId, dto, confirme, Candidature.builder().creeeParId(contexte.utilisateurId())));
+    }
+
+    /** Brouillon issu d'un classeur ; un doublon possible est rejeté, faute de pouvoir demander confirmation. */
+    void importer(UUID campagneId, CandidatureSaisieDto dto, UUID importId) {
+        creer(campagneId, dto, false, Candidature.builder().creeeParId(contexte.utilisateurId()).importId(importId));
+    }
+
+    /** Brouillon ouvert par le candidat : les ressemblances sont signalées à l'agent, jamais à un inconnu. */
+    Candidature creerEnLigne(UUID campagneId, CandidatureSaisieDto dto, String codeEmpreinte) {
+        return creer(campagneId, dto, true, Candidature.builder().enLigne(true).codeEmpreinte(codeEmpreinte));
+    }
+
+    private Candidature creer(UUID campagneId, CandidatureSaisieDto dto, boolean confirme, Candidature.CandidatureBuilder origine) {
         Campagne campagne = campagne(campagneId);
         exigerPeriode(campagne);
-        Candidature candidature = Candidature.builder().campagneId(campagneId).statut(StatutCandidature.BROUILLON)
-                .creeeParId(contexte.utilisateurId()).build();
+        Candidature candidature = origine.campagneId(campagneId).statut(StatutCandidature.BROUILLON)
+                .creeeLe(LocalDateTime.now()).build();
         appliquer(candidature, dto);
         exigerSansDoublon(campagne, candidature, confirme);
         candidature.setNumero(contexte.numeroSuivant("C", candidatureRepository::dernierNumero));
         candidature = candidatureRepository.save(candidature);
         contexte.tracer("CREATION_CANDIDATURE", "Candidature", candidature.getId(), null, decrire(candidature));
-        return toDto(candidature);
+        return candidature;
     }
 
     public CandidatureDto modifier(UUID id, CandidatureSaisieDto dto) {
@@ -266,6 +287,9 @@ public class AdmissionService {
         SignatureFichier.verifier(fichier, type);
         CandidaturePiece depot = depotRepository.findByCandidatureIdAndPieceId(id, pieceId)
                 .orElseGet(() -> CandidaturePiece.builder().candidatureId(id).pieceId(pieceId).build());
+        if (depot.getFichier() != null) {
+            supprimerApresValidation(depot.getFichier());
+        }
         try {
             depot.setFichier(storageService.sauvegarder("universite-candidatures", UUID.randomUUID() + EXTENSIONS.get(type),
                     fichier.getBytes()));
@@ -278,6 +302,20 @@ public class AdmissionService {
         depotRepository.save(depot);
         contexte.tracer("DEPOT_PIECE", "Candidature", id, null, piece.getIntitule());
         return toDto(candidature);
+    }
+
+    /** Le fichier remplacé disparaît seulement si le remplacement est bien enregistré. */
+    private void supprimerApresValidation(String chemin) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    Files.deleteIfExists(storageService.resoudre(chemin));
+                } catch (IOException e) {
+                    log.warn("Pièce remplacée non effacée : {}", chemin, e);
+                }
+            }
+        });
     }
 
     public CandidatureDto controlerPiece(UUID id, UUID pieceId, ControlePieceDto dto) {
@@ -293,6 +331,11 @@ public class AdmissionService {
         depotRepository.save(depot);
         contexte.tracer("CONTROLE_PIECE", "Candidature", id, null, piece.getIntitule() + " : " + depot.getEtat()
                 + (dto.conforme() ? "" : " (" + motif + ")"));
+        if (!dto.conforme() && candidature.isEnLigne() && candidature.getEmail() != null) {
+            emailGateway.envoyer(candidature.getEmail(), "Votre candidature " + candidature.getNumero(), "Bonjour " + candidature.getPrenom()
+                    + " " + candidature.getNom() + ",\n\nLa pièce « " + piece.getIntitule() + " » n'est pas acceptée. Motif : " + motif
+                    + "\nReprenez votre dossier avec votre numéro et votre code d'accès pour la remplacer.");
+        }
         return toDto(candidature);
     }
 
@@ -421,7 +464,7 @@ public class AdmissionService {
         return candidature;
     }
 
-    private void exigerPeriode(Campagne campagne) {
+    void exigerPeriode(Campagne campagne) {
         anneeService.nonCloturee(campagne.getAnneeId());
         if (!estOuverte(campagne)) {
             throw new RegleGestionException("Aucune candidature n'est acceptée hors de la campagne (du "
@@ -429,7 +472,7 @@ public class AdmissionService {
         }
     }
 
-    private static boolean estOuverte(Campagne campagne) {
+    static boolean estOuverte(Campagne campagne) {
         LocalDate jour = LocalDate.now();
         return !jour.isBefore(campagne.getDebut()) && !jour.isAfter(campagne.getFin());
     }
@@ -576,7 +619,7 @@ public class AdmissionService {
                 structureService.formation(c.getFormationId()).getIntitule(), c.getNiveau(), c.getDebut(), c.getFin(),
                 c.getCapacite(), pieceRepository.findByCampagneIdOrderByIntitule(c.getId()).stream()
                         .map(p -> new PieceDemandeeDto(p.getId(), p.getIntitule(), p.isObligatoire())).toList(),
-                estOuverte(c), nombres.get(StatutCandidature.BROUILLON), nombres.get(StatutCandidature.SOUMISE),
+                c.isEnLigne(), estOuverte(c), nombres.get(StatutCandidature.BROUILLON), nombres.get(StatutCandidature.SOUMISE),
                 nombres.get(StatutCandidature.ADMISE), nombres.get(StatutCandidature.LISTE_ATTENTE),
                 nombres.get(StatutCandidature.REFUSEE));
     }
@@ -601,6 +644,7 @@ public class AdmissionService {
                         c.getDiplomeMention(), c.getDiplomeMoyenne(), matricule),
                 pieces, c.getStatut() == StatutCandidature.BROUILLON ? manques(c) : List.of(),
                 contexte.nomComplet(c.getCreeeParId()), contexte.nomComplet(c.getDecideeParId()), c.getDecideeLe(),
-                c.getMotifDecision(), c.getEquivalence(), c.getCreditsReconnus(), c.getNotifieeLe(), inscriptionId);
+                c.getMotifDecision(), c.getEquivalence(), c.getCreditsReconnus(), c.getNotifieeLe(), inscriptionId, c.isEnLigne(),
+                c.isEnLigne() && c.getStatut() == StatutCandidature.SOUMISE ? doublons(campagne(c.getCampagneId()), c) : List.of());
     }
 }

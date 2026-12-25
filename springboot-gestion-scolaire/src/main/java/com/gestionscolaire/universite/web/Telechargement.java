@@ -10,6 +10,9 @@ import java.nio.charset.StandardCharsets;
 /** Réponse portant un fichier, avec un nom qui supporte les accents. */
 final class Telechargement {
 
+    static final MediaType EXCEL =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     private Telechargement() {
     }
 

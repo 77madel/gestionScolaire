@@ -39,4 +39,8 @@ public class Campagne extends EntiteEtablissement {
 
     @Column(nullable = false)
     private int capacite;
+
+    /** Le public voit la campagne et y dépose ses candidatures (EF-ADM-02). */
+    @Column(name = "en_ligne", nullable = false)
+    private boolean enLigne;
 }

@@ -410,6 +410,10 @@ public class AnneeUniversitaireService {
         return annee;
     }
 
+    boolean estCloturee(UUID id) {
+        return etat(id) == EtatAnnee.CLOTUREE;
+    }
+
     private EtatAnnee etat(UUID anneeId) {
         return etatRepository.findById(anneeId).map(AnneeUniversitaire::getEtat).orElse(EtatAnnee.PREPARATION);
     }

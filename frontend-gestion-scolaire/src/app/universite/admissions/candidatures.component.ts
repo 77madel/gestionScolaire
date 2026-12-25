@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
-import { CandidatureResumeDto, STATUTS_CANDIDATURE, StatutCandidature } from '../scolarite.model';
+import { ImportClasseurComponent } from '../import-classeur.component';
+import { CandidatureResumeDto, CibleImport, STATUTS_CANDIDATURE, StatutCandidature } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 
 /** Candidatures d'une campagne, classées par moyenne du diplôme d'accès. */
 @Component({
   selector: 'app-candidatures',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ImportClasseurComponent],
   templateUrl: './candidatures.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -20,6 +21,9 @@ export class CandidaturesComponent implements OnInit {
   statut: StatutCandidature | '' = '';
   recherche = '';
   chargement = true;
+  importOuvert = false;
+  /** Gardée telle quelle : un nouvel objet à chaque affichage relancerait le composant d'import. */
+  cibleImport: CibleImport = { type: 'candidats', campagne: '' };
   erreur = '';
   readonly statuts = STATUTS_CANDIDATURE;
   readonly codes = Object.keys(STATUTS_CANDIDATURE) as StatutCandidature[];
@@ -28,6 +32,11 @@ export class CandidaturesComponent implements OnInit {
 
   ngOnInit(): void {
     this.campagneId = this.route.snapshot.paramMap.get('campagneId') as string;
+    this.cibleImport = { type: 'candidats', campagne: this.campagneId };
+    this.charger();
+  }
+
+  charger(): void {
     this.scolarite
       .candidatures(this.campagneId)
       .pipe(finalize(() => (this.chargement = false)))

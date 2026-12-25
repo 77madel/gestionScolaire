@@ -381,5 +381,11 @@ export const APP_ROUTE: Route[] = [
         loadChildren: () =>
             import('./vitrine-publique/vitrine-publique.routes').then((m) => m.VITRINE_PUBLIQUE_ROUTE),
     },
+    {
+        // Dépôt et suivi d'une candidature à l'université - aucune authentification, comme le site vitrine.
+        path: 'candidature/:universite',
+        loadComponent: () =>
+            import('./universite/candidature-en-ligne/candidature-en-ligne.component').then((m) => m.CandidatureEnLigneComponent),
+    },
     { path: '**', component: Page404Component },
 ];

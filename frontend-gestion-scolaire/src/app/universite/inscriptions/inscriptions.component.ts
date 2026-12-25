@@ -5,8 +5,10 @@ import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import { ChoixAnneeComponent } from '../choix-annee.component';
+import { ImportClasseurComponent } from '../import-classeur.component';
 import {
   AnneeDto,
+  CibleImport,
   InscriptionResumeDto,
   LIBELLES_TYPE_INSCRIPTION,
   ReinscriptionDto,
@@ -21,7 +23,7 @@ import { UniversiteService } from '../universite.service';
 /** Inscriptions de l'année choisie, et réinscription d'un étudiant connu. */
 @Component({
   selector: 'app-inscriptions-universite',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, ImportClasseurComponent],
   templateUrl: './inscriptions.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -37,6 +39,8 @@ export class InscriptionsComponent implements OnInit {
   enregistrement = false;
   erreur = '';
   saisie: ReinscriptionDto | null = null;
+  importOuvert = false;
+  cibleImport: CibleImport | null = null;
   readonly statuts = STATUTS_INSCRIPTION;
   readonly codes = Object.keys(STATUTS_INSCRIPTION) as StatutInscription[];
   readonly types = LIBELLES_TYPE_INSCRIPTION;
@@ -65,9 +69,16 @@ export class InscriptionsComponent implements OnInit {
   changerAnnee(annee: AnneeDto): void {
     this.annee = annee;
     this.saisie = null;
+    this.importOuvert = false;
+    this.cibleImport = { type: 'inscriptions', annee: annee.id };
+    this.charger();
+  }
+
+  charger(): void {
+    if (!this.annee) return;
     this.chargement = true;
     this.scolarite
-      .inscriptions(annee.id)
+      .inscriptions(this.annee.id)
       .pipe(finalize(() => (this.chargement = false)))
       .subscribe({ next: (i) => (this.inscriptions = i), error: (e: Error) => (this.erreur = e.message) });
   }
@@ -75,6 +86,7 @@ export class InscriptionsComponent implements OnInit {
   ouvrirReinscription(): void {
     if (!this.annee) return;
     this.erreur = '';
+    this.importOuvert = false;
     this.saisie = { matricule: '', anneeId: this.annee.id, formationId: '', niveau: 1, justification: '', equivalence: false };
   }
 

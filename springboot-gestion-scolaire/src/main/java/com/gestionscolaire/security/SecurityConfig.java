@@ -87,6 +87,9 @@ public class SecurityConfig {
                 // cf. VitrinePubliqueController. N'expose que le contenu marketing, jamais les
                 // données métier (élèves, notes, paiements...).
                 .requestMatchers(HttpMethod.GET, "/api/public/vitrine/**").permitAll()
+                // Candidature en ligne : le candidat n'a pas de compte. Chaque dossier exige son numéro et son
+                // code d'accès, contrôlés par CandidatureEnLigneService.
+                .requestMatchers("/api/public/candidatures/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -214,14 +217,14 @@ public class SecurityConfig {
                 // Candidatures, inscriptions et frais : fermés aux enseignants ; l'ouverture d'une année, les frais,
                 // les dérogations et les annulations reviennent à la direction.
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
-                        "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs")
+                        "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**")
                         .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/candidatures/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.POST, "/api/universite/annees/*/ouvrir", "/api/universite/annees/*/cloturer",
                         "/api/universite/annees/*/courante", "/api/universite/annees/*/reconduire",
                         "/api/universite/inscriptions/*/derogation",
-                        "/api/universite/inscriptions/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
+                        "/api/universite/inscriptions/*/annuler", "/api/universite/imports/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/annees/*/tarifs").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",
                         "/api/universite/maquettes/*/archiver").hasRole(ADMIN)

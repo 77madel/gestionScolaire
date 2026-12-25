@@ -4,7 +4,9 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item"><a routerLink="/universite/admissions">Admissions</a></li>
     @if (scolarite.peutGerer) {
-      <li class="breadcrumb-item ms-auto">
+      <li class="breadcrumb-item ms-auto d-flex flex-wrap gap-2">
+        <button type="button" class="btn-pill btn-pill--contour" (click)="importOuvert = !importOuvert">
+          <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>
         <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/admissions', campagneId, 'nouvelle']">
           <i-feather name="plus" class="icon-16"></i-feather> Nouvelle candidature</a>
       </li>
@@ -13,6 +15,7 @@
 
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (importOuvert) { <app-import-classeur [cible]="cibleImport" (change)="charger()" (fermer)="importOuvert = false"></app-import-classeur> }
     <div class="carte-arrondie">
       <div class="d-flex flex-wrap gap-2 mb-3">
         <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, numéro ou téléphone" aria-label="Rechercher">
@@ -30,7 +33,7 @@
             <tbody>
               @for (c of lignes; track c.id) {
                 <tr>
-                  <td>{{ c.numero }}</td>
+                  <td>{{ c.numero }}@if (c.enLigne) { <span class="badge-statut badge-statut--bleu ms-1">En ligne</span> }</td>
                   <td><strong>{{ c.nom }}</strong> {{ c.prenom }}</td>
                   <td>{{ c.telephone }}</td>
                   <td>@if (c.diplomeMoyenne !== null) { {{ c.diplomeMoyenne | number: '1.2-2' }} } @else { <span class="text-muted">non donnée</span> }</td>

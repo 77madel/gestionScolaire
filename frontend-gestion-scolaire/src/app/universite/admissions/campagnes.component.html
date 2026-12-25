@@ -36,6 +36,8 @@
             <div class="col-md-3 mb-3"><label class="form-label" for="fin">Clôture *</label>
               <input id="fin" name="fin" type="date" class="form-control" [min]="c.debut || bornes.min" [max]="bornes.max" [(ngModel)]="c.fin" required></div>
           </div>
+          <div class="form-check mb-3"><input id="enLigne" name="enLigne" type="checkbox" class="form-check-input" [(ngModel)]="c.enLigne">
+            <label class="form-check-label" for="enLigne">Accepter les candidatures en ligne pendant ces dates</label></div>
           <p class="form-label mb-2">Pièces demandées</p>
           @for (p of c.pieces; track p) {
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -55,6 +57,18 @@
       <div class="alert alert-danger">{{ erreur }}</div>
     }
 
+    @if (enLigne && adresse) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">Adresse à donner aux candidats</h6>
+        <p class="text-muted mb-2">Ils y déposent leur dossier et le suivent, sans compte.</p>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a [href]="adresse" target="_blank" rel="noopener" class="text-break">{{ adresse }}</a>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="copier()">
+            <i-feather name="copy" class="icon-16"></i-feather> {{ copiee ? 'Copiée' : 'Copier' }}</button>
+        </div>
+      </div>
+    }
+
     <div class="carte-arrondie">
       @if (chargement && !campagnes.length) {
         <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
@@ -67,7 +81,8 @@
                 <tr>
                   <td><strong>{{ c.formationIntitule }}</strong>, année {{ c.niveau }}</td>
                   <td>{{ c.debut | date: 'dd/MM/yy' }} au {{ c.fin | date: 'dd/MM/yy' }}
-                    <span class="badge-statut ms-1" [class.badge-statut--vert]="c.ouverte" [class.badge-statut--gris]="!c.ouverte">{{ c.ouverte ? 'En cours' : 'Fermée' }}</span></td>
+                    <span class="badge-statut ms-1" [class.badge-statut--vert]="c.ouverte" [class.badge-statut--gris]="!c.ouverte">{{ c.ouverte ? 'En cours' : 'Fermée' }}</span>
+                    @if (c.enLigne) { <span class="badge-statut badge-statut--bleu ms-1">En ligne</span> }</td>
                   <td>{{ c.aExaminer }}</td>
                   <td>{{ c.admis }} / {{ c.capacite }}</td>
                   <td>{{ c.listeAttente }}</td>

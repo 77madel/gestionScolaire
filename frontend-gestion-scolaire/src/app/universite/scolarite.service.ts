@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
 import { environment } from '../../environments/environment';
 import {
+  AccesCandidatDto,
   AnneeDetailDto,
   AnneeDto,
   AnneeSaisieDto,
@@ -13,6 +14,7 @@ import {
   CandidatureDto,
   CandidatureResumeDto,
   CandidatureSaisieDto,
+  CibleImport,
   DecisionDto,
   DoublonDto,
   GroupeDetailDto,
@@ -20,7 +22,9 @@ import {
   GroupeSaisieDto,
   InscriptionDto,
   InscriptionResumeDto,
+  LotImportDto,
   PeriodeDto,
+  RapportImportDto,
   ReinscriptionDto,
   TarifDto,
   TypeGroupe,
@@ -192,6 +196,38 @@ export class ScolariteService {
   /** À n'appeler qu'après avoir montré les étudiants homonymes à l'agent. */
   inscrireAdmis(candidatureId: string): Observable<InscriptionDto> {
     return this.http.post<InscriptionDto>(`${this.base}/candidatures/${candidatureId}/inscrire`, null, { params: { confirme: true } });
+  }
+
+  /** Fin de l'adresse publique où les candidats déposent leur dossier. */
+  adressePublique(): Observable<{ identifiant: string }> {
+    return this.http.get<{ identifiant: string }>(`${this.base}/campagnes/adresse-publique`);
+  }
+
+  nouveauCode(candidatureId: string): Observable<AccesCandidatDto> {
+    return this.http.post<AccesCandidatDto>(`${this.base}/candidatures/${candidatureId}/nouveau-code`, null);
+  }
+
+  // --- Import de classeurs ---
+
+  /** valider : false contrôle le classeur sans rien écrire. */
+  importer(cible: CibleImport, fichier: File, valider: boolean): Observable<RapportImportDto> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    const { type, ...params } = cible;
+    return this.http.post<RapportImportDto>(`${this.base}/imports/${type}`, corps, { params: { ...params, valider } });
+  }
+
+  imports(cible: CibleImport): Observable<LotImportDto[]> {
+    const { type, ...params } = cible;
+    return this.http.get<LotImportDto[]>(`${this.base}/imports/${type}`, { params });
+  }
+
+  annulerImport(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/imports/${id}/annuler`, null);
+  }
+
+  telechargerModele(type: CibleImport['type']): void {
+    this.telecharger(`imports/modeles/${type.toUpperCase()}`, `modele-${type}.xlsx`);
   }
 
   // --- Inscriptions ---

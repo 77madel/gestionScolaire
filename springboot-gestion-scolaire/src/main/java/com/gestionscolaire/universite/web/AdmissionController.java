@@ -3,6 +3,9 @@ package com.gestionscolaire.universite.web;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.AdmissionService;
+import com.gestionscolaire.universite.service.CandidatureEnLigneService;
+import com.gestionscolaire.universite.web.CandidatureEnLigneDto.AccesDto;
+import com.gestionscolaire.universite.web.CandidatureEnLigneDto.AdressePubliqueDto;
 import com.gestionscolaire.universite.web.ScolariteDto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +27,7 @@ import java.util.UUID;
 public class AdmissionController {
 
     private final AdmissionService admissionService;
+    private final CandidatureEnLigneService candidatureEnLigneService;
 
     @GetMapping("/campagnes")
     public List<CampagneDto> campagnes(@RequestParam UUID annee) {
@@ -85,6 +89,18 @@ public class AdmissionController {
     @PostMapping("/candidatures/{id}/soumettre")
     public CandidatureDto soumettre(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean confirme) {
         return admissionService.soumettre(id, confirme);
+    }
+
+    /** Partie de l'adresse publique propre à l'université, à donner aux candidats. */
+    @GetMapping("/campagnes/adresse-publique")
+    public AdressePubliqueDto adressePublique() {
+        return new AdressePubliqueDto(candidatureEnLigneService.identifiantPublic());
+    }
+
+    /** Le candidat a perdu son code : l'ancien cesse de fonctionner. */
+    @PostMapping("/candidatures/{id}/nouveau-code")
+    public AccesDto nouveauCode(@PathVariable UUID id) {
+        return candidatureEnLigneService.nouveauCode(id);
     }
 
     @PostMapping("/candidatures/{id}/decision")

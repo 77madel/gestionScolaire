@@ -116,4 +116,19 @@ public class Candidature extends EntiteEtablissement {
 
     @Column(name = "notifiee_le")
     private LocalDateTime notifieeLe;
+
+    /** Import qui a créé ce brouillon, null pour une saisie. */
+    @Column(name = "import_id", updatable = false)
+    private UUID importId;
+
+    /** Dossier ouvert par le candidat lui-même. */
+    @Column(name = "en_ligne", nullable = false, updatable = false)
+    private boolean enLigne;
+
+    /** Empreinte du code d'accès du candidat ; le code lui-même n'est jamais gardé. */
+    @Column(name = "code_empreinte", length = 64)
+    private String codeEmpreinte;
+
+    @Column(name = "creee_le", updatable = false)
+    private LocalDateTime creeeLe;
 }

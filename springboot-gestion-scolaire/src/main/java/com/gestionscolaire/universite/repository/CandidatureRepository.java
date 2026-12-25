@@ -5,6 +5,7 @@ import com.gestionscolaire.universite.model.StatutCandidature;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,12 @@ import java.util.UUID;
 public interface CandidatureRepository extends JpaRepository<Candidature, UUID> {
 
     List<Candidature> findByCampagneIdOrderByNumero(UUID campagneId);
+
+    List<Candidature> findByImportId(UUID importId);
+
+    Optional<Candidature> findByEtablissementIdAndNumeroAndEnLigneTrue(UUID etablissementId, String numero);
+
+    long countByCampagneIdAndEnLigneTrueAndCreeeLeAfter(UUID campagneId, LocalDateTime depuis);
 
     boolean existsByCampagneId(UUID campagneId);
 

@@ -7,7 +7,10 @@ import { CandidatureComponent } from './admissions/candidature.component';
 import { AnneeDetailComponent } from './annees/annee-detail.component';
 import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
-import { AnneeDetailDto, InscriptionDto, niveauxDe } from './scolarite.model';
+import { CandidatureEnLigneComponent } from './candidature-en-ligne/candidature-en-ligne.component';
+import { DossierEnLigneDto } from './candidature-en-ligne/candidature-en-ligne.service';
+import { ImportClasseurComponent } from './import-classeur.component';
+import { AnneeDetailDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
 import { UniversiteService } from './universite.service';
 
@@ -134,5 +137,46 @@ describe('Scolarité université', () => {
       fixture.componentInstance.choisirOption(inscription, 1, inscription.semestres[0].ues[2]);
       expect(service.choisirOptions).toHaveBeenCalledWith('i1', ['u4', 'u3']);
     });
+  });
+
+  describe('import d’un classeur', () => {
+    function creer(rapport: Partial<RapportImportDto>) {
+      const service = jasmine.createSpyObj('ScolariteService', ['importer', 'imports'], { estDirection: false });
+      service.imports.and.returnValue(of([]));
+      service.importer.and.returnValue(of({ importId: null, acceptees: 0, rejetees: 0, lignes: [], ...rapport }));
+      TestBed.configureTestingModule({ imports: [ImportClasseurComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
+      const fixture = TestBed.createComponent(ImportClasseurComponent);
+      fixture.componentRef.setInput('cible', { type: 'candidats', campagne: 'p1' });
+      fixture.detectChanges();
+      const fichier = new File(['x'], 'liste.xlsx');
+      fixture.componentInstance.choisir({ files: [fichier], value: '' } as unknown as HTMLInputElement);
+      fixture.detectChanges();
+      return { fixture, service, fichier };
+    }
+
+    it('contrôle d’abord, montre les rejets et n’importe qu’après accord', () => {
+      const { fixture, service, fichier } = creer({ acceptees: 2, rejetees: 1, lignes: [{ numero: 4, libelle: 'Awa Diallo', motif: 'date fausse' }] });
+      expect(service.importer.calls.allArgs()).toEqual([[jasmine.anything(), fichier, false]]);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('date fausse');
+      bouton(fixture, 'Importer 2 ligne(s)')?.click();
+      expect(service.importer.calls.mostRecent().args[2]).toBeTrue();
+    });
+
+    it('ne propose rien à importer si toutes les lignes sont rejetées', () => {
+      expect(bouton(creer({ rejetees: 3 }).fixture, 'Importer 0 ligne(s)')).toBeUndefined();
+    });
+  });
+
+  it('un dossier en ligne envoyé ne laisse remplacer que les pièces rejetées', () => {
+    TestBed.configureTestingModule({ imports: [CandidatureEnLigneComponent], providers: [...providersDeTest, route({ universite: 'u' })] });
+    const page = TestBed.createComponent(CandidatureEnLigneComponent).componentInstance;
+    const piece = (etat: PieceDeposeeDto['etat']) => ({ etat }) as PieceDeposeeDto;
+    page.suivi = { statut: 'BROUILLON' } as DossierEnLigneDto;
+    expect(page.peutDeposer(piece('DEPOSEE'))).toBeTrue();
+    page.suivi = { statut: 'SOUMISE' } as DossierEnLigneDto;
+    expect(page.peutDeposer(piece('DEPOSEE'))).toBeFalse();
+    expect(page.peutDeposer(piece('REJETEE'))).toBeTrue();
+    page.suivi = { statut: 'REFUSEE' } as DossierEnLigneDto;
+    expect(page.peutDeposer(piece('REJETEE'))).toBeFalse();
   });
 });

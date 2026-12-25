@@ -14,6 +14,8 @@
             <i-feather name="download" class="icon-16"></i-feather> Liste nominative (Excel)</button>
         }
         @if (scolarite.peutGerer && annee?.etat === 'OUVERTE') {
+          <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null; importOuvert = !importOuvert">
+            <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>
           <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirReinscription()">
             <i-feather name="repeat" class="icon-16"></i-feather> Réinscrire un étudiant</button>
           <a class="btn-pill btn-pill--plein" routerLink="/universite/admissions">
@@ -24,6 +26,10 @@
     @if (annee && annee.etat !== 'OUVERTE') {
       <div class="alert alert-warning">L'année {{ annee.libelle }} n'est pas ouverte : aucune inscription n'est possible.
         <a [routerLink]="['/universite/annees', annee.id]">Voir l'année</a></div>
+    }
+
+    @if (importOuvert && cibleImport) {
+      <app-import-classeur [cible]="cibleImport" (change)="charger()" (fermer)="importOuvert = false"></app-import-classeur>
     }
 
     @if (saisie; as r) {

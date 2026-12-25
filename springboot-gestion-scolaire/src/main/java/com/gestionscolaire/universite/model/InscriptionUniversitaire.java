@@ -79,4 +79,12 @@ public class InscriptionUniversitaire extends EntiteEtablissement {
 
     @Column(name = "motif_annulation", length = 500)
     private String motifAnnulation;
+
+    /** Import qui a créé cette inscription, null pour une saisie. */
+    @Column(name = "import_id")
+    private UUID importId;
+
+    /** Cet import a aussi créé le dossier de l'étudiant. */
+    @Column(name = "eleve_cree", nullable = false)
+    private boolean eleveCree;
 }

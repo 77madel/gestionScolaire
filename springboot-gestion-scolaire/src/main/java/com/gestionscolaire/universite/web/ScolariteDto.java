@@ -117,12 +117,12 @@ public final class ScolariteDto {
     public record CampagneSaisieDto(@NotNull UUID anneeId, @NotNull UUID formationId,
                                     @NotNull @Min(1) @Max(6) Integer niveau, @NotNull LocalDate debut,
                                     @NotNull LocalDate fin, @NotNull @Min(1) @Max(100000) Integer capacite,
-                                    @NotNull @Valid List<PieceDemandeeDto> pieces) {
+                                    @NotNull @Valid List<PieceDemandeeDto> pieces, boolean enLigne) {
     }
 
     public record CampagneDto(UUID id, UUID anneeId, UUID formationId, String formationIntitule, int niveau,
                               LocalDate debut, LocalDate fin, int capacite, List<PieceDemandeeDto> pieces,
-                              boolean ouverte, long brouillons, long aExaminer, long admis, long listeAttente,
+                              boolean enLigne, boolean ouverte, long brouillons, long aExaminer, long admis, long listeAttente,
                               long refuses) {
     }
 
@@ -141,7 +141,7 @@ public final class ScolariteDto {
 
     public record CandidatureResumeDto(UUID id, String numero, String nom, String prenom, String telephone,
                                        BigDecimal diplomeMoyenne, String diplomeMention, StatutCandidature statut,
-                                       boolean inscrit) {
+                                       boolean inscrit, boolean enLigne) {
     }
 
     public record PieceDeposeeDto(UUID pieceId, String intitule, boolean obligatoire, String nomFichier,
@@ -154,7 +154,9 @@ public final class ScolariteDto {
                                  List<String> manques,
                                  String saisiePar, String decideePar, LocalDateTime decideeLe, String motifDecision,
                                  String equivalence, Integer creditsReconnus, LocalDateTime notifieeLe,
-                                 UUID inscriptionId) {
+                                 UUID inscriptionId, boolean enLigne,
+                                 /* Dossiers ressemblants : le candidat en ligne ne les voit pas, l'agent si. */
+                                 List<DoublonDto> doublons) {
     }
 
     public record DoublonDto(String origine, String reference, String nom, String prenom, LocalDate dateNaissance,

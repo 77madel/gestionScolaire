@@ -31,14 +31,28 @@ export class CampagnesComponent implements OnInit {
   erreur = '';
   saisie: CampagneSaisieDto | null = null;
   bornes: Bornes = { min: '', max: '' };
+  adresse = '';
+  copiee = false;
 
   constructor(readonly scolarite: ScolariteService, private universite: UniversiteService) {}
 
   ngOnInit(): void {
+    this.scolarite.adressePublique().subscribe({
+      next: (a) => (this.adresse = `${window.location.origin}/#/candidature/${a.identifiant}`),
+      error: (e: Error) => (this.erreur = e.message),
+    });
     this.universite.formations().subscribe({
       next: (f) => (this.formations = f.filter((x) => !x.archivee)),
       error: (e: Error) => (this.erreur = e.message),
     });
+  }
+
+  get enLigne(): boolean {
+    return this.campagnes.some((c) => c.enLigne);
+  }
+
+  copier(): void {
+    navigator.clipboard?.writeText(this.adresse).then(() => (this.copiee = true));
   }
 
   get modifiable(): boolean {
@@ -71,6 +85,7 @@ export class CampagnesComponent implements OnInit {
     this.saisie = {
       anneeId: this.annee.id, formationId: '', niveau: 1, debut: '', fin: '', capacite: 100,
       pieces: PIECES_HABITUELLES.map((intitule) => ({ intitule, obligatoire: true })),
+      enLigne: false,
     };
   }
 

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,9 @@ public interface CampagneRepository extends JpaRepository<Campagne, UUID> {
     List<Campagne> findByAnneeIdOrderByDebutDesc(UUID anneeId);
 
     boolean existsByAnneeIdAndFormationIdAndNiveau(UUID anneeId, UUID formationId, int niveau);
+
+    List<Campagne> findByEtablissementIdAndEnLigneTrueAndDebutLessThanEqualAndFinGreaterThanEqual(
+            UUID etablissementId, LocalDate debutAuPlusTard, LocalDate finAuPlusTot);
 
     boolean existsByAnneeId(UUID anneeId);
 

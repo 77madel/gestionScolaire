@@ -1,0 +1,57 @@
+<div class="carte-arrondie mb-3">
+  <div class="carte-arrondie__entete flex-wrap">
+    <h6 class="mb-0">{{ cible.type === 'candidats' ? 'Importer des candidats' : 'Importer des inscriptions' }} depuis Excel</h6>
+    <button type="button" class="btn-icone" title="Fermer" (click)="fermer.emit()"><i-feather name="x" class="icon-16"></i-feather></button>
+  </div>
+  <p class="text-muted">
+    @if (cible.type === 'candidats') {
+      Chaque ligne crée un dossier en brouillon. Les pièces restent à déposer avant l'envoi.
+    } @else {
+      Avec un matricule, l'étudiant est réinscrit. Sans matricule, son dossier est créé : seule la direction peut le faire.
+    }
+    Rien n'est enregistré avant votre accord. 500 lignes au plus par fichier.
+  </p>
+  <input #champ type="file" class="d-none" accept=".xlsx" (change)="choisir(champ)" aria-label="Classeur Excel">
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <button type="button" class="btn-pill btn-pill--contour" (click)="scolarite.telechargerModele(cible.type)">
+      <i-feather name="download" class="icon-16"></i-feather> Télécharger le modèle</button>
+    <button type="button" class="btn-pill btn-pill--plein" (click)="champ.click()" [disabled]="enCours">
+      <i-feather name="upload" class="icon-16"></i-feather> {{ fichier ? 'Choisir un autre fichier' : 'Choisir le fichier' }}</button>
+  </div>
+  @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+  @if (enCours) { <p><span class="spinner-border spinner-border-sm me-2"></span>{{ rapport ? 'Import en cours…' : 'Contrôle en cours…' }}</p> }
+
+  @if (rapport; as r) {
+    <div class="alert" [class.alert-success]="importe" [class.alert-info]="!importe">
+      <strong>{{ fichier?.name }}</strong> :
+      {{ r.acceptees }} ligne(s) {{ importe ? 'importée(s)' : 'correcte(s)' }}, {{ r.rejetees }} rejetée(s).
+      @if (!importe && r.rejetees) { Corrigez le fichier et choisissez-le à nouveau, ou importez seulement les lignes correctes. }
+    </div>
+    @if (r.rejetees) {
+      <div class="table-responsive mb-3 liste-rejets">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Ligne</th><th>Personne</th><th>Pourquoi elle est rejetée</th></tr></thead>
+          <tbody>
+            @for (l of r.lignes; track l.numero) {
+              @if (l.motif) { <tr><td>{{ l.numero }}</td><td>{{ l.libelle }}</td><td>{{ l.motif }}</td></tr> }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (!importe && r.acceptees) {
+      <button type="button" class="btn btn-primary mb-3" (click)="envoyer(true)" [disabled]="enCours">Importer {{ r.acceptees }} ligne(s)</button>
+    }
+  }
+
+  @if (lots.length) {
+    <p class="form-label mb-2">Imports déjà faits</p>
+    <ul class="liste-taches">
+      @for (l of lots; track l.id) {
+        <li><span>{{ l.fichier }} : {{ l.lignes }} ligne(s), le {{ l.importeLe | date: "dd/MM/yyyy 'à' HH:mm" }}{{ l.importePar ? ' par ' + l.importePar : '' }}</span>
+          @if (scolarite.estDirection) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(l)">Annuler l'import</button> }
+        </li>
+      }
+    </ul>
+  }
+</div>

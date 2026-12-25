@@ -199,7 +199,7 @@ public class VitrinePubliqueController {
     }
 
     /** "Intec Sup Côte d'Ivoire" -> "intec-sup-cote-d-ivoire" (accents retirés, minuscules, tirets). */
-    static String slugifier(String texte) {
+    public static String slugifier(String texte) {
         if (texte == null) return "";
         String sansAccents = Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         return sansAccents.toLowerCase(Locale.ROOT)

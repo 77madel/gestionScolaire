@@ -5,6 +5,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.enums.Sexe;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
@@ -169,6 +170,68 @@ public class InscriptionUniversitaireService {
             maquette = maquetteEnVigueur(formation);
         }
         return creer(annee, formation, dto.niveau(), eleve, null, type, dto.justification().trim(), maquette);
+    }
+
+    /** Identité d'un étudiant repris d'un classeur, sans candidature. */
+    record NouvelEtudiant(String nom, String prenom, LocalDate dateNaissance, String lieuNaissance, Sexe sexe, String adresse) {
+    }
+
+    /** etudiant : null si le matricule désigne un étudiant connu ; nom et prénom servent alors à vérifier le matricule. */
+    record LigneInscription(UUID anneeId, UUID formationId, int niveau, String justification, String matricule,
+                            String nom, String prenom, NouvelEtudiant etudiant) {
+    }
+
+    /** Une ligne de classeur, avec les règles de la saisie à l'écran (EF-INS-08). */
+    void importer(LigneInscription ligne, UUID importId) {
+        InscriptionDto creee;
+        if (ligne.etudiant() == null) {
+            verifierIdentite(ligne);
+            creee = reinscrire(new ReinscriptionDto(ligne.matricule(), ligne.anneeId(), ligne.formationId(), ligne.niveau(),
+                    ligne.justification(), false));
+        } else {
+            creee = inscrireRepris(ligne);
+        }
+        InscriptionUniversitaire inscription = inscriptionRepository.findById(creee.id()).orElseThrow();
+        inscription.setImportId(importId);
+        inscription.setEleveCree(ligne.etudiant() != null);
+        inscriptionRepository.save(inscription);
+    }
+
+    /** Un matricule mal recopié ne doit pas inscrire quelqu'un d'autre. */
+    private void verifierIdentite(LigneInscription ligne) {
+        eleveRepository.findByMatricule(ligne.matricule()).filter(e -> e.getEtablissementId().equals(TenantContext.get()))
+                .filter(e -> differe(ligne.nom(), e.getNom()) || differe(ligne.prenom(), e.getPrenom())).ifPresent(e -> {
+                    throw new RegleGestionException("Le matricule " + ligne.matricule() + " est celui de " + e.getPrenom() + " " + e.getNom() + ".");
+                });
+    }
+
+    private static boolean differe(String saisi, String connu) {
+        return saisi != null && !LecteurClasseur.cle(saisi).equals(LecteurClasseur.cle(connu));
+    }
+
+    private InscriptionDto inscrireRepris(LigneInscription ligne) {
+        contexte.exigerDirection("L'inscription d'un étudiant sans matricule ni admission");
+        NouvelEtudiant n = ligne.etudiant();
+        LocalDate jour = LocalDate.now();
+        if (n.dateNaissance().isAfter(jour.minusYears(AdmissionService.AGE_MINIMAL)) || n.dateNaissance().isBefore(jour.minusYears(100))) {
+            throw new RegleGestionException("La date de naissance n'est pas plausible pour un étudiant.");
+        }
+        eleveRepository.findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(TenantContext.get(), n.nom(), n.prenom(),
+                n.dateNaissance()).stream().findFirst().ifPresent(e -> {
+                    throw new RegleGestionException("Cet étudiant existe déjà : indiquez son matricule " + e.getMatricule() + ".");
+                });
+        AnneeScolaire annee = anneeService.ouverte(ligne.anneeId());
+        Formation formation = structureService.formationActive(ligne.formationId());
+        StructureService.verifierNiveau(formation, ligne.niveau());
+        Eleve eleve = eleveService.create(Eleve.builder().nom(n.nom()).prenom(n.prenom()).dateNaissance(n.dateNaissance())
+                .lieuNaissance(n.lieuNaissance()).sexe(n.sexe()).adresse(n.adresse()).statutScolarite(StatutScolarite.ACTIF)
+                .statutDossier(StatutDossier.EN_ATTENTE).dateInscriptionInitiale(jour).build());
+        return creer(annee, formation, ligne.niveau(), eleve, null, TypeInscriptionUniversitaire.REPRISE, ligne.justification(),
+                maquetteEnVigueur(formation));
+    }
+
+    String matricule(UUID eleveId) {
+        return eleveService.findById(eleveId).getMatricule();
     }
 
     private TypeInscriptionUniversitaire typeReinscription(InscriptionUniversitaire derniere, AnneeScolaire annee, ReinscriptionDto dto) {

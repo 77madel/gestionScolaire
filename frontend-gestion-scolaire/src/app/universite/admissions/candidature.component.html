@@ -16,7 +16,7 @@
         <div class="carte-arrondie__entete flex-wrap">
           <div>
             <h5 class="mb-1">{{ c.dossier.prenom }} {{ c.dossier.nom }} <span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span></h5>
-            <div class="text-muted">{{ c.campagne.formationIntitule }}, entrée en année {{ c.campagne.niveau }}. Dossier saisi par {{ c.saisiePar }}.</div>
+            <div class="text-muted">{{ c.campagne.formationIntitule }}, entrée en année {{ c.campagne.niveau }}. {{ c.enLigne ? 'Dossier déposé en ligne par le candidat.' : c.saisiePar ? 'Dossier saisi par ' + c.saisiePar + '.' : '' }}</div>
           </div>
           <div class="d-flex flex-wrap gap-2">
             @if (c.statut === 'BROUILLON' && scolarite.peutGerer) {
@@ -25,6 +25,10 @@
                 <i-feather name="send" class="icon-16"></i-feather> Envoyer le dossier</button>
               <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(c)">
                 <i-feather name="trash-2" class="icon-16"></i-feather> Supprimer</button>
+            }
+            @if (c.enLigne && scolarite.peutGerer) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="nouveauCode(c)" title="Si le candidat a perdu son code d'accès">
+                <i-feather name="key" class="icon-16"></i-feather> Nouveau code</button>
             }
             @if (peutDecider) {
               @if (c.statut !== 'ADMISE') { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirDecision('ADMISE')">Admettre</button> }
@@ -41,6 +45,11 @@
         </div>
         @if (c.manques.length) {
           <div class="alert alert-warning mb-0"><strong>Il manque</strong> : {{ c.manques.join(', ') }}.</div>
+        }
+        @if (c.doublons.length) {
+          <div class="alert alert-warning mb-0"><strong>Ce dossier ressemble à un autre</strong> :
+            @for (d of c.doublons; track d.reference; let dernier = $last) { {{ d.origine === 'ETUDIANT' ? 'étudiant' : 'candidature' }} {{ d.reference }}, {{ d.prenom }} {{ d.nom }}{{ dernier ? '.' : ' ; ' }} }
+          </div>
         }
         @if (c.decideeLe) {
           <p class="mb-0">Décision prise par {{ c.decideePar }} le {{ c.decideeLe | date: 'dd/MM/yyyy' }}@if (c.motifDecision) {, motif : {{ c.motifDecision }}}.
@@ -106,57 +115,7 @@
         @if (enregistre && f.pristine) { <div class="alert alert-success">Dossier enregistré.</div> }
         <form #f="ngForm" (ngSubmit)="enregistrer(); f.form.markAsPristine()">
           <fieldset [disabled]="!modifiable">
-            <div class="row">
-              <div class="col-md-4 mb-3"><label class="form-label" for="nom">Nom *</label>
-                <input id="nom" name="nom" class="form-control" [(ngModel)]="dossier.nom" required maxlength="100"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="prenom">Prénom *</label>
-                <input id="prenom" name="prenom" class="form-control" [(ngModel)]="dossier.prenom" required maxlength="100"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="sexe">Sexe</label>
-                <select id="sexe" name="sexe" class="form-select" [(ngModel)]="dossier.sexe">
-                  <option [ngValue]="null">Choisir</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="naissance">Date de naissance</label>
-                <input id="naissance" name="naissance" type="date" class="form-control" [min]="naissance.min" [max]="naissance.max" [(ngModel)]="dossier.dateNaissance"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="lieu">Lieu de naissance</label>
-                <input id="lieu" name="lieu" class="form-control" [(ngModel)]="dossier.lieuNaissance" maxlength="100"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="nationalite">Nationalité</label>
-                <input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="dossier.nationalite" maxlength="60"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="telephone">Téléphone</label>
-                <input id="telephone" name="telephone" type="tel" class="form-control" [(ngModel)]="dossier.telephone" maxlength="30" placeholder="8 chiffres, ou + et l'indicatif"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="email">E-mail</label>
-                <input id="email" name="email" type="email" class="form-control" [(ngModel)]="dossier.email" maxlength="150"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="adresse">Adresse</label>
-                <input id="adresse" name="adresse" class="form-control" [(ngModel)]="dossier.adresse" maxlength="255"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="matricule">Matricule, s'il a déjà étudié ici</label>
-                <input id="matricule" name="matricule" class="form-control" [(ngModel)]="dossier.matriculeExistant" maxlength="20"></div>
-            </div>
-            <h6 class="mt-2 mb-3">Diplôme d'accès</h6>
-            <div class="row">
-              <div class="col-md-4 mb-3"><label class="form-label" for="diplome">Diplôme</label>
-                <input id="diplome" name="diplome" class="form-control" [(ngModel)]="dossier.diplome" maxlength="80" placeholder="Ex. Baccalauréat"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="serie">Série ou spécialité</label>
-                <input id="serie" name="serie" class="form-control" [(ngModel)]="dossier.diplomeSerie" maxlength="80"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="annee">Année d'obtention</label>
-                <input id="annee" name="annee" type="number" class="form-control" [(ngModel)]="dossier.diplomeAnnee" min="1950" [max]="anneeCourante" step="1"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="mention">Mention</label>
-                <input id="mention" name="mention" class="form-control" [(ngModel)]="dossier.diplomeMention" maxlength="40" list="mentions">
-                <datalist id="mentions"><option value="Passable"></option><option value="Assez bien"></option><option value="Bien"></option><option value="Très bien"></option></datalist></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="moyenne">Moyenne sur 20</label>
-                <input id="moyenne" name="moyenne" type="number" class="form-control" [(ngModel)]="dossier.diplomeMoyenne" min="0" max="20" step="0.01"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="numero">Numéro du diplôme</label>
-                <input id="numero" name="numero" class="form-control" [(ngModel)]="dossier.diplomeNumero" maxlength="60"></div>
-            </div>
-            <h6 class="mt-2 mb-3">Garant</h6>
-            <div class="row">
-              <div class="col-md-4 mb-3"><label class="form-label" for="garant">Nom et prénom</label>
-                <input id="garant" name="garant" class="form-control" [(ngModel)]="dossier.garantNom" maxlength="150"></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="lien">Lien</label>
-                <select id="lien" name="lien" class="form-select" [(ngModel)]="dossier.garantLien">
-                  <option [ngValue]="null">Choisir</option>
-                  @for (l of codesLien; track l) { <option [value]="l">{{ liens[l] }}</option> }
-                </select></div>
-              <div class="col-md-4 mb-3"><label class="form-label" for="telGarant">Téléphone</label>
-                <input id="telGarant" name="telGarant" type="tel" class="form-control" [(ngModel)]="dossier.garantTelephone" maxlength="30"></div>
-            </div>
+            <app-champs-dossier [dossier]="dossier" [avecMatricule]="true"></app-champs-dossier>
           </fieldset>
           @if (modifiable) {
             <button type="submit" class="btn btn-primary" [disabled]="f.invalid || enregistrement">{{ candidature ? 'Enregistrer' : 'Enregistrer le brouillon' }}</button>
