@@ -12,7 +12,7 @@ jwt:
 
 app:
   storage:
-    dir: ./storage-test
+    dir: ./target/storage-test
   backup:
     dir: ./backups-test
     retention-jours: 30

@@ -54,6 +54,10 @@
                 <li><span><strong>{{ donnees.inscriptionsEnAttente }}</strong> inscription(s) à valider</span>
                   <a routerLink="/universite/inscriptions" class="btn-pill btn-pill--contour">Voir</a></li>
               }
+              @if (donnees.cartesAImprimer) {
+                <li><span><strong>{{ donnees.cartesAImprimer }}</strong> carte(s) d'étudiant à imprimer</span>
+                  <a routerLink="/universite/cartes" class="btn-pill btn-pill--contour">Voir</a></li>
+              }
               @for (m of donnees.maquettesAValider; track m.id) {
                 <li><span>Maquette à valider : <strong>{{ m.formationIntitule }}</strong>, version {{ m.version }} ({{ m.promotion }})</span>
                   <a [routerLink]="['/universite/maquettes', m.id]" class="btn-pill btn-pill--contour">Voir</a></li>
@@ -62,7 +66,7 @@
                 <li><span><strong>{{ f.intitule }}</strong> n'a pas encore de maquette validée</span>
                   <a routerLink="/universite/maquettes" [queryParams]="{ formation: f.id }" class="btn-pill btn-pill--contour">Maquettes</a></li>
               }
-              @if (donnees.formations && donnees.anneeAcademique && !donnees.maquettesAValider.length && !donnees.formationsSansMaquetteValidee.length && !donnees.candidaturesAExaminer && !donnees.inscriptionsEnAttente) {
+              @if (donnees.formations && donnees.anneeAcademique && !donnees.maquettesAValider.length && !donnees.formationsSansMaquetteValidee.length && !donnees.candidaturesAExaminer && !donnees.inscriptionsEnAttente && !donnees.cartesAImprimer) {
                 <li class="text-muted">Rien en attente.</li>
               }
             </ul>

@@ -1,6 +1,7 @@
 package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.pdf.TextePdf;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.VersementDto;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -95,7 +96,7 @@ final class DocumentInscriptionPdf {
     /** Écrit une valeur en revenant à la ligne ; renvoie la hauteur de la dernière ligne écrite. */
     private static float paragraphe(PDPageContentStream cs, String contenu, float x, float y) throws IOException {
         StringBuilder ligne = new StringBuilder();
-        for (String mot : imprimable(contenu).split(" ")) {
+        for (String mot : TextePdf.imprimable(contenu).split(" ")) {
             String essai = ligne.isEmpty() ? mot : ligne + " " + mot;
             if (!ligne.isEmpty() && PDType1Font.HELVETICA.getStringWidth(essai) / 1000 * 11 > LARGEUR - MARGE - x) {
                 texte(cs, ligne.toString(), x, y, PDType1Font.HELVETICA, 11);
@@ -113,26 +114,11 @@ final class DocumentInscriptionPdf {
         return String.format("%,d", valeur).replaceAll("[^0-9]", " ") + " FCFA";
     }
 
-    /** Remplace ce que la police du PDF ne sait pas dessiner, au lieu de faire échouer le document. */
-    private static String imprimable(String contenu) {
-        StringBuilder resultat = new StringBuilder();
-        contenu.codePoints().forEach(cp -> {
-            String c = Character.isWhitespace(cp) || Character.isSpaceChar(cp) ? " " : Character.toString(cp);
-            try {
-                PDType1Font.HELVETICA.encode(c);
-                resultat.append(c);
-            } catch (IOException | IllegalArgumentException e) {
-                resultat.append('?');
-            }
-        });
-        return resultat.toString();
-    }
-
     private static void texte(PDPageContentStream cs, String contenu, float x, float y, PDType1Font police, float taille) throws IOException {
         cs.beginText();
         cs.setFont(police, taille);
         cs.newLineAtOffset(x, y);
-        cs.showText(imprimable(contenu));
+        cs.showText(TextePdf.imprimable(contenu));
         cs.endText();
     }
 }

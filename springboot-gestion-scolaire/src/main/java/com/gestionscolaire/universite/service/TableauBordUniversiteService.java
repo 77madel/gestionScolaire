@@ -44,6 +44,7 @@ public class TableauBordUniversiteService {
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final StructureService structureService;
     private final MaquetteService maquetteService;
+    private final CarteEtudiantService carteService;
 
     public TableauBordDto tableauBord() {
         UUID id = TenantContext.get();
@@ -68,7 +69,8 @@ public class TableauBordUniversiteService {
                 maquettes.stream().filter(m -> m.statut() == StatutMaquette.SOUMISE).toList(),
                 formations.stream().filter(f -> !formationsPretes.contains(f.id())).toList(),
                 candidatureRepository.countByEtablissementIdAndStatut(id, StatutCandidature.SOUMISE),
-                inscriptionRepository.countByEtablissementIdAndStatut(id, StatutInscription.EN_ATTENTE));
+                inscriptionRepository.countByEtablissementIdAndStatut(id, StatutInscription.EN_ATTENTE),
+                annee == null ? 0 : carteService.aImprimer(annee.getId()));
     }
 
     private static long compter(List<MaquetteResumeDto> maquettes, StatutMaquette statut) {

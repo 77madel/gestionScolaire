@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -16,6 +16,8 @@ import { EtablissementDto, EtablissementService } from '@core';
   styleUrls: ['./carte-eleve-parametrage.component.scss'],
 })
 export class CarteEleveParametrageComponent implements OnInit, OnDestroy {
+  /** Libellés et aperçu d'une carte d'étudiant, au lieu d'une carte d'élève. */
+  @Input() etudiant = false;
   form!: UntypedFormGroup;
   etablissement: EtablissementDto | null = null;
 

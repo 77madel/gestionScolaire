@@ -1,0 +1,100 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Cartes d'étudiant</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/inscriptions">Inscriptions</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (scolarite.estDirection) {
+      <div class="onglet-segmente mb-3">
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === 'cartes'" (click)="verOnglet('cartes')">
+          <i-feather name="credit-card" class="icon-16"></i-feather> Cartes</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === 'apparence'" (click)="verOnglet('apparence')">
+          <i-feather name="sliders" class="icon-16"></i-feather> Apparence</button>
+      </div>
+    }
+
+    @if (onglet === 'apparence') {
+      <app-carte-eleve-parametrage [etudiant]="true"></app-carte-eleve-parametrage>
+    }
+
+    <div [hidden]="onglet !== 'cartes'">
+      <div class="mb-3"><app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee></div>
+      @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+      @if (adresseLocale) {
+        <div class="alert alert-warning">Le site n'est pas encore en ligne : les QR codes ouvriront {{ donnees?.adresse }}, qui ne répond que sur cet ordinateur.
+          Faites des essais, mais attendez la mise en ligne pour imprimer les vraies cartes.</div>
+      }
+
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
+          <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="filtrer()" aria-label="Formation">
+            <option value="">Toutes les formations</option>
+            @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+          </select>
+          <select class="form-select w-auto" [(ngModel)]="suivi" (ngModelChange)="filtrer()" aria-label="État">
+            <option value="">Toutes les cartes</option>
+            <option value="TOUTES_A_FAIRE">Tout ce qui reste à imprimer</option>
+            @for (s of codesSuivi; track s) { <option [value]="s">{{ suivis[s].libelle }}</option> }
+          </select>
+          @if (modifiable) {
+            <button type="button" class="btn-pill btn-pill--plein ms-auto" [disabled]="!choisies.size || choisies.size > maximum" (click)="imprimer()">
+              <i-feather name="printer" class="icon-16"></i-feather> Imprimer ({{ choisies.size }})</button>
+          }
+        </div>
+        @if (choisies.size > maximum) {
+          <div class="alert alert-warning">Choisissez {{ maximum }} cartes au plus à la fois.</div>
+        }
+        @if (chargement && !donnees) {
+          <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0">
+              <thead><tr>
+                @if (modifiable) {
+                  <th><input type="checkbox" class="case-ligne" [checked]="toutesChoisies" (change)="basculerToutes()" aria-label="Choisir toutes les cartes affichées"></th>
+                }
+                <th>Étudiant</th><th>Formation</th><th>Photo</th><th>Carte</th><th class="text-end">Actions</th></tr></thead>
+              <tbody>
+                @for (c of lignes; track c.inscriptionId) {
+                  <tr>
+                    @if (modifiable) {
+                      <td><input type="checkbox" class="case-ligne" [checked]="choisies.has(c)" [disabled]="!selectionnable(c)" (change)="basculer(c)"
+                                 [attr.aria-label]="'Choisir ' + c.prenom + ' ' + c.nom"></td>
+                    }
+                    <td><strong>{{ c.nom }}</strong> {{ c.prenom }}<div class="text-muted">{{ c.matricule }}</div></td>
+                    <td>{{ c.formationIntitule }}<div class="text-muted">Année {{ c.niveau }}</div></td>
+                    <td>
+                      @if (modifiable) {
+                        <input #photo type="file" accept="image/jpeg,image/png" hidden (change)="changerPhoto(c, photo)">
+                        <button type="button" class="btn-pill btn-pill--contour" [disabled]="photoEnCours === c.eleveId" (click)="photo.click()">
+                          <i-feather name="camera" class="icon-16"></i-feather> {{ c.photo ? 'Changer' : 'Ajouter' }}</button>
+                      } @else { {{ c.photo ? 'Oui' : 'Manquante' }} }
+                    </td>
+                    <td><span [class]="suivis[c.suivi].badge">{{ suivis[c.suivi].libelle }}</span>
+                      @if (c.version) { <div class="text-muted">Carte n° {{ c.version }}, le {{ c.editeeLe | date: 'dd/MM/yyyy' }}</div> }</td>
+                    <td class="text-end text-nowrap">
+                      @if (c.code) {
+                        <a class="btn-icone" title="Voir ce que montre le QR code" [routerLink]="['/carte', c.code]" target="_blank">
+                          <i-feather name="eye" class="icon-16"></i-feather></a>
+                      }
+                      @if (scolarite.peutGerer && c.code && c.suivi !== 'PERDUE') {
+                        <button type="button" class="btn-icone btn-icone--rouge" title="Déclarer la carte perdue" (click)="declarerPerdue(c)">
+                          <i-feather name="alert-triangle" class="icon-16"></i-feather></button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="modifiable ? 6 : 5" class="text-center text-muted py-4">
+                    {{ donnees?.cartes?.length ? 'Aucune carte ne correspond.' : "Aucune inscription validée cette année : la carte vient après la validation." }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

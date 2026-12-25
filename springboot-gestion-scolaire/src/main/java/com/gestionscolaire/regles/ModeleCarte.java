@@ -16,4 +16,9 @@ public enum ModeleCarte {
     public String qualite() {
         return qualite;
     }
+
+    /** Une université parle d'année académique. */
+    public String libelleAnnee() {
+        return this == ETUDIANT ? "Année académique" : "Année scolaire";
+    }
 }

@@ -405,3 +405,29 @@ export interface AutorisationDto {
   limite: string;
   etudiants: { eleveId: string; formationId: string }[];
 }
+
+export type SuiviCarte = 'A_IMPRIMER' | 'A_REIMPRIMER' | 'PERDUE' | 'IMPRIMEE';
+
+/** Une inscription validée et sa dernière carte. */
+export interface CarteDto {
+  inscriptionId: string;
+  eleveId: string;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  formationId: string;
+  formationIntitule: string;
+  niveau: number;
+  photo: boolean;
+  suivi: SuiviCarte;
+  version: number | null;
+  code: string | null;
+  editeeLe: string | null;
+}
+
+export interface CartesDto {
+  /** Début de l'adresse ouverte par le QR code, à compléter par le code de la carte. */
+  adresse: string;
+  photoExigee: boolean;
+  cartes: CarteDto[];
+}

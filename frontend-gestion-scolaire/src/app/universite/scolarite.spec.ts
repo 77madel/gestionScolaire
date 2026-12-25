@@ -8,10 +8,11 @@ import { AnneeDetailComponent } from './annees/annee-detail.component';
 import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { CandidatureEnLigneComponent } from './candidature-en-ligne/candidature-en-ligne.component';
+import { CartesComponent } from './cartes/cartes.component';
 import { DossierEnLigneDto } from './candidature-en-ligne/candidature-en-ligne.service';
 import { ReinscriptionsComponent, etatReinscription } from './inscriptions/reinscriptions.component';
 import { ImportClasseurComponent } from './import-classeur.component';
-import { AnneeDetailDto, AnneeDto, AttenduDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
+import { AnneeDetailDto, AnneeDto, AttenduDto, CarteDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
 import { UniversiteService } from './universite.service';
 
@@ -179,6 +180,21 @@ describe('Scolarité université', () => {
     expect(page.peutDeposer(piece('REJETEE'))).toBeTrue();
     page.suivi = { statut: 'REFUSEE' } as DossierEnLigneDto;
     expect(page.peutDeposer(piece('REJETEE'))).toBeFalse();
+  });
+
+  it('une carte sans photo ne se choisit pas, et un QR code local est signalé', () => {
+    const carte = (champs: Partial<CarteDto>) => ({ nom: 'Diallo', prenom: 'Awa', matricule: 'M1', formationId: 'f', suivi: 'A_IMPRIMER', photo: true, ...champs }) as CarteDto;
+    const cartes = [carte({}), carte({ nom: 'Sow', photo: false }), carte({ nom: 'Keita', suivi: 'IMPRIMEE' })];
+    const service = { peutGerer: true, annees: () => of([]), cartes: () => of({ adresse: 'http://localhost:4200/#/carte/', photoExigee: true, cartes }) };
+    TestBed.configureTestingModule({ imports: [CartesComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
+    const page = TestBed.createComponent(CartesComponent).componentInstance;
+    page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2999-08-31' } as AnneeDto);
+    expect(page.adresseLocale).toBeTrue();
+    page.suivi = 'TOUTES_A_FAIRE';
+    page.basculerToutes();
+    expect([...page.choisies]).toEqual([cartes[0]]);
+    page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2020-08-31' } as AnneeDto);
+    expect(page.selectionnable(cartes[0])).toBeFalse();
   });
 
   describe('réinscriptions en ligne', () => {

@@ -393,5 +393,11 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () =>
             import('./universite/reinscription-en-ligne/reinscription-en-ligne.component').then((m) => m.ReinscriptionEnLigneComponent),
     },
+    {
+        // Contrôle d'une carte d'étudiant : page ouverte par son QR code.
+        path: 'carte/:code',
+        loadComponent: () =>
+            import('./universite/carte-publique/carte-publique.component').then((m) => m.CartePubliqueComponent),
+    },
     { path: '**', component: Page404Component },
 ];

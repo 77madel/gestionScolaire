@@ -114,6 +114,8 @@ export interface TableauBordUniversiteDto {
   formationsSansMaquetteValidee: FormationDto[];
   candidaturesAExaminer: number;
   inscriptionsEnAttente: number;
+  /** Cartes de l'année courante à éditer ou à refaire. */
+  cartesAImprimer: number;
 }
 
 export const LIBELLES_TYPE_UNITE: Record<TypeUnite, string> = {

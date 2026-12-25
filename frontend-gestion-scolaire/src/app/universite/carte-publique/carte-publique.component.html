@@ -1,0 +1,23 @@
+<main class="page-candidature">
+  @if (controle; as c) {
+    <header class="mb-3">
+      <h1 class="h4 mb-0">{{ c.universite }}</h1>
+      <div class="text-muted">Contrôle d'une carte d'étudiant</div>
+    </header>
+    <div class="carte-arrondie">
+      @if (refus) {
+        <div class="alert alert-danger"><strong>Carte non valable.</strong> {{ refus }}</div>
+      } @else {
+        <div class="alert alert-success"><strong>Carte valable</strong> jusqu'au {{ c.finValidite | date: 'dd/MM/yyyy' }}.</div>
+      }
+      <h2 class="h5 mb-1">{{ c.prenom }} {{ c.nom }}</h2>
+      <p class="text-muted">Matricule {{ c.matricule }}</p>
+      <p class="mb-0">{{ c.formation }}, <strong>année {{ c.niveau }}</strong><br>Année académique {{ c.annee }}</p>
+      @if (!refus) { <p class="text-muted mt-3 mb-0">Comparez la photo de la carte avec la personne qui la présente.</p> }
+    </div>
+  } @else if (erreur) {
+    <div class="carte-arrondie"><div class="alert alert-danger mb-0"><strong>Carte non reconnue.</strong> {{ erreur }}</div></div>
+  } @else {
+    <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+  }
+</main>

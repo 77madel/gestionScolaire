@@ -99,7 +99,7 @@ describe('Espace université', () => {
       universite: 'Université C', anneeAcademique: '2026-2027', etudiantsActifs: 1200, enseignants: 80, facultes: 2,
       departements: 5, formations: 1, maquettesValidees: 0, maquettesBrouillon: 0,
       formationsParDiplome: [{ diplome: 'LICENCE', nombre: 1 }], maquettesAValider: [],
-      formationsSansMaquetteValidee: [maquette('BROUILLON').formation], candidaturesAExaminer: 3, inscriptionsEnAttente: 0,
+      formationsSansMaquetteValidee: [maquette('BROUILLON').formation], candidaturesAExaminer: 3, inscriptionsEnAttente: 0, cartesAImprimer: 4,
     };
     TestBed.configureTestingModule({
       imports: [TableauDeBordUniversiteComponent],
@@ -109,6 +109,7 @@ describe('Espace université', () => {
     fixture.detectChanges();
     const texte = (fixture.nativeElement as HTMLElement).textContent;
     expect(texte).toContain('1200');
+    expect(texte).toContain('4 carte(s) d\'étudiant à imprimer');
     expect(texte).toContain("Licence en informatique n'a pas encore de maquette validée");
   });
 

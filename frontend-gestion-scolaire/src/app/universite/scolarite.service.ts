@@ -15,6 +15,7 @@ import {
   CandidatureDto,
   CandidatureResumeDto,
   CandidatureSaisieDto,
+  CartesDto,
   CibleImport,
   DecisionDto,
   DoublonDto,
@@ -303,6 +304,21 @@ export class ScolariteService {
   /** Crée un nouveau code pour chacun ; les anciens ne servent plus. */
   telechargerCodes(ids: string[], ensuite: () => void): void {
     telecharger(this.http.post(`${this.base}/reinscriptions/codes`, { ids }, { responseType: 'blob' }), 'codes-reinscription.xlsx', ensuite);
+  }
+
+  // --- Cartes d'étudiant ---
+
+  cartes(annee: string): Observable<CartesDto> {
+    return this.http.get<CartesDto>(`${this.base}/cartes`, { params: { annee } });
+  }
+
+  /** PDF des cartes choisies ; elles sont alors notées comme imprimées. */
+  editerCartes(inscriptions: string[], nom: string, ensuite: () => void): void {
+    telecharger(this.http.post(`${this.base}/cartes`, { inscriptions }, { responseType: 'blob' }), nom, ensuite);
+  }
+
+  declarerCartePerdue(inscriptionId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/cartes/${inscriptionId}/perdue`, null);
   }
 
   private telecharger(chemin: string, nom: string, valeurs: Record<string, string | number | null> = {}): void {

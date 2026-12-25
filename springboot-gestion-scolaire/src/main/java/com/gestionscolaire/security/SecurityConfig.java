@@ -91,6 +91,8 @@ public class SecurityConfig {
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
+                // Contrôle d'une carte d'étudiant : le QR code porte un code tiré au hasard, sans autre accès.
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -218,7 +220,8 @@ public class SecurityConfig {
                 // Candidatures, inscriptions et frais : fermés aux enseignants ; l'ouverture d'une année, les frais,
                 // les dérogations et les annulations reviennent à la direction.
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
-                        "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**")
+                        "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
+                        "/api/universite/cartes/**")
                         .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/candidatures/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)

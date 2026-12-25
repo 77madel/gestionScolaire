@@ -15,6 +15,8 @@ public interface InscriptionUniversitaireRepository extends JpaRepository<Inscri
 
     List<InscriptionUniversitaire> findByAnneeIdOrderByDateInscriptionDesc(UUID anneeId);
 
+    List<InscriptionUniversitaire> findByAnneeIdAndStatut(UUID anneeId, StatutInscription statut);
+
     List<InscriptionUniversitaire> findByEleveId(UUID eleveId);
 
     List<InscriptionUniversitaire> findByImportId(UUID importId);
