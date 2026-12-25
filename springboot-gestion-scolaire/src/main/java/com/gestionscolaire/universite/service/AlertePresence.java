@@ -33,7 +33,11 @@ class AlertePresence {
     }
 
     private void creer(Utilisateur destinataire, String titre, String message, String lien) {
-        notificationRepository.save(NotificationInterne.builder().destinataire(destinataire).type(TypeNotificationInterne.ABSENCE)
+        creer(destinataire, TypeNotificationInterne.ABSENCE, titre, message, lien);
+    }
+
+    void creer(Utilisateur destinataire, TypeNotificationInterne type, String titre, String message, String lien) {
+        notificationRepository.save(NotificationInterne.builder().destinataire(destinataire).type(type)
                 .titre(titre).message(message).lienCible(lien).dateCreation(LocalDateTime.now()).build());
     }
 }

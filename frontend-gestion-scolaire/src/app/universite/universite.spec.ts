@@ -5,11 +5,18 @@ import { AuthService, ProfilService, Role } from '@core';
 import { providersDeTest } from '../../testing/providers-de-test';
 import { SidebarComponent } from '../layout/sidebar/sidebar.component';
 import { SidebarService } from '../layout/sidebar/sidebar.service';
+import { ReglesEvaluationDto } from './evaluations/evaluations.model';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 import { TableauDeBordUniversiteComponent } from './tableau-de-bord/tableau-de-bord-universite.component';
 import { universiteGuard } from './universite.guard';
 import { MaquetteDto, StatutMaquette, TableauBordUniversiteDto } from './universite.model';
 import { UniversiteService } from './universite.service';
+
+const REGLES: ReglesEvaluationDto = {
+  creditsParSemestre: 30, poidsControleContinu: 40, poidsExamen: 60, seuilValidation: 10, noteEliminatoire: null,
+  compensationDansUe: true, compensationEntreUe: false, moyenneUeMinimum: null, absenceJustifiee: 'A_REMPLACER', ecConserves: true,
+  rattrapageRemplace: 'EXAMEN', noteRetenue: 'MEILLEURE', arrondi: 'CENTIEME',
+};
 
 const ROUTE: Route = { path: 'dashboard', data: { module: 'LMD' } };
 
@@ -26,10 +33,7 @@ function maquette(statut: StatutMaquette, anomalies: string[] = []): MaquetteDto
     },
     version: 1,
     statut,
-    regles: {
-      promotion: '2026-2027', creditsParSemestre: 30, poidsControleContinu: 40, poidsExamen: 60,
-      seuilValidation: 10, noteEliminatoire: null, compensationEntreUe: false,
-    },
+    regles: { promotion: '2026-2027', evaluation: REGLES },
     semestres: [{ numero: 1, credits: 30, heuresTotal: 0, ues: [] }],
     creditsTotal: 30, heuresTotal: 0, anomalies,
     soumisePar: null, soumiseLe: null, valideePar: null, valideeLe: null, motifRetour: null,

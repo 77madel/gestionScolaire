@@ -49,4 +49,8 @@ public class Ec extends EntiteEtablissement {
     /** Travail personnel de l'étudiant. */
     @Column(name = "heures_tpe", nullable = false)
     private int heuresTpe;
+
+    /** Part du contrôle continu propre à cet EC, en %. Absente : celle de la maquette. */
+    @Column(name = "poids_controle_continu")
+    private Integer poidsControleContinu;
 }

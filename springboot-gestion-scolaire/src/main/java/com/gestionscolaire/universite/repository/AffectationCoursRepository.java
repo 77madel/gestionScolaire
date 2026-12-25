@@ -13,5 +13,9 @@ public interface AffectationCoursRepository extends JpaRepository<AffectationCou
 
     List<AffectationCours> findByEcIdAndGroupeIdIn(UUID ecId, Collection<UUID> groupeIds);
 
+    List<AffectationCours> findByEcIdIn(Collection<UUID> ecIds);
+
+    List<AffectationCours> findByEnseignantId(UUID enseignantId);
+
     boolean existsByGroupeId(UUID groupeId);
 }

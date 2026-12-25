@@ -232,6 +232,18 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/presences/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/presences/justificatifs/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/presences/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Notes : l'enseignant crée les épreuves et saisit les notes de ses cours, le responsable et la direction les
+                // verrouillent et décident des corrections ; l'étudiant ne voit que ses dates.
+                .requestMatchers("/api/universite/mes-epreuves").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/evaluations/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/reglage/exemple").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/evaluations/mes-cours").hasRole(ENSEIGNANT)
+                .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/verrouiller", "/api/universite/evaluations/cours/*/*/renvoyer",
+                        "/api/universite/evaluations/corrections/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/relancer").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/evaluations/cours/**", "/api/universite/evaluations/epreuves/**")
+                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/universite/evaluations/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
                         "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
                         "/api/universite/cartes/**", "/api/universite/departs/**")
@@ -244,7 +256,7 @@ public class SecurityConfig {
                         "/api/universite/inscriptions/*/annuler", "/api/universite/imports/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/annees/*/tarifs").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",
-                        "/api/universite/maquettes/*/archiver").hasRole(ADMIN)
+                        "/api/universite/maquettes/*/archiver", "/api/universite/maquettes/*/regles").hasRole(ADMIN)
                 .requestMatchers("/api/universite/maquettes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT)
 

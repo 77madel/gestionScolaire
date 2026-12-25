@@ -1,0 +1,71 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Moyennes et rattrapage</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Évaluations</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+        @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+        @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+      </select>
+      <div class="ms-auto d-flex gap-2">
+        <button type="button" class="btn-pill" [class.btn-pill--plein]="vue === 'moyennes'" [class.btn-pill--contour]="vue !== 'moyennes'" [attr.aria-pressed]="vue === 'moyennes'" (click)="vue = 'moyennes'">Moyennes</button>
+        <button type="button" class="btn-pill" [class.btn-pill--plein]="vue === 'rattrapage'" [class.btn-pill--contour]="vue !== 'rattrapage'" [attr.aria-pressed]="vue === 'rattrapage'" (click)="vue = 'rattrapage'">Rattrapage</button>
+      </div>
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (donnees; as d) {
+      <div class="alert alert-info">Résultats provisoires, calculés avec les règles de la maquette. Le jury décide, et les étudiants ne voient rien ici.
+        @if (d.ecsNonVerrouilles.length && d.etudiants.length) { <br>Notes pas encore verrouillées : {{ d.ecsNonVerrouilles.join(', ') }}. }</div>
+
+      <div class="carte-arrondie">
+        @if (vue === 'moyennes') {
+          <input class="form-control w-auto mb-3" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0 moyennes">
+              <thead><tr><th>Étudiant</th>@for (code of ues; track code) { <th>{{ code }}</th> }<th>Moyenne</th><th>Crédits</th><th></th></tr></thead>
+              <tbody>
+                @for (e of lignes; track e.inscriptionId) {
+                  @let r = resultat(e);
+                  <tr>
+                    <td>{{ e.nom }} {{ e.prenom }}<br><small class="text-muted">{{ e.matricule }}@if (e.session2) {, après rattrapage}</small></td>
+                    @for (code of ues; track code) {
+                      <td>@if (ue(e, code); as u) { @if (u.moyenne !== null) { {{ u.moyenne | number: '1.2-2' }}<br> }<span [class]="etatsUe[u.etat].badge">{{ etatsUe[u.etat].libelle }}</span> }</td>
+                    }
+                    <td><strong>{{ r.moyenne | number: '1.2-2' }}</strong></td>
+                    <td>{{ r.creditsAcquis }} sur {{ r.credits }}</td>
+                    <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" [attr.aria-expanded]="ouvert === e.inscriptionId" (click)="ouvert = ouvert === e.inscriptionId ? '' : e.inscriptionId">Détail</button></td>
+                  </tr>
+                  @if (ouvert === e.inscriptionId) {
+                    <tr class="ligne-departement"><td [attr.colspan]="ues.length + 4">
+                      <ul class="mb-0">@for (u of r.ues; track u.ueId) { @for (ec of u.ecs; track ec.ecId) {
+                        <li>{{ u.code }}, {{ ec.intitule }} (coefficient {{ ec.coefficient }}) : <strong>{{ ec.moyenne !== null ? (ec.moyenne | number: '1.2-2') : 'pas de moyenne' }}</strong>{{ etatsEc[ec.etat] ? ', ' + etatsEc[ec.etat] : '' }}</li> } }</ul></td></tr>
+                  }
+                } @empty { <tr><td [attr.colspan]="ues.length + 4" class="text-center text-muted py-4">Aucun étudiant pour ce choix.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          @if (repassages.length) {
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><span>Chaque étudiant n'y figure que pour les EC qu'il repasse. L'épreuve se crée depuis la page du cours.</span>
+              <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="telecharger()"><i-feather name="download" class="icon-16"></i-feather> Liste Excel</button></div>
+          }
+          @for (x of repassages; track x.code) {
+            <h6 class="mt-3">{{ x.intitule }} <small class="text-muted">{{ x.code }}, {{ x.etudiants.length }} étudiant{{ x.etudiants.length > 1 ? 's' : '' }}</small></h6>
+            <ul class="liste-taches">@for (y of x.etudiants; track y.etudiant.inscriptionId) {
+              <li><span>{{ y.etudiant.nom }} {{ y.etudiant.prenom }} <small class="text-muted">{{ y.etudiant.matricule }}</small></span>
+                <span>{{ y.ec.moyenne !== null ? (y.ec.moyenne | number: '1.2-2') : etatsEc[y.ec.etat] }}</span></li> }</ul>
+          } @empty { <p class="text-muted mb-0">Aucun étudiant au rattrapage pour l'instant.</p> }
+        }
+      </div>
+    } @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+    @else if (!erreur) { <p class="text-muted">Rien à afficher pour ce choix.</p> }
+  </div>
+</section>

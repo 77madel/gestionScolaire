@@ -38,9 +38,29 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/universite/assiduite', 'Assiduité', 'activity'),
   lien('/universite/justificatifs', 'Justificatifs', 'file-text'),
+  titre('ÉVALUATIONS'),
+  lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
+  lien('/universite/moyennes', 'Moyennes et rattrapage', 'bar-chart-2'),
+  lien('/universite/corrections', 'Corrections de notes', 'refresh-cw'),
+  lien('/universite/regles-evaluation', "Règles d'évaluation", 'sliders'),
   titre('FINANCES'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
+];
+
+/** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */
+export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
+  lien('/espace-enseignant/tableau-de-bord', 'Tableau de bord', 'home'),
+  lien('/espace-enseignant/emploi-du-temps', 'Emploi du temps', 'clock'),
+  lien('/ecole/appel', 'Appel', 'check-square'),
+  lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
+];
+
+export const MENU_ETUDIANT: RouteInfo[] = [
+  lien('/espace-eleve/dossier', 'Dossier', 'user'),
+  lien('/espace-eleve/emploi-du-temps', 'Emploi du temps', 'clock'),
+  lien('/espace-eleve/absences', 'Absences', 'calendar'),
+  lien('/espace-eleve/bulletins', 'Évaluations', 'edit-3'),
 ];

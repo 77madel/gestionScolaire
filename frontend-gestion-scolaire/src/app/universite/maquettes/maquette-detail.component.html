@@ -49,12 +49,14 @@
 
         <div class="regles">
           <span><strong>{{ m.creditsTotal }}</strong> crédits, <strong>{{ m.heuresTotal }}</strong> h au total</span>
-          <span>Contrôle continu <strong>{{ m.regles.poidsControleContinu }} %</strong>, examen <strong>{{ m.regles.poidsExamen }} %</strong></span>
-          <span>Seuil de validation <strong>{{ m.regles.seuilValidation }}/20</strong></span>
-          <span>Note éliminatoire <strong>{{ m.regles.noteEliminatoire === null ? 'aucune' : m.regles.noteEliminatoire + '/20' }}</strong></span>
-          <span>Compensation entre UE <strong>{{ m.regles.compensationEntreUe ? 'oui' : 'non' }}</strong></span>
+          <span>Contrôle continu <strong>{{ m.regles.evaluation.poidsControleContinu }} %</strong>, examen <strong>{{ m.regles.evaluation.poidsExamen }} %</strong></span>
+          <span>Seuil de validation <strong>{{ m.regles.evaluation.seuilValidation }}/20</strong></span>
+          <span>Note éliminatoire <strong>{{ m.regles.evaluation.noteEliminatoire === null ? 'aucune' : m.regles.evaluation.noteEliminatoire + '/20' }}</strong></span>
+          <span>Compensation entre UE <strong>{{ m.regles.evaluation.compensationEntreUe ? 'oui' : 'non' }}</strong></span>
           @if (modifiable) {
             <button type="button" class="btn btn-link p-0 hors-impression" (click)="ouvrirRegles(m.regles)">Modifier les règles</button>
+          } @else if (reglesDecidables) {
+            <button type="button" class="btn btn-link p-0 hors-impression" (click)="ouvrirRegles(m.regles)">Changer les règles de calcul</button>
           }
         </div>
         @if (m.valideePar) {
@@ -67,23 +69,16 @@
           <form #fr="ngForm" class="mt-3 hors-impression" (ngSubmit)="enregistrerRegles()">
             @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
             <div class="row">
-              <div class="col-md-3 mb-3"><label class="form-label" for="promotion">Promotion *</label>
-                <input id="promotion" name="promotion" class="form-control" [(ngModel)]="r.promotion" required maxlength="40"></div>
-              <div class="col-md-3 mb-3"><label class="form-label" for="credits">Crédits par semestre *</label>
-                <input id="credits" name="credits" type="number" class="form-control" [(ngModel)]="r.creditsParSemestre" required min="1" max="60"></div>
-              <div class="col-md-3 mb-3"><label class="form-label" for="cc">Contrôle continu (%) *</label>
-                <input id="cc" name="cc" type="number" class="form-control" [(ngModel)]="r.poidsControleContinu" required min="0" max="100"
-                       (ngModelChange)="r.poidsExamen = 100 - $event"></div>
-              <div class="col-md-3 mb-3"><label class="form-label" for="examen">Examen (%)</label>
-                <input id="examen" name="examen" type="number" class="form-control" [ngModel]="r.poidsExamen" disabled></div>
-              <div class="col-md-3 mb-3"><label class="form-label" for="seuil">Seuil de validation *</label>
-                <input id="seuil" name="seuil" type="number" class="form-control" [(ngModel)]="r.seuilValidation" required min="0" max="20" step="0.25"></div>
-              <div class="col-md-3 mb-3"><label class="form-label" for="eliminatoire">Note éliminatoire</label>
-                <input id="eliminatoire" name="eliminatoire" type="number" class="form-control" [(ngModel)]="r.noteEliminatoire" min="0" max="20" step="0.25" placeholder="Aucune"></div>
-              <div class="col-md-6 mb-3 d-flex align-items-end"><div class="form-check">
-                <input id="compensation" name="compensation" type="checkbox" class="form-check-input" [(ngModel)]="r.compensationEntreUe">
-                <label class="form-check-label" for="compensation">Les UE d'un semestre se compensent entre elles</label></div></div>
+              @if (modifiable) {
+                <div class="col-md-3 mb-3"><label class="form-label" for="promotion">Promotion *</label>
+                  <input id="promotion" name="promotion" class="form-control" [(ngModel)]="r.promotion" required maxlength="40"></div>
+              } @else {
+                <div class="col-12 mb-3"><label class="form-label" for="motifRegles">Motif de cette décision *</label>
+                  <input id="motifRegles" name="motifRegles" class="form-control" [(ngModel)]="motifRegles" required maxlength="500" placeholder="Ex. décision du conseil pédagogique du 3 mars">
+                  <small class="text-muted">Les moyennes des étudiants de cette maquette sont recalculées avec les nouvelles règles. Le motif et votre nom sont conservés.</small></div>
+              }
             </div>
+            <app-champs-regles [regles]="r.evaluation" [creditsFixes]="!modifiable"></app-champs-regles>
             <button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || enregistrement">Enregistrer</button>
             <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
           </form>
@@ -104,8 +99,8 @@
         <div class="carte-arrondie mb-3">
           <div class="carte-arrondie__entete">
             <h6 class="mb-0">Semestre {{ s.numero }}
-              <span class="badge-statut ms-2" [class.badge-statut--vert]="s.credits === m.regles.creditsParSemestre"
-                    [class.badge-statut--orange]="s.credits !== m.regles.creditsParSemestre">{{ s.credits }} / {{ m.regles.creditsParSemestre }} crédits</span>
+              <span class="badge-statut ms-2" [class.badge-statut--vert]="s.credits === m.regles.evaluation.creditsParSemestre"
+                    [class.badge-statut--orange]="s.credits !== m.regles.evaluation.creditsParSemestre">{{ s.credits }} / {{ m.regles.evaluation.creditsParSemestre }} crédits</span>
               <span class="text-muted ms-2 font-13">{{ s.heuresTotal }} h</span></h6>
             @if (modifiable) {
               <button type="button" class="btn-pill btn-pill--contour hors-impression" (click)="ouvrirUe(s.numero)">
@@ -163,7 +158,7 @@
                     </tr>
                     @for (ec of d.ecs; track ec.id) {
                       <tr class="ligne-ec">
-                        <td>{{ ec.code }} {{ ec.intitule }}</td><td></td><td></td>
+                        <td>{{ ec.code }} {{ ec.intitule }}@if (ec.poidsControleContinu !== null) { <small class="text-muted">(contrôle continu {{ ec.poidsControleContinu }} %)</small> }</td><td></td><td></td>
                         <td class="nombre">{{ ec.coefficient }}</td>
                         <td class="nombre">{{ ec.heuresCm }}</td><td class="nombre">{{ ec.heuresTd }}</td>
                         <td class="nombre">{{ ec.heuresTp }}</td><td class="nombre">{{ ec.heuresTpe }}</td>
@@ -195,6 +190,9 @@
                             <div class="col-md-1 mb-2"><label class="form-label" for="tpe" title="Travail personnel de l'étudiant">TPE (h)</label>
                               <input id="tpe" name="tpe" type="number" class="form-control" [(ngModel)]="saisieEc.ec.heuresTpe" required min="0" max="1000"></div>
                           </div>
+                          <div class="row"><div class="col-md-4 mb-2"><label class="form-label" for="ecCc">Contrôle continu de cet EC (%)</label>
+                            <input id="ecCc" name="ecCc" type="number" class="form-control" [(ngModel)]="saisieEc.ec.poidsControleContinu" min="0" max="100" step="1" [placeholder]="m.regles.evaluation.poidsControleContinu + ', comme la maquette'">
+                            <small class="text-muted">À remplir seulement s'il est différent. 100 : pas d'examen, par exemple pour un TP ou un stage.</small></div></div>
                           <button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="fe.invalid || enregistrement">Enregistrer l'EC</button>
                           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fermer()">Annuler</button>
                         </form>

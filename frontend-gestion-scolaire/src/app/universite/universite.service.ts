@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService, Role } from '@core';
 import { environment } from '../../environments/environment';
+import { ReglesEvaluationDto } from './evaluations/evaluations.model';
 import {
   EcDto,
   FormationDto,
@@ -97,6 +98,11 @@ export class UniversiteService {
 
   modifierRegles(id: string, regles: ReglesDto): Observable<MaquetteDto> {
     return this.http.put<MaquetteDto>(`${this.base}/maquettes/${id}/regles`, regles);
+  }
+
+  /** Règles d'une maquette validée, changées par une décision motivée de la direction. */
+  deciderRegles(id: string, motif: string, regles: ReglesEvaluationDto): Observable<MaquetteDto> {
+    return this.http.post<MaquetteDto>(`${this.base}/maquettes/${id}/regles`, { motif, regles });
   }
 
   supprimerMaquette(id: string): Observable<void> {

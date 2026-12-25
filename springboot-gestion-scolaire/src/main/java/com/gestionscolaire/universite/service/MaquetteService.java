@@ -9,12 +9,14 @@ import com.gestionscolaire.universite.model.Ec;
 import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.NatureUe;
+import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.FormationRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
+import com.gestionscolaire.universite.web.EvaluationDtos.DecisionReglesDto;
 import com.gestionscolaire.universite.web.UniversiteDto.EcDto;
 import com.gestionscolaire.universite.web.UniversiteDto.MaquetteDto;
 import com.gestionscolaire.universite.web.UniversiteDto.MaquetteResumeDto;
@@ -26,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +52,7 @@ public class MaquetteService {
     private final EcRepository ecRepository;
     private final FormationRepository formationRepository;
     private final StructureService structureService;
+    private final ReglesNotes reglesNotes;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -72,8 +74,8 @@ public class MaquetteService {
         Maquette maquette = maquetteRepository.save(Maquette.builder()
                 .formationId(formationId).version(versionSuivante(formationId)).promotion(promotion.trim())
                 .statut(StatutMaquette.BROUILLON)
-                .creditsParSemestre(30).poidsControleContinu(40).poidsExamen(60)
-                .seuilValidation(BigDecimal.TEN).compensationEntreUe(false).build());
+                // Celles de l'université, à adapter pour cette formation tant que la maquette est en brouillon.
+                .regles(reglesNotes.reglage().getRegles().toBuilder().build()).build());
         tracer("CREATION_MAQUETTE", maquette, formation);
         return toDto(maquette);
     }
@@ -85,10 +87,7 @@ public class MaquetteService {
         Maquette copie = maquetteRepository.save(Maquette.builder()
                 .formationId(source.getFormationId()).version(versionSuivante(source.getFormationId()))
                 .promotion(promotion.trim()).statut(StatutMaquette.BROUILLON)
-                .creditsParSemestre(source.getCreditsParSemestre())
-                .poidsControleContinu(source.getPoidsControleContinu()).poidsExamen(source.getPoidsExamen())
-                .seuilValidation(source.getSeuilValidation()).noteEliminatoire(source.getNoteEliminatoire())
-                .compensationEntreUe(source.isCompensationEntreUe()).build());
+                .regles(source.getRegles().toBuilder().build()).build());
         Map<UUID, UUID> copieParUe = new HashMap<>();
         for (Ue ue : ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(id)) {
             Ue nouvelle = ueRepository.save(Ue.builder().maquetteId(copie.getId()).semestre(ue.getSemestre())
@@ -100,7 +99,7 @@ public class MaquetteService {
             ecRepository.save(Ec.builder().maquetteId(copie.getId()).ueId(copieParUe.get(ec.getUeId()))
                     .code(ec.getCode()).intitule(ec.getIntitule()).coefficient(ec.getCoefficient())
                     .heuresCm(ec.getHeuresCm()).heuresTd(ec.getHeuresTd()).heuresTp(ec.getHeuresTp())
-                    .heuresTpe(ec.getHeuresTpe()).build());
+                    .heuresTpe(ec.getHeuresTpe()).poidsControleContinu(ec.getPoidsControleContinu()).build());
         }
         tracer("DUPLICATION_MAQUETTE", copie, formation);
         return toDto(copie);
@@ -108,18 +107,29 @@ public class MaquetteService {
 
     public MaquetteDto modifierRegles(UUID id, ReglesDto regles) {
         Maquette maquette = brouillon(id);
-        if (regles.poidsControleContinu() + regles.poidsExamen() != 100) {
-            throw new RegleGestionException("La somme des poids du contrôle continu et de l'examen doit valoir 100 %.");
-        }
-        String avant = decrireRegles(maquette);
+        String avant = ReglesNotes.decrire(maquette.getRegles());
         maquette.setPromotion(regles.promotion().trim());
-        maquette.setCreditsParSemestre(regles.creditsParSemestre());
-        maquette.setPoidsControleContinu(regles.poidsControleContinu());
-        maquette.setPoidsExamen(regles.poidsExamen());
-        maquette.setSeuilValidation(regles.seuilValidation());
-        maquette.setNoteEliminatoire(regles.noteEliminatoire());
-        maquette.setCompensationEntreUe(regles.compensationEntreUe());
-        contexte.tracer("MODIFICATION_REGLES_MAQUETTE", "Maquette", id, avant, decrireRegles(maquette));
+        maquette.setRegles(ReglesNotes.verifiees(regles.evaluation()));
+        contexte.tracer("MODIFICATION_REGLES_MAQUETTE", "Maquette", id, avant, ReglesNotes.decrire(maquette.getRegles()));
+        return toDto(maquetteRepository.save(maquette));
+    }
+
+    /**
+     * Change les règles de calcul d'une maquette validée, sur décision motivée de la direction (RG-EVA-12). Les crédits
+     * par semestre ne changent pas : ses UE ont été contrôlées avec eux.
+     */
+    public MaquetteDto deciderRegles(UUID id, DecisionReglesDto dto) {
+        Maquette maquette = verrouiller(id);
+        if (maquette.getStatut() != StatutMaquette.VALIDEE && maquette.getStatut() != StatutMaquette.ARCHIVEE) {
+            throw new RegleGestionException("Cette maquette n'est pas encore validée : ses règles se modifient directement.");
+        }
+        ReglesEvaluation regles = ReglesNotes.verifiees(dto.regles());
+        if (regles.getCreditsParSemestre() != maquette.getRegles().getCreditsParSemestre()) {
+            throw new RegleGestionException("Les crédits par semestre d'une maquette validée ne changent plus : dupliquez-la pour une nouvelle promotion.");
+        }
+        String avant = ReglesNotes.decrire(maquette.getRegles());
+        maquette.setRegles(regles);
+        contexte.tracer("DECISION_REGLES_EVALUATION", "Maquette", id, avant, ReglesNotes.decrire(regles) + " ; " + dto.motif().trim());
         return toDto(maquetteRepository.save(maquette));
     }
 
@@ -285,7 +295,7 @@ public class MaquetteService {
 
     private void verifierConforme(Maquette maquette, Formation formation) {
         List<String> anomalies = ControleMaquette.anomalies(formation.getNombreSemestres(),
-                maquette.getCreditsParSemestre(),
+                maquette.getRegles().getCreditsParSemestre(),
                 ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquette.getId()),
                 ecRepository.findByMaquetteIdOrderByCodeAsc(maquette.getId()));
         if (!anomalies.isEmpty()) {
@@ -336,6 +346,7 @@ public class MaquetteService {
         ec.setHeuresTd(dto.heuresTd());
         ec.setHeuresTp(dto.heuresTp());
         ec.setHeuresTpe(dto.heuresTpe());
+        ec.setPoidsControleContinu(dto.poidsControleContinu());
     }
 
     private static void verifierCodeLibre(List<UUID> utilisations, UUID soiMeme, String nature, String code) {
@@ -365,13 +376,8 @@ public class MaquetteService {
     }
 
     private static String decrire(Ec ec) {
-        return ec.getCode() + " " + ec.getIntitule() + ", coefficient " + ec.getCoefficient();
-    }
-
-    private static String decrireRegles(Maquette m) {
-        return "CC " + m.getPoidsControleContinu() + " %, examen " + m.getPoidsExamen() + " %, seuil "
-                + m.getSeuilValidation() + ", note éliminatoire " + m.getNoteEliminatoire() + ", compensation entre UE "
-                + (m.isCompensationEntreUe() ? "oui" : "non") + ", " + m.getCreditsParSemestre() + " crédits par semestre";
+        return ec.getCode() + " " + ec.getIntitule() + ", coefficient " + ec.getCoefficient()
+                + (ec.getPoidsControleContinu() == null ? "" : ", contrôle continu " + ec.getPoidsControleContinu() + " %");
     }
 
     static MaquetteResumeDto resume(Maquette m, Formation f) {
@@ -395,11 +401,10 @@ public class MaquetteService {
                     details);
         }).toList();
         return new MaquetteDto(m.getId(), formation, m.getVersion(), m.getStatut(),
-                new ReglesDto(m.getPromotion(), m.getCreditsParSemestre(), m.getPoidsControleContinu(),
-                        m.getPoidsExamen(), m.getSeuilValidation(), m.getNoteEliminatoire(), m.isCompensationEntreUe()),
+                new ReglesDto(m.getPromotion(), ReglesNotes.toDto(m.getRegles())),
                 semestres, semestres.stream().mapToInt(SemestreDto::credits).sum(),
                 semestres.stream().mapToInt(SemestreDto::heuresTotal).sum(),
-                ControleMaquette.anomalies(formation.nombreSemestres(), m.getCreditsParSemestre(), ues, ecs),
+                ControleMaquette.anomalies(formation.nombreSemestres(), m.getRegles().getCreditsParSemestre(), ues, ecs),
                 contexte.nomComplet(m.getSoumiseParId()), m.getSoumiseLe(),
                 contexte.nomComplet(m.getValideeParId()), m.getValideeLe(), m.getMotifRetour());
     }
@@ -408,7 +413,7 @@ public class MaquetteService {
         return new UeDetailDto(new UeDto(ue.getId(), ue.getSemestre(), ue.getCode(), ue.getIntitule(), ue.getNature(),
                 ue.getCredits(), ue.getGroupeOption()),
                 ecs.stream().map(e -> new EcDto(e.getId(), e.getCode(), e.getIntitule(), e.getCoefficient(),
-                        e.getHeuresCm(), e.getHeuresTd(), e.getHeuresTp(), e.getHeuresTpe())).toList(),
+                        e.getHeuresCm(), e.getHeuresTd(), e.getHeuresTp(), e.getHeuresTpe(), e.getPoidsControleContinu())).toList(),
                 heures(ecs));
     }
 

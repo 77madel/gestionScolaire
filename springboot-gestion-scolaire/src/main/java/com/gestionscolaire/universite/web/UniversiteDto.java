@@ -4,7 +4,8 @@ import com.gestionscolaire.universite.model.Diplome;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.TypeUnite;
-import jakarta.validation.constraints.DecimalMax;
+import com.gestionscolaire.universite.web.EvaluationDtos.ReglesEvaluationDto;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -41,14 +42,7 @@ public final class UniversiteDto {
                                boolean archivee) {
     }
 
-    /** Règles d'évaluation bornées (PR-13) ; la somme des poids est vérifiée par le service. */
-    public record ReglesDto(@NotBlank @Size(max = 40) String promotion,
-                            @NotNull @Min(1) @Max(60) Integer creditsParSemestre,
-                            @NotNull @Min(0) @Max(100) Integer poidsControleContinu,
-                            @NotNull @Min(0) @Max(100) Integer poidsExamen,
-                            @NotNull @DecimalMin("0") @DecimalMax("20") @Digits(integer = 2, fraction = 2) BigDecimal seuilValidation,
-                            @DecimalMin("0") @DecimalMax("20") @Digits(integer = 2, fraction = 2) BigDecimal noteEliminatoire,
-                            boolean compensationEntreUe) {
+    public record ReglesDto(@NotBlank @Size(max = 40) String promotion, @NotNull @Valid ReglesEvaluationDto evaluation) {
     }
 
     public record NouvelleMaquetteDto(@NotNull UUID formationId, @NotBlank @Size(max = 40) String promotion) {
@@ -78,7 +72,9 @@ public final class UniversiteDto {
                         @NotNull @Min(0) @Max(1000) Integer heuresCm,
                         @NotNull @Min(0) @Max(1000) Integer heuresTd,
                         @NotNull @Min(0) @Max(1000) Integer heuresTp,
-                        @NotNull @Min(0) @Max(1000) Integer heuresTpe) {
+                        @NotNull @Min(0) @Max(1000) Integer heuresTpe,
+                        /* Part du contrôle continu propre à cet EC, en %. Absente : celle de la maquette. */
+                        @Min(0) @Max(100) Integer poidsControleContinu) {
     }
 
     public record UeDetailDto(UeDto ue, List<EcDto> ecs, int heuresTotal) {

@@ -23,6 +23,13 @@ import { AppelComponent } from './presences/appel.component';
 import { AssiduiteComponent } from './presences/assiduite.component';
 import { JustificatifsComponent } from './presences/justificatifs.component';
 import { MesAbsencesComponent } from './presences/mes-absences.component';
+import { ReglageEvaluationComponent } from './evaluations/reglage-evaluation.component';
+import { CoursNotesComponent } from './evaluations/cours-notes.component';
+import { CoursDetailComponent } from './evaluations/cours-detail.component';
+import { FeuilleNotesComponent } from './evaluations/feuille-notes.component';
+import { CorrectionsNotesComponent } from './evaluations/corrections.component';
+import { MoyennesComponent } from './evaluations/moyennes.component';
+import { MesEpreuvesComponent } from './evaluations/mes-epreuves.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -43,6 +50,15 @@ export const APPEL_UNIVERSITE_ROUTE: Route[] = [
 ];
 
 export const MES_ABSENCES_ROUTE: Route[] = [{ path: '', component: MesAbsencesComponent }];
+
+/** Épreuves et notes d'une université, aux adresses de celles de l'école. */
+export const NOTES_UNIVERSITE_ROUTE: Route[] = [
+  { path: '', component: CoursNotesComponent },
+  { path: 'notes/:id', component: FeuilleNotesComponent },
+  { path: ':annee/:ec', component: CoursDetailComponent },
+];
+
+export const MES_EPREUVES_ROUTE: Route[] = [{ path: '', component: MesEpreuvesComponent }];
 
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
@@ -67,5 +83,8 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'jours-feries', component: ContraintesComponent },
   { path: 'assiduite', component: AssiduiteComponent },
   { path: 'justificatifs', component: JustificatifsComponent },
+  { path: 'moyennes', component: MoyennesComponent },
+  { path: 'corrections', component: CorrectionsNotesComponent },
+  { path: 'regles-evaluation', component: ReglageEvaluationComponent },
   { path: '**', component: Page404Component },
 ];

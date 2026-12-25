@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_justificatif') IS NULL THEN
+    IF to_regclass('univ_correction_note') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -312,9 +312,60 @@ BEGIN
     INSERT INTO univ_justificatif (etablissement_id, eleve_id, debut, fin, motif, statut, depose_le, depose_par_id, decide_le, decide_par_id)
     SELECT univ, e.id, min(s.debut)::date, min(s.debut)::date, 'Décès dans la famille', 'ACCEPTE', now(), scolarite, now(), scolarite
     FROM d_etudiant e JOIN univ_presence p ON p.inscription_id = e.inscription AND p.statut = 'ABSENT' JOIN d_seance s ON s.id = p.seance_id WHERE e.num = 5 GROUP BY e.id;
+
+    -- 11. Règles de calcul, épreuves et notes du semestre en cours -------------------------------------------------
+    INSERT INTO univ_reglage_evaluation (etablissement_id, credits_par_semestre, poids_controle_continu, poids_examen, seuil_validation, compensation_dans_ue, compensation_entre_ue,
+                                         absence_justifiee, ec_conserves, rattrapage_remplace, note_retenue, arrondi, delai_saisie_jours, saisie_par_personnel)
+    VALUES (univ, 30, 40, 60, 10, true, false, 'A_REMPLACER', true, 'EXAMEN', 'MEILLEURE', 'CENTIEME', 15, false);
+    -- La gestion suit d'autres règles que l'informatique : contrôle continu seul, compensation entre UE à partir de 8.
+    UPDATE univ_maquette SET poids_controle_continu = 100, poids_examen = 0, compensation_entre_ue = true, moyenne_ue_minimum = 8, rattrapage_remplace = 'MOYENNE_EC'
+    WHERE id = (SELECT maquette FROM d_formation WHERE code = 'L-GEST');
+    -- En informatique, la quatrième matière n'a pas d'examen.
+    UPDATE univ_ec SET poids_controle_continu = 100 WHERE id IN (SELECT ec FROM d_cours WHERE formation = 'L-INFO' AND rang = 4);
+
+    -- etat : A_SAISIR (aucune note), PARTIELLE (il en manque), COMPLETE. jours : ancienneté de l'épreuve.
+    CREATE TEMP TABLE d_epreuve ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS id, m.*, c.ec, c.ue, 'EC-' || f.prefixe || c.semestre || '0' || c.rang AS code, CASE m.type WHEN 'EXAMEN' THEN x.debut + 2 * m.rang - 1 ELSE least(greatest(jour - m.jours, p.debut), p.fin) END AS date_epreuve
+    FROM (VALUES ('L-INFO', 1, 1, 1, 'DEVOIR', 'Devoir 1', 40, 20, 'PARTIELLE', 21), ('L-INFO', 1, 1, 2, 'TP', 'Travaux pratiques', 60, 20, 'A_SAISIR', 2), ('L-INFO', 1, 1, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
+                 ('L-INFO', 1, 2, 1, 'INTERROGATION', 'Interrogation 1', 50, 10, 'COMPLETE', 24), ('L-INFO', 1, 2, 2, 'DEVOIR', 'Devoir', 50, 20, 'COMPLETE', 10), ('L-INFO', 1, 2, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
+                 ('L-INFO', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12),
+                 ('L-INFO', 1, 4, 1, 'DEVOIR', 'Devoir', 40, 20, 'COMPLETE', 22), ('L-INFO', 1, 4, 2, 'EXPOSE', 'Exposé', 60, 20, 'COMPLETE', 9),
+                 ('L-INFO', 2, 1, 1, 'PROJET', 'Mini-projet', 100, 20, 'COMPLETE', 8), ('L-INFO', 2, 4, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 11),
+                 ('L-GEST', 1, 1, 1, 'DEVOIR', 'Devoir 1', 50, 20, 'COMPLETE', 23), ('L-GEST', 1, 1, 2, 'DEVOIR', 'Devoir 2', 50, 20, 'COMPLETE', 9),
+                 ('L-GEST', 1, 2, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 14), ('L-GEST', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 13), ('L-GEST', 1, 4, 1, 'EXPOSE', 'Exposé', 100, 20, 'COMPLETE', 10),
+                 ('L-GEST', 1, 5, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12), ('L-GEST', 1, 6, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12)
+         ) AS m (formation, niveau, rang, ordre, type, intitule, poids, bareme, etat, jours)
+         JOIN d_formation f ON f.code = m.formation
+         JOIN d_cours c ON c.formation = m.formation AND c.semestre = 2 * m.niveau - 2 + parite AND c.rang = m.rang
+         JOIN univ_periode p ON p.annee_id = annee AND p.semestre = parite AND p.type = 'COURS'
+         JOIN univ_periode x ON x.annee_id = annee AND x.semestre = parite AND x.type = 'SESSION_NORMALE';
+    UPDATE d_epreuve SET date_epreuve = date_epreuve + CASE WHEN date_epreuve < jour THEN 1 ELSE -1 END WHERE extract(isodow FROM date_epreuve) = 7 AND type <> 'EXAMEN';
+    INSERT INTO univ_evaluation (id, etablissement_id, annee_id, ec_id, ec_code, type, intitule, date_epreuve, poids, bareme)
+    SELECT id, univ, annee, ec, code, type, intitule, date_epreuve, poids, bareme FROM d_epreuve;
+
+    -- En gestion, l'étudiant 33 a deux UE trop basses pour être compensées, le 36 en a une compensée. En informatique, le 3 a une absence justifiée à remplacer.
+    INSERT INTO univ_note (etablissement_id, evaluation_id, inscription_id, etat, valeur, version, saisie_le, saisie_par_id)
+    SELECT univ, n.epreuve, n.inscription, n.etat, CASE n.etat WHEN 'NOTE' THEN n.valeur END, 1, n.date_epreuve + time '18:00', n.auteur
+    FROM (SELECT v.id AS epreuve, e.inscription, v.date_epreuve, (SELECT t.utilisateur_id FROM univ_affectation a JOIN enseignant t ON t.id = a.enseignant_id WHERE a.ec_id = v.ec AND t.utilisateur_id IS NOT NULL LIMIT 1) AS auteur,
+                 CASE WHEN v.formation = 'L-INFO' AND v.rang = 3 AND e.num = 3 THEN 'ABSENT_JUSTIFIE' WHEN v.formation = 'L-INFO' AND v.rang = 2 AND v.ordre = 1 AND e.num = 5 THEN 'ABSENT'
+                      WHEN v.formation = 'L-INFO' AND v.rang = 4 AND v.ordre = 2 AND e.num = 7 THEN 'NON_REMISE' ELSE 'NOTE' END AS etat,
+                 v.bareme / 20.0 * CASE WHEN e.num = 33 AND v.rang IN (1, 2) THEN 6 + v.ordre * 0.5 WHEN e.num = 36 THEN CASE v.rang WHEN 2 THEN 9 ELSE 13 END
+                                        ELSE CASE v.formation WHEN 'L-GEST' THEN 10 ELSE 7 END + (e.num * e.num * 7 + e.num * 3 + v.rang * 13 + v.ordre * 5) % 17 / 2.0 END AS valeur
+          FROM d_epreuve v JOIN univ_inscription_ue u ON u.ue_id = v.ue JOIN d_etudiant e ON e.inscription = u.inscription_id
+          WHERE e.statut = 'VALIDEE' AND e.num < 39 AND (v.etat = 'COMPLETE' OR v.etat = 'PARTIELLE' AND e.num % 5 <> 0)) n;
+
+    INSERT INTO univ_controle_notes (etablissement_id, annee_id, ec_code, session, statut, transmis_par_id, transmis_le, verrouille_par_id, verrouille_le)
+    SELECT univ, annee, code, 1, CASE WHEN formation = 'L-INFO' AND niveau = 2 THEN 'TRANSMIS' ELSE 'VERROUILLE' END, NULL, now() - interval '2 days',
+           CASE WHEN formation = 'L-INFO' AND niveau = 2 THEN NULL ELSE responsable END, CASE WHEN formation = 'L-INFO' AND niveau = 2 THEN NULL ELSE now() - interval '1 day' END
+    FROM (SELECT DISTINCT formation, niveau, code FROM d_epreuve WHERE formation = 'L-GEST' OR rang = 4) c;
+    -- L'enseignant s'est trompé sur une note déjà verrouillée : la correction attend une décision.
+    INSERT INTO univ_correction_note (etablissement_id, evaluation_id, inscription_id, ancien_etat, ancienne_valeur, nouvel_etat, nouvelle_valeur, motif, statut, demandee_par_id, demandee_le)
+    SELECT univ, v.id, e.inscription, n.etat, n.valeur, 'NOTE', least(n.valeur + 2, 20), 'Erreur d''addition sur la copie', 'DEMANDEE', scolarite, now()
+    FROM d_epreuve v JOIN d_etudiant e ON e.num = 2 JOIN univ_note n ON n.evaluation_id = v.id AND n.inscription_id = e.inscription WHERE v.formation = 'L-INFO' AND v.niveau = 1 AND v.rang = 4 AND v.ordre = 1;
 END
 $demo$;
 
 SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_inscription WHERE etablissement_id = e.id) || ' inscriptions, '
-       || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels.' AS resultat
+       || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels, '
+       || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

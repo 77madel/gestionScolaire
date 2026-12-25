@@ -20,4 +20,7 @@ public interface EcRepository extends JpaRepository<Ec, UUID> {
     List<UUID> idsUtilisantLeCode(UUID etablissementId, UUID formationId, UUID maquetteId, String code);
 
     List<Ec> findByUeId(UUID ueId);
+
+    /** Le même EC dans toutes les versions de sa maquette. */
+    List<Ec> findByEtablissementIdAndCodeIgnoreCase(UUID etablissementId, String code);
 }

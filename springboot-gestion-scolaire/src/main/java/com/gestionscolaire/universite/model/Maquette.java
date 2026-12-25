@@ -4,7 +4,6 @@ import com.gestionscolaire.model.EntiteEtablissement;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -37,24 +36,9 @@ public class Maquette extends EntiteEtablissement {
     @Column(nullable = false, length = 12)
     private StatutMaquette statut;
 
-    @Column(name = "credits_par_semestre", nullable = false)
-    private int creditsParSemestre;
-
-    @Column(name = "poids_controle_continu", nullable = false)
-    private int poidsControleContinu;
-
-    @Column(name = "poids_examen", nullable = false)
-    private int poidsExamen;
-
-    @Column(name = "seuil_validation", nullable = false)
-    private BigDecimal seuilValidation;
-
-    /** Absente : aucune note éliminatoire. */
-    @Column(name = "note_eliminatoire")
-    private BigDecimal noteEliminatoire;
-
-    @Column(name = "compensation_entre_ue", nullable = false)
-    private boolean compensationEntreUe;
+    @Embedded
+    @Builder.Default
+    private ReglesEvaluation regles = new ReglesEvaluation();
 
     @Column(name = "soumise_par_id")
     private UUID soumiseParId;

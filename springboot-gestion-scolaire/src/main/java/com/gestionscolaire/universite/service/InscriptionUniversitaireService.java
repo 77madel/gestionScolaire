@@ -409,7 +409,7 @@ public class InscriptionUniversitaireService {
                             .map(ue -> new UeSuivieDto(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(),
                                     ue.getNature() != NatureUe.OPTIONNELLE, ue.getGroupeOption(), suivies.contains(ue.getId()))).toList();
                     return new SemestreSuiviDto(numero, lignes.stream().filter(UeSuivieDto::suivie).mapToInt(UeSuivieDto::credits).sum(),
-                            maquette.getCreditsParSemestre(), lignes);
+                            maquette.getRegles().getCreditsParSemestre(), lignes);
                 }).toList();
     }
 

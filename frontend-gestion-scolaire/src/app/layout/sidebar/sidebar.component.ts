@@ -20,7 +20,7 @@ import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService, MonCompteService, ProfilService, Role } from '@core';
 import { SidebarService } from './sidebar.service';
-import { MENU_UNIVERSITE } from '../../universite/menu-universite';
+import { MENU_ENSEIGNANT_UNIVERSITE, MENU_ETUDIANT, MENU_UNIVERSITE } from '../../universite/menu-universite';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
 const LIBELLES_ROLE: Record<Role, string> = {
@@ -333,10 +333,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const role = this.authService.sessionValue?.role;
     if (role === Role.ELEVE) {
       this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
+      this.siUniversite(MENU_ETUDIANT);
     } else if (role === Role.PARENT) {
       this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_GUIDE];
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];
+      this.siUniversite(MENU_ENSEIGNANT_UNIVERSITE);
     } else if (role === Role.SUPER_ADMIN) {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
@@ -368,6 +370,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           });
         }
       },
+    });
+  }
+  /** Remplace le menu de l'école une fois le profil connu. */
+  private siUniversite(menu: RouteInfo[]) {
+    this.profilService.charger().subscribe(() => {
+      if (this.profilService.moduleActif('LMD')) this.sidebarItems = [...menu, MENU_GUIDE];
     });
   }
   ngOnDestroy() {

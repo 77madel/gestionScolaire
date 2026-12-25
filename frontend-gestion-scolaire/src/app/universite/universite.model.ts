@@ -1,3 +1,5 @@
+import { ReglesEvaluationDto } from './evaluations/evaluations.model';
+
 /** Miroir de com.gestionscolaire.universite.web.UniversiteDto (backend). */
 export type TypeUnite = 'FACULTE' | 'INSTITUT' | 'ECOLE' | 'DEPARTEMENT';
 export type Diplome = 'LICENCE' | 'LICENCE_PRO' | 'MASTER' | 'DOCTORAT' | 'AUTRE';
@@ -39,12 +41,7 @@ export interface MaquetteResumeDto {
 
 export interface ReglesDto {
   promotion: string;
-  creditsParSemestre: number;
-  poidsControleContinu: number;
-  poidsExamen: number;
-  seuilValidation: number;
-  noteEliminatoire: number | null;
-  compensationEntreUe: boolean;
+  evaluation: ReglesEvaluationDto;
 }
 
 export interface UeDto {
@@ -66,6 +63,8 @@ export interface EcDto {
   heuresTd: number;
   heuresTp: number;
   heuresTpe: number;
+  /** Part du contrôle continu propre à cet EC, en %. Absente : celle de la maquette. */
+  poidsControleContinu: number | null;
 }
 
 export interface UeDetailDto {

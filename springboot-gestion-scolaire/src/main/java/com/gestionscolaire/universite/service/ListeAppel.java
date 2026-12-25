@@ -61,7 +61,8 @@ class ListeAppel {
         return attendus;
     }
 
-    private Set<UUID> actives(Collection<UUID> inscriptionIds) {
+    /** Inscriptions validées dont l'étudiant est présent. */
+    Set<UUID> actives(Collection<UUID> inscriptionIds) {
         List<InscriptionUniversitaire> validees = inscriptionRepository.findAllById(inscriptionIds).stream()
                 .filter(i -> i.getStatut() == StatutInscription.VALIDEE).toList();
         Map<UUID, Eleve> presents = situationService.presents(
@@ -78,7 +79,7 @@ class ListeAppel {
     }
 
     /** Codes des UE choisies, par inscription. */
-    private Map<UUID, Set<String>> choix(Collection<UUID> inscriptionIds) {
+    Map<UUID, Set<String>> choix(Collection<UUID> inscriptionIds) {
         List<InscriptionUe> choisies = inscriptionUeRepository.findByInscriptionIdIn(inscriptionIds);
         Map<UUID, String> codes = ueRepository.findAllById(choisies.stream().map(InscriptionUe::getUeId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Ue::getId, Ue::getCode));

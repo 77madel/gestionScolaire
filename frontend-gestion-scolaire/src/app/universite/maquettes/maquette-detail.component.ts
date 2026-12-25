@@ -8,11 +8,12 @@ import Swal from 'sweetalert2';
 import { confirmer, demanderTexte } from '../confirmation';
 import { EcDto, LIBELLES_NATURE_UE, MaquetteDto, NatureUe, ReglesDto, STATUTS_MAQUETTE, UeDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
+import { ChampsReglesComponent } from '../evaluations/champs-regles.component';
 
 /** Contenu d'une maquette : semestres, UE, EC, règles d'évaluation et circuit de validation. */
 @Component({
   selector: 'app-maquette-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsReglesComponent],
   templateUrl: './maquette-detail.component.html',
   styleUrls: ['../universite.scss', './maquette-detail.component.scss'],
 })
@@ -23,6 +24,8 @@ export class MaquetteDetailComponent implements OnInit {
   enregistrement = false;
   /** Un seul formulaire ouvert à la fois. */
   saisieRegles: ReglesDto | null = null;
+  /** Exigé quand la maquette est déjà validée. */
+  motifRegles = '';
   saisieUe: UeDto | null = null;
   saisieEc: { ueId: string; ec: EcDto } | null = null;
   readonly statuts = STATUTS_MAQUETTE;
@@ -46,6 +49,11 @@ export class MaquetteDetailComponent implements OnInit {
     return this.universite.peutComposer && this.maquette?.statut === 'BROUILLON';
   }
 
+  /** La direction peut encore changer les règles de calcul d'une maquette validée, avec un motif (RG-EVA-12). */
+  get reglesDecidables(): boolean {
+    return this.universite.peutValider && ['VALIDEE', 'ARCHIVEE'].includes(this.maquette?.statut ?? '');
+  }
+
   fermer(): void {
     this.saisieRegles = null;
     this.saisieUe = null;
@@ -55,7 +63,8 @@ export class MaquetteDetailComponent implements OnInit {
 
   ouvrirRegles(regles: ReglesDto): void {
     this.fermer();
-    this.saisieRegles = { ...regles };
+    this.saisieRegles = { promotion: regles.promotion, evaluation: { ...regles.evaluation } };
+    this.motifRegles = '';
   }
 
   ouvrirUe(semestre: number, ue?: UeDto): void {
@@ -69,13 +78,14 @@ export class MaquetteDetailComponent implements OnInit {
     this.fermer();
     this.saisieEc = {
       ueId,
-      ec: ec ? { ...ec } : { code: '', intitule: '', coefficient: 1, heuresCm: 0, heuresTd: 0, heuresTp: 0, heuresTpe: 0 },
+      ec: ec ? { ...ec } : { code: '', intitule: '', coefficient: 1, heuresCm: 0, heuresTd: 0, heuresTp: 0, heuresTpe: 0, poidsControleContinu: null },
     };
   }
 
   enregistrerRegles(): void {
     if (!this.maquette || !this.saisieRegles) return;
-    this.enregistrer(this.universite.modifierRegles(this.maquette.id, this.saisieRegles));
+    this.enregistrer(this.modifiable ? this.universite.modifierRegles(this.maquette.id, this.saisieRegles)
+      : this.universite.deciderRegles(this.maquette.id, this.motifRegles, this.saisieRegles.evaluation));
   }
 
   enregistrerUe(): void {

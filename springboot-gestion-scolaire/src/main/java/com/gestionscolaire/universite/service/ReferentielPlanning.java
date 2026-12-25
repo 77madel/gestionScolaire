@@ -91,10 +91,14 @@ class ReferentielPlanning {
 
     /** Dates de cours d'un semestre : le calendrier de la formation s'il existe, sinon le calendrier commun. */
     PeriodeCoursDto periode(UUID anneeId, UUID formationId, int semestre) {
+        return periode(anneeId, formationId, semestre, TypePeriode.COURS);
+    }
+
+    PeriodeCoursDto periode(UUID anneeId, UUID formationId, int semestre, TypePeriode type) {
         List<PeriodeUniversitaire> toutes = periodeRepository.findByAnneeId(anneeId);
         UUID calendrier = toutes.stream().anyMatch(p -> formationId.equals(p.getFormationId())) ? formationId : null;
         int parite = semestre % 2 == 1 ? 1 : 2;
-        return toutes.stream().filter(p -> Objects.equals(p.getFormationId(), calendrier) && p.getSemestre() == parite && p.getType() == TypePeriode.COURS)
+        return toutes.stream().filter(p -> Objects.equals(p.getFormationId(), calendrier) && p.getSemestre() == parite && p.getType() == type)
                 .findFirst().map(p -> new PeriodeCoursDto(p.getDebut(), p.getFin())).orElse(null);
     }
 

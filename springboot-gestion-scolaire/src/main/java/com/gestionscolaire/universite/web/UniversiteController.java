@@ -5,6 +5,7 @@ import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.MaquetteService;
 import com.gestionscolaire.universite.service.StructureService;
 import com.gestionscolaire.universite.service.TableauBordUniversiteService;
+import com.gestionscolaire.universite.web.EvaluationDtos.DecisionReglesDto;
 import com.gestionscolaire.universite.web.UniversiteDto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -132,6 +133,11 @@ public class UniversiteController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimerMaquette(@PathVariable UUID id) {
         maquetteService.supprimer(id);
+    }
+
+    @PostMapping("/maquettes/{id}/regles")
+    public MaquetteDto deciderRegles(@PathVariable UUID id, @Valid @RequestBody DecisionReglesDto dto) {
+        return maquetteService.deciderRegles(id, dto);
     }
 
     @PostMapping("/maquettes/{id}/soumettre")

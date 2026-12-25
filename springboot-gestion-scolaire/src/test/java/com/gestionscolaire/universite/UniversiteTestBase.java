@@ -41,7 +41,7 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
 
     @BeforeEach
     void preparer() throws Exception {
-        for (String table : new String[]{"univ_justificatif", "univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_versement", "univ_inscription",
+        for (String table : new String[]{"univ_correction_note", "univ_note", "univ_evaluation", "univ_controle_notes", "univ_reglage_evaluation", "univ_justificatif", "univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_versement", "univ_inscription",
                 "univ_candidature_piece", "univ_candidature", "univ_campagne_piece", "univ_campagne", "univ_groupe",
                 "univ_tarif", "univ_periode", "univ_annee", "univ_ec", "univ_ue", "univ_maquette", "univ_formation"}) {
             jdbc.update("DELETE FROM " + table);
@@ -91,8 +91,15 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
     }
 
     protected static Map<String, Object> regles(int seuil, int controleContinu, int examen) {
-        return Map.of("promotion", "2026-2027", "creditsParSemestre", 30, "poidsControleContinu", controleContinu,
-                "poidsExamen", examen, "seuilValidation", seuil, "compensationEntreUe", false);
+        return Map.of("promotion", "2026-2027", "evaluation", reglesDeCalcul(seuil, controleContinu, examen));
+    }
+
+    /** Règles par défaut du cahier des charges, à compléter selon le test. */
+    protected static Map<String, Object> reglesDeCalcul(int seuil, int controleContinu, int examen) {
+        Map<String, Object> regles = new HashMap<>(Map.of("creditsParSemestre", 30, "poidsControleContinu", controleContinu, "poidsExamen", examen, "seuilValidation", seuil,
+                "compensationDansUe", true, "compensationEntreUe", false, "absenceJustifiee", "A_REMPLACER", "ecConserves", true));
+        regles.putAll(Map.of("rattrapageRemplace", "EXAMEN", "noteRetenue", "MEILLEURE", "arrondi", "CENTIEME"));
+        return regles;
     }
 
     protected JsonNode creer(String jeton, String chemin, Object corps) throws Exception {

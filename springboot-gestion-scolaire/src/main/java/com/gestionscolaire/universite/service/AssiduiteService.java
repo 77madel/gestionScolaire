@@ -95,7 +95,7 @@ public class AssiduiteService {
     }
 
     /** Inscrits dans l'année d'études de ce semestre, et ceux d'une autre année qui y suivent un groupe. */
-    private List<InscriptionUniversitaire> inscriptions(UUID anneeId, UUID formationId, int semestre) {
+    List<InscriptionUniversitaire> inscriptions(UUID anneeId, UUID formationId, int semestre) {
         List<UUID> groupes = groupeRepository.findByAnneeIdOrderByFormationIdAscSemestreAscTypeAscCodeAsc(anneeId).stream()
                 .filter(g -> g.getFormationId().equals(formationId) && g.getSemestre() == semestre).map(Groupe::getId).toList();
         Map<UUID, InscriptionUniversitaire> inscriptions = inscriptionRepository.findAllById(membreRepository.findByGroupeIdIn(groupes).stream()
