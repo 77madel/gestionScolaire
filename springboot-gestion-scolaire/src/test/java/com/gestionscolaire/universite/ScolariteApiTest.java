@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -113,6 +114,28 @@ class ScolariteApiTest extends UniversiteTestBase {
         assertThat(lire(direction, post(url + "/ouvrir")).at("/annee/etat").asText()).isEqualTo("PREPARATION");
         appeler(direction, put(url), dates).andExpect(status().isOk());
         assertThat(lire(direction, post(url + "/ouvrir")).at("/annee/etat").asText()).isEqualTo("OUVERTE");
+    }
+
+    @Test
+    void lesDatesSeCorrigentMemeSiLeCalendrierDeborde() throws Exception {
+        String url = API + "/annees/" + annee(0);
+        String id = url.substring(url.lastIndexOf('/') + 1);
+        calendrier(id, "", 0);
+        Map<String, Object> courte = Map.of("libelle", debut(0).getYear() + "-" + (debut(0).getYear() + 1),
+                "dateDebut", debut(0).toString(), "dateFin", debut(0).plusDays(220).toString());
+
+        appeler(direction, put(url), courte).andExpect(status().isOk());
+        assertThat(lire(direction, get(url)).get("manques").toString()).contains("rattrapage du semestre 2").doesNotContain("cours du semestre");
+        appeler(direction, post(url + "/ouvrir"), null).andExpect(status().isConflict());
+
+        // Une année ouverte garde un calendrier juste : le refus nomme la période.
+        Map<String, Object> longue = new HashMap<>(courte);
+        longue.put("dateFin", debut(0).plusDays(330).toString());
+        appeler(direction, put(url), longue).andExpect(status().isOk());
+        lire(direction, post(url + "/ouvrir"));
+        String refus = appeler(direction, put(url), courte).andExpect(status().isConflict()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(refus).contains("rattrapage du semestre 2");
     }
 
     @Test

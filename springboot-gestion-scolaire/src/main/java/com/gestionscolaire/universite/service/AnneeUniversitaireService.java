@@ -92,17 +92,20 @@ public class AnneeUniversitaireService {
         return detail(annee.getId());
     }
 
+    /** Avant l'ouverture, un calendrier qui déborde n'empêche pas de corriger les dates : ses périodes sont signalées dans les manques. */
     public AnneeDetailDto modifier(UUID id, AnneeSaisieDto dto) {
         AnneeScolaire annee = nonCloturee(id);
         String avant = decrire(annee);
         verifierLibelleLibre(dto.libelle().trim(), id);
         verifierDates(dto);
-        if (etat(id) == EtatAnnee.OUVERTE && dto.dateDebut().isAfter(LocalDate.now())) {
+        boolean ouverte = etat(id) == EtatAnnee.OUVERTE;
+        if (ouverte && dto.dateDebut().isAfter(LocalDate.now())) {
             throw new RegleGestionException("Cette année est ouverte : son début ne peut pas être dans le futur.");
         }
-        if (periodeRepository.findByAnneeId(id).stream()
-                .anyMatch(p -> p.getDebut().isBefore(dto.dateDebut()) || p.getFin().isAfter(dto.dateFin()))) {
-            throw new RegleGestionException("Une période du calendrier sortirait de ces dates : modifiez d'abord le calendrier.");
+        List<String> horsAnnee = periodesHorsAnnee(calendriers(id), dto.dateDebut(), dto.dateFin());
+        if (ouverte && !horsAnnee.isEmpty()) {
+            throw new RegleGestionException("Cette année est ouverte. Modifiez d'abord son calendrier, qui sort de ces dates : "
+                    + String.join(" ; ", horsAnnee) + ".");
         }
         annee.setLibelle(dto.libelle().trim());
         annee.setDateDebut(dto.dateDebut());
@@ -236,6 +239,16 @@ public class AnneeUniversitaireService {
         }
     }
 
+    private static List<String> periodesHorsAnnee(List<CalendrierDto> calendriers, LocalDate debut, LocalDate fin) {
+        return calendriers.stream().flatMap(c -> c.periodes().stream()
+                .filter(p -> p.debut().isBefore(debut) || p.fin().isAfter(fin))
+                .map(p -> cible(c) + ", " + nom(p).toLowerCase() + " (du " + p.debut().format(DATE) + " au " + p.fin().format(DATE) + ")")).toList();
+    }
+
+    private static String cible(CalendrierDto calendrier) {
+        return calendrier.formationId() == null ? "Calendrier commun" : "Calendrier de « " + calendrier.formationIntitule() + " »";
+    }
+
     private static LocalDate debutCours(Map<TypePeriode, PeriodeDto> semestre) {
         PeriodeDto cours = semestre == null ? null : semestre.get(TypePeriode.COURS);
         return cours == null ? null : cours.debut();
@@ -278,8 +291,11 @@ public class AnneeUniversitaireService {
         if (depasseDouzeMois(annee.getDateDebut(), annee.getDateFin())) {
             manques.add("L'année dure plus de douze mois : corrigez ses dates.");
         }
-        for (CalendrierDto calendrier : calendriers(anneeId)) {
-            String cible = calendrier.formationId() == null ? "Calendrier commun" : "Calendrier de « " + calendrier.formationIntitule() + " »";
+        List<CalendrierDto> calendriers = calendriers(anneeId);
+        periodesHorsAnnee(calendriers, annee.getDateDebut(), annee.getDateFin())
+                .forEach(p -> manques.add(p + " : hors de l'année, à corriger dans le calendrier."));
+        for (CalendrierDto calendrier : calendriers) {
+            String cible = cible(calendrier);
             for (int semestre = 1; semestre <= 2; semestre++) {
                 for (TypePeriode type : List.of(TypePeriode.COURS, TypePeriode.SESSION_NORMALE)) {
                     int numero = semestre;

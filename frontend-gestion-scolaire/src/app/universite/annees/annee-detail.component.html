@@ -124,7 +124,7 @@
                     <td>@if (s === 1) { <strong>{{ c.formationIntitule || 'Commun à toutes les formations' }}</strong> }</td>
                     <td>{{ s }}</td>
                     @for (t of $any(['COURS', 'SESSION_NORMALE', 'RATTRAPAGE']); track t) {
-                      <td>@if (periode(c, s, t); as p) { {{ p.debut | date: 'dd/MM/yy' }} au {{ p.fin | date: 'dd/MM/yy' }} } @else { <span class="text-muted">à saisir</span> }</td>
+                      <td>@if (periode(c, s, t); as p) { <span [class.text-danger]="p.debut < d.annee.dateDebut || p.fin > d.annee.dateFin">{{ p.debut | date: 'dd/MM/yy' }} au {{ p.fin | date: 'dd/MM/yy' }}</span> } @else { <span class="text-muted">à saisir</span> }</td>
                     }
                     <td class="text-end text-nowrap">
                       @if (s === 1 && modifiable) {
