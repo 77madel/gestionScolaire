@@ -9,10 +9,11 @@ import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { CandidatureEnLigneComponent } from './candidature-en-ligne/candidature-en-ligne.component';
 import { CartesComponent } from './cartes/cartes.component';
+import { DepartsComponent } from './departs/departs.component';
 import { DossierEnLigneDto } from './candidature-en-ligne/candidature-en-ligne.service';
 import { ReinscriptionsComponent, etatReinscription } from './inscriptions/reinscriptions.component';
 import { ImportClasseurComponent } from './import-classeur.component';
-import { AnneeDetailDto, AnneeDto, AttenduDto, CarteDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
+import { AnneeDetailDto, AnneeDto, AttenduDto, CarteDto, DepartDto, EtudiantTrouveDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
 import { UniversiteService } from './universite.service';
 
@@ -108,7 +109,7 @@ describe('Scolarité université', () => {
           { ueId: 'u3', code: 'ARA', intitule: 'Arabe', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: false },
           { ueId: 'u4', code: 'SPO', intitule: 'Sport', credits: 6, obligatoire: false, groupeOption: 'Libre', suivie: true },
         ] }],
-        ...champs,
+        situation: 'PRESENT', ...champs,
       } as InscriptionDto;
       const service = jasmine.createSpyObj('ScolariteService', ['inscription', 'choisirOptions'], { peutGerer: true, estDirection: false });
       service.inscription.and.returnValue(of(inscription));
@@ -195,6 +196,20 @@ describe('Scolarité université', () => {
     expect([...page.choisies]).toEqual([cartes[0]]);
     page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2020-08-31' } as AnneeDto);
     expect(page.selectionnable(cartes[0])).toBeFalse();
+  });
+
+  it('un départ ne propose ni motif par défaut, ni exclusion à la scolarité', () => {
+    const etudiant = { eleveId: 'e', nom: 'Diallo', prenom: 'Awa', matricule: 'M1', situation: 'PRESENT', dateMin: '2026-10-05' } as EtudiantTrouveDto;
+    const service = { peutGerer: true, estDirection: false, departs: () => of([]), chercherEtudiant: () => of(etudiant) };
+    const acces = { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ matricule: 'M1' }) } } };
+    TestBed.configureTestingModule({ imports: [DepartsComponent], providers: [...providersDeTest, acces, { provide: ScolariteService, useValue: service }] });
+    const fixture = TestBed.createComponent(DepartsComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.saisie).toEqual(jasmine.objectContaining({ type: null, motif: null, dateEffet: '' }));
+    expect(page.motifsPossibles).toEqual(['ABANDON', 'TRANSFERT', 'DECES']);
+    expect(page.aDecider({ dateRetour: null, retourPrevu: '2020-01-01' } as DepartDto)).toBeTrue();
+    expect(page.aDecider({ dateRetour: '2020-01-02', retourPrevu: '2020-01-01' } as DepartDto)).toBeFalse();
   });
 
   describe('réinscriptions en ligne', () => {

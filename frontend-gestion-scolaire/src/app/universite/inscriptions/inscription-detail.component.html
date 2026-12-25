@@ -17,11 +17,12 @@
       <div class="carte-arrondie mb-3">
         <div class="carte-arrondie__entete flex-wrap">
           <div>
-            <h5 class="mb-1">{{ i.prenom }} {{ i.nom }} <span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span></h5>
+            <h5 class="mb-1">{{ i.prenom }} {{ i.nom }} <span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span>
+              @if (i.situation !== 'PRESENT') { <span [class]="situations[i.situation].badge">{{ situations[i.situation].libelle }}</span> }</h5>
             <div class="text-muted">Matricule {{ i.matricule }}. {{ i.formationIntitule }}, année {{ i.niveau }}, {{ i.annee }}.</div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            @if (modifiable && i.statut === 'EN_ATTENTE') {
+            @if (modifiable && i.statut === 'EN_ATTENTE' && i.situation === 'PRESENT') {
               <button type="button" class="btn-pill btn-pill--plein" (click)="valider(i)" [disabled]="!peutValider"
                       [title]="peutValider ? '' : 'Le minimum n\'est pas encore versé'">
                 <i-feather name="check" class="icon-16"></i-feather> Valider</button>
@@ -29,6 +30,10 @@
             @if (i.statut === 'VALIDEE') {
               <button type="button" class="btn-pill btn-pill--plein" (click)="scolarite.telechargerCertificat(i)">
                 <i-feather name="file-text" class="icon-16"></i-feather> Certificat</button>
+            }
+            @if (scolarite.peutGerer && (i.statut !== 'ANNULEE' || i.situation !== 'PRESENT')) {
+              <a class="btn-pill btn-pill--contour" routerLink="/universite/departs" [queryParams]="{ matricule: i.matricule }">
+                <i-feather name="log-out" class="icon-16"></i-feather> {{ i.situation === 'PRESENT' ? 'Sortie ou suspension' : 'Voir le départ' }}</a>
             }
             @if (scolarite.estDirection && i.statut !== 'ANNULEE') {
               <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(i)">

@@ -6,7 +6,6 @@ import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
-import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.pdf.CartePdfGenerator;
 import com.gestionscolaire.regles.ModeleCarte;
 import com.gestionscolaire.repository.EleveRepository;
@@ -18,6 +17,7 @@ import com.gestionscolaire.universite.model.CarteEtudiant;
 import com.gestionscolaire.universite.model.EtatCarte;
 import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
+import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.repository.CarteEtudiantRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
@@ -61,6 +61,7 @@ public class CarteEtudiantService {
     private final StructureService structureService;
     private final StorageService storageService;
     private final SecurityService securityService;
+    private final SituationService situationService;
     private final AccesPublic accesPublic;
     private final ContexteUniversite contexte;
 
@@ -83,8 +84,8 @@ public class CarteEtudiantService {
     private List<CarteDto> cartes(UUID anneeId) {
         AnneeScolaire annee = anneeService.annee(anneeId);
         List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.VALIDEE);
-        Map<UUID, Eleve> eleves = eleveRepository.findAllById(inscriptions.stream().map(InscriptionUniversitaire::getEleveId).distinct().toList())
-                .stream().filter(e -> e.getStatutScolarite() != StatutScolarite.SORTI).collect(Collectors.toMap(Eleve::getId, Function.identity()));
+        Map<UUID, Eleve> eleves = situationService.presents(eleveRepository.findAllById(
+                inscriptions.stream().map(InscriptionUniversitaire::getEleveId).distinct().toList()));
         Map<UUID, FormationDto> formations = structureService.formations().stream().collect(Collectors.toMap(FormationDto::id, Function.identity()));
         // Lues de la plus ancienne à la plus récente : la dernière l'emporte.
         Map<UUID, CarteEtudiant> dernieres = carteRepository.findByInscriptionIdInOrderByVersion(
@@ -102,7 +103,7 @@ public class CarteEtudiantService {
     }
 
     private static SuiviCarte suivi(CarteEtudiant derniere, String contenuActuel) {
-        if (derniere == null) {
+        if (derniere == null || derniere.getEtat() == EtatCarte.ANNULEE) {
             return SuiviCarte.A_IMPRIMER;
         }
         if (derniere.getEtat() == EtatCarte.PERDUE) {
@@ -158,8 +159,8 @@ public class CarteEtudiantService {
     }
 
     private Eleve etudiant(InscriptionUniversitaire i) {
-        Eleve eleve = eleveRepository.findById(i.getEleveId()).filter(e -> e.getStatutScolarite() != StatutScolarite.SORTI)
-                .orElseThrow(() -> new RegleGestionException("Un des étudiants choisis a quitté l'université."));
+        Eleve eleve = eleveRepository.findById(i.getEleveId()).orElseThrow(() -> new ResourceNotFoundException("Étudiant", i.getEleveId()));
+        situationService.exigerPresent(eleve);
         if (i.getStatut() != StatutInscription.VALIDEE) {
             throw new RegleGestionException("L'inscription de " + eleve.getPrenom() + " " + eleve.getNom() + " n'est pas validée.");
         }
@@ -209,6 +210,14 @@ public class CarteEtudiantService {
         contexte.tracer("PERTE_CARTE", "CarteEtudiant", carte.getId(), null, "version " + carte.getVersion());
     }
 
+    /** Une sortie annule les cartes en cours (PR-09). */
+    void annuler(List<UUID> inscriptionIds) {
+        List<CarteEtudiant> actives = carteRepository.findByInscriptionIdInOrderByVersion(inscriptionIds).stream()
+                .filter(c -> c.getEtat() == EtatCarte.ACTIVE).toList();
+        actives.forEach(c -> c.setEtat(EtatCarte.ANNULEE));
+        carteRepository.saveAll(actives);
+    }
+
     private CarteEtudiant derniere(UUID inscriptionId) {
         List<CarteEtudiant> cartes = carteRepository.findByInscriptionIdInOrderByVersion(List.of(inscriptionId));
         return cartes.isEmpty() ? null : cartes.get(cartes.size() - 1);
@@ -234,19 +243,19 @@ public class CarteEtudiantService {
             // Absent si son dossier est à la corbeille.
             Eleve eleve = eleveRepository.findById(i.getEleveId()).orElseThrow(() -> new ResourceNotFoundException("Cette carte n'existe plus."));
             AnneeScolaire annee = anneeService.annee(i.getAnneeId());
-            return new ControleDto(etat(carte, i, eleve, annee), accesPublic.nomUniversite(), eleve.getMatricule(), eleve.getNom(),
+            return new ControleDto(etat(carte, i, situationService.situation(eleve), annee), accesPublic.nomUniversite(), eleve.getMatricule(), eleve.getNom(),
                     eleve.getPrenom(), structureService.formation(i.getFormationId()).getIntitule(), i.getNiveau(), annee.getLibelle(), annee.getDateFin());
         });
     }
 
-    private static ControleCarte etat(CarteEtudiant carte, InscriptionUniversitaire i, Eleve eleve, AnneeScolaire annee) {
+    private static ControleCarte etat(CarteEtudiant carte, InscriptionUniversitaire i, Situation situation, AnneeScolaire annee) {
         if (carte.getEtat() == EtatCarte.PERDUE) {
             return ControleCarte.PERDUE;
         }
-        if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
-            return ControleCarte.SORTI;
+        if (situation != Situation.PRESENT) {
+            return situation == Situation.SORTI ? ControleCarte.SORTI : ControleCarte.SUSPENDU;
         }
-        if (i.getStatut() != StatutInscription.VALIDEE) {
+        if (i.getStatut() != StatutInscription.VALIDEE || carte.getEtat() == EtatCarte.ANNULEE) {
             return ControleCarte.ANNULEE;
         }
         if (carte.getEtat() == EtatCarte.REMPLACEE) {

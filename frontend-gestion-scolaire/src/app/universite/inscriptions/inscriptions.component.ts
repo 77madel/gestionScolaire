@@ -12,6 +12,7 @@ import {
   InscriptionResumeDto,
   LIBELLES_TYPE_INSCRIPTION,
   ReinscriptionDto,
+  SITUATIONS,
   STATUTS_INSCRIPTION,
   StatutInscription,
   niveauxDe,
@@ -42,6 +43,7 @@ export class InscriptionsComponent implements OnInit {
   importOuvert = false;
   cibleImport: CibleImport | null = null;
   readonly statuts = STATUTS_INSCRIPTION;
+  readonly situations = SITUATIONS;
   readonly codes = Object.keys(STATUTS_INSCRIPTION) as StatutInscription[];
   readonly types = LIBELLES_TYPE_INSCRIPTION;
 

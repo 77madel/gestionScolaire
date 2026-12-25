@@ -40,7 +40,7 @@ public final class CarteEtudiantDtos {
     }
 
     public enum ControleCarte {
-        VALABLE, PERDUE, REMPLACEE, ANNULEE, SORTI, EXPIREE
+        VALABLE, PERDUE, REMPLACEE, ANNULEE, SORTI, SUSPENDU, EXPIREE
     }
 
     /** Ce que voit la personne qui scanne la carte : ce qui y est imprimé, et l'état réel. */

@@ -13,6 +13,7 @@ import { InscriptionsComponent } from './inscriptions/inscriptions.component';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { ReinscriptionsComponent } from './inscriptions/reinscriptions.component';
 import { CartesComponent } from './cartes/cartes.component';
+import { DepartsComponent } from './departs/departs.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -40,5 +41,6 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'inscriptions/en-ligne', component: ReinscriptionsComponent },
   { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: 'cartes', component: CartesComponent },
+  { path: 'departs', component: DepartsComponent },
   { path: '**', component: Page404Component },
 ];

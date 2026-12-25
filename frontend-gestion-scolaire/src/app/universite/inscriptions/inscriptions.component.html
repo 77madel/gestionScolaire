@@ -10,7 +10,7 @@
       <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
       <div class="d-flex flex-wrap gap-2 ms-auto">
         @if (annee) {
-          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter()" title="Inscriptions validées, selon la formation et le niveau choisis">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter()" title="Étudiants présents dont l'inscription est validée, selon la formation et le niveau choisis">
             <i-feather name="download" class="icon-16"></i-feather> Liste nominative (Excel)</button>
         }
         @if (scolarite.peutGerer && annee?.etat === 'OUVERTE') {
@@ -100,7 +100,8 @@
                   <td>{{ i.formationIntitule }}, année {{ i.niveau }}</td>
                   <td>{{ types[i.type] }}</td>
                   <td class="text-nowrap">{{ i.verse | number }} / {{ i.montant | number }}</td>
-                  <td><span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span></td>
+                  <td><span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span>
+                    @if (i.situation !== 'PRESENT') { <span [class]="situations[i.situation].badge">{{ situations[i.situation].libelle }}</span> }</td>
                   <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', i.id]">Ouvrir</a></td>
                 </tr>
               } @empty {

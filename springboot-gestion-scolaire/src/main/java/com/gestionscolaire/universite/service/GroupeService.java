@@ -48,6 +48,7 @@ public class GroupeService {
     private final EleveRepository eleveRepository;
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
+    private final SituationService situationService;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -202,7 +203,7 @@ public class GroupeService {
                 .map(g -> toDto(g, effectifs.getOrDefault(g.getId(), 0L))).toList();
     }
 
-    /** Une inscription annulée libère ses places. */
+    /** Une inscription annulée ou un départ libère ses places. */
     void libererPlaces(UUID inscriptionId) {
         membreRepository.deleteAll(membreRepository.findByInscriptionId(inscriptionId));
     }
@@ -234,8 +235,15 @@ public class GroupeService {
     }
 
     private List<InscriptionUniversitaire> inscrits(Groupe g) {
-        return inscriptionRepository.findByAnneeIdAndFormationIdAndNiveauAndStatut(
+        List<InscriptionUniversitaire> validees = inscriptionRepository.findByAnneeIdAndFormationIdAndNiveauAndStatut(
                 g.getAnneeId(), g.getFormationId(), (g.getSemestre() + 1) / 2, StatutInscription.VALIDEE);
+        // Une année close se relit telle qu'elle était, départs compris.
+        if (!anneeService.estOuverte(g.getAnneeId())) {
+            return validees;
+        }
+        Map<UUID, Eleve> presents = situationService.presents(eleveRepository.findAllById(
+                validees.stream().map(InscriptionUniversitaire::getEleveId).distinct().toList()));
+        return validees.stream().filter(i -> presents.containsKey(i.getEleveId())).toList();
     }
 
     private List<GroupeMembre> membres(List<Groupe> groupes) {

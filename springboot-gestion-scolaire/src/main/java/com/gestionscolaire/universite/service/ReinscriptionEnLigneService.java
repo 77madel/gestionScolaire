@@ -5,7 +5,6 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -15,6 +14,7 @@ import com.gestionscolaire.universite.model.Coordonnees;
 import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Reinscription;
+import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.Tarif;
 import com.gestionscolaire.universite.repository.CandidatureRepository;
@@ -69,6 +69,7 @@ public class ReinscriptionEnLigneService {
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final InscriptionUniversitaireService inscriptionService;
+    private final SituationService situationService;
     private final SecurityService securityService;
     private final AccesPublic accesPublic;
     private final EmailGateway emailGateway;
@@ -88,8 +89,8 @@ public class ReinscriptionEnLigneService {
     public List<AttenduDto> attendus(UUID anneeId) {
         AnneeScolaire annee = anneeService.annee(anneeId);
         Map<Cle, InscriptionUniversitaire> dernieres = dernieresInscriptions(annee);
-        Map<UUID, Eleve> eleves = eleveRepository.findAllById(dernieres.keySet().stream().map(Cle::eleveId).collect(Collectors.toSet()))
-                .stream().filter(e -> e.getStatutScolarite() != StatutScolarite.SORTI).collect(Collectors.toMap(Eleve::getId, Function.identity()));
+        Map<UUID, Eleve> eleves = situationService.presents(eleveRepository.findAllById(
+                dernieres.keySet().stream().map(Cle::eleveId).collect(Collectors.toSet())));
         Map<Cle, Reinscription> decidees = reinscriptionRepository.findByAnneeId(anneeId).stream()
                 .collect(Collectors.toMap(r -> new Cle(r.getEleveId(), r.getFormationId()), Function.identity()));
         Map<Cle, InscriptionUniversitaire> inscrits = inscrits(anneeId);
@@ -125,6 +126,7 @@ public class ReinscriptionEnLigneService {
         for (EtudiantDto etudiant : dto.etudiants().stream().distinct().toList()) {
             Cle cle = new Cle(etudiant.eleveId(), etudiant.formationId());
             Eleve eleve = eleveService.findById(cle.eleveId());
+            situationService.exigerPresent(eleve);
             String nom = eleve.getPrenom() + " " + eleve.getNom();
             InscriptionUniversitaire derniere = Optional.ofNullable(dernieres.get(cle)).orElseThrow(() ->
                     new RegleGestionException(nom + " n'a pas d'inscription validée dans cette formation l'année précédente."));
@@ -269,7 +271,8 @@ public class ReinscriptionEnLigneService {
                 .map(d -> d.getNiveau() < r.getNiveau()).orElse(false);
         return new DossierReinscriptionDto(accesPublic.nomUniversite(), eleve.getMatricule(), eleve.getNom(), eleve.getPrenom(), annee.getLibelle(),
                 formation.getIntitule(), r.getNiveau(), passage, r.getLimite(),
-                r.getConfirmeeLe() == null && !r.getLimite().isBefore(LocalDate.now()) && anneeService.estOuverte(annee.getId()),
+                r.getConfirmeeLe() == null && !r.getLimite().isBefore(LocalDate.now()) && anneeService.estOuverte(annee.getId())
+                        && situationService.situation(eleve) == Situation.PRESENT,
                 coordonnees(eleve), inscription == null ? null : inscription.statut(),
                 inscription == null ? tarif.map(Tarif::getMontant).orElse(0L) : inscription.montant(),
                 inscription == null ? tarif.map(Tarif::getMinimum).orElse(0L) : inscription.minimum(),

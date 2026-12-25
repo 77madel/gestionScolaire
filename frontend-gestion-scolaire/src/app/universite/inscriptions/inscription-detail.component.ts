@@ -11,6 +11,7 @@ import {
   LIBELLES_MODE_VERSEMENT,
   LIBELLES_TYPE_INSCRIPTION,
   ModeVersement,
+  SITUATIONS,
   STATUTS_INSCRIPTION,
   UeSuivieDto,
   VersementDto,
@@ -32,6 +33,7 @@ export class InscriptionDetailComponent implements OnInit {
   derogation: { motif: string; echeance: string } | null = null;
   readonly jour = aujourdHui();
   readonly statuts = STATUTS_INSCRIPTION;
+  readonly situations = SITUATIONS;
   readonly types = LIBELLES_TYPE_INSCRIPTION;
   readonly modes = LIBELLES_MODE_VERSEMENT;
   readonly codesMode = Object.keys(LIBELLES_MODE_VERSEMENT) as ModeVersement[];

@@ -4,7 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
 
-export type EtatControle = 'VALABLE' | 'PERDUE' | 'REMPLACEE' | 'ANNULEE' | 'SORTI' | 'EXPIREE';
+export type EtatControle = 'VALABLE' | 'PERDUE' | 'REMPLACEE' | 'ANNULEE' | 'SORTI' | 'SUSPENDU' | 'EXPIREE';
 
 export interface ControleDto {
   etat: EtatControle;
@@ -21,8 +21,9 @@ export interface ControleDto {
 const REFUS: Record<Exclude<EtatControle, 'VALABLE'>, string> = {
   PERDUE: 'Cette carte a été déclarée perdue.',
   REMPLACEE: 'Cette carte a été remplacée par une plus récente.',
-  ANNULEE: "L'inscription de cet étudiant n'est pas valable.",
+  ANNULEE: "Cette carte a été annulée par l'université.",
   SORTI: "Cette personne n'est plus étudiante ici.",
+  SUSPENDU: 'Les études de cette personne sont suspendues.',
   EXPIREE: "L'année de cette carte est terminée.",
 };
 

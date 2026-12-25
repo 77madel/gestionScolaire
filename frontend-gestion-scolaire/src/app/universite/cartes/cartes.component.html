@@ -80,7 +80,7 @@
                         <a class="btn-icone" title="Voir ce que montre le QR code" [routerLink]="['/carte', c.code]" target="_blank">
                           <i-feather name="eye" class="icon-16"></i-feather></a>
                       }
-                      @if (scolarite.peutGerer && c.code && c.suivi !== 'PERDUE') {
+                      @if (scolarite.peutGerer && c.code && (c.suivi === 'IMPRIMEE' || c.suivi === 'A_REIMPRIMER')) {
                         <button type="button" class="btn-icone btn-icone--rouge" title="Déclarer la carte perdue" (click)="declarerPerdue(c)">
                           <i-feather name="alert-triangle" class="icon-16"></i-feather></button>
                       }

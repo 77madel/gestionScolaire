@@ -28,6 +28,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/eleves', 'Étudiants', 'users'),
   lien('/universite/groupes', 'Groupes', 'grid'),
   lien('/universite/cartes', "Cartes d'étudiant", 'credit-card'),
+  lien('/universite/departs', 'Sorties et suspensions', 'log-out'),
   titre('ENSEIGNEMENT'),
   lien('/ecole/enseignants', 'Enseignants', 'user-check'),
   // L'emploi du temps commun repose encore sur les niveaux et les classes.

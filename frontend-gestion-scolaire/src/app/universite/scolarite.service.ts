@@ -18,7 +18,10 @@ import {
   CartesDto,
   CibleImport,
   DecisionDto,
+  DepartDto,
+  DepartSaisieDto,
   DoublonDto,
+  EtudiantTrouveDto,
   GroupeDetailDto,
   GroupeDto,
   GroupeSaisieDto,
@@ -319,6 +322,24 @@ export class ScolariteService {
 
   declarerCartePerdue(inscriptionId: string): Observable<void> {
     return this.http.post<void>(`${this.base}/cartes/${inscriptionId}/perdue`, null);
+  }
+
+  // --- Sorties et suspensions ---
+
+  departs(): Observable<DepartDto[]> {
+    return this.http.get<DepartDto[]>(`${this.base}/departs`);
+  }
+
+  chercherEtudiant(matricule: string): Observable<EtudiantTrouveDto> {
+    return this.http.get<EtudiantTrouveDto>(`${this.base}/departs/etudiant`, { params: { matricule } });
+  }
+
+  enregistrerDepart(saisie: DepartSaisieDto): Observable<DepartDto> {
+    return this.http.post<DepartDto>(`${this.base}/departs`, saisie);
+  }
+
+  reintegrer(id: string, date: string, decision: string): Observable<DepartDto> {
+    return this.http.post<DepartDto>(`${this.base}/departs/${id}/retour`, { date, decision });
   }
 
   private telecharger(chemin: string, nom: string, valeurs: Record<string, string | number | null> = {}): void {

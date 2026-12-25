@@ -221,13 +221,13 @@ public class SecurityConfig {
                 // les dérogations et les annulations reviennent à la direction.
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
                         "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
-                        "/api/universite/cartes/**")
+                        "/api/universite/cartes/**", "/api/universite/departs/**")
                         .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/candidatures/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.POST, "/api/universite/annees/*/ouvrir", "/api/universite/annees/*/cloturer",
                         "/api/universite/annees/*/courante", "/api/universite/annees/*/reconduire",
-                        "/api/universite/inscriptions/*/derogation",
+                        "/api/universite/inscriptions/*/derogation", "/api/universite/departs/*/retour",
                         "/api/universite/inscriptions/*/annuler", "/api/universite/imports/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/annees/*/tarifs").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",

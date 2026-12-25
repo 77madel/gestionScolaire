@@ -22,6 +22,7 @@ import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.ModeVersement;
 import com.gestionscolaire.universite.model.NatureUe;
+import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutCandidature;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
@@ -83,6 +84,7 @@ public class InscriptionUniversitaireService {
     private final StructureService structureService;
     private final AdmissionService admissionService;
     private final GroupeService groupeService;
+    private final SituationService situationService;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -93,6 +95,7 @@ public class InscriptionUniversitaireService {
         Map<UUID, Eleve> eleves = eleveRepository.findAllById(inscriptions.stream()
                         .map(InscriptionUniversitaire::getEleveId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Eleve::getId, Function.identity()));
+        Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, String> formations = structureService.formations().stream().collect(Collectors.toMap(f -> f.id(), f -> f.intitule()));
         Map<UUID, Long> verses = versementRepository.findByInscriptionIdInAndMotifAnnulationIsNull(
                         inscriptions.stream().map(InscriptionUniversitaire::getId).toList()).stream()
@@ -101,7 +104,7 @@ public class InscriptionUniversitaireService {
             Eleve e = eleves.get(i.getEleveId());
             return new InscriptionResumeDto(i.getId(), i.getFormationId(), formations.get(i.getFormationId()), i.getNiveau(),
                     e.getMatricule(), e.getNom(), e.getPrenom(), i.getType(), i.getStatut(), i.getMontant(),
-                    verses.getOrDefault(i.getId(), 0L));
+                    verses.getOrDefault(i.getId(), 0L), situations.get(e.getId()));
         }).sorted(Comparator.comparing(InscriptionResumeDto::nom, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(InscriptionResumeDto::prenom, String.CASE_INSENSITIVE_ORDER)).toList();
     }
@@ -258,9 +261,7 @@ public class InscriptionUniversitaireService {
 
     private InscriptionDto creer(AnneeScolaire annee, Formation formation, int niveau, Eleve eleve, UUID candidatureId,
                                  TypeInscriptionUniversitaire type, String justification, Maquette maquette) {
-        if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
-            throw new RegleGestionException("L'étudiant " + eleve.getMatricule() + " est sorti de l'université : réintégrez-le d'abord.");
-        }
+        situationService.exigerPresent(eleve);
         if (inscriptionRepository.findByEleveId(eleve.getId()).stream().anyMatch(i -> i.getAnneeId().equals(annee.getId())
                 && i.getFormationId().equals(formation.getId()) && i.getStatut() != StatutInscription.ANNULEE)) {
             throw new RegleGestionException("L'étudiant " + eleve.getMatricule() + " est déjà inscrit dans cette formation pour "
@@ -340,6 +341,7 @@ public class InscriptionUniversitaireService {
         if (inscription.getStatut() == StatutInscription.VALIDEE) {
             throw new RegleGestionException("Cette inscription est déjà validée.");
         }
+        situationService.exigerPresent(eleveService.findById(inscription.getEleveId()));
         long verse = verse(id);
         if (verse < inscription.getMinimum() && !derogationValable(inscription)) {
             throw new RegleGestionException("Il manque " + (inscription.getMinimum() - verse)
@@ -422,6 +424,10 @@ public class InscriptionUniversitaireService {
         if (i.statut() != StatutInscription.VALIDEE) {
             throw new RegleGestionException("Le certificat n'est délivré que pour une inscription validée.");
         }
+        // Celui d'une année close reste dû à un étudiant parti depuis.
+        if (anneeService.estOuverte(i.anneeId())) {
+            situationService.exigerPresent(eleveService.findById(i.eleveId()));
+        }
         return new Document("certificat-" + i.matricule() + ".pdf", DocumentInscriptionPdf.certificat(etablissement(), i));
     }
 
@@ -436,11 +442,12 @@ public class InscriptionUniversitaireService {
         return new Document("recu-" + versement.numero() + ".pdf", DocumentInscriptionPdf.recu(etablissement(), i, versement));
     }
 
-    /** Liste nominative des inscriptions validées ; formation et niveau facultatifs. */
+    /** Liste nominative des inscriptions validées, sans les étudiants partis si l'année est en cours ; formation et niveau facultatifs. */
     @Transactional(readOnly = true)
     public Document listeNominative(UUID anneeId, UUID formationId, Integer niveau) {
         AnneeScolaire annee = anneeService.annee(anneeId);
-        List<List<String>> lignes = lister(anneeId).stream().filter(i -> i.statut() == StatutInscription.VALIDEE)
+        boolean enCours = anneeService.estOuverte(anneeId);
+        List<List<String>> lignes = lister(anneeId).stream().filter(i -> i.statut() == StatutInscription.VALIDEE && (!enCours || i.situation() == Situation.PRESENT))
                 .filter(i -> formationId == null || formationId.equals(i.formationId()))
                 .filter(i -> niveau == null || niveau == i.niveau())
                 .map(i -> List.of(i.matricule(), i.nom(), i.prenom(), i.formationIntitule(), "Année " + i.niveau())).toList();
@@ -503,6 +510,6 @@ public class InscriptionUniversitaireService {
                 versementRepository.findByInscriptionIdOrderByDateVersement(i.getId()).stream()
                         .map(v -> new VersementDto(v.getId(), v.getNumero(), v.getMontant(), v.getMode(), v.getReference(),
                                 v.getDateVersement(), contexte.nomComplet(v.getRecuParId()), v.getMotifAnnulation())).toList(),
-                semestres(i, maquette), groupeService.groupesDe(i.getId()));
+                semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e));
     }
 }

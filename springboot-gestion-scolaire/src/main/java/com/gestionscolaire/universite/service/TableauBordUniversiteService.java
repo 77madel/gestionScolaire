@@ -14,6 +14,7 @@ import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.TypeUnite;
 import com.gestionscolaire.universite.repository.CandidatureRepository;
+import com.gestionscolaire.universite.repository.DepartRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationDto;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationsParDiplomeDto;
@@ -42,6 +43,7 @@ public class TableauBordUniversiteService {
     private final EnseignantRepository enseignantRepository;
     private final CandidatureRepository candidatureRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
+    private final DepartRepository departRepository;
     private final StructureService structureService;
     private final MaquetteService maquetteService;
     private final CarteEtudiantService carteService;
@@ -59,7 +61,7 @@ public class TableauBordUniversiteService {
         long departements = unites.stream().filter(u -> u.type() == TypeUnite.DEPARTEMENT).count();
         return new TableauBordDto(etablissement.getNom(), annee == null ? null : annee.getLibelle(),
                 eleveRepository.findByEtablissementIdAndStatutScolarite(id, StatutScolarite.ACTIF, PageRequest.of(0, 1))
-                        .getTotalElements(),
+                        .getTotalElements() - departRepository.compterAbsentsActifs(id),
                 enseignantRepository.findByEtablissementId(id).size(),
                 unites.size() - departements, departements, formations.size(),
                 compter(maquettes, StatutMaquette.VALIDEE), compter(maquettes, StatutMaquette.BROUILLON),

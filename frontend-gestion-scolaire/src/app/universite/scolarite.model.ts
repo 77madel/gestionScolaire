@@ -215,6 +215,9 @@ export interface ReinscriptionDto {
   equivalence: boolean;
 }
 
+/** Présence de l'étudiant à l'université, distincte de l'état de son inscription. */
+export type Situation = 'PRESENT' | 'SUSPENDU' | 'SORTI';
+
 export interface InscriptionResumeDto {
   id: string;
   formationId: string;
@@ -227,6 +230,7 @@ export interface InscriptionResumeDto {
   statut: StatutInscription;
   montant: number;
   verse: number;
+  situation: Situation;
 }
 
 export interface VersementSaisieDto {
@@ -335,6 +339,12 @@ export const STATUTS_INSCRIPTION: Record<StatutInscription, Etiquette> = {
   ANNULEE: { libelle: 'Annulée', badge: badge('gris') },
 };
 
+export const SITUATIONS: Record<Situation, Etiquette> = {
+  PRESENT: { libelle: 'Présent', badge: badge('vert') },
+  SUSPENDU: { libelle: 'Suspendu', badge: badge('orange') },
+  SORTI: { libelle: 'Sorti', badge: badge('rouge') },
+};
+
 export const LIBELLES_MODE_VERSEMENT: Record<ModeVersement, string> = {
   ESPECES: 'Espèces',
   MOBILE_MONEY: 'Mobile money',
@@ -430,4 +440,53 @@ export interface CartesDto {
   adresse: string;
   photoExigee: boolean;
   cartes: CarteDto[];
+}
+
+export type TypeDepart = 'SORTIE' | 'SUSPENSION';
+export type MotifDepart = 'ABANDON' | 'TRANSFERT' | 'EXCLUSION' | 'DECES';
+
+export const LIBELLES_MOTIF_DEPART: Record<MotifDepart, string> = {
+  ABANDON: 'Abandon',
+  TRANSFERT: 'Transfert vers un autre établissement',
+  EXCLUSION: 'Exclusion',
+  DECES: 'Décès',
+};
+
+export interface DepartDto {
+  id: string;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  type: TypeDepart;
+  motif: MotifDepart | null;
+  dateEffet: string;
+  retourPrevu: string | null;
+  decision: string;
+  saisiPar: string | null;
+  /** Null tant que l'étudiant n'est pas réintégré. */
+  dateRetour: string | null;
+  retourDecision: string | null;
+  retourPar: string | null;
+}
+
+export interface DepartSaisieDto {
+  eleveId: string;
+  type: TypeDepart;
+  motif: MotifDepart | null;
+  dateEffet: string;
+  retourPrevu: string | null;
+  decision: string;
+}
+
+export interface EtudiantTrouveDto {
+  eleveId: string;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  situation: Situation;
+  formation: string | null;
+  niveau: number | null;
+  annee: string | null;
+  /** Premier jour possible pour un départ ; null sans inscription. */
+  dateMin: string | null;
 }

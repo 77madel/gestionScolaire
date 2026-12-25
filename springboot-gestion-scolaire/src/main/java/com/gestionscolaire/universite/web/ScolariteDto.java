@@ -6,6 +6,7 @@ import com.gestionscolaire.universite.model.EtatPiece;
 import com.gestionscolaire.universite.model.LienGarant;
 import com.gestionscolaire.universite.model.ModeVersement;
 import com.gestionscolaire.universite.model.StatutCandidature;
+import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.TypeGroupe;
 import com.gestionscolaire.universite.model.TypeInscriptionUniversitaire;
@@ -180,7 +181,7 @@ public final class ScolariteDto {
 
     public record InscriptionResumeDto(UUID id, UUID formationId, String formationIntitule, int niveau,
                                        String matricule, String nom, String prenom, TypeInscriptionUniversitaire type,
-                                       StatutInscription statut, long montant, long verse) {
+                                       StatutInscription statut, long montant, long verse, Situation situation) {
     }
 
     public record DerogationDto(@NotBlank @Size(max = 500) String motif, @NotNull LocalDate echeance) {
@@ -213,6 +214,6 @@ public final class ScolariteDto {
                                  String derogationMotif, LocalDate derogationEcheance, String derogationPar,
                                  String valideePar, LocalDateTime valideeLe, String motifAnnulation,
                                  List<VersementDto> versements, List<SemestreSuiviDto> semestres,
-                                 List<GroupeDto> groupes) {
+                                 List<GroupeDto> groupes, Situation situation) {
     }
 }
