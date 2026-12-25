@@ -63,7 +63,7 @@
 
         @if (d.annee.etat !== 'CLOTUREE') {
           @if (d.manques.length) {
-            <div class="alert alert-danger mt-3 mb-0"><strong>À compléter avant l'ouverture</strong>
+            <div class="alert alert-danger mt-3 mb-0"><strong>{{ d.annee.etat === 'OUVERTE' ? 'À corriger' : "À compléter avant l'ouverture" }}</strong>
               <ul class="mb-0">@for (m of d.manques; track m) { <li>{{ m }}</li> }</ul></div>
           }
           @if (d.avertissements.length) {

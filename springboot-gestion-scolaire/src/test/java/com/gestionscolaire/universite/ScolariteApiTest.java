@@ -78,6 +78,22 @@ class ScolariteApiTest extends UniversiteTestBase {
     }
 
     @Test
+    void uneAnneeNeDepassePasDouzeMois() throws Exception {
+        Map<String, Object> saisie = new HashMap<>(Map.of("libelle", "2026-2027", "dateDebut", "2026-10-05", "dateFin", "2028-06-30"));
+        appeler(scolarite, post(API + "/annees"), saisie).andExpect(status().isConflict());
+        saisie.put("dateFin", "2027-10-05");
+        appeler(scolarite, post(API + "/annees"), saisie).andExpect(status().isConflict());
+
+        // Une année déjà enregistrée avec ces dates ne s'ouvre pas, mais se corrige.
+        saisie.put("dateFin", "2027-06-30");
+        String id = creer(scolarite, "/annees", saisie).at("/annee/id").asText();
+        jdbc.update("UPDATE annee_scolaire SET date_fin = '2028-06-30' WHERE id = ?", UUID.fromString(id));
+        assertThat(lire(direction, get(API + "/annees/" + id)).get("manques").toString()).contains("plus de douze mois");
+        appeler(scolarite, put(API + "/annees/" + id), saisie).andExpect(status().isOk());
+        assertThat(lire(direction, get(API + "/annees/" + id)).get("manques").toString()).doesNotContain("plus de douze mois");
+    }
+
+    @Test
     void deuxAnneesRestentOuvertesEnsembleEtUneSeuleEstCourante() throws Exception {
         String ancienne = anneeOuverte(-1);
         String nouvelle = anneeOuverte(0);
@@ -349,7 +365,7 @@ class ScolariteApiTest extends UniversiteTestBase {
     private String annee(int decalage) throws Exception {
         LocalDate debut = debut(decalage);
         return creer(scolarite, "/annees", Map.of("libelle", debut.getYear() + "-" + (debut.getYear() + 1),
-                "dateDebut", debut.toString(), "dateFin", debut.plusDays(600).toString())).at("/annee/id").asText();
+                "dateDebut", debut.toString(), "dateFin", debut.plusDays(330).toString())).at("/annee/id").asText();
     }
 
     private static Map<String, Object> periode(int semestre, String type, LocalDate debut, LocalDate fin) {

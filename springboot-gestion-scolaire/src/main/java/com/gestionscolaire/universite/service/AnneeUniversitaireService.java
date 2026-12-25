@@ -57,8 +57,6 @@ public class AnneeUniversitaireService {
     private static final Pattern LIBELLE = Pattern.compile("(\\d{4})-(\\d{4})");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final int DUREE_MIN_JOURS = 180;
-    /** Une promotion en retard peut déborder largement sur l'année civile suivante. */
-    private static final int DUREE_MAX_JOURS = 730;
 
     private final AnneeScolaireService anneeScolaireService;
     private final AnneeScolaireRepository anneeScolaireRepository;
@@ -271,6 +269,9 @@ public class AnneeUniversitaireService {
         if (annee.getDateDebut().isAfter(LocalDate.now())) {
             manques.add("L'année commence le " + annee.getDateDebut().format(DATE) + " : elle ne s'ouvre pas avant cette date.");
         }
+        if (depasseDouzeMois(annee.getDateDebut(), annee.getDateFin())) {
+            manques.add("L'année dure plus de douze mois : corrigez ses dates.");
+        }
         for (CalendrierDto calendrier : calendriers(anneeId)) {
             String cible = calendrier.formationId() == null ? "Calendrier commun" : "Calendrier de « " + calendrier.formationIntitule() + " »";
             for (int semestre = 1; semestre <= 2; semestre++) {
@@ -410,14 +411,18 @@ public class AnneeUniversitaireService {
         if (!m.matches() || Integer.parseInt(m.group(2)) != Integer.parseInt(m.group(1)) + 1) {
             throw new RegleGestionException("Le libellé doit être de la forme 2026-2027.");
         }
-        long duree = ChronoUnit.DAYS.between(dto.dateDebut(), dto.dateFin());
-        if (duree < DUREE_MIN_JOURS || duree > DUREE_MAX_JOURS) {
-            throw new RegleGestionException("Une année académique dure entre six mois et deux ans.");
+        if (ChronoUnit.DAYS.between(dto.dateDebut(), dto.dateFin()) < DUREE_MIN_JOURS || depasseDouzeMois(dto.dateDebut(), dto.dateFin())) {
+            throw new RegleGestionException("Une année académique dure entre six et douze mois : la fin se place au plus tard le "
+                    + dto.dateDebut().plusYears(1).minusDays(1).format(DATE) + ".");
         }
         int ecart = dto.dateDebut().getYear() - Integer.parseInt(m.group(1));
         if (ecart < 0 || ecart > 2) {
             throw new RegleGestionException("La date de début ne correspond pas à l'année " + dto.libelle().trim() + ".");
         }
+    }
+
+    private static boolean depasseDouzeMois(LocalDate debut, LocalDate fin) {
+        return !fin.isBefore(debut.plusYears(1));
     }
 
     private static String decrire(AnneeScolaire a) {
