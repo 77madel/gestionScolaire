@@ -12,6 +12,7 @@ function lien(path: string, title: string, icon: string): RouteInfo {
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
  * communs /ecole/** y restent tant que leur version universitaire n'existe pas ; ceux qui n'ont pas
  * de sens au supérieur (périodes, bulletins, examens nationaux, tuteurs...) n'y sont pas.
+ * Les frais d'inscription se fixent dans l'année académique et se versent sur la fiche d'inscription.
  */
 export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('UNIVERSITÉ'),
@@ -20,19 +21,21 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/structure', 'Facultés et départements', 'briefcase'),
   lien('/universite/formations', 'Formations', 'award'),
   lien('/universite/maquettes', 'Maquettes LMD', 'layers'),
-  lien('/ecole/annees-scolaires', 'Années académiques', 'calendar'),
+  lien('/universite/annees', 'Années académiques', 'calendar'),
   titre('ÉTUDIANTS'),
+  lien('/universite/admissions', 'Admissions', 'user-plus'),
+  lien('/universite/inscriptions', 'Inscriptions', 'clipboard'),
   lien('/ecole/eleves', 'Étudiants', 'users'),
-  lien('/ecole/inscriptions', 'Inscriptions', 'clipboard'),
-  lien('/ecole/niveaux', 'Niveaux', 'bar-chart'),
-  lien('/ecole/classes', 'Groupes', 'grid'),
+  lien('/universite/groupes', 'Groupes', 'grid'),
   lien('/ecole/cartes-eleves', "Cartes d'étudiant", 'credit-card'),
   titre('ENSEIGNEMENT'),
   lien('/ecole/enseignants', 'Enseignants', 'user-check'),
+  // L'emploi du temps commun repose encore sur les niveaux et les classes.
+  lien('/ecole/niveaux', 'Niveaux', 'bar-chart'),
+  lien('/ecole/classes', 'Classes', 'columns'),
   lien('/ecole/salles', 'Salles', 'map-pin'),
   lien('/ecole/emploi-du-temps', 'Emploi du temps', 'clock'),
   titre('FINANCES'),
-  lien('/ecole/paiements-scolarite', 'Frais et paiements', 'dollar-sign'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),

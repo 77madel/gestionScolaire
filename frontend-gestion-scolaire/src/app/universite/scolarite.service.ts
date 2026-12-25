@@ -1,0 +1,265 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import Swal from 'sweetalert2';
+import { AuthService, Role } from '@core';
+import { environment } from '../../environments/environment';
+import {
+  AnneeDetailDto,
+  AnneeDto,
+  AnneeSaisieDto,
+  CampagneDto,
+  CampagneSaisieDto,
+  CandidatureDto,
+  CandidatureResumeDto,
+  CandidatureSaisieDto,
+  DecisionDto,
+  DoublonDto,
+  GroupeDetailDto,
+  GroupeDto,
+  GroupeSaisieDto,
+  InscriptionDto,
+  InscriptionResumeDto,
+  PeriodeDto,
+  ReinscriptionDto,
+  TarifDto,
+  TypeGroupe,
+  VersementSaisieDto,
+} from './scolarite.model';
+
+/** API des années, groupes, admissions et inscriptions de l'espace université. */
+@Injectable({ providedIn: 'root' })
+export class ScolariteService {
+  private readonly base = `${environment.apiUrl}/universite`;
+
+  constructor(private http: HttpClient, private authService: AuthService) {}
+
+  // Mêmes droits que SecurityConfig côté serveur, pour ne montrer que les boutons utilisables.
+  get estDirection(): boolean {
+    return this.authService.sessionValue?.role === Role.ADMINISTRATEUR;
+  }
+
+  get peutGerer(): boolean {
+    return this.estDirection || this.authService.sessionValue?.role === Role.SECRETARIAT;
+  }
+
+  get peutDecider(): boolean {
+    return this.estDirection || this.authService.sessionValue?.role === Role.RESPONSABLE_PEDAGOGIQUE;
+  }
+
+  // --- Années ---
+
+  annees(): Observable<AnneeDto[]> {
+    return this.http.get<AnneeDto[]>(`${this.base}/annees`);
+  }
+
+  annee(id: string): Observable<AnneeDetailDto> {
+    return this.http.get<AnneeDetailDto>(`${this.base}/annees/${id}`);
+  }
+
+  creerAnnee(annee: AnneeSaisieDto): Observable<AnneeDetailDto> {
+    return this.http.post<AnneeDetailDto>(`${this.base}/annees`, annee);
+  }
+
+  modifierAnnee(id: string, annee: AnneeSaisieDto): Observable<AnneeDetailDto> {
+    return this.http.put<AnneeDetailDto>(`${this.base}/annees/${id}`, annee);
+  }
+
+  supprimerAnnee(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/annees/${id}`);
+  }
+
+  changerAnnee(id: string, action: 'ouvrir' | 'cloturer' | 'courante'): Observable<AnneeDetailDto> {
+    return this.http.post<AnneeDetailDto>(`${this.base}/annees/${id}/${action}`, null);
+  }
+
+  reconduire(id: string, anneeSourceId: string): Observable<AnneeDetailDto> {
+    return this.http.post<AnneeDetailDto>(`${this.base}/annees/${id}/reconduire`, { anneeSourceId });
+  }
+
+  enregistrerCalendrier(anneeId: string, formationId: string | null, periodes: PeriodeDto[]): Observable<AnneeDetailDto> {
+    return this.http.put<AnneeDetailDto>(`${this.base}/annees/${anneeId}/calendrier`, { periodes }, { params: this.params({ formation: formationId }) });
+  }
+
+  supprimerCalendrier(anneeId: string, formationId: string): Observable<AnneeDetailDto> {
+    return this.http.delete<AnneeDetailDto>(`${this.base}/annees/${anneeId}/calendrier`, { params: { formation: formationId } });
+  }
+
+  tarifs(anneeId: string): Observable<TarifDto[]> {
+    return this.http.get<TarifDto[]>(`${this.base}/annees/${anneeId}/tarifs`);
+  }
+
+  enregistrerTarif(anneeId: string, tarif: TarifDto): Observable<TarifDto> {
+    return this.http.put<TarifDto>(`${this.base}/annees/${anneeId}/tarifs`, tarif);
+  }
+
+  // --- Groupes ---
+
+  groupes(annee: string): Observable<GroupeDto[]> {
+    return this.http.get<GroupeDto[]>(`${this.base}/groupes`, { params: { annee } });
+  }
+
+  groupe(id: string): Observable<GroupeDetailDto> {
+    return this.http.get<GroupeDetailDto>(`${this.base}/groupes/${id}`);
+  }
+
+  enregistrerGroupe(groupe: GroupeSaisieDto): Observable<GroupeDto> {
+    return groupe.id
+      ? this.http.put<GroupeDto>(`${this.base}/groupes/${groupe.id}`, { code: groupe.code, capacite: groupe.capacite })
+      : this.http.post<GroupeDto>(`${this.base}/groupes`, groupe);
+  }
+
+  supprimerGroupe(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/groupes/${id}`);
+  }
+
+  affecter(groupeId: string, inscriptionId: string, derogation: string | null): Observable<GroupeDetailDto> {
+    return this.http.post<GroupeDetailDto>(`${this.base}/groupes/${groupeId}/membres`, { inscriptionId, derogation });
+  }
+
+  retirer(groupeId: string, inscriptionId: string): Observable<GroupeDetailDto> {
+    return this.http.delete<GroupeDetailDto>(`${this.base}/groupes/${groupeId}/membres/${inscriptionId}`);
+  }
+
+  repartir(cible: { anneeId: string; formationId: string; semestre: number; type: TypeGroupe }): Observable<{ affectes: number; sansPlace: number }> {
+    return this.http.post<{ affectes: number; sansPlace: number }>(`${this.base}/groupes/repartir`, cible);
+  }
+
+  // --- Admissions ---
+
+  campagnes(annee: string): Observable<CampagneDto[]> {
+    return this.http.get<CampagneDto[]>(`${this.base}/campagnes`, { params: { annee } });
+  }
+
+  enregistrerCampagne(campagne: CampagneSaisieDto): Observable<CampagneDto> {
+    return campagne.id
+      ? this.http.put<CampagneDto>(`${this.base}/campagnes/${campagne.id}`, campagne)
+      : this.http.post<CampagneDto>(`${this.base}/campagnes`, campagne);
+  }
+
+  supprimerCampagne(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/campagnes/${id}`);
+  }
+
+  candidatures(campagneId: string): Observable<CandidatureResumeDto[]> {
+    return this.http.get<CandidatureResumeDto[]>(`${this.base}/campagnes/${campagneId}/candidatures`);
+  }
+
+  candidature(id: string): Observable<CandidatureDto> {
+    return this.http.get<CandidatureDto>(`${this.base}/candidatures/${id}`);
+  }
+
+  doublons(campagneId: string, dossier: CandidatureSaisieDto, exclue: string | null): Observable<DoublonDto[]> {
+    return this.http.post<DoublonDto[]>(`${this.base}/campagnes/${campagneId}/doublons`, dossier, { params: this.params({ exclue }) });
+  }
+
+  /** À n'appeler qu'après avoir montré les doublons possibles à l'agent. */
+  creerCandidature(campagneId: string, dossier: CandidatureSaisieDto): Observable<CandidatureDto> {
+    return this.http.post<CandidatureDto>(`${this.base}/campagnes/${campagneId}/candidatures`, dossier, { params: { confirme: true } });
+  }
+
+  modifierCandidature(id: string, dossier: CandidatureSaisieDto): Observable<CandidatureDto> {
+    return this.http.put<CandidatureDto>(`${this.base}/candidatures/${id}`, dossier);
+  }
+
+  supprimerCandidature(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/candidatures/${id}`);
+  }
+
+  /** À n'appeler qu'après avoir montré les doublons possibles à l'agent. */
+  soumettreCandidature(id: string): Observable<CandidatureDto> {
+    return this.http.post<CandidatureDto>(`${this.base}/candidatures/${id}/soumettre`, null, { params: { confirme: true } });
+  }
+
+  deposerPiece(id: string, pieceId: string, fichier: File): Observable<CandidatureDto> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.post<CandidatureDto>(`${this.base}/candidatures/${id}/pieces/${pieceId}`, corps);
+  }
+
+  controlerPiece(id: string, pieceId: string, conforme: boolean, motif: string | null): Observable<CandidatureDto> {
+    return this.http.post<CandidatureDto>(`${this.base}/candidatures/${id}/pieces/${pieceId}/controle`, { conforme, motif });
+  }
+
+  telechargerPiece(id: string, pieceId: string, nom: string): void {
+    this.telecharger(`candidatures/${id}/pieces/${pieceId}`, nom);
+  }
+
+  decider(id: string, decision: DecisionDto): Observable<CandidatureDto> {
+    return this.http.post<CandidatureDto>(`${this.base}/candidatures/${id}/decision`, decision);
+  }
+
+  /** À n'appeler qu'après avoir montré les étudiants homonymes à l'agent. */
+  inscrireAdmis(candidatureId: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/candidatures/${candidatureId}/inscrire`, null, { params: { confirme: true } });
+  }
+
+  // --- Inscriptions ---
+
+  inscriptions(annee: string): Observable<InscriptionResumeDto[]> {
+    return this.http.get<InscriptionResumeDto[]>(`${this.base}/inscriptions`, { params: { annee } });
+  }
+
+  inscription(id: string): Observable<InscriptionDto> {
+    return this.http.get<InscriptionDto>(`${this.base}/inscriptions/${id}`);
+  }
+
+  reinscrire(saisie: ReinscriptionDto): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions`, saisie);
+  }
+
+  verser(id: string, versement: VersementSaisieDto): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/versements`, versement);
+  }
+
+  annulerVersement(id: string, versementId: string, motif: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/versements/${versementId}/annuler`, { motif });
+  }
+
+  accorderDerogation(id: string, motif: string, echeance: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/derogation`, { motif, echeance });
+  }
+
+  validerInscription(id: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/valider`, null);
+  }
+
+  annulerInscription(id: string, motif: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/annuler`, { motif });
+  }
+
+  choisirOptions(id: string, options: string[]): Observable<InscriptionDto> {
+    return this.http.put<InscriptionDto>(`${this.base}/inscriptions/${id}/options`, { options });
+  }
+
+  telechargerCertificat(i: InscriptionDto): void {
+    this.telecharger(`inscriptions/${i.id}/certificat`, `certificat-${i.matricule}.pdf`);
+  }
+
+  telechargerRecu(inscriptionId: string, versementId: string, numero: string): void {
+    this.telecharger(`inscriptions/${inscriptionId}/versements/${versementId}/recu`, `recu-${numero}.pdf`);
+  }
+
+  telechargerListe(annee: AnneeDto, formation: string | null, niveau: number | null): void {
+    this.telecharger('inscriptions/liste', `inscrits-${annee.libelle}.xlsx`, { annee: annee.id, formation, niveau });
+  }
+
+  private telecharger(chemin: string, nom: string, valeurs: Record<string, string | number | null> = {}): void {
+    this.http.get(`${this.base}/${chemin}`, { params: this.params(valeurs), responseType: 'blob' }).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = nom;
+        lien.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: 'Le document n’a pas pu être produit.' }),
+    });
+  }
+
+  /** Paramètres d'adresse, sans ceux qui sont vides. */
+  private params(valeurs: Record<string, string | number | null>): Record<string, string | number> {
+    return Object.fromEntries(Object.entries(valeurs).filter((e): e is [string, string | number] => e[1] !== null && e[1] !== ''));
+  }
+}

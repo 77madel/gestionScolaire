@@ -101,7 +101,8 @@ public final class UniversiteDto {
                                  long maquettesValidees, long maquettesBrouillon,
                                  List<FormationsParDiplomeDto> formationsParDiplome,
                                  List<MaquetteResumeDto> maquettesAValider,
-                                 List<FormationDto> formationsSansMaquetteValidee) {
+                                 List<FormationDto> formationsSansMaquetteValidee,
+                                 long candidaturesAExaminer, long inscriptionsEnAttente) {
     }
 
     public record FormationsParDiplomeDto(Diplome diplome, long nombre) {

@@ -112,6 +112,8 @@ export interface TableauBordUniversiteDto {
   formationsParDiplome: { diplome: Diplome; nombre: number }[];
   maquettesAValider: MaquetteResumeDto[];
   formationsSansMaquetteValidee: FormationDto[];
+  candidaturesAExaminer: number;
+  inscriptionsEnAttente: number;
 }
 
 export const LIBELLES_TYPE_UNITE: Record<TypeUnite, string> = {

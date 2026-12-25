@@ -1,20 +1,9 @@
 package com.gestionscolaire.universite;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gestionscolaire.dto.LoginRequestDto;
-import com.gestionscolaire.support.BaseIntegrationTest;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,35 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Espace université, lot 1 : structure, maquettes, droits et étanchéité avec les écoles. */
 @Tag("universite")
-@Sql(scripts = {"/donnees/etablissement-b.sql", "/donnees/universite-c.sql"},
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
-class UniversiteApiTest extends BaseIntegrationTest {
-
-    private static final String API = "/api/universite";
-    private static final UUID UNIVERSITE = UUID.fromString("cccc0000-0000-0000-0000-00000000e7ab");
-
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    private String direction;
-    private String responsable;
-    private String scolarite;
-
-    @BeforeEach
-    void preparer() throws Exception {
-        for (String table : new String[]{"univ_ec", "univ_ue", "univ_maquette", "univ_formation"}) {
-            jdbc.update("DELETE FROM " + table);
-        }
-        jdbc.update("DELETE FROM univ_unite WHERE parent_id IS NOT NULL");
-        jdbc.update("DELETE FROM univ_unite");
-        direction = jetonDe("admin.univc");
-        responsable = jetonDe("resp.univc");
-        scolarite = jetonDe("scol.univc");
-    }
+class UniversiteApiTest extends UniversiteTestBase {
 
     @Test
     void uneEcoleNaPasAccesALEspaceUniversite() throws Exception {
@@ -217,71 +178,5 @@ class UniversiteApiTest extends BaseIntegrationTest {
         // La suppression d'une université emporte sa structure et ses maquettes.
         jdbc.update("DELETE FROM etablissement WHERE id = ?", autre);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_maquette WHERE etablissement_id = ?", Long.class, autre)).isZero();
-    }
-
-    // --- Aides ---
-
-    private String formation(String code, int semestres) throws Exception {
-        String faculte = creer(scolarite, "/unites",
-                Map.of("type", "FACULTE", "code", "FST", "intitule", "Sciences et techniques")).get("id").asText();
-        String departement = creer(scolarite, "/unites", Map.of("type", "DEPARTEMENT", "parentId", faculte,
-                "code", "INFO", "intitule", "Informatique")).get("id").asText();
-        return creer(scolarite, "/formations", formationDto(departement, code, semestres)).get("id").asText();
-    }
-
-    private static Map<String, Object> formationDto(String unite, String code, int semestres) {
-        return Map.of("uniteId", unite, "code", code, "intitule", "Licence " + code, "diplome", "LICENCE",
-                "nombreSemestres", semestres);
-    }
-
-    /** Maquette d'un semestre : une UE de 30 crédits et un EC. */
-    private String maquetteConforme(String formation, String suffixe) throws Exception {
-        String id = creer(responsable, "/maquettes", Map.of("formationId", formation, "promotion", "2026-2027")).get("id").asText();
-        JsonNode avecUe = creer(responsable, "/maquettes/" + id + "/ue", ue("UE" + suffixe, 30, "FONDAMENTALE", null));
-        JsonNode complete = creer(responsable, "/maquettes/ue/" + avecUe.at("/semestres/0/ues/0/ue/id").asText() + "/ec",
-                Map.of("code", "EC" + suffixe, "intitule", "Algorithmique", "coefficient", 2,
-                        "heuresCm", 20, "heuresTd", 15, "heuresTp", 10, "heuresTpe", 30));
-        assertThat(complete.get("anomalies")).isEmpty();
-        assertThat(complete.get("heuresTotal").asInt()).isEqualTo(75);
-        return id;
-    }
-
-    private static Map<String, Object> ue(String code, int credits, String nature, String groupe) {
-        Map<String, Object> ue = new HashMap<>(Map.of("semestre", 1, "code", code, "intitule", "UE " + code,
-                "nature", nature, "credits", credits));
-        ue.put("groupeOption", groupe);
-        return ue;
-    }
-
-    private static Map<String, Object> regles(int seuil, int controleContinu, int examen) {
-        return Map.of("promotion", "2026-2027", "creditsParSemestre", 30, "poidsControleContinu", controleContinu,
-                "poidsExamen", examen, "seuilValidation", seuil, "compensationEntreUe", false);
-    }
-
-    private JsonNode creer(String jeton, String chemin, Object corps) throws Exception {
-        return objectMapper.readTree(appeler(jeton, post(API + chemin), corps).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsByteArray());
-    }
-
-    private JsonNode lire(String jeton, MockHttpServletRequestBuilder requete) throws Exception {
-        return objectMapper.readTree(appeler(jeton, requete, null).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsByteArray());
-    }
-
-    private ResultActions appeler(String jeton, MockHttpServletRequestBuilder requete, Object corps) throws Exception {
-        if (jeton != null) {
-            requete.header("Authorization", jeton);
-        }
-        if (corps != null) {
-            requete.contentType("application/json").content(objectMapper.writeValueAsString(corps));
-        }
-        return mockMvc.perform(requete);
-    }
-
-    private String jetonDe(String login) throws Exception {
-        String reponse = mockMvc.perform(post("/api/auth/login").contentType("application/json")
-                        .content(objectMapper.writeValueAsString(new LoginRequestDto(login, "Password123!"))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return "Bearer " + objectMapper.readTree(reponse).get("token").asText();
     }
 }

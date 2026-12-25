@@ -211,7 +211,18 @@ public class SecurityConfig {
                 // --- Espace université (404 hors profil Université, cf. ModuleRequis) : personnel uniquement.
                 // La direction valide les maquettes, le responsable pédagogique les compose, la scolarité
                 // tient la structure (facultés, départements, formations).
+                // Candidatures, inscriptions et frais : fermés aux enseignants ; l'ouverture d'une année, les frais,
+                // les dérogations et les annulations reviennent à la direction.
+                .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
+                        "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs")
+                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.POST, "/api/universite/candidatures/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/annees/*/ouvrir", "/api/universite/annees/*/cloturer",
+                        "/api/universite/annees/*/courante", "/api/universite/annees/*/reconduire",
+                        "/api/universite/inscriptions/*/derogation",
+                        "/api/universite/inscriptions/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/annees/*/tarifs").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",
                         "/api/universite/maquettes/*/archiver").hasRole(ADMIN)
                 .requestMatchers("/api/universite/maquettes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)

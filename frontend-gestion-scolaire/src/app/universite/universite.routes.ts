@@ -3,6 +3,14 @@ import { Page404Component } from '../authentication/page404/page404.component';
 import { TableauDeBordUniversiteComponent } from './tableau-de-bord/tableau-de-bord-universite.component';
 import { StructureComponent } from './structure/structure.component';
 import { FormationsComponent } from './formations/formations.component';
+import { AnneesComponent } from './annees/annees.component';
+import { AnneeDetailComponent } from './annees/annee-detail.component';
+import { GroupesComponent } from './groupes/groupes.component';
+import { CampagnesComponent } from './admissions/campagnes.component';
+import { CandidaturesComponent } from './admissions/candidatures.component';
+import { CandidatureComponent } from './admissions/candidature.component';
+import { InscriptionsComponent } from './inscriptions/inscriptions.component';
+import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -19,5 +27,14 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'formations', component: FormationsComponent },
   { path: 'maquettes', component: MaquetteListComponent },
   { path: 'maquettes/:id', component: MaquetteDetailComponent },
+  { path: 'annees', component: AnneesComponent },
+  { path: 'annees/:id', component: AnneeDetailComponent },
+  { path: 'groupes', component: GroupesComponent },
+  { path: 'admissions', component: CampagnesComponent },
+  { path: 'admissions/:campagneId', component: CandidaturesComponent },
+  { path: 'admissions/:campagneId/nouvelle', component: CandidatureComponent },
+  { path: 'candidatures/:id', component: CandidatureComponent },
+  { path: 'inscriptions', component: InscriptionsComponent },
+  { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: '**', component: Page404Component },
 ];

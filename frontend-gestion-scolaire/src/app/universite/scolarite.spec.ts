@@ -1,0 +1,122 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
+import Swal from 'sweetalert2';
+import { providersDeTest } from '../../testing/providers-de-test';
+import { CandidatureComponent } from './admissions/candidature.component';
+import { AnneeDetailComponent } from './annees/annee-detail.component';
+import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
+import { AnneeDetailDto, InscriptionDto, niveauxDe } from './scolarite.model';
+import { ScolariteService } from './scolarite.service';
+import { UniversiteService } from './universite.service';
+
+function route(valeurs: Record<string, string>) {
+  const paramMap = convertToParamMap(valeurs);
+  return { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } };
+}
+
+function bouton(fixture: ComponentFixture<unknown>, texte: string): HTMLButtonElement | undefined {
+  return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent?.trim() === texte);
+}
+
+describe('Scolarité université', () => {
+  it('compte une année d’études pour deux semestres', () => {
+    expect(niveauxDe(6)).toEqual([1, 2, 3]);
+    expect(niveauxDe(3)).toEqual([1, 2]);
+  });
+
+  it('une année sans calendrier complet ne s’ouvre pas', () => {
+    const detail: AnneeDetailDto = {
+      annee: { id: 'a1', libelle: '2026-2027', dateDebut: '2026-10-01', dateFin: '2027-08-31', etat: 'PREPARATION', courante: false },
+      calendriers: [{ formationId: null, formationIntitule: null, periodes: [] }],
+      manques: ['Calendrier commun : dates du semestre 1 à saisir.'], avertissements: [],
+    };
+    TestBed.configureTestingModule({
+      imports: [AnneeDetailComponent],
+      providers: [
+        ...providersDeTest, route({ id: 'a1' }),
+        { provide: UniversiteService, useValue: { formations: () => of([]) } },
+        { provide: ScolariteService, useValue: { annee: () => of(detail), annees: () => of([]), tarifs: () => of([]), estDirection: true, peutGerer: true, peutDecider: true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnneeDetailComponent);
+    fixture.detectChanges();
+    expect(bouton(fixture, "Ouvrir l'année")?.disabled).toBeTrue();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('dates du semestre 1 à saisir');
+  });
+
+  describe('nouvelle candidature', () => {
+    function creer(doublons: unknown[]) {
+      const service = jasmine.createSpyObj('ScolariteService', ['doublons', 'creerCandidature'], { peutGerer: true, peutDecider: false });
+      service.doublons.and.returnValue(of(doublons));
+      service.creerCandidature.and.returnValue(of({ id: 'c1' }));
+      TestBed.configureTestingModule({
+        imports: [CandidatureComponent],
+        providers: [...providersDeTest, route({ campagneId: 'p1' }), { provide: ScolariteService, useValue: service }],
+      });
+      const fixture = TestBed.createComponent(CandidatureComponent);
+      fixture.detectChanges();
+      return { page: fixture.componentInstance, service };
+    }
+
+    it('ne présélectionne ni le sexe ni le lien du garant', () => {
+      const { page } = creer([]);
+      expect(page.dossier.sexe).toBeNull();
+      expect(page.dossier.garantLien).toBeNull();
+    });
+
+    it('avertit d’un doublon et ne crée rien si l’agent renonce', async () => {
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as never);
+      const { page, service } = creer([{ origine: 'ETUDIANT', reference: '2025-00001', nom: 'Diallo', prenom: 'Awa' }]);
+      page.enregistrer();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(Swal.fire).toHaveBeenCalled();
+      expect(service.creerCandidature).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('inscription', () => {
+    function afficher(champs: Partial<InscriptionDto>) {
+      const inscription = {
+        id: 'i1', matricule: '2026-00001', nom: 'Diallo', prenom: 'Awa', type: 'ADMISSION', statut: 'EN_ATTENTE',
+        montant: 50000, minimum: 20000, verse: 0, versements: [], groupes: [], derogationEcheance: null,
+        semestres: [{ numero: 1, credits: 36, creditsAttendus: 30, ues: [
+          { ueId: 'u1', code: 'UE1', intitule: 'Tronc', credits: 24, obligatoire: true, groupeOption: null, suivie: true },
+          { ueId: 'u2', code: 'ANG', intitule: 'Anglais', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: true },
+          { ueId: 'u3', code: 'ARA', intitule: 'Arabe', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: false },
+          { ueId: 'u4', code: 'SPO', intitule: 'Sport', credits: 6, obligatoire: false, groupeOption: 'Libre', suivie: true },
+        ] }],
+        ...champs,
+      } as InscriptionDto;
+      const service = jasmine.createSpyObj('ScolariteService', ['inscription', 'choisirOptions'], { peutGerer: true, estDirection: false });
+      service.inscription.and.returnValue(of(inscription));
+      service.choisirOptions.and.returnValue(of(inscription));
+      TestBed.configureTestingModule({
+        imports: [InscriptionDetailComponent],
+        providers: [...providersDeTest, route({ id: 'i1' }), { provide: ScolariteService, useValue: service }],
+      });
+      const fixture = TestBed.createComponent(InscriptionDetailComponent);
+      fixture.detectChanges();
+      return { fixture, service, inscription };
+    }
+
+    it('se valide seulement après le versement minimal', () => {
+      expect(bouton(afficher({}).fixture, 'Valider')?.disabled).toBeTrue();
+      TestBed.resetTestingModule();
+      expect(bouton(afficher({ verse: 20000 }).fixture, 'Valider')?.disabled).toBeFalse();
+    });
+
+    it('une dérogation échue ne suffit pas', () => {
+      expect(afficher({ derogationEcheance: '2020-01-01' }).fixture.componentInstance.peutValider).toBeFalse();
+      TestBed.resetTestingModule();
+      expect(afficher({ derogationEcheance: '2999-01-01' }).fixture.componentInstance.peutValider).toBeTrue();
+    });
+
+    it('choisir une option remplace celle du même groupe et garde les autres', () => {
+      const { fixture, service, inscription } = afficher({});
+      fixture.componentInstance.choisirOption(inscription, 1, inscription.semestres[0].ues[2]);
+      expect(service.choisirOptions).toHaveBeenCalledWith('i1', ['u4', 'u3']);
+    });
+  });
+});

@@ -99,7 +99,7 @@ describe('Espace université', () => {
       universite: 'Université C', anneeAcademique: '2026-2027', etudiantsActifs: 1200, enseignants: 80, facultes: 2,
       departements: 5, formations: 1, maquettesValidees: 0, maquettesBrouillon: 0,
       formationsParDiplome: [{ diplome: 'LICENCE', nombre: 1 }], maquettesAValider: [],
-      formationsSansMaquetteValidee: [maquette('BROUILLON').formation],
+      formationsSansMaquetteValidee: [maquette('BROUILLON').formation], candidaturesAExaminer: 3, inscriptionsEnAttente: 0,
     };
     TestBed.configureTestingModule({
       imports: [TableauDeBordUniversiteComponent],

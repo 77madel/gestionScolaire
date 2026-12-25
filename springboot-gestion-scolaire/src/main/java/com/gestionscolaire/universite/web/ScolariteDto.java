@@ -1,0 +1,216 @@
+package com.gestionscolaire.universite.web;
+
+import com.gestionscolaire.model.enums.Sexe;
+import com.gestionscolaire.universite.model.EtatAnnee;
+import com.gestionscolaire.universite.model.EtatPiece;
+import com.gestionscolaire.universite.model.LienGarant;
+import com.gestionscolaire.universite.model.ModeVersement;
+import com.gestionscolaire.universite.model.StatutCandidature;
+import com.gestionscolaire.universite.model.StatutInscription;
+import com.gestionscolaire.universite.model.TypeGroupe;
+import com.gestionscolaire.universite.model.TypeInscriptionUniversitaire;
+import com.gestionscolaire.universite.model.TypePeriode;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/** Objets échangés pour les années, groupes, admissions et inscriptions. Montants en francs CFA. */
+public final class ScolariteDto {
+
+    /** Aucun montant ne dépasse cette borne : une saisie plus grande est une erreur de frappe. */
+    private static final long MONTANT_MAX = 100_000_000L;
+
+    private ScolariteDto() {
+    }
+
+    public record MotifDto(@NotBlank @Size(max = 500) String motif) {
+    }
+
+    // --- Années ---
+
+    public record AnneeSaisieDto(@NotBlank @Size(max = 20) String libelle, @NotNull LocalDate dateDebut,
+                                 @NotNull LocalDate dateFin) {
+    }
+
+    /** courante : année affichée par défaut dans les écrans communs (une seule), à ne pas confondre avec ouverte. */
+    public record AnneeDto(UUID id, String libelle, LocalDate dateDebut, LocalDate dateFin, EtatAnnee etat,
+                           boolean courante) {
+    }
+
+    public record PeriodeDto(@NotNull @Min(1) @Max(2) Integer semestre, @NotNull TypePeriode type,
+                             @NotNull LocalDate debut, @NotNull LocalDate fin) {
+    }
+
+    public record CalendrierSaisieDto(@NotEmpty @Valid List<PeriodeDto> periodes) {
+    }
+
+    /** formationId absent : calendrier commun. */
+    public record CalendrierDto(UUID formationId, String formationIntitule, List<PeriodeDto> periodes) {
+    }
+
+    /** manques : à corriger avant l'ouverture. avertissements : signalés sans bloquer. */
+    public record AnneeDetailDto(AnneeDto annee, List<CalendrierDto> calendriers, List<String> manques,
+                                 List<String> avertissements) {
+    }
+
+    public record TarifDto(@NotNull UUID formationId, @NotNull @Min(1) @Max(6) Integer niveau,
+                           @NotNull @Min(0) @Max(MONTANT_MAX) Long montant,
+                           @NotNull @Min(0) @Max(MONTANT_MAX) Long minimum) {
+    }
+
+    public record RepriseDto(@NotNull UUID anneeSourceId) {
+    }
+
+    // --- Groupes ---
+
+    public record GroupeSaisieDto(@NotNull UUID anneeId, @NotNull UUID formationId,
+                                  @NotNull @Min(1) @Max(12) Integer semestre, @NotNull TypeGroupe type,
+                                  @NotBlank @Size(max = 20) String code,
+                                  @NotNull @Min(1) @Max(5000) Integer capacite) {
+    }
+
+    public record GroupeModificationDto(@NotBlank @Size(max = 20) String code,
+                                        @NotNull @Min(1) @Max(5000) Integer capacite) {
+    }
+
+    public record GroupeDto(UUID id, UUID anneeId, UUID formationId, int semestre, TypeGroupe type, String code,
+                            int capacite, int effectif) {
+    }
+
+    public record MembreDto(UUID inscriptionId, String matricule, String nom, String prenom, String derogation) {
+    }
+
+    /** sansGroupe : inscrits validés du niveau qui n'ont encore aucun groupe de ce type pour ce semestre. */
+    public record GroupeDetailDto(GroupeDto groupe, List<MembreDto> membres, List<MembreDto> sansGroupe) {
+    }
+
+    /** derogation : motif exigé seulement si le groupe est complet. */
+    public record AffectationDto(@NotNull UUID inscriptionId, @Size(max = 500) String derogation) {
+    }
+
+    public record RepartitionDto(@NotNull UUID anneeId, @NotNull UUID formationId,
+                                 @NotNull @Min(1) @Max(12) Integer semestre, @NotNull TypeGroupe type) {
+    }
+
+    public record RepartitionResultatDto(int affectes, int sansPlace) {
+    }
+
+    // --- Admissions ---
+
+    public record PieceDemandeeDto(UUID id, @NotBlank @Size(max = 120) String intitule, boolean obligatoire) {
+    }
+
+    public record CampagneSaisieDto(@NotNull UUID anneeId, @NotNull UUID formationId,
+                                    @NotNull @Min(1) @Max(6) Integer niveau, @NotNull LocalDate debut,
+                                    @NotNull LocalDate fin, @NotNull @Min(1) @Max(100000) Integer capacite,
+                                    @NotNull @Valid List<PieceDemandeeDto> pieces) {
+    }
+
+    public record CampagneDto(UUID id, UUID anneeId, UUID formationId, String formationIntitule, int niveau,
+                              LocalDate debut, LocalDate fin, int capacite, List<PieceDemandeeDto> pieces,
+                              boolean ouverte, long brouillons, long aExaminer, long admis, long listeAttente,
+                              long refuses) {
+    }
+
+    /** matriculeExistant : le candidat a déjà été étudiant ici, son dossier est repris. */
+    public record CandidatureSaisieDto(@NotBlank @Size(max = 100) String nom, @NotBlank @Size(max = 100) String prenom,
+                                       LocalDate dateNaissance, @Size(max = 100) String lieuNaissance, Sexe sexe,
+                                       @Size(max = 60) String nationalite, @Size(max = 30) String telephone,
+                                       @Email @Size(max = 150) String email, @Size(max = 255) String adresse,
+                                       @Size(max = 150) String garantNom, LienGarant garantLien,
+                                       @Size(max = 30) String garantTelephone, @Size(max = 80) String diplome,
+                                       @Size(max = 60) String diplomeNumero, @Size(max = 80) String diplomeSerie,
+                                       Integer diplomeAnnee, @Size(max = 40) String diplomeMention,
+                                       @DecimalMin("0") @DecimalMax("20") @Digits(integer = 2, fraction = 2) BigDecimal diplomeMoyenne,
+                                       @Size(max = 20) String matriculeExistant) {
+    }
+
+    public record CandidatureResumeDto(UUID id, String numero, String nom, String prenom, String telephone,
+                                       BigDecimal diplomeMoyenne, String diplomeMention, StatutCandidature statut,
+                                       boolean inscrit) {
+    }
+
+    public record PieceDeposeeDto(UUID pieceId, String intitule, boolean obligatoire, String nomFichier,
+                                  EtatPiece etat, String motif) {
+    }
+
+    public record CandidatureDto(UUID id, String numero, StatutCandidature statut, CampagneDto campagne,
+                                 CandidatureSaisieDto dossier, List<PieceDeposeeDto> pieces,
+                                 /* Ce qui empêche encore l'envoi du dossier. */
+                                 List<String> manques,
+                                 String saisiePar, String decideePar, LocalDateTime decideeLe, String motifDecision,
+                                 String equivalence, Integer creditsReconnus, LocalDateTime notifieeLe,
+                                 UUID inscriptionId) {
+    }
+
+    public record DoublonDto(String origine, String reference, String nom, String prenom, LocalDate dateNaissance,
+                             String telephone) {
+    }
+
+    public record ControlePieceDto(@NotNull Boolean conforme, @Size(max = 500) String motif) {
+    }
+
+    public record DecisionDto(@NotNull StatutCandidature decision, @Size(max = 500) String motif,
+                              @Size(max = 500) String equivalence, @Min(0) @Max(360) Integer creditsReconnus) {
+    }
+
+    // --- Inscriptions ---
+
+    /** equivalence : la justification est une décision d'équivalence, qui autorise un saut de niveau. */
+    public record ReinscriptionDto(@NotBlank @Size(max = 20) String matricule, @NotNull UUID anneeId,
+                                   @NotNull UUID formationId, @NotNull @Min(1) @Max(6) Integer niveau,
+                                   @NotBlank @Size(max = 500) String justification, boolean equivalence) {
+    }
+
+    public record InscriptionResumeDto(UUID id, UUID formationId, String formationIntitule, int niveau,
+                                       String matricule, String nom, String prenom, TypeInscriptionUniversitaire type,
+                                       StatutInscription statut, long montant, long verse) {
+    }
+
+    public record DerogationDto(@NotBlank @Size(max = 500) String motif, @NotNull LocalDate echeance) {
+    }
+
+    public record VersementSaisieDto(@NotNull @Min(1) @Max(MONTANT_MAX) Long montant, @NotNull ModeVersement mode,
+                                     @Size(max = 80) String reference) {
+    }
+
+    public record VersementDto(UUID id, String numero, long montant, ModeVersement mode, String reference,
+                               LocalDateTime date, String recuPar, String motifAnnulation) {
+    }
+
+    public record UeSuivieDto(UUID ueId, String code, String intitule, int credits, boolean obligatoire,
+                              String groupeOption, boolean suivie) {
+    }
+
+    public record SemestreSuiviDto(int numero, int credits, int creditsAttendus, List<UeSuivieDto> ues) {
+    }
+
+    /** UE optionnelles retenues, tous semestres du niveau ; les UE obligatoires sont suivies d'office. */
+    public record ChoixUeDto(@NotNull List<UUID> options) {
+    }
+
+    public record InscriptionDto(UUID id, String annee, UUID anneeId, UUID formationId, String formationIntitule,
+                                 int niveau, String promotionMaquette, UUID eleveId, String matricule, String nom,
+                                 String prenom, LocalDate dateNaissance, String telephone, String email,
+                                 UUID candidatureId, TypeInscriptionUniversitaire type, StatutInscription statut,
+                                 LocalDate dateInscription, String justification, long montant, long minimum, long verse,
+                                 String derogationMotif, LocalDate derogationEcheance, String derogationPar,
+                                 String valideePar, LocalDateTime valideeLe, String motifAnnulation,
+                                 List<VersementDto> versements, List<SemestreSuiviDto> semestres,
+                                 List<GroupeDto> groupes) {
+    }
+}

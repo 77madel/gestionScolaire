@@ -29,3 +29,11 @@ export function demanderTexte(title: string, confirmButtonText: string, longueur
     map((reponse) => (reponse.value as string).trim())
   );
 }
+
+/** Exécute une action sur le serveur ; un refus s'affiche sans perdre l'écran en cours. */
+export function executer<T>(action: Observable<T>, ensuite: (resultat: T) => void): void {
+  action.subscribe({
+    next: ensuite,
+    error: (e: Error) => Swal.fire({ icon: 'warning', title: 'Action impossible', text: e.message }),
+  });
+}

@@ -1,14 +1,21 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.JournalAuditService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.time.Year;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 /** Compte connecté et trace des actions de l'espace université. */
 @Component
@@ -17,6 +24,7 @@ class ContexteUniversite {
 
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journalAuditService;
+    private final EntityManager entityManager;
 
     Utilisateur utilisateur() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -27,6 +35,33 @@ class ContexteUniversite {
     String nomComplet(UUID utilisateurId) {
         return utilisateurId == null ? null : utilisateurRepository.findById(utilisateurId)
                 .map(u -> u.getPrenom() + " " + u.getNom()).orElse(null);
+    }
+
+    UUID utilisateurId() {
+        Utilisateur utilisateur = utilisateur();
+        return utilisateur == null ? null : utilisateur.getId();
+    }
+
+    /** Réserve une opération à la direction quand le droit dépend des données, et pas seulement de l'adresse appelée. */
+    void exigerDirection(String operation) {
+        Utilisateur utilisateur = utilisateur();
+        if (utilisateur == null || utilisateur.getRole() != Role.ADMINISTRATEUR) {
+            throw new RegleGestionException(operation + " est réservé à la direction.");
+        }
+    }
+
+    /**
+     * Numéro suivant « préfixe-année-00001 » de l'établissement. Le verrou dure jusqu'à la fin de la
+     * transaction : deux agents n'obtiennent jamais le même numéro.
+     */
+    String numeroSuivant(String prefixe, BiFunction<UUID, String, Optional<String>> dernier) {
+        UUID etablissementId = TenantContext.get();
+        String debut = prefixe + "-" + Year.now().getValue() + "-";
+        entityManager.createNativeQuery("SELECT CAST(pg_advisory_xact_lock(hashtext(:cle)) AS text)")
+                .setParameter("cle", etablissementId + prefixe).getSingleResult();
+        int suivant = dernier.apply(etablissementId, debut)
+                .map(n -> Integer.parseInt(n.substring(debut.length())) + 1).orElse(1);
+        return debut + String.format("%05d", suivant);
     }
 
     void tracer(String action, String entite, UUID id, String avant, String apres) {

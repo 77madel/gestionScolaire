@@ -1,0 +1,96 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Admissions</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Étudiants</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      @if (modifiable && formations.length) {
+        <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="nouvelle()">
+          <i-feather name="plus" class="icon-16"></i-feather> Nouvelle campagne</button>
+      }
+    </div>
+
+    @if (saisie; as c) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-3">{{ c.id ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h6>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #f="ngForm" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="formation">Formation *</label>
+              <select id="formation" name="formation" class="form-select" [(ngModel)]="c.formationId" (ngModelChange)="c.niveau = 1" [disabled]="!!c.id" required>
+                <option value="" disabled>Choisir</option>
+                @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+              </select></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="niveau">Entrée en *</label>
+              <select id="niveau" name="niveau" class="form-select" [(ngModel)]="c.niveau" [disabled]="!!c.id" required>
+                @for (n of niveaux; track n) { <option [ngValue]="n">Année {{ n }}</option> }
+              </select></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="capacite">Nombre de places *</label>
+              <input id="capacite" name="capacite" type="number" class="form-control" [(ngModel)]="c.capacite" required min="1" step="1"></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="debut">Ouverture *</label>
+              <input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="c.debut" required></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="fin">Clôture *</label>
+              <input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="c.fin" required></div>
+          </div>
+          <p class="form-label mb-2">Pièces demandées</p>
+          @for (p of c.pieces; track p) {
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <input class="form-control w-auto flex-grow-1" [name]="'piece' + $index" [(ngModel)]="p.intitule" required maxlength="120" aria-label="Pièce demandée">
+              <div class="form-check"><input type="checkbox" class="form-check-input" [id]="'oblig' + $index" [name]="'oblig' + $index" [(ngModel)]="p.obligatoire">
+                <label class="form-check-label" [for]="'oblig' + $index">Obligatoire</label></div>
+              <button type="button" class="btn-icone btn-icone--rouge" title="Retirer cette pièce" (click)="c.pieces.splice($index, 1)">
+                <i-feather name="trash-2" class="icon-16"></i-feather></button>
+            </div>
+          }
+          <button type="button" class="btn btn-link p-0 mb-3 d-block" (click)="ajouterPiece()">Ajouter une pièce</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+        </form>
+      </div>
+    } @else if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
+
+    <div class="carte-arrondie">
+      @if (chargement && !campagnes.length) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Formation</th><th>Période</th><th>À examiner</th><th>Admis</th><th>Liste d'attente</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (c of campagnes; track c.id) {
+                <tr>
+                  <td><strong>{{ c.formationIntitule }}</strong>, année {{ c.niveau }}</td>
+                  <td>{{ c.debut | date: 'dd/MM/yy' }} au {{ c.fin | date: 'dd/MM/yy' }}
+                    <span class="badge-statut ms-1" [class.badge-statut--vert]="c.ouverte" [class.badge-statut--gris]="!c.ouverte">{{ c.ouverte ? 'En cours' : 'Fermée' }}</span></td>
+                  <td>{{ c.aExaminer }}</td>
+                  <td>{{ c.admis }} / {{ c.capacite }}</td>
+                  <td>{{ c.listeAttente }}</td>
+                  <td class="text-end text-nowrap">
+                    <a class="btn-pill btn-pill--contour" [routerLink]="['/universite/admissions', c.id]">Candidatures</a>
+                    @if (modifiable) {
+                      <button type="button" class="btn-icone" title="Modifier" (click)="modifier(c)">
+                        <i-feather name="edit-2" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(c)">
+                        <i-feather name="trash-2" class="icon-16"></i-feather></button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center text-muted py-4">
+                  @if (formations.length) { Aucune campagne pour cette année. } @else {
+                    Créez d'abord une <a routerLink="/universite/formations">formation</a>. }
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

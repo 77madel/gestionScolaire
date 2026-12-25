@@ -9,8 +9,12 @@ import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Diplome;
+import com.gestionscolaire.universite.model.StatutCandidature;
+import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.TypeUnite;
+import com.gestionscolaire.universite.repository.CandidatureRepository;
+import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationDto;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationsParDiplomeDto;
 import com.gestionscolaire.universite.web.UniversiteDto.MaquetteResumeDto;
@@ -36,6 +40,8 @@ public class TableauBordUniversiteService {
     private final EtablissementRepository etablissementRepository;
     private final EleveRepository eleveRepository;
     private final EnseignantRepository enseignantRepository;
+    private final CandidatureRepository candidatureRepository;
+    private final InscriptionUniversitaireRepository inscriptionRepository;
     private final StructureService structureService;
     private final MaquetteService maquetteService;
 
@@ -60,7 +66,9 @@ public class TableauBordUniversiteService {
                         .map(d -> new FormationsParDiplomeDto(d, formations.stream().filter(f -> f.diplome() == d).count()))
                         .filter(d -> d.nombre() > 0).toList(),
                 maquettes.stream().filter(m -> m.statut() == StatutMaquette.SOUMISE).toList(),
-                formations.stream().filter(f -> !formationsPretes.contains(f.id())).toList());
+                formations.stream().filter(f -> !formationsPretes.contains(f.id())).toList(),
+                candidatureRepository.countByEtablissementIdAndStatut(id, StatutCandidature.SOUMISE),
+                inscriptionRepository.countByEtablissementIdAndStatut(id, StatutInscription.EN_ATTENTE));
     }
 
     private static long compter(List<MaquetteResumeDto> maquettes, StatutMaquette statut) {

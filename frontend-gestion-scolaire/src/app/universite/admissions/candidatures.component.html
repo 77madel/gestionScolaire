@@ -1,0 +1,50 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Candidatures</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/admissions">Admissions</a></li>
+    @if (scolarite.peutGerer) {
+      <li class="breadcrumb-item ms-auto">
+        <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/admissions', campagneId, 'nouvelle']">
+          <i-feather name="plus" class="icon-16"></i-feather> Nouvelle candidature</a>
+      </li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, numéro ou téléphone" aria-label="Rechercher">
+        <select class="form-select w-auto" [(ngModel)]="statut" aria-label="État du dossier">
+          <option value="">Tous les dossiers</option>
+          @for (s of codes; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
+        </select>
+      </div>
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Numéro</th><th>Candidat</th><th>Téléphone</th><th>Moyenne du diplôme</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (c of lignes; track c.id) {
+                <tr>
+                  <td>{{ c.numero }}</td>
+                  <td><strong>{{ c.nom }}</strong> {{ c.prenom }}</td>
+                  <td>{{ c.telephone }}</td>
+                  <td>@if (c.diplomeMoyenne !== null) { {{ c.diplomeMoyenne | number: '1.2-2' }} } @else { <span class="text-muted">non donnée</span> }</td>
+                  <td><span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span>
+                    @if (c.inscrit) { <span class="badge-statut badge-statut--bleu ms-1">Inscrit</span> }</td>
+                  <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/candidatures', c.id]">Ouvrir</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center text-muted py-4">{{ candidatures.length ? 'Aucun dossier ne correspond.' : 'Aucune candidature.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

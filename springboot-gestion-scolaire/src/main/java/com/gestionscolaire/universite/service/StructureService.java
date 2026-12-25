@@ -8,8 +8,11 @@ import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.TypeUnite;
 import com.gestionscolaire.universite.model.Unite;
+import com.gestionscolaire.universite.repository.CampagneRepository;
 import com.gestionscolaire.universite.repository.FormationRepository;
+import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
+import com.gestionscolaire.universite.repository.TarifRepository;
 import com.gestionscolaire.universite.repository.UniteRepository;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationDto;
 import com.gestionscolaire.universite.web.UniversiteDto.UniteDto;
@@ -31,6 +34,9 @@ public class StructureService {
     private final UniteRepository uniteRepository;
     private final FormationRepository formationRepository;
     private final MaquetteRepository maquetteRepository;
+    private final TarifRepository tarifRepository;
+    private final GroupeRepository groupeRepository;
+    private final CampagneRepository campagneRepository;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -154,12 +160,33 @@ public class StructureService {
 
     public void supprimerFormation(UUID id) {
         Formation formation = formation(id);
-        if (maquetteRepository.existsByFormationId(id)) {
+        if (maquetteRepository.existsByFormationId(id) || tarifRepository.existsByFormationId(id)
+                || groupeRepository.existsByFormationId(id) || campagneRepository.existsByFormationId(id)) {
             throw new RegleGestionException("« " + formation.getIntitule()
-                    + " » a déjà une maquette : archivez-la au lieu de la supprimer.");
+                    + " » est déjà utilisée (maquette, frais, groupe ou campagne) : archivez-la au lieu de la supprimer.");
         }
         formationRepository.delete(formation);
         contexte.tracer("SUPPRESSION_FORMATION", "Formation", id, decrire(formation), null);
+    }
+
+    /** Années d'études de la formation : deux semestres par année. */
+    static int niveaux(Formation formation) {
+        return (formation.getNombreSemestres() + 1) / 2;
+    }
+
+    static void verifierNiveau(Formation formation, int niveau) {
+        if (niveau < 1 || niveau > niveaux(formation)) {
+            throw new RegleGestionException("« " + formation.getIntitule() + " » compte " + niveaux(formation)
+                    + " année(s) d'études : l'année " + niveau + " n'existe pas.");
+        }
+    }
+
+    Formation formationActive(UUID id) {
+        Formation formation = formation(id);
+        if (formation.isArchivee()) {
+            throw new RegleGestionException("« " + formation.getIntitule() + " » est archivée.");
+        }
+        return formation;
     }
 
     Formation formation(UUID id) {
