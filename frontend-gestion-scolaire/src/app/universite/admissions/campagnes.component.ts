@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
+import { Bornes, bornesCampagne } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { AnneeDto, CampagneDto, CampagneSaisieDto, niveauxDe } from '../scolarite.model';
@@ -29,6 +30,7 @@ export class CampagnesComponent implements OnInit {
   enregistrement = false;
   erreur = '';
   saisie: CampagneSaisieDto | null = null;
+  bornes: Bornes = { min: '', max: '' };
 
   constructor(readonly scolarite: ScolariteService, private universite: UniversiteService) {}
 
@@ -49,6 +51,7 @@ export class CampagnesComponent implements OnInit {
 
   changerAnnee(annee: AnneeDto): void {
     this.annee = annee;
+    this.bornes = bornesCampagne(annee);
     this.saisie = null;
     this.charger();
   }

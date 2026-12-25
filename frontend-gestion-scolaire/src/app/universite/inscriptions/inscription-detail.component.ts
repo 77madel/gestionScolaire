@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, switchMap } from 'rxjs';
+import { aujourdHui } from '../bornes-dates';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import {
   InscriptionDto,
@@ -29,6 +30,7 @@ export class InscriptionDetailComponent implements OnInit {
   erreur = '';
   versement: VersementSaisieDto | null = null;
   derogation: { motif: string; echeance: string } | null = null;
+  readonly jour = aujourdHui();
   readonly statuts = STATUTS_INSCRIPTION;
   readonly types = LIBELLES_TYPE_INSCRIPTION;
   readonly modes = LIBELLES_MODE_VERSEMENT;
@@ -52,9 +54,7 @@ export class InscriptionDetailComponent implements OnInit {
   }
 
   get derogationValable(): boolean {
-    const jour = new Date();
-    const aujourdHui = `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, '0')}-${String(jour.getDate()).padStart(2, '0')}`;
-    return (this.inscription?.derogationEcheance ?? '') >= aujourdHui;
+    return (this.inscription?.derogationEcheance ?? '') >= aujourdHui();
   }
 
   get peutValider(): boolean {

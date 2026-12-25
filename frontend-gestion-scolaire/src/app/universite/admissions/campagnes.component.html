@@ -32,9 +32,9 @@
             <div class="col-md-3 mb-3"><label class="form-label" for="capacite">Nombre de places *</label>
               <input id="capacite" name="capacite" type="number" class="form-control" [(ngModel)]="c.capacite" required min="1" step="1"></div>
             <div class="col-md-3 mb-3"><label class="form-label" for="debut">Ouverture *</label>
-              <input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="c.debut" required></div>
+              <input id="debut" name="debut" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="c.debut" required></div>
             <div class="col-md-3 mb-3"><label class="form-label" for="fin">Clôture *</label>
-              <input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="c.fin" required></div>
+              <input id="fin" name="fin" type="date" class="form-control" [min]="c.debut || bornes.min" [max]="bornes.max" [(ngModel)]="c.fin" required></div>
           </div>
           <p class="form-label mb-2">Pièces demandées</p>
           @for (p of c.pieces; track p) {

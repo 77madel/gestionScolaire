@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, of, switchMap } from 'rxjs';
+import { bornesNaissance } from '../bornes-dates';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import {
   CandidatureDto,
@@ -45,6 +46,8 @@ export class CandidatureComponent implements OnInit {
   readonly etatsPiece = ETATS_PIECE;
   readonly liens = LIBELLES_LIEN_GARANT;
   readonly codesLien = Object.keys(LIBELLES_LIEN_GARANT) as LienGarant[];
+  readonly naissance = bornesNaissance();
+  readonly anneeCourante = new Date().getFullYear();
 
   constructor(readonly scolarite: ScolariteService, private route: ActivatedRoute, private router: Router) {}
 

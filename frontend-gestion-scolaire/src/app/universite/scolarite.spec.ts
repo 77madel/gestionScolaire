@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { providersDeTest } from '../../testing/providers-de-test';
 import { CandidatureComponent } from './admissions/candidature.component';
 import { AnneeDetailComponent } from './annees/annee-detail.component';
+import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { AnneeDetailDto, InscriptionDto, niveauxDe } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
@@ -23,6 +24,21 @@ describe('Scolarité université', () => {
   it('compte une année d’études pour deux semestres', () => {
     expect(niveauxDe(6)).toEqual([1, 2, 3]);
     expect(niveauxDe(3)).toEqual([1, 2]);
+  });
+
+  describe('bornes des calendriers', () => {
+    it('l’année 2026-2027 ne propose ni 2025 ni 2028', () => {
+      const saisie = { libelle: '2026-2027', dateDebut: '', dateFin: '' };
+      expect(bornesAnnee(saisie)?.debut).toEqual({ min: '2026-01-01', max: '2027-07-04' });
+      expect(bornesAnnee(saisie)?.fin.max).toBe('2027-12-31');
+      expect(bornesAnnee({ ...saisie, dateDebut: '2026-10-05' })?.fin).toEqual({ min: '2027-04-03', max: '2027-10-04' });
+      expect(bornesAnnee({ ...saisie, libelle: '2026-2028' })).toBeNull();
+    });
+
+    it('une campagne s’arrête avec son année', () => {
+      expect(bornesCampagne({ dateDebut: '2026-10-05', dateFin: '2027-06-30' })).toEqual({ min: '2026-01-05', max: '2027-06-30' });
+      expect(decaler('2027-11-30', { mois: -9 })).toBe('2027-02-28');
+    });
   });
 
   it('une année sans calendrier complet ne s’ouvre pas', () => {

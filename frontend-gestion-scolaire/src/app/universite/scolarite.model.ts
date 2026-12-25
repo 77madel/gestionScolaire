@@ -239,6 +239,7 @@ export interface SemestreSuiviDto {
 
 export interface InscriptionDto extends InscriptionResumeDto {
   annee: string;
+  anneeFin: string;
   anneeId: string;
   promotionMaquette: string;
   eleveId: string;

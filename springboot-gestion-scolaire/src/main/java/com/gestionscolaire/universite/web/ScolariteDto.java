@@ -203,8 +203,8 @@ public final class ScolariteDto {
     public record ChoixUeDto(@NotNull List<UUID> options) {
     }
 
-    public record InscriptionDto(UUID id, String annee, UUID anneeId, UUID formationId, String formationIntitule,
-                                 int niveau, String promotionMaquette, UUID eleveId, String matricule, String nom,
+    public record InscriptionDto(UUID id, String annee, LocalDate anneeFin, UUID anneeId, UUID formationId,
+                                 String formationIntitule, int niveau, String promotionMaquette, UUID eleveId, String matricule, String nom,
                                  String prenom, LocalDate dateNaissance, String telephone, String email,
                                  UUID candidatureId, TypeInscriptionUniversitaire type, StatutInscription statut,
                                  LocalDate dateInscription, String justification, long montant, long minimum, long verse,

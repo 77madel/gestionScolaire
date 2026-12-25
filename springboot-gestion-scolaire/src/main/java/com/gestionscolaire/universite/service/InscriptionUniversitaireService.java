@@ -425,7 +425,8 @@ public class InscriptionUniversitaireService {
         Formation formation = structureService.formation(i.getFormationId());
         Maquette maquette = maquetteRepository.findById(i.getMaquetteId()).orElseThrow();
         Candidature candidature = i.getCandidatureId() == null ? null : admissionService.candidature(i.getCandidatureId());
-        return new InscriptionDto(i.getId(), anneeService.annee(i.getAnneeId()).getLibelle(), i.getAnneeId(), i.getFormationId(),
+        AnneeScolaire annee = anneeService.annee(i.getAnneeId());
+        return new InscriptionDto(i.getId(), annee.getLibelle(), annee.getDateFin(), i.getAnneeId(), i.getFormationId(),
                 formation.getIntitule(), i.getNiveau(), maquette.getPromotion(), e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(),
                 e.getDateNaissance(), candidature == null ? null : candidature.getTelephone(),
                 candidature == null ? null : candidature.getEmail(), i.getCandidatureId(), i.getType(), i.getStatut(),

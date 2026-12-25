@@ -52,9 +52,9 @@
               <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Année *</label>
                 <input id="libelle" name="libelle" class="form-control" [(ngModel)]="a.libelle" required pattern="\d{4}-\d{4}"></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="dateDebut">Début *</label>
-                <input id="dateDebut" name="dateDebut" type="date" class="form-control" [(ngModel)]="a.dateDebut" required></div>
+                <input id="dateDebut" name="dateDebut" type="date" class="form-control" [attr.min]="bornes?.debut?.min" [attr.max]="bornes?.debut?.max" [disabled]="!bornes" [(ngModel)]="a.dateDebut" required></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="dateFin">Fin *</label>
-                <input id="dateFin" name="dateFin" type="date" class="form-control" [(ngModel)]="a.dateFin" required></div>
+                <input id="dateFin" name="dateFin" type="date" class="form-control" [attr.min]="bornes?.fin?.min" [attr.max]="bornes?.fin?.max" [disabled]="!bornes" [(ngModel)]="a.dateFin" required></div>
             </div>
             <button type="submit" class="btn btn-primary me-2" [disabled]="fa.invalid || enregistrement">Enregistrer</button>
             <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
@@ -100,9 +100,9 @@
                       <div class="row align-items-end mb-2">
                         <div class="col-sm-4">{{ periodes[p.type] }}{{ p.type === 'RATTRAPAGE' ? '' : ' *' }}</div>
                         <div class="col-6 col-sm-4"><label class="form-label mb-0" [for]="'debut' + $index">Du</label>
-                          <input type="date" class="form-control" [id]="'debut' + $index" [name]="'debut' + $index" [(ngModel)]="p.debut"></div>
+                          <input type="date" class="form-control" [id]="'debut' + $index" [name]="'debut' + $index" [min]="d.annee.dateDebut" [max]="d.annee.dateFin" [(ngModel)]="p.debut"></div>
                         <div class="col-6 col-sm-4"><label class="form-label mb-0" [for]="'fin' + $index">Au</label>
-                          <input type="date" class="form-control" [id]="'fin' + $index" [name]="'fin' + $index" [(ngModel)]="p.fin"></div>
+                          <input type="date" class="form-control" [id]="'fin' + $index" [name]="'fin' + $index" [min]="p.debut || d.annee.dateDebut" [max]="d.annee.dateFin" [(ngModel)]="p.fin"></div>
                       </div>
                     }
                   }

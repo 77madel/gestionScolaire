@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { BornesAnnee, bornesAnnee } from '../bornes-dates';
 import { AnneeDto, AnneeSaisieDto, ETATS_ANNEE } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 
@@ -28,6 +29,10 @@ export class AnneesComponent implements OnInit {
       .annees()
       .pipe(finalize(() => (this.chargement = false)))
       .subscribe({ next: (a) => (this.annees = a), error: (e: Error) => (this.erreur = e.message) });
+  }
+
+  get bornes(): BornesAnnee | null {
+    return this.saisie && bornesAnnee(this.saisie);
   }
 
   nouvelle(): void {

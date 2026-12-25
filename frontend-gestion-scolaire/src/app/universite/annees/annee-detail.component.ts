@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { BornesAnnee, bornesAnnee } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import {
   AnneeDetailDto,
@@ -82,6 +83,10 @@ export class AnneeDetailComponent implements OnInit {
 
   get modifiable(): boolean {
     return this.scolarite.peutGerer && this.detail?.annee.etat !== 'CLOTUREE';
+  }
+
+  get bornes(): BornesAnnee | null {
+    return this.saisieAnnee && bornesAnnee(this.saisieAnnee, this.detail?.annee.etat === 'OUVERTE');
   }
 
   get formationsAuCalendrierCommun(): FormationDto[] {

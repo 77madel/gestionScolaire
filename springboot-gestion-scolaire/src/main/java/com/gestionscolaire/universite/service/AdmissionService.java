@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.fichier.SignatureFichier;
 import com.gestionscolaire.gateway.EmailGateway;
+import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
@@ -65,6 +66,7 @@ public class AdmissionService {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final long TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
     private static final int AGE_MINIMAL = 14;
+    private static final int MOIS_ADMISSION_AVANT_RENTREE = 9;
 
     private final CampagneRepository campagneRepository;
     private final CampagnePieceRepository pieceRepository;
@@ -89,13 +91,13 @@ public class AdmissionService {
     }
 
     public CampagneDto creerCampagne(CampagneSaisieDto dto) {
-        anneeService.nonCloturee(dto.anneeId());
+        AnneeScolaire annee = anneeService.nonCloturee(dto.anneeId());
         Formation formation = structureService.formationActive(dto.formationId());
         StructureService.verifierNiveau(formation, dto.niveau());
         if (campagneRepository.existsByAnneeIdAndFormationIdAndNiveau(dto.anneeId(), dto.formationId(), dto.niveau())) {
             throw new RegleGestionException("Une campagne existe déjà pour cette formation et cette année d'entrée.");
         }
-        verifierDates(dto);
+        verifierDates(dto, annee);
         Campagne campagne = campagneRepository.save(Campagne.builder().anneeId(dto.anneeId()).formationId(dto.formationId())
                 .niveau(dto.niveau()).debut(dto.debut()).fin(dto.fin()).capacite(dto.capacite()).build());
         enregistrerPieces(campagne, dto.pieces());
@@ -106,8 +108,7 @@ public class AdmissionService {
     /** Dates, capacité et pièces ; la formation et le niveau d'entrée ne changent plus. */
     public CampagneDto modifierCampagne(UUID id, CampagneSaisieDto dto) {
         Campagne campagne = campagne(id);
-        anneeService.nonCloturee(campagne.getAnneeId());
-        verifierDates(dto);
+        verifierDates(dto, anneeService.nonCloturee(campagne.getAnneeId()));
         long admis = candidatureRepository.countByCampagneIdAndStatut(id, StatutCandidature.ADMISE);
         if (dto.capacite() < admis) {
             throw new RegleGestionException(admis + " candidats sont déjà admis : la capacité ne peut pas être inférieure.");
@@ -132,9 +133,14 @@ public class AdmissionService {
         contexte.tracer("SUPPRESSION_CAMPAGNE", "Campagne", id, decrire(campagne), null);
     }
 
-    private static void verifierDates(CampagneSaisieDto dto) {
+    private static void verifierDates(CampagneSaisieDto dto, AnneeScolaire annee) {
         if (dto.fin().isBefore(dto.debut())) {
             throw new RegleGestionException("La fin de la campagne précède son début.");
+        }
+        LocalDate auPlusTot = annee.getDateDebut().minusMonths(MOIS_ADMISSION_AVANT_RENTREE);
+        if (dto.debut().isBefore(auPlusTot) || dto.fin().isAfter(annee.getDateFin())) {
+            throw new RegleGestionException("La campagne de l'année " + annee.getLibelle() + " se place entre le " + auPlusTot.format(DATE)
+                    + " et le " + annee.getDateFin().format(DATE) + ".");
         }
     }
 

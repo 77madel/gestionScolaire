@@ -84,6 +84,10 @@ class ScolariteApiTest extends UniversiteTestBase {
         saisie.put("dateFin", "2027-10-05");
         appeler(scolarite, post(API + "/annees"), saisie).andExpect(status().isConflict());
 
+        saisie.putAll(Map.of("dateDebut", "2027-10-05", "dateFin", "2028-06-30"));
+        appeler(scolarite, post(API + "/annees"), saisie).andExpect(status().isConflict());
+        saisie.put("dateDebut", "2026-10-05");
+
         // Une année déjà enregistrée avec ces dates ne s'ouvre pas, mais se corrige.
         saisie.put("dateFin", "2027-06-30");
         String id = creer(scolarite, "/annees", saisie).at("/annee/id").asText();
@@ -154,6 +158,15 @@ class ScolariteApiTest extends UniversiteTestBase {
         String annee = annee(0);
         String campagne = campagne(annee, 1, JOUR.plusDays(2), JOUR.plusDays(20), 10);
         appeler(scolarite, post(API + "/campagnes/" + campagne + "/candidatures"), dossier("Diallo", "76000001")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void uneCampagneResteDansSonAnnee() throws Exception {
+        String annee = annee(0);
+        for (LocalDate[] dates : new LocalDate[][]{{debut(0).minusMonths(10), JOUR}, {JOUR, debut(0).plusDays(331)}}) {
+            appeler(scolarite, post(API + "/campagnes"), Map.of("anneeId", annee, "formationId", formation, "niveau", 1, "debut", dates[0].toString(),
+                    "fin", dates[1].toString(), "capacite", 10, "pieces", List.of())).andExpect(status().isConflict());
+        }
     }
 
     @Test
@@ -445,7 +458,13 @@ class ScolariteApiTest extends UniversiteTestBase {
 
     private String admis(String annee, String nom, String telephone) throws Exception {
         JsonNode campagnes = lire(scolarite, get(API + "/campagnes?annee=" + annee));
-        String campagne = campagnes.isEmpty() ? campagne(annee, 1, JOUR, JOUR, 50) : campagnes.at("/0/id").asText();
+        String campagne = campagnes.at("/0/id").asText();
+        if (campagnes.isEmpty()) {
+            LocalDate debut = LocalDate.parse(lire(scolarite, get(API + "/annees/" + annee)).at("/annee/dateDebut").asText());
+            campagne = campagne(annee, 1, debut, debut, 50);
+            // L'admission se fait aujourd'hui, même quand le test porte sur une année passée.
+            jdbc.update("UPDATE univ_campagne SET debut = ?, fin = ? WHERE id = ?", JOUR, JOUR, UUID.fromString(campagne));
+        }
         String id = candidatSoumis(campagne, scolarite, nom, telephone);
         appeler(responsable, post(API + "/candidatures/" + id + "/decision"), Map.of("decision", "ADMISE")).andExpect(status().isOk());
         return id;

@@ -415,9 +415,8 @@ public class AnneeUniversitaireService {
             throw new RegleGestionException("Une année académique dure entre six et douze mois : la fin se place au plus tard le "
                     + dto.dateDebut().plusYears(1).minusDays(1).format(DATE) + ".");
         }
-        int ecart = dto.dateDebut().getYear() - Integer.parseInt(m.group(1));
-        if (ecart < 0 || ecart > 2) {
-            throw new RegleGestionException("La date de début ne correspond pas à l'année " + dto.libelle().trim() + ".");
+        if (dto.dateDebut().getYear() < Integer.parseInt(m.group(1)) || dto.dateFin().getYear() > Integer.parseInt(m.group(2))) {
+            throw new RegleGestionException("L'année " + dto.libelle().trim() + " se place entre le 01/01/" + m.group(1) + " et le 31/12/" + m.group(2) + ".");
         }
     }
 

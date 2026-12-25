@@ -25,13 +25,14 @@
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label" for="dateDebut">Début *</label>
-              <input id="dateDebut" name="dateDebut" type="date" class="form-control" [(ngModel)]="saisie.dateDebut" required>
+              <input id="dateDebut" name="dateDebut" type="date" class="form-control" [attr.min]="bornes?.debut?.min" [attr.max]="bornes?.debut?.max" [disabled]="!bornes" [(ngModel)]="saisie.dateDebut" required>
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label" for="dateFin">Fin *</label>
-              <input id="dateFin" name="dateFin" type="date" class="form-control" [(ngModel)]="saisie.dateFin" required>
+              <input id="dateFin" name="dateFin" type="date" class="form-control" [attr.min]="bornes?.fin?.min" [attr.max]="bornes?.fin?.max" [disabled]="!bornes" [(ngModel)]="saisie.dateFin" required>
             </div>
           </div>
+          @if (!bornes) { <p class="text-muted">Écrivez d'abord l'année, par exemple 2026-2027 : le calendrier ne propose ensuite que ses dates.</p> }
           <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Créer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
         </form>

@@ -115,7 +115,7 @@
                 <select id="sexe" name="sexe" class="form-select" [(ngModel)]="dossier.sexe">
                   <option [ngValue]="null">Choisir</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="naissance">Date de naissance</label>
-                <input id="naissance" name="naissance" type="date" class="form-control" [(ngModel)]="dossier.dateNaissance"></div>
+                <input id="naissance" name="naissance" type="date" class="form-control" [min]="naissance.min" [max]="naissance.max" [(ngModel)]="dossier.dateNaissance"></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="lieu">Lieu de naissance</label>
                 <input id="lieu" name="lieu" class="form-control" [(ngModel)]="dossier.lieuNaissance" maxlength="100"></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="nationalite">Nationalité</label>
@@ -136,7 +136,7 @@
               <div class="col-md-4 mb-3"><label class="form-label" for="serie">Série ou spécialité</label>
                 <input id="serie" name="serie" class="form-control" [(ngModel)]="dossier.diplomeSerie" maxlength="80"></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="annee">Année d'obtention</label>
-                <input id="annee" name="annee" type="number" class="form-control" [(ngModel)]="dossier.diplomeAnnee" min="1950" step="1"></div>
+                <input id="annee" name="annee" type="number" class="form-control" [(ngModel)]="dossier.diplomeAnnee" min="1950" [max]="anneeCourante" step="1"></div>
               <div class="col-md-4 mb-3"><label class="form-label" for="mention">Mention</label>
                 <input id="mention" name="mention" class="form-control" [(ngModel)]="dossier.diplomeMention" maxlength="40" list="mentions">
                 <datalist id="mentions"><option value="Passable"></option><option value="Assez bien"></option><option value="Bien"></option><option value="Très bien"></option></datalist></div>
