@@ -52,6 +52,32 @@ class ScolariteApiTest extends UniversiteTestBase {
     }
 
     @Test
+    void uneAnneeQuiNaPasCommenceNeSOuvrePas() throws Exception {
+        String future = annee(1);
+        calendrier(future, "", 0);
+        assertThat(lire(direction, get(API + "/annees/" + future)).get("manques").toString()).contains("ne s'ouvre pas avant cette date");
+        appeler(direction, post(API + "/annees/" + future + "/ouvrir"), null).andExpect(status().isConflict());
+        assertThat(lire(direction, get(API + "/annees/" + future)).at("/annee/etat").asText()).isEqualTo("PREPARATION");
+
+        // Une année déjà ouverte ne peut pas non plus être repoussée dans le futur.
+        String ouverte = anneeOuverte(0);
+        LocalDate demain = JOUR.plusDays(1);
+        appeler(direction, put(API + "/annees/" + ouverte), Map.of("libelle", debut(0).getYear() + "-" + (debut(0).getYear() + 1),
+                "dateDebut", demain.toString(), "dateFin", demain.plusDays(300).toString())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void uneNaissanceOuUnDiplomeDansLeFuturSontRefuses() throws Exception {
+        String url = API + "/campagnes/" + campagne(annee(0), 1, JOUR, JOUR, 5) + "/candidatures";
+        for (Map<String, Object> erreur : List.<Map<String, Object>>of(Map.of("dateNaissance", JOUR.plusDays(1).toString()),
+                Map.of("diplomeAnnee", JOUR.getYear() + 1))) {
+            Map<String, Object> dossier = dossier("Diallo", "76000001");
+            dossier.putAll(erreur);
+            appeler(scolarite, post(url), dossier).andExpect(status().isConflict());
+        }
+    }
+
+    @Test
     void deuxAnneesRestentOuvertesEnsembleEtUneSeuleEstCourante() throws Exception {
         String ancienne = anneeOuverte(-1);
         String nouvelle = anneeOuverte(0);
@@ -317,7 +343,7 @@ class ScolariteApiTest extends UniversiteTestBase {
     // --- Aides ---
 
     private static LocalDate debut(int decalage) {
-        return LocalDate.of(JOUR.getYear() + decalage, 1, 5);
+        return JOUR.minusDays(20).plusYears(decalage);
     }
 
     private String annee(int decalage) throws Exception {

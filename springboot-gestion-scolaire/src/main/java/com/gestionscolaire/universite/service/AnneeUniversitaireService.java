@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,6 +55,7 @@ import java.util.stream.Collectors;
 public class AnneeUniversitaireService {
 
     private static final Pattern LIBELLE = Pattern.compile("(\\d{4})-(\\d{4})");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final int DUREE_MIN_JOURS = 180;
     /** Une promotion en retard peut déborder largement sur l'année civile suivante. */
     private static final int DUREE_MAX_JOURS = 730;
@@ -97,6 +99,9 @@ public class AnneeUniversitaireService {
         String avant = decrire(annee);
         verifierLibelleLibre(dto.libelle().trim(), id);
         verifierDates(dto);
+        if (etat(id) == EtatAnnee.OUVERTE && dto.dateDebut().isAfter(LocalDate.now())) {
+            throw new RegleGestionException("Cette année est ouverte : son début ne peut pas être dans le futur.");
+        }
         if (periodeRepository.findByAnneeId(id).stream()
                 .anyMatch(p -> p.getDebut().isBefore(dto.dateDebut()) || p.getFin().isAfter(dto.dateFin()))) {
             throw new RegleGestionException("Une période du calendrier sortirait de ces dates : modifiez d'abord le calendrier.");
@@ -262,6 +267,10 @@ public class AnneeUniversitaireService {
 
     private List<String> manques(UUID anneeId) {
         List<String> manques = new ArrayList<>();
+        AnneeScolaire annee = annee(anneeId);
+        if (annee.getDateDebut().isAfter(LocalDate.now())) {
+            manques.add("L'année commence le " + annee.getDateDebut().format(DATE) + " : elle ne s'ouvre pas avant cette date.");
+        }
         for (CalendrierDto calendrier : calendriers(anneeId)) {
             String cible = calendrier.formationId() == null ? "Calendrier commun" : "Calendrier de « " + calendrier.formationIntitule() + " »";
             for (int semestre = 1; semestre <= 2; semestre++) {
