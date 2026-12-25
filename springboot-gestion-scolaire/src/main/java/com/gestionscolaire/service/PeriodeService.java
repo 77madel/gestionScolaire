@@ -18,4 +18,9 @@ public interface PeriodeService {
     Periode marquerFinale(UUID id);
 
     void deleteById(UUID id);
+
+    /** Paramétrage des périodes de l'établissement de la requête (chevauchement autorisé ou non). */
+    com.gestionscolaire.dto.ParametragePeriodesDto getParametrage();
+
+    com.gestionscolaire.dto.ParametragePeriodesDto modifierParametrage(com.gestionscolaire.dto.ParametragePeriodesDto dto);
 }

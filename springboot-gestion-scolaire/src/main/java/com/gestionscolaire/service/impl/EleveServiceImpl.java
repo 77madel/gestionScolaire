@@ -10,6 +10,9 @@ import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.service.CompteGenere;
+import com.gestionscolaire.service.UtilisateurService;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -45,6 +48,7 @@ public class EleveServiceImpl implements EleveService {
     private final EnseignantRepository enseignantRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final EtablissementRepository etablissementRepository;
+    private final UtilisateurService utilisateurService;
 
     @Override
     public Eleve create(Eleve eleve) {
@@ -55,10 +59,65 @@ public class EleveServiceImpl implements EleveService {
     }
 
     @Override
+    public Eleve create(Eleve eleve, String email) {
+        if (email == null || email.isBlank()) {
+            return create(eleve);
+        }
+        if (eleve.getMatricule() == null || eleve.getMatricule().isBlank()) {
+            eleve.setMatricule(genererMatricule());
+        }
+        // Comme pour l'enseignant : le compte est créé sans envoyer l'e-mail, l'élève est enregistré,
+        // et seulement ensuite les identifiants partent - un échec de l'enregistrement n'envoie rien.
+        CompteGenere compte = creerCompteEleve(eleve, email.trim());
+        eleve.setUtilisateur(compte.utilisateur());
+        Eleve enregistre = eleveRepository.saveAndFlush(eleve);
+        utilisateurService.envoyerIdentifiants(compte.utilisateur());
+        return enregistre;
+    }
+
+    @Override
     public Eleve update(UUID id, Eleve eleve) {
-        findById(id);
+        Eleve existant = findById(id);
         eleve.setId(id);
+        // Le formulaire n'envoie pas le compte de l'élève : sans ce report, chaque modification
+        // de la fiche détachait l'élève de son compte de connexion.
+        if (eleve.getUtilisateur() == null) {
+            eleve.setUtilisateur(existant.getUtilisateur());
+        }
         return eleveRepository.save(eleve);
+    }
+
+    @Override
+    public Eleve update(UUID id, Eleve eleve, String email) {
+        Eleve misAJour = update(id, eleve);
+        if (email == null || email.isBlank()) {
+            return misAJour;
+        }
+        Utilisateur compteExistant = misAJour.getUtilisateur();
+        if (compteExistant != null) {
+            if (!email.trim().equalsIgnoreCase(compteExistant.getEmail())) {
+                compteExistant.setEmail(email.trim());
+                utilisateurRepository.save(compteExistant);
+            }
+            return misAJour;
+        }
+        CompteGenere compte = creerCompteEleve(misAJour, email.trim());
+        misAJour.setUtilisateur(compte.utilisateur());
+        Eleve enregistre = eleveRepository.saveAndFlush(misAJour);
+        utilisateurService.envoyerIdentifiants(compte.utilisateur());
+        return enregistre;
+    }
+
+    /** Compte de connexion (rôle ELEVE), identifiant généré depuis le nom/prénom, mot de passe envoyé par e-mail. */
+    private CompteGenere creerCompteEleve(Eleve eleve, String email) {
+        Utilisateur compte = Utilisateur.builder()
+                .nom(eleve.getNom())
+                .prenom(eleve.getPrenom())
+                .login(utilisateurService.genererLoginUnique(eleve.getPrenom(), eleve.getNom()))
+                .email(email)
+                .role(Role.ELEVE)
+                .build();
+        return utilisateurService.genererCompteSansEnvoi(compte);
     }
 
     @Override

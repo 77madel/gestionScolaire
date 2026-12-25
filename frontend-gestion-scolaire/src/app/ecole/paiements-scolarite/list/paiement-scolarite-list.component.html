@@ -67,19 +67,26 @@
         </div>
 
         <div class="row g-3 mb-4" *ngIf="statistiquesDepenses">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <div class="statistique-carte">
-              <span class="text-muted small d-block">Dépenses totales</span>
+              <span class="text-muted small d-block">Inscriptions encaissées</span>
+              <strong class="fs-5">{{ statistiques.totalRecetteInscription | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Scolarité encaissée</span>
+              <strong class="fs-5">{{ statistiques.totalRecetteScolarite | number }} FCFA</strong>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="statistique-carte">
+              <span class="text-muted small d-block">Dépenses enregistrées</span>
               <strong class="fs-5">{{ statistiquesDepenses.totalDepenses | number }} FCFA</strong>
+              <small class="text-muted d-block">Suivies à part : jamais retirées du chiffre d'affaires.</small>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="statistique-carte" [class.statistique-carte--negatif]="resultatNet < 0">
-              <span class="text-muted small d-block">Résultat net (recettes - dépenses)</span>
-              <strong class="fs-5">{{ resultatNet | number }} FCFA</strong>
-            </div>
-          </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <a routerLink="/ecole/depenses" class="btn-pill btn-pill--contour h-100 d-flex align-items-center justify-content-center">
               <i-feather name="credit-card" class="icon-16"></i-feather> Voir le détail des dépenses
             </a>
@@ -364,15 +371,24 @@
           <div class="row mb-3">
             <div class="col-md-4 mb-2">
               <label class="form-label">Type *</label>
-              <select class="form-select champ-arrondi" [(ngModel)]="nouveauType">
+              <select class="form-select champ-arrondi" [(ngModel)]="nouveauType" (ngModelChange)="proposerReliquat()">
                 <option [value]="TypePaiement.FRAIS_INSCRIPTION">Frais d'inscription</option>
                 <option [value]="TypePaiement.TRANCHE_SCOLARITE">Tranche de scolarité</option>
               </select>
             </div>
             <div class="col-md-3 mb-2">
               <label class="form-label">Montant *</label>
-              <input type="number" min="0.01" step="0.01" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant">
-              <p class="text-danger small mb-0" *ngIf="nouveauMontant !== null && montantInvalide">Le montant doit être supérieur à 0.</p>
+              <input type="number" min="0.01" step="0.01" class="form-control champ-arrondi" [(ngModel)]="nouveauMontant"
+                     [max]="reliquatType ?? null" [disabled]="typeSolde">
+              <p class="small mb-0 fw-semibold text-primary" *ngIf="reliquatType !== null && !typeSolde">
+                Reste à payer : {{ reliquatType | number }} FCFA
+                <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" *ngIf="nouveauMontant !== reliquatType" (click)="proposerReliquat()">Mettre le reliquat</button>
+              </p>
+              <p class="text-muted small mb-0" *ngIf="situation?.grilleTarifaireAbsente">
+                Reste à payer inconnu : aucun tarif n'est configuré pour cet élève (onglet Paramétrage).
+              </p>
+              <p class="text-danger small mb-0" *ngIf="montantDepasseReliquat">Le montant ne peut pas dépasser le reste à payer ({{ reliquatType | number }} FCFA).</p>
+              <p class="text-danger small mb-0" *ngIf="nouveauMontant !== null && nouveauMontant <= 0">Le montant doit être supérieur à 0.</p>
             </div>
             <div class="col-md-2 mb-2">
               <label class="form-label">Date *</label>
@@ -387,6 +403,11 @@
                 <option [value]="StatutPaiement.PARTIEL">Partiel</option>
               </select>
             </div>
+          </div>
+
+          <div class="alert alert-success py-2 small" *ngIf="typeSolde">
+            {{ nouveauType === TypePaiement.FRAIS_INSCRIPTION ? "Les frais d'inscription sont déjà entièrement payés" : 'La scolarité est déjà entièrement payée' }}
+            pour cette année : aucun nouveau paiement de ce type n'est possible.
           </div>
 
           <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementEnCours || montantInvalide || dateInvalide" (click)="enregistrer()">

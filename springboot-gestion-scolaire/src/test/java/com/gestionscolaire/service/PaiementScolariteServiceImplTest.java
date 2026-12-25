@@ -5,6 +5,7 @@ import com.gestionscolaire.dto.SituationPaiementEleveDto;
 import com.gestionscolaire.dto.SommeParAnneeDto;
 import com.gestionscolaire.dto.SommeParTypeDto;
 import com.gestionscolaire.dto.StatistiqueFinanciereDto;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Classe;
@@ -44,6 +45,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -526,5 +529,118 @@ class PaiementScolariteServiceImplTest {
         assertThat(stats.recettesParNiveau().get(0).niveauLibelle()).isEqualTo("6ème");
         assertThat(stats.historiqueAnnees()).hasSize(1);
         assertThat(stats.historiqueAnnees().get(0).totalRecette()).isEqualByComparingTo("250000");
+    }
+
+    // --- Plafond au reliquat : une nouvelle facture ne peut pas dépasser ce qui reste dû ---
+
+    /**
+     * Prépare un nouveau paiement pour un élève inscrit dont la grille du niveau prévoit 5 000 de frais
+     * d'inscription et 100 000 de scolarité, avec les paiements déjà reçus donnés.
+     */
+    private PaiementScolarite paiementAvecDejaPaye(TypePaiement type, String montant, PaiementScolarite... dejaRecus) {
+        UUID etablissementId = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        PaiementScolarite paiement = nouveauPaiement(etablissementId);
+        UUID eleveId = UUID.randomUUID();
+        UUID anneeScolaireId = UUID.randomUUID();
+        paiement.getEleve().setId(eleveId);
+        paiement.getAnneeScolaire().setId(anneeScolaireId);
+        paiement.setType(type);
+        paiement.setMontant(new BigDecimal(montant));
+
+        UUID niveauId = UUID.randomUUID();
+        Niveau niveau = new Niveau();
+        niveau.setId(niveauId);
+        Classe classe = new Classe();
+        classe.setId(UUID.randomUUID());
+        classe.setNiveau(niveau);
+        Inscription inscription = new Inscription();
+        inscription.setClasse(classe);
+        when(inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeScolaireId)).thenReturn(Optional.of(inscription));
+
+        GrilleTarifaire grille = new GrilleTarifaire();
+        grille.setMontantFraisInscription(new BigDecimal("5000"));
+        grille.setMontantScolariteAnnuelle(new BigDecimal("100000"));
+        when(grilleTarifaireRepository.findByNiveauIdAndAnneeScolaireIdAndClasseIsNull(niveauId, anneeScolaireId))
+                .thenReturn(Optional.of(grille));
+        when(paiementScolariteRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeScolaireId)).thenReturn(List.of(dejaRecus));
+        return paiement;
+    }
+
+    private static PaiementScolarite recu(TypePaiement type, String montant) {
+        PaiementScolarite p = new PaiementScolarite();
+        p.setType(type);
+        p.setMontant(new BigDecimal(montant));
+        return p;
+    }
+
+    private void autoriserLaSauvegarde() {
+        when(paiementScolariteRepository.countByEtablissementIdIncludingDeleted(any())).thenReturn(0L);
+        when(paiementScolariteRepository.existsByNumeroRecuAndEtablissementIdIncludingDeleted(any(), any())).thenReturn(false);
+        when(paiementScolariteRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void enregistrerPaiement_devraitRefuser_siLaScolariteEstDejaSoldee() {
+        PaiementScolarite paiement = paiementAvecDejaPaye(TypePaiement.TRANCHE_SCOLARITE, "10000",
+                recu(TypePaiement.TRANCHE_SCOLARITE, "60000"), recu(TypePaiement.TRANCHE_SCOLARITE, "40000"));
+
+        assertThatThrownBy(() -> paiementScolariteService.enregistrerPaiement(paiement))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("déjà entièrement payée");
+        verify(paiementScolariteRepository, never()).save(any());
+    }
+
+    @Test
+    void enregistrerPaiement_devraitRefuser_unMontantSuperieurAuReliquat() {
+        PaiementScolarite paiement = paiementAvecDejaPaye(TypePaiement.TRANCHE_SCOLARITE, "50000",
+                recu(TypePaiement.TRANCHE_SCOLARITE, "70000"));
+
+        assertThatThrownBy(() -> paiementScolariteService.enregistrerPaiement(paiement))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("30000 FCFA");
+        verify(paiementScolariteRepository, never()).save(any());
+    }
+
+    @Test
+    void enregistrerPaiement_devraitAccepter_unMontantEgalAuReliquat() {
+        PaiementScolarite paiement = paiementAvecDejaPaye(TypePaiement.TRANCHE_SCOLARITE, "30000",
+                recu(TypePaiement.TRANCHE_SCOLARITE, "70000"));
+        autoriserLaSauvegarde();
+
+        assertThat(paiementScolariteService.enregistrerPaiement(paiement).getMontant()).isEqualByComparingTo("30000");
+    }
+
+    /** Le reliquat se calcule par type : une scolarité soldée n'empêche pas de payer l'inscription restante. */
+    @Test
+    void enregistrerPaiement_devraitCalculerLeReliquatParType() {
+        PaiementScolarite paiement = paiementAvecDejaPaye(TypePaiement.FRAIS_INSCRIPTION, "5000",
+                recu(TypePaiement.TRANCHE_SCOLARITE, "100000"));
+        autoriserLaSauvegarde();
+
+        assertThat(paiementScolariteService.enregistrerPaiement(paiement).getType()).isEqualTo(TypePaiement.FRAIS_INSCRIPTION);
+    }
+
+    @Test
+    void enregistrerPaiement_devraitRefuser_desFraisDInscriptionDejaPayes() {
+        PaiementScolarite paiement = paiementAvecDejaPaye(TypePaiement.FRAIS_INSCRIPTION, "1000",
+                recu(TypePaiement.FRAIS_INSCRIPTION, "5000"));
+
+        assertThatThrownBy(() -> paiementScolariteService.enregistrerPaiement(paiement))
+                .isInstanceOf(RegleGestionException.class)
+                .hasMessageContaining("frais d'inscription");
+    }
+
+    /** Sans grille tarifaire, le montant dû est inconnu : aucun plafond n'est appliqué. */
+    @Test
+    void enregistrerPaiement_neDevraitPasPlafonner_sansGrilleTarifaire() {
+        UUID etablissementId = UUID.randomUUID();
+        TenantContext.set(etablissementId);
+        PaiementScolarite paiement = nouveauPaiement(etablissementId);
+        paiement.setType(TypePaiement.TRANCHE_SCOLARITE);
+        paiement.setMontant(new BigDecimal("999999"));
+        autoriserLaSauvegarde();
+
+        assertThat(paiementScolariteService.enregistrerPaiement(paiement).getMontant()).isEqualByComparingTo("999999");
     }
 }

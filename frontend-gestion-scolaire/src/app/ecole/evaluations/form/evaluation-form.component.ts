@@ -37,6 +37,9 @@ export class EvaluationFormComponent implements OnInit {
   form!: UntypedFormGroup;
   classes: ClasseDto[] = [];
   periodes: PeriodeDto[] = [];
+  /** Vrai une fois les périodes de l'année active chargées : distingue "aucune période" du chargement. */
+  periodesChargees = false;
+  erreurPeriodes = '';
   matieres: MatiereDto[] = [];
   enseignants: EnseignantDto[] = [];
   enregistrement = false;
@@ -115,7 +118,16 @@ export class EvaluationFormComponent implements OnInit {
 
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
-        this.periodeService.findByAnneeScolaire(annee.id).subscribe({ next: (p) => (this.periodes = p) });
+        this.periodeService.findByAnneeScolaire(annee.id).subscribe({
+          next: (p) => {
+            this.periodes = p;
+            this.periodesChargees = true;
+          },
+          error: () => {
+            this.erreurPeriodes = 'Impossible de charger les périodes de l\'année scolaire active.';
+            this.periodesChargees = true;
+          },
+        });
 
         if (this.estEnseignant && session) {
           this.enseignantService.findParUtilisateur(session.userId).subscribe({

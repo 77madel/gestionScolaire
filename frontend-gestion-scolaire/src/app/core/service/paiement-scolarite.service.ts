@@ -62,13 +62,18 @@ export class PaiementScolariteService {
         const lien = document.createElement('a');
         lien.href = url;
         lien.download = nomFichier;
+        // Le lien doit être dans la page pour que certains navigateurs (Firefox) lancent le
+        // téléchargement, et l'URL ne doit être libérée qu'après son démarrage.
+        document.body.appendChild(lien);
         lien.click();
-        window.URL.revokeObjectURL(url);
+        lien.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       },
       error: (err) => Swal.fire({
         icon: 'error',
         title: 'Téléchargement impossible',
-        text: err?.message || "Impossible de télécharger le reçu.",
+        // Message transmis par ErrorInterceptor (raison renvoyée par le serveur quand il y en a une).
+        text: `Le reçu n'a pas pu être généré${err?.message ? ' : ' + err.message : '.'}`,
       }),
     });
   }

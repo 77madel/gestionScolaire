@@ -47,6 +47,11 @@
               <td>{{ etablissement.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>{{ etablissement.nombreUtilisateurs }}</td>
               <td class="text-end">
+                <a class="btn-icone" title="Modifier"
+                   [routerLink]="['/plateforme/etablissements', etablissement.id]"
+                   [queryParams]="{ profil: etablissement.profil }">
+                  <i-feather name="edit-2" class="icon-16"></i-feather>
+                </a>
                 <button
                   type="button"
                   class="btn-icone"

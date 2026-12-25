@@ -145,18 +145,6 @@
       "submenu": []
     },
     {
-      "path": "/ecole/universite",
-      "title": "Université (LMD)",
-      "iconType": "feather",
-      "icon": "book-open",
-      "class": "",
-      "groupTitle": false,
-      "badge": "",
-      "badgeClass": "",
-      "modules": ["LMD"],
-      "submenu": []
-    },
-    {
       "path": "/ecole/sorties-eleves",
       "title": "Sorties d'élèves",
       "iconType": "feather",

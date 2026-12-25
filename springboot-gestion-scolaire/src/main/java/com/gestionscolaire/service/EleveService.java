@@ -14,7 +14,13 @@ import java.util.UUID;
 
 public interface EleveService {
     Eleve create(Eleve eleve);
+
+    /** Crée l'élève et, si un e-mail est fourni, son compte de connexion (identifiants envoyés par e-mail). */
+    Eleve create(Eleve eleve, String email);
     Eleve update(UUID id, Eleve eleve);
+
+    /** Met à jour l'élève ; un e-mail fourni crée son compte s'il n'en a pas encore, ou met à jour celui du compte. */
+    Eleve update(UUID id, Eleve eleve, String email);
     Eleve findById(UUID id);
     Eleve findByMatricule(String matricule);
 

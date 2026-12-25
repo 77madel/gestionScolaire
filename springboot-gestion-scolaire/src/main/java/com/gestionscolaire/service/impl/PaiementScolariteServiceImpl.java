@@ -5,6 +5,7 @@ import com.gestionscolaire.dto.SituationPaiementEleveDto;
 import com.gestionscolaire.dto.SommeParAnneeDto;
 import com.gestionscolaire.dto.SommeParTypeDto;
 import com.gestionscolaire.dto.StatistiqueFinanciereDto;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Classe;
@@ -59,10 +60,61 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
     public PaiementScolarite enregistrerPaiement(PaiementScolarite paiement) {
         securityService.verifierMemeEtablissement(paiement.getEleve().getEtablissementId());
         securityService.verifierMemeEtablissement(paiement.getAnneeScolaire().getEtablissementId());
+        verifierReliquat(paiement);
         if (paiement.getNumeroRecu() == null || paiement.getNumeroRecu().isBlank()) {
             paiement.setNumeroRecu(genererNumeroRecu());
         }
         return paiementScolariteRepository.save(paiement);
+    }
+
+    /**
+     * Un nouveau paiement ne peut pas dépasser ce qui reste dû pour son type (frais d'inscription
+     * ou scolarité) : refusé si ce montant est déjà soldé, refusé aussi s'il dépasse le reliquat.
+     * Sans grille tarifaire configurée pour la classe/le niveau de l'élève, le montant dû est
+     * inconnu : aucun plafond n'est alors appliqué.
+     */
+    private void verifierReliquat(PaiementScolarite paiement) {
+        if (paiement.getType() == null || paiement.getMontant() == null) {
+            return;
+        }
+        UUID eleveId = paiement.getEleve().getId();
+        UUID anneeScolaireId = paiement.getAnneeScolaire().getId();
+        Classe classe = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeScolaireId)
+                .map(Inscription::getClasse)
+                .orElse(null);
+        if (classe == null) {
+            return;
+        }
+        GrilleTarifaire grille = resoudreTarif(classe.getId(), classe.getNiveau().getId(), anneeScolaireId).grille();
+        if (grille == null) {
+            return;
+        }
+
+        boolean inscription = paiement.getType() == TypePaiement.FRAIS_INSCRIPTION;
+        BigDecimal du = inscription ? grille.getMontantFraisInscription() : grille.getMontantScolariteAnnuelle();
+        if (du == null) {
+            return;
+        }
+        BigDecimal dejaPaye = sommerParType(paiementScolariteRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeScolaireId),
+                paiement.getType());
+        BigDecimal reliquat = du.subtract(dejaPaye).max(BigDecimal.ZERO);
+        String objet = inscription ? "les frais d'inscription" : "la scolarité";
+
+        if (reliquat.signum() == 0) {
+            String deja = inscription
+                    ? "Les frais d'inscription de cet élève sont déjà entièrement payés"
+                    : "La scolarité de cet élève est déjà entièrement payée";
+            throw new RegleGestionException(deja + " pour cette année (" + formater(dejaPaye) + " FCFA sur "
+                    + formater(du) + " FCFA) : aucun nouveau paiement n'est possible.");
+        }
+        if (paiement.getMontant().compareTo(reliquat) > 0) {
+            throw new RegleGestionException("Le montant saisi (" + formater(paiement.getMontant())
+                    + " FCFA) dépasse le reste à payer pour " + objet + " : " + formater(reliquat) + " FCFA.");
+        }
+    }
+
+    private static String formater(BigDecimal montant) {
+        return montant.stripTrailingZeros().toPlainString();
     }
 
     /** Numéro de reçu attribué par le serveur, jamais fourni par le client - cf. PaiementScolariteController. */

@@ -8,7 +8,7 @@ import java.util.UUID;
 public record ClasseDto(
         UUID id,
         @NotNull UUID niveauId,
-        @NotNull UUID anneeScolaireId,
+        @NotNull(message = "aucune année scolaire active : activez une année scolaire avant de créer une classe") UUID anneeScolaireId,
         @NotBlank String nom,
         @NotNull @Positive Integer effectifMax,
         UUID professeurPrincipalId,

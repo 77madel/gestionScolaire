@@ -97,6 +97,8 @@ public class EtablissementServiceImpl implements EtablissementService {
         // Le profil ne change que par changerProfil (SUPER_ADMIN, contrôles dédiés), jamais par
         // l'écran "paramètres" de l'établissement.
         etablissement.setProfil(existant.getProfil());
+        // Réglé depuis l'écran Périodes, absent du DTO "paramètres" : on le conserve.
+        etablissement.setPeriodesChevauchementAutorise(existant.isPeriodesChevauchementAutorise());
         // Un client qui n'envoie pas encore le délai d'inactivité (étape 7) ne le remet pas à zéro.
         if (etablissement.getDelaiInactiviteMinutes() == null) {
             etablissement.setDelaiInactiviteMinutes(existant.getDelaiInactiviteMinutes());

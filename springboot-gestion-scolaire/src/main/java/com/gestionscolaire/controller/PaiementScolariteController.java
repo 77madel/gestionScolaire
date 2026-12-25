@@ -110,7 +110,9 @@ public class PaiementScolariteController {
     public ResponseEntity<byte[]> telechargerRecu(@PathVariable UUID id) {
         PaiementScolarite paiement = paiementScolariteService.findById(id);
         Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
-        byte[] pdf = RecuPaiementPdfGenerator.generer(paiement, etablissement);
+        com.gestionscolaire.dto.SituationPaiementDto situation = paiementScolariteService.situation(
+                paiement.getEleve().getId(), paiement.getAnneeScolaire().getId());
+        byte[] pdf = RecuPaiementPdfGenerator.generer(paiement, etablissement, situation);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header("Content-Disposition",

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ProfilEtablissementDto } from '../models/api/profil.model';
+import { ProfilEtablissement, ProfilEtablissementDto } from '../models/api/profil.model';
 import { EtablissementAnnuaireDto, EtablissementCreationDto, EtablissementDto, EtablissementResumeDto, VitrineConfigDto } from '../models/api/etablissement.model';
 
 @Injectable({ providedIn: 'root' })
@@ -47,6 +47,16 @@ export class EtablissementService {
 
   supprimer(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  /** Détail d'un établissement quelconque (SUPER_ADMIN), pour l'écran plateforme de modification. */
+  trouverPourPlateforme(id: string): Observable<EtablissementDto> {
+    return this.http.get<EtablissementDto>(`${this.base}/plateforme/${id}`);
+  }
+
+  /** Change le profil (SUPER_ADMIN) - refusé par le serveur dès qu'une inscription existe. */
+  changerProfil(id: string, profil: ProfilEtablissement): Observable<ProfilEtablissementDto> {
+    return this.http.put<ProfilEtablissementDto>(`${this.base}/${id}/profil`, { profil });
   }
 
   update(id: string, dto: EtablissementDto): Observable<EtablissementDto> {

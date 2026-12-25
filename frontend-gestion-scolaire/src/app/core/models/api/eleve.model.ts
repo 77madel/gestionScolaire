@@ -16,4 +16,6 @@ export interface EleveDto {
   utilisateurId: string | null;
   /** Nombre de redoublements validés sur l'ensemble de la scolarité - cf. INS-04/INS-09. */
   nombreRedoublements: number;
+  /** E-mail du compte de l'élève ; à la création, s'il est renseigné, un compte est créé et ses identifiants envoyés. */
+  email?: string | null;
 }

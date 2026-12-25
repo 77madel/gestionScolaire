@@ -40,28 +40,28 @@ class DelaiInactiviteTest extends BaseIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
 
         ObjectNode configuration = (ObjectNode) lire(mockMvc.perform(get("/api/etablissement").header("Authorization", jeton)));
-        assertThat(configuration.get("delaiInactiviteMinutes").asInt()).isEqualTo(3);
+        assertThat(configuration.get("delaiInactiviteMinutes").asInt()).isEqualTo(15);
         assertThat(lire(mockMvc.perform(get("/api/etablissement/profil").header("Authorization", jeton)))
-                .get("delaiInactiviteMinutes").asInt()).isEqualTo(3);
+                .get("delaiInactiviteMinutes").asInt()).isEqualTo(15);
         String id = configuration.get("id").asText();
 
         try {
-            configuration.put("delaiInactiviteMinutes", 15);
+            configuration.put("delaiInactiviteMinutes", 30);
             enregistrer(id, configuration, jeton).andExpect(status().isOk());
-            assertThat(delaiDuProfil(jeton)).isEqualTo(15);
+            assertThat(delaiDuProfil(jeton)).isEqualTo(30);
 
             configuration.put("delaiInactiviteMinutes", 0);
             enregistrer(id, configuration, jeton).andExpect(status().isBadRequest());
             configuration.put("delaiInactiviteMinutes", 241);
             enregistrer(id, configuration, jeton).andExpect(status().isBadRequest());
-            assertThat(delaiDuProfil(jeton)).isEqualTo(15);
+            assertThat(delaiDuProfil(jeton)).isEqualTo(30);
 
             // Un ancien écran qui n'envoie pas le champ ne remet pas le délai à sa valeur par défaut.
             configuration.remove("delaiInactiviteMinutes");
             enregistrer(id, configuration, jeton).andExpect(status().isOk());
-            assertThat(delaiDuProfil(jeton)).isEqualTo(15);
+            assertThat(delaiDuProfil(jeton)).isEqualTo(30);
         } finally {
-            configuration.put("delaiInactiviteMinutes", 3);
+            configuration.put("delaiInactiviteMinutes", 15);
             enregistrer(id, configuration, jeton).andExpect(status().isOk());
         }
     }

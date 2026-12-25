@@ -24,5 +24,11 @@ public record EleveDto(
         StatutDossier statutDossier,
         LocalDate dateInscriptionInitiale,
         UUID utilisateurId,
-        Integer nombreRedoublements
+        Integer nombreRedoublements,
+        /**
+         * E-mail de l'élève (facultatif). Si renseigné, un compte de connexion (rôle ELEVE) est créé
+         * et ses identifiants lui sont envoyés à cette adresse, comme pour un enseignant ou un tuteur.
+         * En lecture : l'e-mail du compte de l'élève.
+         */
+        @jakarta.validation.constraints.Email String email
 ) {}

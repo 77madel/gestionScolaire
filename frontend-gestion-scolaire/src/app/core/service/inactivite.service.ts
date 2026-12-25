@@ -7,7 +7,7 @@ import { ProfilService } from './profil.service';
 import Swal from 'sweetalert2';
 
 /** Délai utilisé tant que le réglage de l'établissement n'est pas connu (valeur historique). */
-export const DELAI_INACTIVITE_DEFAUT_MINUTES = 3;
+export const DELAI_INACTIVITE_DEFAUT_MINUTES = 15;
 
 /** L'avertissement « Vous allez être déconnecté » s'affiche ce temps avant la déconnexion. */
 export const AVERTISSEMENT_AVANT_MS = 60 * 1000;
@@ -16,7 +16,7 @@ const EVENEMENTS_ACTIVITE = ['mousemove', 'mousedown', 'keydown', 'touchstart', 
 
 /**
  * Déconnecte automatiquement l'utilisateur après le délai d'inactivité réglé par l'établissement
- * (3 minutes par défaut, 15 conseillées), avec un avertissement 60 secondes avant, pour protéger un
+ * (15 minutes par défaut, 15 à 30 conseillées), avec un avertissement 60 secondes avant, pour protéger un
  * poste resté ouvert sans surveillance. Indépendant de la durée de vie du jeton JWT (rafraîchi
  * silencieusement par ErrorInterceptor tant que l'utilisateur est actif). Ne surveille que pendant
  * une session connectée : aucun effet sur l'écran de connexion ni sur la vitrine publique.

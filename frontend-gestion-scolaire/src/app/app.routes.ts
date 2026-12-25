@@ -194,15 +194,6 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/examens/examens.routes').then((m) => m.EXAMENS_ROUTE),
             },
             {
-                // Module université (LMD) : la route n'existe que pour un établissement universitaire.
-                path: 'ecole/universite',
-                canActivate: [RoleGuard],
-                canMatch: [moduleGuard],
-                data: { roles: STAFF, modules: ['LMD'] },
-                loadChildren: () =>
-                    import('./universite/universite.routes').then((m) => m.UNIVERSITE_ROUTE),
-            },
-            {
                 path: 'ecole/sorties-eleves',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF },

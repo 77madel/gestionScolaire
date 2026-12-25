@@ -132,6 +132,16 @@ public class EtablissementController {
                 reglesCycleResolver.libellesDe(profil).enCarte(), delaiInactiviteMinutes);
     }
 
+    /**
+     * Détail d'un établissement pour l'écran plateforme "Modifier l'établissement" (SUPER_ADMIN,
+     * cf. SecurityConfig) : le SUPER_ADMIN n'a pas d'établissement de rattachement, il ne peut donc
+     * pas passer par GET /api/etablissement (configuration de l'établissement de la requête).
+     */
+    @GetMapping("/plateforme/{id}")
+    public EtablissementDto findPourPlateforme(@PathVariable UUID id) {
+        return toDto(etablissementService.findById(id));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<EtablissementDto> update(@PathVariable UUID id, @Valid @RequestBody EtablissementDto dto) {
         return ResponseEntity.ok(toDto(etablissementService.update(id, toEntity(dto))));

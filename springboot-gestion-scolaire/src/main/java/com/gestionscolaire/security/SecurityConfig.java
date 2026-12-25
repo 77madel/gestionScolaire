@@ -103,6 +103,7 @@ public class SecurityConfig {
                 // Règles déclarées avant le catch-all POST/PUT/DELETE "/api/etablissement/**" ADMIN
                 // plus bas, qui continue de couvrir le reste (logo, maquette de bulletin).
                 .requestMatchers(HttpMethod.GET, "/api/etablissement/tous").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/etablissement/plateforme/*").hasRole(SUPER_ADMIN)
                 // --- Annuaire minimal + transferts inter-établissements : ADMINISTRATEUR uniquement,
                 // des deux côtés (origine ET destination) - cf. DemandeTransfertEleveController.
                 .requestMatchers(HttpMethod.GET, "/api/etablissement/annuaire").hasRole(ADMIN)
@@ -159,8 +160,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
                 .requestMatchers("/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
-                // Module université (LMD) : offre de formation, notes par session, relevés.
-                .requestMatchers("/api/lmd/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
                 .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",

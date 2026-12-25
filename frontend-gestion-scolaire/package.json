@@ -1,5 +1,5 @@
 {
-  "name": "Encours",
+  "name": "DoniSo",
   "version": "10.0.0",
   "scripts": {
     "ng": "ng",
@@ -16,7 +16,6 @@
     "@angular/compiler": "^19.0.3",
     "@angular/core": "^19.0.3",
     "@angular/forms": "^19.0.3",
-    "@angular/google-maps": "^19.0.2",
     "@angular/localize": "^19.0.3",
     "@angular/platform-browser": "^19.0.3",
     "@angular/platform-browser-dynamic": "^19.0.3",

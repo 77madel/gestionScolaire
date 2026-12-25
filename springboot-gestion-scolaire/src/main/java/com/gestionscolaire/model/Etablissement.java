@@ -154,7 +154,15 @@ public class Etablissement {
     @Builder.Default
     private Integer delaiInactiviteMinutes = DELAI_INACTIVITE_DEFAUT_MINUTES;
 
-    public static final int DELAI_INACTIVITE_DEFAUT_MINUTES = 3;
+    public static final int DELAI_INACTIVITE_DEFAUT_MINUTES = 15;
+
+    /**
+     * Deux périodes d'une même année scolaire peuvent-elles se chevaucher ? Refusé par défaut ;
+     * réglable par l'établissement depuis l'écran Périodes (cf. V60).
+     */
+    @Column(name = "periodes_chevauchement_autorise", nullable = false)
+    @Builder.Default
+    private boolean periodesChevauchementAutorise = false;
 
     /**
      * Modèle de lettre d'avertissement pour absences répétées (null = modèle générique par défaut).
