@@ -98,6 +98,24 @@ class ScolariteApiTest extends UniversiteTestBase {
     }
 
     @Test
+    void uneAnneeClotureeSeRouvre() throws Exception {
+        String url = API + "/annees/" + anneeOuverte(0);
+        lire(direction, post(url + "/cloturer"));
+        assertThat(lire(direction, post(url + "/ouvrir")).at("/annee/etat").asText()).isEqualTo("OUVERTE");
+
+        // Avec des dates à corriger, elle repasse en préparation : sinon elle resterait bloquée.
+        lire(direction, post(url + "/cloturer"));
+        UUID id = UUID.fromString(url.substring(url.lastIndexOf('/') + 1));
+        jdbc.update("UPDATE annee_scolaire SET date_fin = ? WHERE id = ?", debut(1).plusDays(200), id);
+        Map<String, Object> dates = Map.of("libelle", debut(0).getYear() + "-" + (debut(0).getYear() + 1),
+                "dateDebut", debut(0).toString(), "dateFin", debut(0).plusDays(330).toString());
+        appeler(direction, put(url), dates).andExpect(status().isConflict());
+        assertThat(lire(direction, post(url + "/ouvrir")).at("/annee/etat").asText()).isEqualTo("PREPARATION");
+        appeler(direction, put(url), dates).andExpect(status().isOk());
+        assertThat(lire(direction, post(url + "/ouvrir")).at("/annee/etat").asText()).isEqualTo("OUVERTE");
+    }
+
+    @Test
     void deuxAnneesRestentOuvertesEnsembleEtUneSeuleEstCourante() throws Exception {
         String ancienne = anneeOuverte(-1);
         String nouvelle = anneeOuverte(0);

@@ -22,8 +22,8 @@
           </div>
           <div class="d-flex flex-wrap gap-2">
             @if (scolarite.estDirection && d.annee.etat !== 'OUVERTE') {
-              <button type="button" class="btn-pill btn-pill--plein" (click)="changer(d.annee, 'ouvrir')" [disabled]="d.manques.length"
-                      [title]="d.manques.length ? 'Voir les points signalés ci-dessous' : ''">
+              <button type="button" class="btn-pill btn-pill--plein" (click)="changer(d.annee, 'ouvrir')" [disabled]="d.annee.etat === 'PREPARATION' && d.manques.length"
+                      [title]="d.annee.etat === 'PREPARATION' && d.manques.length ? 'Voir les points signalés ci-dessous' : ''">
                 <i-feather name="unlock" class="icon-16"></i-feather> {{ d.annee.etat === 'CLOTUREE' ? "Rouvrir l'année" : "Ouvrir l'année" }}</button>
             }
             @if (scolarite.estDirection && d.annee.etat === 'OUVERTE') {

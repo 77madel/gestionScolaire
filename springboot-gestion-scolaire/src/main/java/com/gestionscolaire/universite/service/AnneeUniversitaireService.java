@@ -137,12 +137,18 @@ public class AnneeUniversitaireService {
         return detail(id);
     }
 
+    /** Une année clôturée qui a des points à corriger repasse en préparation : elle ne se modifierait pas autrement. */
     public AnneeDetailDto ouvrir(UUID id) {
         AnneeScolaire annee = annee(id);
         if (etat(id) == EtatAnnee.OUVERTE) {
             throw new RegleGestionException("L'année " + annee.getLibelle() + " est déjà ouverte.");
         }
         List<String> manques = manques(id);
+        if (!manques.isEmpty() && etat(id) == EtatAnnee.CLOTUREE) {
+            changerEtat(id, EtatAnnee.PREPARATION);
+            contexte.tracer("REPRISE_ANNEE", "AnneeScolaire", id, null, decrire(annee));
+            return detail(id);
+        }
         if (!manques.isEmpty()) {
             throw new RegleGestionException("L'année ne peut pas encore être ouverte. " + String.join(" ", manques));
         }

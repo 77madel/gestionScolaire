@@ -112,8 +112,16 @@ export class AnneeDetailComponent implements OnInit {
   }
 
   changer(annee: AnneeDto, action: 'ouvrir' | 'cloturer' | 'courante'): void {
+    const reouverture = annee.etat === 'CLOTUREE';
+    const aCorriger = reouverture && !!this.detail?.manques.length;
     const textes = {
-      ouvrir: [`Ouvrir l'année ${annee.libelle} ?`, 'Ouvrir', 'Les inscriptions deviennent possibles.'],
+      ouvrir: [
+        `${reouverture ? 'Rouvrir' : 'Ouvrir'} l'année ${annee.libelle} ?`,
+        reouverture ? 'Rouvrir' : 'Ouvrir',
+        aCorriger
+          ? "Elle repasse d'abord en préparation : corrigez les points signalés en rouge, puis ouvrez-la."
+          : 'Les inscriptions deviennent possibles.',
+      ],
       cloturer: [`Clôturer l'année ${annee.libelle} ?`, 'Clôturer', 'Ses groupes, ses frais et ses inscriptions ne se modifient plus.'],
       courante: [`Faire de ${annee.libelle} l'année courante ?`, 'Confirmer', 'Elle sera affichée par défaut. Les autres années ouvertes le restent.'],
     }[action];
