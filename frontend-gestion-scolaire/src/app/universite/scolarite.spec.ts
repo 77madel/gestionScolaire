@@ -9,8 +9,9 @@ import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
 import { CandidatureEnLigneComponent } from './candidature-en-ligne/candidature-en-ligne.component';
 import { DossierEnLigneDto } from './candidature-en-ligne/candidature-en-ligne.service';
+import { ReinscriptionsComponent, etatReinscription } from './inscriptions/reinscriptions.component';
 import { ImportClasseurComponent } from './import-classeur.component';
-import { AnneeDetailDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
+import { AnneeDetailDto, AnneeDto, AttenduDto, InscriptionDto, PieceDeposeeDto, RapportImportDto, niveauxDe } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
 import { UniversiteService } from './universite.service';
 
@@ -178,5 +179,32 @@ describe('Scolarité université', () => {
     expect(page.peutDeposer(piece('REJETEE'))).toBeTrue();
     page.suivi = { statut: 'REFUSEE' } as DossierEnLigneDto;
     expect(page.peutDeposer(piece('REJETEE'))).toBeFalse();
+  });
+
+  describe('réinscriptions en ligne', () => {
+    const attendu = (champs: Partial<AttenduDto>) => ({ eleveId: 'e', formationId: 'f', nom: 'Diallo', prenom: 'Awa', matricule: 'M1', reinscriptionId: null,
+      codeRemis: false, confirmee: false, inscriptionId: null, limite: '2999-01-01', ...champs }) as AttenduDto;
+
+    it('une inscription annulée ou un délai dépassé se voient', () => {
+      expect(etatReinscription(attendu({}))).toBe('A_DECIDER');
+      expect(etatReinscription(attendu({ reinscriptionId: 'r' }))).toBe('CODE_A_REMETTRE');
+      expect(etatReinscription(attendu({ reinscriptionId: 'r', codeRemis: true }))).toBe('ATTENDUE');
+      expect(etatReinscription(attendu({ reinscriptionId: 'r', codeRemis: true, limite: '2020-01-01' }))).toBe('DEPASSEE');
+      expect(etatReinscription(attendu({ reinscriptionId: 'r', confirmee: true, inscriptionId: 'i' }))).toBe('CONFIRMEE');
+      expect(etatReinscription(attendu({ reinscriptionId: 'r', confirmee: true }))).toBe('A_DECIDER');
+      expect(etatReinscription(attendu({ inscriptionId: 'i' }))).toBe('INSCRIT');
+    });
+
+    it('la sélection ignore les inscrits et se vide quand le filtre change', () => {
+      const liste = [attendu({}), attendu({ eleveId: 'e2', nom: 'Sow', inscriptionId: 'i' })];
+      const service = { peutGerer: true, annees: () => of([]), adressePublique: () => of({ identifiant: 'u' }), attendus: () => of(liste) };
+      TestBed.configureTestingModule({ imports: [ReinscriptionsComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
+      const page = TestBed.createComponent(ReinscriptionsComponent).componentInstance;
+      page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateDebut: '2026-10-01', dateFin: '2027-08-31' } as AnneeDto);
+      page.basculerTous();
+      expect([...page.choisis]).toEqual([liste[0]]);
+      page.filtrer();
+      expect(page.choisis.size).toBe(0);
+    });
   });
 });

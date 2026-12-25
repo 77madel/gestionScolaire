@@ -1,12 +1,8 @@
 package com.gestionscolaire.universite.service;
 
-import com.gestionscolaire.controller.VitrinePubliqueController;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
-import com.gestionscolaire.model.Etablissement;
-import com.gestionscolaire.model.enums.Module;
-import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Campagne;
 import com.gestionscolaire.universite.model.Candidature;
@@ -27,37 +23,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Candidature déposée par le candidat (EF-ADM-02). Il n'a pas de compte DoniSo : il revient à son dossier
- * avec son numéro et un code de 60 bits tiré au hasard, trop long pour être deviné. L'établissement est
- * posé dans TenantContext par le contrôleur, puisque l'appel ne porte aucun jeton.
+ * avec son numéro et un code (cf. AccesPublic, qui pose aussi l'établissement dans TenantContext).
  */
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class CandidatureEnLigneService {
 
-    /** Sans I, O, 0 ni 1, que l'on confond en recopiant. */
-    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final int LONGUEUR_CODE = 12;
     /** Garde-fou contre un robot : au-delà, les dossiers existants restent accessibles. */
     private static final int OUVERTURES_PAR_HEURE = 200;
-    private static final SecureRandom HASARD = new SecureRandom();
 
-    private final EtablissementRepository etablissementRepository;
     private final CampagneRepository campagneRepository;
     private final CampagnePieceRepository pieceRepository;
     private final CandidatureRepository candidatureRepository;
@@ -65,40 +49,8 @@ public class CandidatureEnLigneService {
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final EmailGateway emailGateway;
+    private final AccesPublic accesPublic;
     private final ContexteUniversite contexte;
-
-    // --- Adresse publique ---
-
-    /** Université désignée par une adresse publique : son nom en minuscules avec des tirets, ou son identifiant. */
-    @Transactional(readOnly = true)
-    public UUID universite(String identifiant) {
-        Optional<Etablissement> trouvee;
-        try {
-            trouvee = etablissementRepository.findById(UUID.fromString(identifiant));
-        } catch (IllegalArgumentException pasUnUuid) {
-            List<Etablissement> homonymes = universites(VitrinePubliqueController.slugifier(identifiant));
-            trouvee = homonymes.size() == 1 ? Optional.of(homonymes.get(0)) : Optional.empty();
-        }
-        return trouvee.filter(CandidatureEnLigneService::estUniversiteActive).map(Etablissement::getId)
-                .orElseThrow(() -> new ResourceNotFoundException("Cette page de candidature n'existe pas."));
-    }
-
-    /** Le nom si aucune autre université ne le porte, sinon l'identifiant. */
-    @Transactional(readOnly = true)
-    public String identifiantPublic() {
-        Etablissement universite = etablissementRepository.findById(TenantContext.get()).orElseThrow();
-        String nom = VitrinePubliqueController.slugifier(universite.getNom());
-        return !nom.isEmpty() && universites(nom).size() == 1 ? nom : universite.getId().toString();
-    }
-
-    private List<Etablissement> universites(String nom) {
-        return etablissementRepository.findAll().stream().filter(CandidatureEnLigneService::estUniversiteActive)
-                .filter(e -> VitrinePubliqueController.slugifier(e.getNom()).equals(nom)).toList();
-    }
-
-    private static boolean estUniversiteActive(Etablissement e) {
-        return e.isStatutActif() && e.getProfil().moduleActif(Module.LMD);
-    }
 
     // --- Candidat ---
 
@@ -113,7 +65,7 @@ public class CandidatureEnLigneService {
                         pieceRepository.findByCampagneIdOrderByIntitule(c.getId()).stream()
                                 .map(p -> p.getIntitule() + (p.isObligatoire() ? "" : " (facultatif)")).toList()))
                 .sorted(Comparator.comparing(CampagnePubliqueDto::formation).thenComparing(CampagnePubliqueDto::niveau)).toList();
-        return new AccueilDto(nomUniversite(), campagnes);
+        return new AccueilDto(accesPublic.nomUniversite(), campagnes);
     }
 
     public AccesDto ouvrir(OuvertureDto dto) {
@@ -124,13 +76,13 @@ public class CandidatureEnLigneService {
                 >= OUVERTURES_PAR_HEURE) {
             throw new RegleGestionException("Trop de dossiers viennent d'être ouverts pour cette formation : réessayez dans une heure.");
         }
-        String code = tirerCode();
+        String code = AccesPublic.tirerCode();
         Candidature candidature = admissionService.creerEnLigne(campagne.getId(), new CandidatureSaisieDto(dto.nom(), dto.prenom(), null, null,
-                null, null, dto.telephone(), dto.email(), null, null, null, null, null, null, null, null, null, null, null), empreinte(code));
+                null, null, dto.telephone(), dto.email(), null, null, null, null, null, null, null, null, null, null, null), AccesPublic.empreinte(code));
         if (candidature.getEmail() != null) {
             emailGateway.envoyer(candidature.getEmail(), "Votre candidature " + candidature.getNumero(), "Bonjour " + candidature.getPrenom() + " "
                     + candidature.getNom() + ",\n\nVotre dossier est ouvert. Pour le reprendre :\nNuméro : " + candidature.getNumero()
-                    + "\nCode d'accès : " + code + "\n\nIl n'est pas encore envoyé : complétez-le avant la fin de la campagne.\n\n" + nomUniversite());
+                    + "\nCode d'accès : " + code + "\n\nIl n'est pas encore envoyé : complétez-le avant la fin de la campagne.\n\n" + accesPublic.nomUniversite());
         }
         return new AccesDto(candidature.getNumero(), code);
     }
@@ -167,8 +119,8 @@ public class CandidatureEnLigneService {
         if (!candidature.isEnLigne()) {
             throw new RegleGestionException("Ce dossier a été saisi par l'université : il n'a pas de code d'accès.");
         }
-        String code = tirerCode();
-        candidature.setCodeEmpreinte(empreinte(code));
+        String code = AccesPublic.tirerCode();
+        candidature.setCodeEmpreinte(AccesPublic.empreinte(code));
         candidatureRepository.save(candidature);
         contexte.tracer("NOUVEAU_CODE_CANDIDATURE", "Candidature", candidatureId, null, candidature.getNumero());
         return new AccesDto(candidature.getNumero(), code);
@@ -178,8 +130,7 @@ public class CandidatureEnLigneService {
 
     private Candidature authentifier(String numero, String code) {
         return candidatureRepository.findByEtablissementIdAndNumeroAndEnLigneTrue(TenantContext.get(), numero.trim().toUpperCase(Locale.ROOT))
-                .filter(c -> MessageDigest.isEqual(c.getCodeEmpreinte().getBytes(StandardCharsets.US_ASCII),
-                        empreinte(code).getBytes(StandardCharsets.US_ASCII)))
+                .filter(c -> AccesPublic.correspond(code, c.getCodeEmpreinte()))
                 .orElseThrow(() -> new RegleGestionException("Numéro de dossier ou code d'accès incorrect."));
     }
 
@@ -191,35 +142,11 @@ public class CandidatureEnLigneService {
         return candidature;
     }
 
-    private static String tirerCode() {
-        StringBuilder code = new StringBuilder();
-        for (int i = 0; i < LONGUEUR_CODE; i++) {
-            if (i > 0 && i % 4 == 0) {
-                code.append('-');
-            }
-            code.append(ALPHABET.charAt(HASARD.nextInt(ALPHABET.length())));
-        }
-        return code.toString();
-    }
-
-    private static String empreinte(String code) {
-        String saisi = code.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(saisi.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /** Un inconnu ne rattache pas son dossier à un étudiant existant : l'agent le fait s'il y a lieu. */
     private static CandidatureSaisieDto sansMatricule(CandidatureSaisieDto d) {
         return new CandidatureSaisieDto(d.nom(), d.prenom(), d.dateNaissance(), d.lieuNaissance(), d.sexe(), d.nationalite(), d.telephone(),
                 d.email(), d.adresse(), d.garantNom(), d.garantLien(), d.garantTelephone(), d.diplome(), d.diplomeNumero(), d.diplomeSerie(),
                 d.diplomeAnnee(), d.diplomeMention(), d.diplomeMoyenne(), null);
-    }
-
-    private String nomUniversite() {
-        return etablissementRepository.findById(TenantContext.get()).map(Etablissement::getNom).orElseThrow();
     }
 
     private static DossierDto toDto(CandidatureDto c) {

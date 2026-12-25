@@ -11,6 +11,7 @@ import { CandidaturesComponent } from './admissions/candidatures.component';
 import { CandidatureComponent } from './admissions/candidature.component';
 import { InscriptionsComponent } from './inscriptions/inscriptions.component';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
+import { ReinscriptionsComponent } from './inscriptions/reinscriptions.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -35,6 +36,7 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'admissions/:campagneId/nouvelle', component: CandidatureComponent },
   { path: 'candidatures/:id', component: CandidatureComponent },
   { path: 'inscriptions', component: InscriptionsComponent },
+  { path: 'inscriptions/en-ligne', component: ReinscriptionsComponent },
   { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: '**', component: Page404Component },
 ];

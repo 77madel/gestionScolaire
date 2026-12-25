@@ -24,6 +24,8 @@ public interface InscriptionUniversitaireRepository extends JpaRepository<Inscri
 
     boolean existsByCandidatureIdAndStatutNot(UUID candidatureId, StatutInscription statut);
 
+    List<InscriptionUniversitaire> findByEtablissementIdAndStatut(UUID etablissementId, StatutInscription statut);
+
     long countByEtablissementIdAndStatut(UUID etablissementId, StatutInscription statut);
 
     /** Verrouille l'inscription le temps de la transaction : deux versements simultanés ne dépassent pas le montant dû. */

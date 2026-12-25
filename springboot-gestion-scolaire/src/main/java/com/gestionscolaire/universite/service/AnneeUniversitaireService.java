@@ -410,6 +410,10 @@ public class AnneeUniversitaireService {
         return annee;
     }
 
+    boolean estOuverte(UUID id) {
+        return etat(id) == EtatAnnee.OUVERTE;
+    }
+
     boolean estCloturee(UUID id) {
         return etat(id) == EtatAnnee.CLOTUREE;
     }

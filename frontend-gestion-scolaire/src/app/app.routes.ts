@@ -387,5 +387,11 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () =>
             import('./universite/candidature-en-ligne/candidature-en-ligne.component').then((m) => m.CandidatureEnLigneComponent),
     },
+    {
+        // Réinscription d'un étudiant déjà connu, avec son matricule et un code remis par la scolarité.
+        path: 'reinscription/:universite',
+        loadComponent: () =>
+            import('./universite/reinscription-en-ligne/reinscription-en-ligne.component').then((m) => m.ReinscriptionEnLigneComponent),
+    },
     { path: '**', component: Page404Component },
 ];

@@ -2,6 +2,7 @@ package com.gestionscolaire.universite.web;
 
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
+import com.gestionscolaire.universite.service.AccesPublic;
 import com.gestionscolaire.universite.service.AdmissionService;
 import com.gestionscolaire.universite.service.CandidatureEnLigneService;
 import com.gestionscolaire.universite.web.CandidatureEnLigneDto.AccesDto;
@@ -28,6 +29,7 @@ public class AdmissionController {
 
     private final AdmissionService admissionService;
     private final CandidatureEnLigneService candidatureEnLigneService;
+    private final AccesPublic accesPublic;
 
     @GetMapping("/campagnes")
     public List<CampagneDto> campagnes(@RequestParam UUID annee) {
@@ -94,7 +96,7 @@ public class AdmissionController {
     /** Partie de l'adresse publique propre à l'université, à donner aux candidats. */
     @GetMapping("/campagnes/adresse-publique")
     public AdressePubliqueDto adressePublique() {
-        return new AdressePubliqueDto(candidatureEnLigneService.identifiantPublic());
+        return new AdressePubliqueDto(accesPublic.identifiantPublic());
     }
 
     /** Le candidat a perdu son code : l'ancien cesse de fonctionner. */

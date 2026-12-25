@@ -16,6 +16,8 @@
         @if (scolarite.peutGerer && annee?.etat === 'OUVERTE') {
           <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null; importOuvert = !importOuvert">
             <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>
+          <a class="btn-pill btn-pill--contour" routerLink="/universite/inscriptions/en-ligne">
+            <i-feather name="globe" class="icon-16"></i-feather> Réinscriptions en ligne</a>
           <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirReinscription()">
             <i-feather name="repeat" class="icon-16"></i-feather> Réinscrire un étudiant</button>
           <a class="btn-pill btn-pill--plein" routerLink="/universite/admissions">

@@ -1,0 +1,79 @@
+<main class="page-candidature">
+  @if (dossier && coordonnees) {
+    @let d = dossier;
+    @let c = coordonnees;
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h4 mb-0">{{ d.universite }}</h1>
+        <div class="text-muted">Réinscription {{ d.annee }}</div>
+      </div>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="quitter()">
+        <i-feather name="log-out" class="icon-16"></i-feather> Quitter</button>
+    </header>
+
+    <div class="carte-arrondie mb-3">
+      <h2 class="h5">{{ d.prenom }} {{ d.nom }}</h2>
+      <p class="text-muted">Matricule {{ d.matricule }}</p>
+      <p>{{ d.passage ? 'Vous passez' : 'Vous êtes autorisé(e) à redoubler' }} en <strong>année {{ d.niveau }}</strong> : {{ d.formation }}.</p>
+      <p>Frais de l'année : <strong>{{ d.montant | number }} FCFA</strong>, dont <strong>{{ d.minimum | number }} FCFA</strong> au moins pour valider l'inscription.
+        @if (d.verse) { Déjà versé : <strong>{{ d.verse | number }} FCFA</strong>. }</p>
+      @switch (d.statut) {
+        @case ('EN_ATTENTE') {
+          <div class="alert alert-success mb-0">Votre réinscription est enregistrée.
+            {{ d.verse >= d.minimum ? 'La scolarité doit encore la valider.' : 'Réglez les frais à la scolarité pour la faire valider.' }}</div>
+        }
+        @case ('VALIDEE') {
+          <div class="alert alert-success">Votre inscription est validée.</div>
+          <button type="button" class="btn btn-primary" (click)="telechargerCertificat(d)">Télécharger mon certificat d'inscription</button>
+        }
+        @case ('ANNULEE') { <div class="alert alert-danger mb-0">Cette inscription a été annulée. Adressez-vous au service de la scolarité.</div> }
+        @default {
+          @if (d.ouverte) { <p class="mb-0">Vérifiez vos coordonnées, puis confirmez avant le <strong>{{ d.limite | date: 'dd/MM/yyyy' }}</strong>.</p> }
+          @else { <div class="alert alert-warning mb-0">La réinscription en ligne est fermée. Adressez-vous au service de la scolarité.</div> }
+        }
+      }
+    </div>
+
+    @if (!d.statut && d.ouverte) {
+      <div class="carte-arrondie">
+        <h2 class="h6 mb-3">Mes coordonnées</h2>
+        <form #f="ngForm" (ngSubmit)="confirmer()">
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="telephone">Téléphone *</label>
+              <input id="telephone" name="telephone" type="tel" class="form-control" [(ngModel)]="c.telephone" required maxlength="30" placeholder="8 chiffres, ou + et l'indicatif" autocomplete="tel"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="email">E-mail</label>
+              <input id="email" name="email" type="email" class="form-control" [(ngModel)]="c.email" maxlength="150" autocomplete="email"></div>
+            <div class="col-12 mb-3"><label class="form-label" for="adresse">Adresse</label>
+              <input id="adresse" name="adresse" class="form-control" [(ngModel)]="c.adresse" maxlength="255" autocomplete="street-address"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="garant">Garant : nom et prénom</label>
+              <input id="garant" name="garant" class="form-control" [(ngModel)]="c.garantNom" maxlength="150"></div>
+            @if (c.garantNom) {
+              <div class="col-md-4 mb-3"><label class="form-label" for="lien">Lien avec vous *</label>
+                <select id="lien" name="lien" class="form-select" [(ngModel)]="c.garantLien" required>
+                  <option [ngValue]="null" disabled>Choisir</option>
+                  @for (l of codesLien; track l) { <option [value]="l">{{ liens[l] }}</option> }
+                </select></div>
+              <div class="col-md-4 mb-3"><label class="form-label" for="telGarant">Téléphone du garant</label>
+                <input id="telGarant" name="telGarant" type="tel" class="form-control" [(ngModel)]="c.garantTelephone" maxlength="30"></div>
+            }
+          </div>
+          @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || enCours">Confirmer ma réinscription</button>
+        </form>
+      </div>
+    }
+  } @else {
+    <div class="carte-arrondie">
+      <h1 class="h4">Réinscription en ligne</h1>
+      <p class="text-muted">Pour les étudiants déjà inscrits l'an dernier. Le service de la scolarité vous remet votre code.</p>
+      @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+      <form #fo="ngForm" class="row align-items-end" (ngSubmit)="ouvrir()">
+        <div class="col-md-5 mb-3"><label class="form-label" for="matricule">Matricule</label>
+          <input id="matricule" name="matricule" class="form-control" [(ngModel)]="acces.matricule" required maxlength="20" autocomplete="off"></div>
+        <div class="col-md-5 mb-3"><label class="form-label" for="code">Code d'accès</label>
+          <input id="code" name="code" class="form-control" [(ngModel)]="acces.code" required maxlength="20" autocomplete="off"></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="fo.invalid || enCours">Ouvrir</button></div>
+      </form>
+    </div>
+  }
+</main>

@@ -373,3 +373,35 @@ export interface LotImportDto {
 
 /** Où importer : une campagne pour des candidats, une année pour des inscriptions. */
 export type CibleImport = { type: 'candidats'; campagne: string } | { type: 'inscriptions'; annee: string };
+
+// --- Réinscription en ligne ---
+
+/** Étudiant de l'année précédente ; tout est null à partir de reinscriptionId tant que rien n'est décidé. */
+export interface AttenduDto {
+  eleveId: string;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  formationId: string;
+  formationIntitule: string;
+  dernierNiveau: number;
+  derniereAnnee: string;
+  derniereAnneeDuCycle: boolean;
+  reinscriptionId: string | null;
+  niveau: number | null;
+  decision: string | null;
+  limite: string | null;
+  codeRemis: boolean;
+  confirmee: boolean;
+  inscriptionId: string | null;
+  statutInscription: StatutInscription | null;
+}
+
+export interface AutorisationDto {
+  anneeId: string;
+  /** Année suivante ; sinon redoublement. */
+  passage: boolean;
+  decision: string;
+  limite: string;
+  etudiants: { eleveId: string; formationId: string }[];
+}

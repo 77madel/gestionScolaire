@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
 import { environment } from '../../environments/environment';
 import {
@@ -9,6 +8,8 @@ import {
   AnneeDetailDto,
   AnneeDto,
   AnneeSaisieDto,
+  AttenduDto,
+  AutorisationDto,
   CampagneDto,
   CampagneSaisieDto,
   CandidatureDto,
@@ -30,6 +31,7 @@ import {
   TypeGroupe,
   VersementSaisieDto,
 } from './scolarite.model';
+import { telecharger } from './telechargement';
 
 /** API des années, groupes, admissions et inscriptions de l'espace université. */
 @Injectable({ providedIn: 'root' })
@@ -280,18 +282,31 @@ export class ScolariteService {
     this.telecharger('inscriptions/liste', `inscrits-${annee.libelle}.xlsx`, { annee: annee.id, formation, niveau });
   }
 
+  // --- Réinscription en ligne ---
+
+  attendus(annee: string): Observable<AttenduDto[]> {
+    return this.http.get<AttenduDto[]>(`${this.base}/reinscriptions`, { params: { annee } });
+  }
+
+  autoriserReinscriptions(autorisation: AutorisationDto): Observable<AttenduDto[]> {
+    return this.http.post<AttenduDto[]>(`${this.base}/reinscriptions`, autorisation);
+  }
+
+  retirerReinscription(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/reinscriptions/${id}`);
+  }
+
+  nouveauCodeReinscription(id: string): Observable<AccesCandidatDto> {
+    return this.http.post<AccesCandidatDto>(`${this.base}/reinscriptions/${id}/nouveau-code`, null);
+  }
+
+  /** Crée un nouveau code pour chacun ; les anciens ne servent plus. */
+  telechargerCodes(ids: string[], ensuite: () => void): void {
+    telecharger(this.http.post(`${this.base}/reinscriptions/codes`, { ids }, { responseType: 'blob' }), 'codes-reinscription.xlsx', ensuite);
+  }
+
   private telecharger(chemin: string, nom: string, valeurs: Record<string, string | number | null> = {}): void {
-    this.http.get(`${this.base}/${chemin}`, { params: this.params(valeurs), responseType: 'blob' }).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const lien = document.createElement('a');
-        lien.href = url;
-        lien.download = nom;
-        lien.click();
-        URL.revokeObjectURL(url);
-      },
-      error: () => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: 'Le document n’a pas pu être produit.' }),
-    });
+    telecharger(this.http.get(`${this.base}/${chemin}`, { params: this.params(valeurs), responseType: 'blob' }), nom);
   }
 
   /** Paramètres d'adresse, sans ceux qui sont vides. */

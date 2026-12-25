@@ -15,6 +15,7 @@ import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.universite.model.Campagne;
 import com.gestionscolaire.universite.model.Candidature;
+import com.gestionscolaire.universite.model.Coordonnees;
 import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.InscriptionUe;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
@@ -28,6 +29,7 @@ import com.gestionscolaire.universite.model.Tarif;
 import com.gestionscolaire.universite.model.TypeInscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.model.Versement;
+import com.gestionscolaire.universite.repository.CoordonneesRepository;
 import com.gestionscolaire.universite.repository.InscriptionUeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
@@ -71,6 +73,7 @@ public class InscriptionUniversitaireService {
     private final InscriptionUeRepository inscriptionUeRepository;
     private final VersementRepository versementRepository;
     private final TarifRepository tarifRepository;
+    private final CoordonneesRepository coordonneesRepository;
     private final MaquetteRepository maquetteRepository;
     private final UeRepository ueRepository;
     private final EleveRepository eleveRepository;
@@ -489,10 +492,11 @@ public class InscriptionUniversitaireService {
         Maquette maquette = maquetteRepository.findById(i.getMaquetteId()).orElseThrow();
         Candidature candidature = i.getCandidatureId() == null ? null : admissionService.candidature(i.getCandidatureId());
         AnneeScolaire annee = anneeService.annee(i.getAnneeId());
+        Optional<Coordonnees> coordonnees = coordonneesRepository.findById(e.getId());
         return new InscriptionDto(i.getId(), annee.getLibelle(), annee.getDateFin(), i.getAnneeId(), i.getFormationId(),
                 formation.getIntitule(), i.getNiveau(), maquette.getPromotion(), e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(),
-                e.getDateNaissance(), candidature == null ? null : candidature.getTelephone(),
-                candidature == null ? null : candidature.getEmail(), i.getCandidatureId(), i.getType(), i.getStatut(),
+                e.getDateNaissance(), coordonnees.map(Coordonnees::getTelephone).orElse(candidature == null ? null : candidature.getTelephone()),
+                coordonnees.isPresent() ? coordonnees.get().getEmail() : candidature == null ? null : candidature.getEmail(), i.getCandidatureId(), i.getType(), i.getStatut(),
                 i.getDateInscription(), i.getJustification(), i.getMontant(), i.getMinimum(), verse(i.getId()),
                 i.getDerogationMotif(), i.getDerogationEcheance(), contexte.nomComplet(i.getDerogationParId()),
                 contexte.nomComplet(i.getValideeParId()), i.getValideeLe(), i.getMotifAnnulation(),

@@ -18,6 +18,9 @@ public interface CandidatureRepository extends JpaRepository<Candidature, UUID> 
 
     Optional<Candidature> findByEtablissementIdAndNumeroAndEnLigneTrue(UUID etablissementId, String numero);
 
+    /** Dernière candidature d'un étudiant. */
+    Optional<Candidature> findFirstByEleveIdOrderByNumeroDesc(UUID eleveId);
+
     long countByCampagneIdAndEnLigneTrueAndCreeeLeAfter(UUID campagneId, LocalDateTime depuis);
 
     boolean existsByCampagneId(UUID campagneId);
