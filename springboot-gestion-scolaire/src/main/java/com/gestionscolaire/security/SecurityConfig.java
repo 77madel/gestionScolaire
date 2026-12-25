@@ -224,6 +224,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/universite/planning/seances/*/faite")
                         .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers("/api/universite/planning/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Appel : l'enseignant fait celui de ses séances ; l'étudiant voit ses absences et dépose ses justificatifs,
+                // que la scolarité accepte ou refuse.
+                .requestMatchers("/api/universite/mes-absences/**").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.GET, "/api/universite/presences/seances/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/presences/seances/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/presences/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/presences/justificatifs/**").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers("/api/universite/presences/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/campagnes/**", "/api/universite/candidatures/**",
                         "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
                         "/api/universite/cartes/**", "/api/universite/departs/**")

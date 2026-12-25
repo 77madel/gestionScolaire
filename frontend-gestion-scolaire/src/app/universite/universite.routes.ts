@@ -18,6 +18,11 @@ import { PlanningComponent } from './planning/planning.component';
 import { AffectationsComponent } from './planning/affectations.component';
 import { ContraintesComponent } from './planning/contraintes.component';
 import { MonPlanningComponent } from './planning/mon-planning.component';
+import { AppelsComponent } from './presences/appels.component';
+import { AppelComponent } from './presences/appel.component';
+import { AssiduiteComponent } from './presences/assiduite.component';
+import { JustificatifsComponent } from './presences/justificatifs.component';
+import { MesAbsencesComponent } from './presences/mes-absences.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -30,6 +35,14 @@ export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
 
 /** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
 export const MON_PLANNING_ROUTE: Route[] = [{ path: '', component: MonPlanningComponent }];
+
+/** Appel d'une université, à la même adresse que celui de l'école. */
+export const APPEL_UNIVERSITE_ROUTE: Route[] = [
+  { path: '', component: AppelsComponent },
+  { path: ':id', component: AppelComponent },
+];
+
+export const MES_ABSENCES_ROUTE: Route[] = [{ path: '', component: MesAbsencesComponent }];
 
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
@@ -52,5 +65,7 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'emploi-du-temps', component: PlanningComponent },
   { path: 'affectations', component: AffectationsComponent },
   { path: 'jours-feries', component: ContraintesComponent },
+  { path: 'assiduite', component: AssiduiteComponent },
+  { path: 'justificatifs', component: JustificatifsComponent },
   { path: '**', component: Page404Component },
 ];

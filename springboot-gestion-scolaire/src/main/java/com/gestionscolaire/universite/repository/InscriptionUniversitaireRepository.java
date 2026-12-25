@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,8 @@ public interface InscriptionUniversitaireRepository extends JpaRepository<Inscri
     List<InscriptionUniversitaire> findByAnneeIdAndStatut(UUID anneeId, StatutInscription statut);
 
     List<InscriptionUniversitaire> findByEleveId(UUID eleveId);
+
+    List<InscriptionUniversitaire> findByEleveIdIn(Collection<UUID> eleveIds);
 
     List<InscriptionUniversitaire> findByImportId(UUID importId);
 

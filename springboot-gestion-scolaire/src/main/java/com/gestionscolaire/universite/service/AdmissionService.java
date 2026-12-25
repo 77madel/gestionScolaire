@@ -2,7 +2,6 @@ package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.fichier.SignatureFichier;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
@@ -44,7 +43,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -66,10 +64,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class AdmissionService {
 
-    private static final Map<String, String> EXTENSIONS =
-            Map.of("application/pdf", ".pdf", "image/jpeg", ".jpg", "image/png", ".png");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final long TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
     static final int AGE_MINIMAL = 14;
     private static final int MOIS_ADMISSION_AVANT_RENTREE = 9;
 
@@ -83,6 +78,7 @@ public class AdmissionService {
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final StorageService storageService;
+    private final PieceDeposee pieceDeposee;
     private final SecurityService securityService;
     private final EmailGateway emailGateway;
     private final ContexteUniversite contexte;
@@ -274,29 +270,14 @@ public class AdmissionService {
     public CandidatureDto deposerPiece(UUID id, UUID pieceId, MultipartFile fichier) {
         Candidature candidature = modifiable(id);
         CampagnePiece piece = piece(candidature, pieceId);
-        if (fichier == null || fichier.isEmpty()) {
-            throw new RegleGestionException("Aucun fichier reçu.");
-        }
-        if (fichier.getSize() > TAILLE_MAX) {
-            throw new RegleGestionException("Le fichier dépasse la taille maximale autorisée (5 Mo).");
-        }
-        String type = fichier.getContentType() == null ? "" : fichier.getContentType().toLowerCase();
-        if (!EXTENSIONS.containsKey(type)) {
-            throw new RegleGestionException("Format non accepté : PDF, JPEG ou PNG uniquement.");
-        }
-        SignatureFichier.verifier(fichier, type);
+        String chemin = pieceDeposee.ranger("universite-candidatures", fichier);
         CandidaturePiece depot = depotRepository.findByCandidatureIdAndPieceId(id, pieceId)
                 .orElseGet(() -> CandidaturePiece.builder().candidatureId(id).pieceId(pieceId).build());
         if (depot.getFichier() != null) {
             supprimerApresValidation(depot.getFichier());
         }
-        try {
-            depot.setFichier(storageService.sauvegarder("universite-candidatures", UUID.randomUUID() + EXTENSIONS.get(type),
-                    fichier.getBytes()));
-        } catch (IOException e) {
-            throw new UncheckedIOException("Impossible de lire le fichier envoyé", e);
-        }
-        depot.setNomFichier(nomAffichable(fichier.getOriginalFilename(), piece.getIntitule()));
+        depot.setFichier(chemin);
+        depot.setNomFichier(PieceDeposee.nomAffichable(fichier.getOriginalFilename(), piece.getIntitule()));
         depot.setEtat(EtatPiece.DEPOSEE);
         depot.setMotif(null);
         depotRepository.save(depot);
@@ -591,11 +572,6 @@ public class AdmissionService {
     private Map<UUID, CandidaturePiece> depots(UUID candidatureId) {
         return depotRepository.findByCandidatureId(candidatureId).stream()
                 .collect(Collectors.toMap(CandidaturePiece::getPieceId, Function.identity()));
-    }
-
-    private static String nomAffichable(String nomOriginal, String defaut) {
-        String nom = nomOriginal == null || nomOriginal.isBlank() ? defaut : nomOriginal.replaceAll("[\\p{Cntrl}\"\\\\/]", "_");
-        return nom.length() > 200 ? nom.substring(nom.length() - 200) : nom;
     }
 
     static String vide(String texte) {

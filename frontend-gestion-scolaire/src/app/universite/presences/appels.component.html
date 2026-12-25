@@ -1,0 +1,44 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Appel</h5></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @for (a of enAttente; track a.seanceId) {
+      <div class="alert" [class.alert-warning]="!a.refus" [class.alert-danger]="a.refus">
+        @if (a.refus) { L'appel de « {{ a.cours }} » du {{ a.debut | date: "dd/MM 'à' HH:mm" }} n'a pas été accepté. {{ a.refus }} <a [routerLink]="['/ecole/appel', a.seanceId]">Décider</a> }
+        @else { L'appel de « {{ a.cours }} » du {{ a.debut | date: "dd/MM 'à' HH:mm" }} est gardé sur cet appareil. Il partira tout seul au retour de la connexion : laissez DoniSo ouvert, ou rouvrez cette page plus tard. }
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <button type="button" class="btn-icone" title="Jour précédent" (click)="aller(-1)"><i-feather name="chevron-left" class="icon-16"></i-feather></button>
+        <input type="date" class="form-control w-auto" aria-label="Jour" [max]="max" [(ngModel)]="jour" (ngModelChange)="charger()">
+        <button type="button" class="btn-icone" title="Jour suivant" [disabled]="jour >= max" (click)="aller(1)"><i-feather name="chevron-right" class="icon-16"></i-feather></button>
+        <strong>{{ jour | date: 'EEEE d MMMM' }}</strong>
+      </div>
+
+      @for (s of seances ?? []; track s.seance.id) {
+        @let e = etat(s);
+        <div class="creneau-carte">
+          <div class="creneau-carte__infos">
+            <div class="creneau-carte__heure">{{ heure(s.seance.debut) }} - {{ heure(s.seance.fin) }} · {{ s.seance.ecIntitule }} <span [class]="e.badge">{{ e.libelle }}</span></div>
+            <div class="creneau-carte__detail">{{ groupes(s.seance) }}, {{ s.seance.salle }}@if (!enseignant) {, {{ s.seance.enseignant }}}.
+              {{ s.etudiants }} étudiant{{ s.etudiants > 1 ? 's' : '' }}@if (s.faitLe) {, {{ s.absents }} absent{{ s.absents > 1 ? 's' : '' }}, {{ s.retards }} retard{{ s.retards > 1 ? 's' : '' }}}</div>
+          </div>
+          <button type="button" class="btn-pill btn-pill--contour" title="Feuille à signer, si vous ne pouvez pas faire l'appel ici" (click)="service.imprimer(s.seance.id, jour)">
+            <i-feather name="printer" class="icon-16"></i-feather> Feuille papier</button>
+          @if (ouvert(s)) {
+            <a class="btn-pill" [class.btn-pill--plein]="!s.faitLe" [class.btn-pill--contour]="s.faitLe" [routerLink]="['/ecole/appel', s.seance.id]">
+              <i-feather name="check-square" class="icon-16"></i-feather> {{ s.faitLe ? 'Voir ou corriger' : "Faire l'appel" }}</a>
+          }
+        </div>
+      } @empty {
+        @if (seances) { <p class="text-muted mb-0">Aucune séance publiée ce jour-là.</p> }
+        @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+      }
+    </div>
+  </div>
+</section>

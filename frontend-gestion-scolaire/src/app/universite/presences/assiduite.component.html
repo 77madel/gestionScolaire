@@ -1,0 +1,83 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Assiduité</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Enseignement</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+        @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+        @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+      </select>
+      <a routerLink="/universite/justificatifs" class="btn-pill btn-pill--contour ms-auto">Justificatifs</a>
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (donnees; as d) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <p class="mb-0">L'appel se fait jusqu'à {{ d.reglage.delaiHeures }} h après la séance, puis avec un motif.
+            @if (d.reglage.seuilExclusion) { L'étudiant est prévenu à {{ d.reglage.seuilAlerte }} % d'absences non justifiées dans un cours, l'exclusion de l'examen est prévue à {{ d.reglage.seuilExclusion }} %. }
+            @else { Aucun seuil d'exclusion n'est fixé : personne n'est alerté. }</p>
+          @if (scolarite.estDirection && !reglage) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="modifierReglage(d.reglage)">Modifier ces règles</button> }
+        </div>
+        @if (reglage; as r) {
+          <form #f="ngForm" class="row align-items-end mt-3" (ngSubmit)="regler()">
+            <div class="col-md-3 mb-3"><label class="form-label" for="delai">Délai pour faire l'appel (heures) *</label>
+              <input id="delai" name="delai" type="number" class="form-control" min="1" max="720" [(ngModel)]="r.delaiHeures" required></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="avecSeuils">Exclusion de l'examen</label>
+              <select id="avecSeuils" name="avecSeuils" class="form-select" [(ngModel)]="avecSeuils">
+                <option [ngValue]="false">Pas prévue au règlement</option><option [ngValue]="true">Prévue au règlement</option></select></div>
+            @if (avecSeuils) {
+              <div class="col-md-3 mb-3"><label class="form-label" for="alerte">Prévenir à partir de (%) *</label>
+                <input id="alerte" name="alerte" type="number" class="form-control" min="1" max="99" [(ngModel)]="r.seuilAlerte" required placeholder="Ex. 15"></div>
+              <div class="col-md-3 mb-3"><label class="form-label" for="exclusion">Exclusion à partir de (%) *</label>
+                <input id="exclusion" name="exclusion" type="number" class="form-control" min="2" max="100" [(ngModel)]="r.seuilExclusion" required placeholder="Ex. 25"></div>
+              <p class="col-12 text-muted">Ces pourcentages comparent les heures d'absence non justifiées aux heures prévues du cours. DoniSo prévient, il n'exclut personne tout seul.</p>
+            }
+            <div class="col-12"><button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !seuilsValides">Enregistrer</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="reglage = null">Annuler</button>
+              @if (r.seuilAlerte && r.seuilExclusion && !seuilsValides) { <span class="text-danger ms-2">L'alerte doit venir avant l'exclusion.</span> }</div>
+          </form>
+        }
+      </div>
+
+      <div class="carte-arrondie">
+        <input class="form-control w-auto mb-3" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Étudiant</th><th>Présence</th><th>Heures d'appel</th><th>Absences non justifiées</th><th>Absences justifiées</th><th>Retards</th><th>État</th><th></th></tr></thead>
+            <tbody>
+              @for (e of lignes; track e.inscriptionId) {
+                <tr>
+                  <td>{{ e.nom }} {{ e.prenom }}<br><small class="text-muted">{{ e.matricule }}</small></td>
+                  <td>@if (e.total.taux !== null) { <strong>{{ e.total.taux }} %</strong> } @else { <span class="text-muted">Pas encore d'appel</span> }</td>
+                  <td>{{ e.total.suivies | number: '1.0-1' }} h</td><td>{{ e.total.nonJustifiees | number: '1.0-1' }} h</td><td>{{ e.total.justifiees | number: '1.0-1' }} h</td><td>{{ e.total.retards }}</td>
+                  <td>@if (e.cours.length && d.reglage.seuilExclusion) { <span [class]="niveaux[e.niveau].badge">{{ niveaux[e.niveau].libelle }}</span> }</td>
+                  <td class="text-end">@if (e.cours.length) {
+                    <button type="button" class="btn-pill btn-pill--contour" [attr.aria-expanded]="ouvert === e.inscriptionId" (click)="ouvert = ouvert === e.inscriptionId ? '' : e.inscriptionId">Par cours</button> }</td>
+                </tr>
+                @if (ouvert === e.inscriptionId) {
+                  @for (c of e.cours; track c.ecId) {
+                    <tr class="ligne-departement">
+                      <td>{{ c.intitule }}<br><small class="text-muted">{{ c.heuresPrevues }} h prévues</small></td>
+                      <td>{{ c.heures.taux === null ? 'Dispensé' : c.heures.taux + ' %' }}</td>
+                      <td>{{ c.heures.suivies | number: '1.0-1' }} h</td><td>{{ c.heures.nonJustifiees | number: '1.0-1' }} h</td><td>{{ c.heures.justifiees | number: '1.0-1' }} h</td><td>{{ c.heures.retards }}</td>
+                      <td colspan="2">@if (d.reglage.seuilExclusion) { <span [class]="niveaux[c.niveau].badge">{{ niveaux[c.niveau].libelle }}</span> }</td>
+                    </tr>
+                  }
+                }
+              } @empty { <tr><td colspan="8" class="text-center text-muted py-4">Aucun étudiant inscrit pour ce choix.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+    @else if (!erreur) { <p class="text-muted">Rien à afficher pour ce choix.</p> }
+  </div>
+</section>

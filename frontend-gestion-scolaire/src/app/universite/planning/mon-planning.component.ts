@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AuthService, Role } from '@core';
 import { aujourdHui, decaler } from '../bornes-dates';
@@ -13,7 +14,7 @@ import { lundiDe } from './semaine';
 /** Emploi du temps publié de l'étudiant ou de l'enseignant connecté. */
 @Component({
   selector: 'app-mon-planning',
-  imports: [DatePipe, FeatherModule, GrilleSemaineComponent, NavigationSemaineComponent],
+  imports: [DatePipe, RouterLink, FeatherModule, GrilleSemaineComponent, NavigationSemaineComponent],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Emploi du temps</h5></li></ul>
@@ -38,8 +39,11 @@ import { lundiDe } from './semaine';
               @if (s.motif) { <br>Motif : {{ s.motif }} }
               @if (s.rattrapeeLe) { <br>Rattrapée le {{ s.rattrapeeLe | date: "dd/MM/yyyy 'à' HH:mm" }}. }
               @if (s.rattrape) { <br>Rattrapage de la séance du {{ s.rattrape | date: 'dd/MM/yyyy' }}. }</p>
-            @if (enseignant && s.statut === 'PLANIFIEE' && terminee(s)) {
-              <button type="button" class="btn btn-primary mt-3" (click)="declarer(s)">J'ai fait cette séance</button>
+            @if (enseignant && tenue(s)) {
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="btn-pill btn-pill--plein" [routerLink]="['/ecole/appel', s.id]"><i-feather name="check-square" class="icon-16"></i-feather> Appel</a>
+                @if (s.statut === 'PLANIFIEE' && terminee(s)) { <button type="button" class="btn-pill btn-pill--contour" (click)="declarer(s)">J'ai fait cette séance</button> }
+              </div>
             }
           </div>
         }
@@ -80,6 +84,11 @@ export class MonPlanningComponent implements OnInit {
 
   terminee(seance: SeanceDto): boolean {
     return new Date(seance.fin) <= new Date();
+  }
+
+  /** Commencée ou presque, ni reportée ni annulée : l'appel est ouvert. */
+  tenue(seance: SeanceDto): boolean {
+    return ['PLANIFIEE', 'FAITE'].includes(seance.statut) && new Date(seance.debut).getTime() - 15 * 60_000 <= Date.now();
   }
 
   declarer(seance: SeanceDto): void {

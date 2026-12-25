@@ -45,7 +45,8 @@ export class ErrorInterceptor implements HttpInterceptor {
         }
 
         const message = erreur.error?.message || erreur.statusText || 'Erreur inconnue';
-        return throwError(() => new Error(message));
+        // La réponse d'origine reste accessible : une coupure de réseau ne se traite pas comme un refus.
+        return throwError(() => new Error(message, { cause: erreur }));
       })
     );
   }

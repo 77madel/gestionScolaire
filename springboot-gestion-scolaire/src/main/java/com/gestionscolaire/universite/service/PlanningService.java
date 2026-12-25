@@ -17,6 +17,7 @@ import com.gestionscolaire.universite.model.Seance;
 import com.gestionscolaire.universite.model.SeanceGroupe;
 import com.gestionscolaire.universite.model.StatutSeance;
 import com.gestionscolaire.universite.repository.AffectationCoursRepository;
+import com.gestionscolaire.universite.repository.AppelRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.SeanceGroupeRepository;
 import com.gestionscolaire.universite.repository.SeanceRepository;
@@ -65,6 +66,7 @@ public class PlanningService {
     private final SeanceGroupeRepository seanceGroupeRepository;
     private final GroupeRepository groupeRepository;
     private final AffectationCoursRepository affectationRepository;
+    private final AppelRepository appelRepository;
     private final EnseignantRepository enseignantRepository;
     private final EtablissementRepository etablissementRepository;
     private final AnneeUniversitaireService anneeService;
@@ -246,13 +248,8 @@ public class PlanningService {
 
     /** Un enseignant ne déclare que ses propres séances. */
     public SeanceDto declarer(UUID id, boolean faite) {
-        Seance seance = seance(id);
+        Seance seance = seanceAccessible(id);
         anneeService.nonCloturee(seance.getAnneeId());
-        Utilisateur utilisateur = contexte.utilisateur();
-        if (utilisateur != null && utilisateur.getRole() == Role.ENSEIGNANT && enseignantRepository.findByUtilisateurId(utilisateur.getId())
-                .map(Enseignant::getId).filter(seance.getEnseignantId()::equals).isEmpty()) {
-            throw new ResourceNotFoundException("Séance", id);
-        }
         if (!seance.isOccupe() || !seance.isPubliee()) {
             throw new RegleGestionException("Seule une séance publiée, ni reportée ni annulée, peut être déclarée faite.");
         }
@@ -386,7 +383,7 @@ public class PlanningService {
     private List<Seance> suite(Seance seance) {
         return seance.getSerieId() == null ? List.of(seance)
                 : seanceRepository.findBySerieIdAndDebutGreaterThanEqualOrderByDebutAsc(seance.getSerieId(), seance.getDebut()).stream()
-                        .filter(s -> s.getStatut() == StatutSeance.PLANIFIEE).toList();
+                        .filter(s -> s.getStatut() == StatutSeance.PLANIFIEE && !appelRepository.existsById(s.getId())).toList();
     }
 
     private Seance seance(UUID id) {
@@ -395,11 +392,25 @@ public class PlanningService {
         return seance;
     }
 
+    /** Un enseignant n'accède qu'à ses propres séances ; le personnel, à toutes. */
+    Seance seanceAccessible(UUID id) {
+        Seance seance = seance(id);
+        Utilisateur utilisateur = contexte.utilisateur();
+        if (utilisateur != null && utilisateur.getRole() == Role.ENSEIGNANT && enseignantRepository.findByUtilisateurId(utilisateur.getId())
+                .map(Enseignant::getId).filter(seance.getEnseignantId()::equals).isEmpty()) {
+            throw new ResourceNotFoundException("Séance", id);
+        }
+        return seance;
+    }
+
     private Seance planifiee(UUID id) {
         Seance seance = seance(id);
         anneeService.nonCloturee(seance.getAnneeId());
         if (seance.getStatut() != StatutSeance.PLANIFIEE) {
             throw new RegleGestionException("Cette séance est déjà faite, reportée ou annulée : elle ne change plus.");
+        }
+        if (appelRepository.existsById(id)) {
+            throw new RegleGestionException("L'appel de cette séance est déjà fait : elle ne change plus. S'il a été fait par erreur, effacez-le d'abord.");
         }
         return seance;
     }
