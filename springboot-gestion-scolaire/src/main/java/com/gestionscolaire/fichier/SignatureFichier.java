@@ -28,6 +28,8 @@ public final class SignatureFichier {
             "application/msword", debut(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1),
             // Un .docx est une archive ZIP.
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document", debut('P', 'K', 0x03, 0x04),
+            // De même pour les classeurs et les présentations.
+            "application/zip", debut('P', 'K', 0x03, 0x04),
             "video/mp4", o -> commencePar(o, 4, "ftyp".getBytes()),
             "video/quicktime", o -> commencePar(o, 4, "ftyp".getBytes()) || commencePar(o, 4, "moov".getBytes())
                     || commencePar(o, 4, "mdat".getBytes()) || commencePar(o, 4, "wide".getBytes()),

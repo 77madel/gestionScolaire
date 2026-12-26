@@ -1,3 +1,4 @@
+import { Role } from '../core/models/api/enums';
 import type { RouteInfo } from '../layout/sidebar/sidebar.metadata';
 
 function titre(title: string): RouteInfo {
@@ -7,6 +8,8 @@ function titre(title: string): RouteInfo {
 function lien(path: string, title: string, icon: string): RouteInfo {
   return { path, title, iconType: 'feather', icon, class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] };
 }
+
+const COURS = '/universite/cours';
 
 /**
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
@@ -42,6 +45,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/salles', 'Salles', 'map-pin'),
   lien('/universite/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/universite/jours-feries', 'Jours fériés, indisponibilités', 'sun'),
+  lien(COURS, 'Cours et cahiers de textes', 'book-open'),
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/universite/assiduite', 'Assiduité', 'activity'),
   lien('/universite/justificatifs', 'Justificatifs', 'file-text'),
@@ -66,10 +70,16 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
 ];
 
+/** La scolarité ne suit pas le contenu des cours : c'est le responsable pédagogique. */
+export function menuUniversite(role: Role): RouteInfo[] {
+  return MENU_UNIVERSITE.filter((m) => m.path !== COURS || role !== Role.SECRETARIAT);
+}
+
 /** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */
 export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien('/espace-enseignant/tableau-de-bord', 'Tableau de bord', 'home'),
   lien('/espace-enseignant/emploi-du-temps', 'Emploi du temps', 'clock'),
+  lien(COURS, 'Mes cours', 'folder'),
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
   lien('/universite/jurys', 'Jurys', 'award'),
@@ -81,6 +91,7 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
 export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/dossier', 'Dossier', 'user'),
   lien('/espace-eleve/emploi-du-temps', 'Emploi du temps', 'clock'),
+  lien('/espace-eleve/cours', 'Mes cours', 'folder'),
   lien('/espace-eleve/absences', 'Absences', 'calendar'),
   lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
   lien('/espace-eleve/paiements', 'Paiements', 'dollar-sign'),

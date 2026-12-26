@@ -41,7 +41,7 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
 
     @BeforeEach
     void preparer() throws Exception {
-        for (String table : new String[]{"univ_reservation", "univ_pret", "univ_exemplaire", "univ_ouvrage", "univ_reglage_bibliotheque", "univ_soutenance_membre", "univ_soutenance", "univ_memoire_version", "univ_memoire_rendez_vous", "univ_memoire", "univ_stage", "univ_entreprise", "univ_reglage_stage",
+        for (String table : new String[]{"univ_devoir_depot", "univ_devoir", "univ_cahier_texte", "univ_support", "univ_reglage_cours", "univ_reservation", "univ_pret", "univ_exemplaire", "univ_ouvrage", "univ_reglage_bibliotheque", "univ_soutenance_membre", "univ_soutenance", "univ_memoire_version", "univ_memoire_rendez_vous", "univ_memoire", "univ_stage", "univ_entreprise", "univ_reglage_stage",
                 "univ_demande", "univ_type_demande", "univ_reglage_demande", "univ_document_officiel", "univ_quitus", "univ_semestre_reconnu", "univ_modele_document", "univ_reglage_diplome", "univ_releve", "univ_pv_ligne", "univ_pv", "univ_jury_decision", "univ_jury_point", "univ_jury_membre", "univ_jury",
                 "univ_examen_place", "univ_examen", "univ_correction_note", "univ_note", "univ_evaluation", "univ_controle_notes", "univ_reglage_evaluation", "univ_justificatif", "univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_relance", "univ_remise", "univ_echeance", "univ_paiement_mobile", "univ_versement", "univ_caisse", "univ_tranche", "univ_reglage_finance", "univ_inscription",
                 "univ_candidature_piece", "univ_candidature", "univ_campagne_piece", "univ_campagne", "univ_groupe",

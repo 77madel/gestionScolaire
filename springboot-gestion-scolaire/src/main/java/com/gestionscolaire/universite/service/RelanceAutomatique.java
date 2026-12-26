@@ -13,6 +13,7 @@ public class RelanceAutomatique {
     private final RelanceService relanceService;
     private final DemandeService demandeService;
     private final PretService pretService;
+    private final AnnonceCours annonceCours;
 
     @Scheduled(cron = "0 0 8 * * *")
     public void relancer() {
@@ -27,5 +28,10 @@ public class RelanceAutomatique {
     @Scheduled(cron = "0 0 7 * * *")
     public void rappelerLesLivres() {
         parUniversite.executer("rappels de la bibliothèque", pretService::rappeler);
+    }
+
+    @Scheduled(cron = "0 5 * * * *")
+    public void annoncerLesCours() {
+        parUniversite.executer("documents et devoirs publiés", annonceCours::annoncer);
     }
 }

@@ -20,6 +20,9 @@ public interface SeanceRepository extends JpaRepository<Seance, UUID> {
 
     List<Seance> findByEtablissementIdAndDebutBetweenOrderByDebutAsc(UUID etablissementId, LocalDateTime debut, LocalDateTime fin);
 
+    /** Séances publiées et maintenues d'un cours, dans l'ordre. */
+    List<Seance> findByAnneeIdAndEcIdInAndPublieeTrueAndOccupeTrueOrderByDebutAsc(UUID anneeId, Collection<UUID> ecIds);
+
     List<Seance> findByOrigineIdIn(Collection<UUID> origineIds);
 
     /** La séance et celles de sa série qui suivent, dans l'ordre. */

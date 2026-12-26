@@ -1,0 +1,106 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ espace?.cours?.intitule ?? 'Cours' }}</h5></li>
+    <li class="breadcrumb-item"><a [routerLink]="etudiant ? '/espace-eleve/cours' : '/universite/cours'">{{ etudiant ? 'Mes cours' : 'Cours' }}</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (espace; as e) {
+      <p class="text-muted">{{ e.cours.code }}, semestre {{ e.cours.semestre }}, {{ e.cours.formation }}, {{ e.cours.annee }}<br>
+        {{ e.cours.enseignants.join(', ') || 'Aucun enseignant' }}{{ e.cours.groupes.length ? ' : ' + e.cours.groupes.join(', ') : '' }}</p>
+      @if (e.cloture) { <div class="alert alert-info">L'année est clôturée : ce cours se consulte, mais ne change plus.</div> }
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @for (o of onglets; track o.cle) {
+          <button type="button" class="btn-pill" [class.btn-pill--plein]="onglet === o.cle" [class.btn-pill--contour]="onglet !== o.cle" [attr.aria-pressed]="onglet === o.cle" (click)="changer(o.cle)">{{ o.nom }} ({{ o.nombre }})</button>
+        }
+        @if (e.redacteur && !saisie) {
+          <button type="button" class="btn btn-primary ms-auto" (click)="saisie = 'AJOUT'"><i-feather name="plus" class="icon-16"></i-feather>
+            {{ onglet === 'DOCUMENTS' ? 'Ajouter un document' : onglet === 'CAHIER' ? 'Remplir une séance' : 'Donner un devoir' }}</button>
+        }
+      </div>
+
+      @switch (onglet) {
+        @case ('DOCUMENTS') {
+          @if (saisie) { <app-saisie-support [espace]="e" [support]="supportModifie" (enregistre)="montrer($event)" (ferme)="saisie = null"></app-saisie-support> }
+          @else {
+            <div class="carte-arrondie"><ul class="liste-taches">
+              @for (s of e.supports; track s.id) {
+                <li class="flex-wrap" [class.ligne-archivee]="!s.publie">
+                  <span><strong>{{ s.titre }}</strong>@if (!s.publie) {&ngsp;<span class="badge-statut badge-statut--gris">Visible le {{ s.publieLe | date: "dd/MM/yyyy 'à' HH:mm" }}</span>}
+                    @if (s.description) { <br><span style="white-space: pre-line">{{ s.description }}</span> }
+                    <br><small class="text-muted">{{ s.publieLe | date: 'dd/MM/yyyy' }}{{ s.auteur ? ', ' + s.auteur : '' }}, pour : {{ s.cible }}</small></span>
+                  <span class="d-flex flex-wrap gap-2">
+                    @if (s.lien) { <a class="btn-pill btn-pill--contour" [href]="s.lien" target="_blank" rel="noopener noreferrer"><i-feather name="external-link" class="icon-16"></i-feather> Ouvrir le lien</a> }
+                    @if (s.nomFichier) { <button type="button" class="btn-pill btn-pill--contour" [title]="s.nomFichier" (click)="service.fichierSupport(s, etudiant)"><i-feather name="download" class="icon-16"></i-feather> Télécharger ({{ poids(s.poids!) }})</button> }
+                    @if (s.modifiable) {
+                      <button type="button" class="btn-pill btn-pill--contour" title="Modifier" (click)="saisie = s"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                      <button type="button" class="btn-pill btn-pill--contour" title="Retirer" [disabled]="envoi" (click)="retirerSupport(s)"><i-feather name="trash-2" class="icon-16"></i-feather></button> }</span></li>
+              } @empty { <li class="text-muted">Aucun document pour l'instant.</li> }
+            </ul></div>
+          }
+        }
+
+        @case ('CAHIER') {
+          @if (saisie) { <app-saisie-cahier [espace]="e" [page]="pageModifiee" (enregistre)="montrer($event)" (ferme)="saisie = null"></app-saisie-cahier> }
+          @else {
+            <div class="carte-arrondie">
+              @if (!etudiant && e.cours.seances > e.cours.remplies) { <div class="alert alert-warning">{{ e.cours.remplies }} séance{{ e.cours.remplies > 1 ? 's' : '' }} sur {{ e.cours.seances }} au cahier de textes.</div> }
+              <ul class="liste-taches">
+                @for (p of e.cahier; track p.id) {
+                  <li class="flex-wrap">
+                    <span><strong>{{ p.jour | date: 'dd/MM/yyyy' }}</strong>&ngsp;<small class="text-muted">{{ p.cible }}{{ p.auteur ? ', ' + p.auteur : '' }}</small>
+                      <br><span style="white-space: pre-line">{{ p.contenu }}</span>
+                      @if (p.travail) { <br><span class="badge-statut badge-statut--orange">Pour le {{ p.travailPour | date: 'dd/MM/yyyy' }}</span>&ngsp;<span style="white-space: pre-line">{{ p.travail }}</span> }</span>
+                    @if (p.modifiable) {
+                      <span class="d-flex gap-2"><button type="button" class="btn-pill btn-pill--contour" title="Modifier" (click)="saisie = p"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                        <button type="button" class="btn-pill btn-pill--contour" title="Retirer" [disabled]="envoi" (click)="retirerPage(p)"><i-feather name="trash-2" class="icon-16"></i-feather></button></span> }</li>
+                } @empty { <li class="text-muted">Le cahier de textes est vide pour l'instant.</li> }
+              </ul></div>
+          }
+        }
+
+        @case ('DEVOIRS') {
+          @if (saisie) { <app-saisie-devoir [groupes]="e.groupes" [tailleMo]="e.reglage.supportMo" [envoi]="envoi" (valide)="creerDevoir($event)" (ferme)="saisie = null"></app-saisie-devoir> }
+          @else {
+            @for (d of e.devoirs; track d.id) {
+              <div class="carte-arrondie mb-3" [class.ligne-archivee]="!d.publie">
+                <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">{{ d.titre }}</h6>
+                  @if (etudiant) { <span [class]="etat(d).badge">{{ etat(d).libelle }}</span> }
+                  @else if (!d.publie) { <span class="badge-statut badge-statut--gris">Visible le {{ d.publieLe | date: "dd/MM/yyyy 'à' HH:mm" }}</span> }
+                  @else { <span class="badge-statut badge-statut--bleu">{{ d.depots }} remis sur {{ d.attendus }}</span> }</div>
+                <p class="mb-2">À remettre avant le <strong>{{ d.limite | date: "dd/MM/yyyy 'à' HH:mm" }}</strong>{{ d.retardAccepte ? ', retard accepté' : '' }}<br>
+                  <small class="text-muted">{{ d.auteur ? d.auteur + ', ' : '' }}pour : {{ d.cible }}</small></p>
+                @if (d.consigne) { <p class="mb-2" style="white-space: pre-line">{{ d.consigne }}</p> }
+                @if (d.mien; as m) {
+                  <div class="alert alert-light mb-2">Remis le {{ m.deposeLe | date: "dd/MM/yyyy 'à' HH:mm" }}, accusé n° {{ m.numero }} : {{ m.nomFichier }} ({{ poids(m.poids) }})
+                    @if (m.retour) { <br><strong>Réponse de l'enseignant :</strong>&ngsp;<span style="white-space: pre-line">{{ m.retour }}</span> }</div>
+                }
+                @if (etudiant && d.refus && !d.mien) { <p class="text-danger mb-2">{{ d.refus }}</p> }
+                <div class="d-flex flex-wrap gap-2">
+                  @if (d.nomFichier) { <button type="button" class="btn-pill btn-pill--contour" [title]="d.nomFichier" (click)="service.sujet(d, etudiant)"><i-feather name="download" class="icon-16"></i-feather> Sujet ({{ poids(d.poids!) }})</button> }
+                  @if (d.mien; as m) {
+                    <button type="button" class="btn-pill btn-pill--contour" (click)="service.accuse(m)"><i-feather name="file-text" class="icon-16"></i-feather> Accusé de dépôt</button>
+                    <button type="button" class="btn-pill btn-pill--contour" (click)="service.monTravail(m)"><i-feather name="download" class="icon-16"></i-feather> Mon travail</button>
+                  }
+                  @if (etudiant && !d.refus && aRemettre !== d) { <button type="button" [class]="'btn-pill btn-pill--' + (d.mien ? 'contour' : 'plein')" (click)="ouvrirDepot(d)"><i-feather name="upload" class="icon-16"></i-feather> {{ d.mien ? 'Remplacer mon travail' : 'Remettre mon travail' }}</button> }
+                  @if (!etudiant) { <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/cours/devoirs', d.id]">Voir les travaux</a> }
+                </div>
+                @if (aRemettre === d) {
+                  <form id="form-depot" class="mt-3" (ngSubmit)="remettre()">
+                    <label class="form-label mb-0" for="travail">Ton travail *</label>
+                    <input #champ id="travail" type="file" class="form-control" [accept]="formats" (change)="fichier = champ.files?.[0] ?? null">
+                    <small class="text-muted">Un seul fichier : PDF, Word, Excel, PowerPoint ou photo, {{ e.reglage.depotMo }} Mo au plus.{{ d.mien ? ' Il remplacera le précédent.' : '' }}</small>
+                    <label class="form-label mb-0 mt-2 d-block" for="commentaire">Message pour l'enseignant</label>
+                    <input id="commentaire" name="commentaire" class="form-control mb-2" [(ngModel)]="commentaire" maxlength="500">
+                    <button type="submit" class="btn btn-primary me-2" [disabled]="!fichier || envoi">@if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }Remettre</button>
+                    <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="aRemettre = null">Annuler</button>
+                  </form>
+                }
+              </div>
+            } @empty { <div class="carte-arrondie text-muted">Aucun devoir pour l'instant.</div> }
+          }
+        }
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

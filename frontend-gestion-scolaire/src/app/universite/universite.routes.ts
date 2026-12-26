@@ -56,6 +56,10 @@ import { ReglageStagesComponent } from './stages/reglage-stages.component';
 import { StagesComponent } from './stages/stages.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
+import { DevoirDetailComponent } from './cours/devoir-detail.component';
+import { EspaceCoursComponent } from './cours/espace-cours.component';
+import { ListeCoursComponent } from './cours/liste-cours.component';
+import { ReglageCoursComponent } from './cours/reglage-cours.component';
 
 /** /dashboard d'une université : mêmes adresses que l'école, pour que tous les liens « accueil » y mènent. */
 export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
@@ -90,6 +94,12 @@ export const MES_DEMANDES_ROUTE: Route[] = [{ path: '', component: MesDemandesCo
 export const MON_MEMOIRE_ROUTE: Route[] = [{ path: '', component: MonMemoireComponent }];
 export const MA_BIBLIOTHEQUE_ROUTE: Route[] = [{ path: '', component: MaBibliothequeComponent }];
 
+/** Cours de l'étudiant, à l'adresse de ceux de l'école. */
+export const MES_COURS_ROUTE: Route[] = [
+  { path: '', component: ListeCoursComponent },
+  { path: ':annee/:ec', component: EspaceCoursComponent },
+];
+
 /** Écrans du bibliothécaire : toute autre adresse de l'espace université le ramène au catalogue. */
 export const BIBLIOTHEQUE_ROUTE: Route[] = [
   { path: 'bibliotheque', component: CatalogueComponent },
@@ -102,6 +112,10 @@ export const BIBLIOTHEQUE_ROUTE: Route[] = [
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
   { path: 'structure', component: StructureComponent },
+  { path: 'cours', component: ListeCoursComponent },
+  { path: 'cours/reglage', component: ReglageCoursComponent },
+  { path: 'cours/devoirs/:id', component: DevoirDetailComponent },
+  { path: 'cours/:annee/:ec', component: EspaceCoursComponent },
   { path: 'formations', component: FormationsComponent },
   { path: 'maquettes', component: MaquetteListComponent },
   { path: 'maquettes/:id', component: MaquetteDetailComponent },

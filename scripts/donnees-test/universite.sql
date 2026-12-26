@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_pret') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_support') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -597,6 +597,28 @@ BEGIN
     SELECT univ, 'MEMOIRE', m.theme, d.prenom || ' ' || d.nom, 'Contrôle, transport', 'MEM ' || premiere || '-01', premiere, m.resume, false, m.id, false,
            translate(lower(concat_ws(' ', m.theme, d.prenom, d.nom, 'Contrôle, transport', 'MEM ' || premiere || '-01')), 'àâäçéèêëîïôöùûü', 'aaaceeeeiioouuu'), now()
     FROM univ_memoire m JOIN d_diplome d ON d.inscription = m.inscription_id WHERE d.num = 46;
+    -- 18. Cours : liens, cahier de textes à jour sauf les dernières séances, et devoirs à remettre. ----------------
+    -- Aucun fichier : un script de base de données ne peut pas en ranger sur le disque.
+    INSERT INTO univ_support (etablissement_id, annee_id, ec_code, groupe_id, titre, description, lien, publie_le, annonce_le, auteur_id, cree_le)
+    SELECT univ, annee, ec.code, CASE x.num WHEN 2 THEN s.groupe END, x.titre, x.description, x.lien, now() + x.age * interval '1 day', CASE WHEN x.age <= 0 THEN now() END, t.utilisateur_id, now() - interval '12 days'
+    FROM (SELECT DISTINCT ON (ec) ec, enseignant, groupe FROM d_seance WHERE formation = 'L-INFO' AND niveau = 1 AND rang <= 2 ORDER BY ec, code = 'TD1' DESC) s
+         JOIN univ_ec ec ON ec.id = s.ec JOIN enseignant t ON t.id = s.enseignant
+         CROSS JOIN (VALUES (1, 'Lecture conseillée : introduction au cours', 'À lire avant le deuxième chapitre.', 'https://fr.wikipedia.org/wiki/Informatique', -12),
+                            (2, 'Aide pour les exercices', 'Pour préparer les travaux dirigés.', 'https://fr.wikiversity.org/wiki/D%C3%A9partement:Informatique', -5),
+                            (3, 'Corrigé du premier devoir', 'Visible après la date limite.', 'https://fr.wikibooks.org/wiki/Accueil', 6)) AS x (num, titre, description, lien, age);
+    INSERT INTO univ_cahier_texte (etablissement_id, annee_id, ec_code, seance_id, jour, contenu, travail, travail_pour, auteur_id, cree_le)
+    SELECT univ, annee, ec.code, s.id, s.debut::date, 'Chapitre ' || s.ordre || CASE left(s.code, 2) WHEN 'TD' THEN ' : exercices 1 à 4, corrigés au tableau.' ELSE ' : définitions, deux exemples et questions des étudiants.' END,
+           CASE WHEN left(s.code, 2) = 'TD' THEN 'Terminer l''exercice 5 du chapitre ' || s.ordre || '.' END, CASE WHEN left(s.code, 2) = 'TD' THEN s.debut::date + 7 END, t.utilisateur_id, s.fin
+    FROM (SELECT d.*, row_number() OVER (PARTITION BY ec, groupe ORDER BY debut) AS ordre, row_number() OVER (PARTITION BY ec ORDER BY debut DESC) AS depuis
+          FROM d_seance d WHERE NOT reportee AND debut < now()) s
+         JOIN univ_ec ec ON ec.id = s.ec JOIN enseignant t ON t.id = s.enseignant WHERE s.depuis > 2 AND s.prof <> 6;
+    INSERT INTO univ_devoir (etablissement_id, annee_id, ec_code, titre, consigne, publie_le, limite, retard_accepte, annonce_le, rappele_le, auteur_id, cree_le)
+    SELECT univ, annee, ec.code, x.titre, x.consigne, now() - x.age * interval '1 day', jour + x.reste + time '18:00', x.retard, now(), CASE WHEN x.reste < 0 THEN now() END, t.utilisateur_id, now() - x.age * interval '1 day'
+    FROM (SELECT DISTINCT ec, enseignant, rang FROM d_seance WHERE formation = 'L-INFO' AND niveau = 1 AND rang <= 2) s
+         JOIN univ_ec ec ON ec.id = s.ec JOIN enseignant t ON t.id = s.enseignant
+         JOIN (VALUES (1, 'Premier devoir : exercices du chapitre 1', 'Faites les exercices 1 à 6. Rendez un seul fichier, en PDF ou en photo lisible.', 6, 5, true),
+                      (1, 'Fiche de lecture', 'Une page sur la lecture conseillée.', 12, -3, false),
+                      (2, 'Problème à rédiger', 'Rédigez la solution complète du problème vu en cours.', 4, 8, false)) AS x (rang, titre, consigne, age, reste, retard) ON x.rang = s.rang;
 END
 $demo$;
 
@@ -605,5 +627,7 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes, '
        || (SELECT count(*) FROM univ_demande WHERE etablissement_id = e.id) || ' demandes, '
        || (SELECT count(*) FROM univ_stage WHERE etablissement_id = e.id) || ' stages, '
-       || (SELECT count(*) FROM univ_ouvrage WHERE etablissement_id = e.id) || ' ouvrages.' AS resultat
+       || (SELECT count(*) FROM univ_ouvrage WHERE etablissement_id = e.id) || ' ouvrages, '
+       || (SELECT count(*) FROM univ_support WHERE etablissement_id = e.id) || ' documents de cours, ' || (SELECT count(*) FROM univ_cahier_texte WHERE etablissement_id = e.id) || ' pages de cahier de textes, '
+       || (SELECT count(*) FROM univ_devoir WHERE etablissement_id = e.id) || ' devoirs.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

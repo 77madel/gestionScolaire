@@ -1,0 +1,57 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Devoir</h5></li>
+    @if (detail) { <li class="breadcrumb-item"><a [routerLink]="lienCours">{{ detail.cours.intitule }}</a></li> }
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as t) {
+      @let d = t.devoir;
+      @if (espace) { <app-saisie-devoir [devoir]="d" [groupes]="espace.groupes" [tailleMo]="espace.reglage.supportMo" [envoi]="envoi" (valide)="enregistrer($event)" (ferme)="espace = null"></app-saisie-devoir> }
+      @else {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">{{ d.titre }}</h6>
+            <span class="badge-statut badge-statut--bleu">{{ t.depots.length }} remis, {{ t.manquants.length }} manquant{{ t.manquants.length > 1 ? 's' : '' }}</span></div>
+          <p class="mb-2">À remettre avant le <strong>{{ d.limite | date: "dd/MM/yyyy 'à' HH:mm" }}</strong>{{ d.retardAccepte ? ', retard accepté' : '' }}<br><small class="text-muted">Pour : {{ d.cible }}</small></p>
+          @if (d.consigne) { <p class="mb-2" style="white-space: pre-line">{{ d.consigne }}</p> }
+          <div class="d-flex flex-wrap gap-2">
+            @if (d.nomFichier) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.sujet(d, false)"><i-feather name="download" class="icon-16"></i-feather> Sujet ({{ poids(d.poids!) }})</button> }
+            @if (d.modifiable) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="modifier()"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button>
+              @if (!t.depots.length) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer()"><i-feather name="trash-2" class="icon-16"></i-feather> Retirer</button> }
+            }
+          </div>
+        </div>
+      }
+      <div class="carte-arrondie mb-3">
+        <h6>Travaux remis</h6>
+        <ul class="liste-taches">
+          @for (x of t.depots; track x.id) {
+            <li class="flex-wrap">
+              <span><strong>{{ x.etudiant }}</strong>&ngsp;<small class="text-muted">({{ x.matricule }})</small>
+                <br><small class="text-muted">{{ x.deposeLe | date: "dd/MM/yyyy 'à' HH:mm" }}, {{ x.numero }}</small>@if (x.enRetard) {&ngsp;<span class="badge-statut badge-statut--orange">En retard</span>}
+                @if (x.commentaire) { <br>{{ x.commentaire }} }
+                @if (x.retour) { <br><strong>Votre réponse :</strong>&ngsp;<span style="white-space: pre-line">{{ x.retour }}</span> }</span>
+              <span class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-pill btn-pill--contour" [title]="x.nomFichier" (click)="service.travail(x)"><i-feather name="download" class="icon-16"></i-feather> Télécharger ({{ poids(x.poids) }})</button>
+                @if (d.modifiable && reponse !== x) { <button type="button" class="btn-pill btn-pill--contour" (click)="repondre(x)"><i-feather name="message-square" class="icon-16"></i-feather> {{ x.retour ? 'Modifier la réponse' : 'Répondre' }}</button> }</span>
+              @if (reponse === x) {
+                <form id="form-retour" class="w-100" (ngSubmit)="envoyer()">
+                  <label class="form-label mb-0" for="retour">Votre réponse à {{ x.etudiant }} *</label>
+                  <textarea id="retour" name="retour" class="form-control mb-2" style="height: 5rem" [(ngModel)]="retour" maxlength="2000"></textarea>
+                  <button type="submit" class="btn btn-primary me-2" [disabled]="!retour.trim() || envoi">Envoyer</button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="reponse = null">Annuler</button>
+                  <br><small class="text-muted">L'étudiant est prévenu et ne peut plus remplacer son travail. La note se saisit dans Évaluations et notes.</small>
+                </form>
+              }
+            </li>
+          } @empty { <li class="text-muted">Personne n'a encore remis ce devoir.</li> }
+        </ul>
+      </div>
+      @if (t.manquants.length) {
+        <div class="carte-arrondie"><details><summary>{{ t.manquants.length }} étudiant{{ t.manquants.length > 1 ? 's' : '' }} sans travail remis</summary>
+          <ul class="mb-0 mt-2">@for (m of t.manquants; track m.matricule) { <li>{{ m.etudiant }} <small class="text-muted">({{ m.matricule }})</small></li> }</ul></details></div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

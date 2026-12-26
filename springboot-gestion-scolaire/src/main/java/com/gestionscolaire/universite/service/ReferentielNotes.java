@@ -117,7 +117,7 @@ class ReferentielNotes {
 
     Cours cours(AnneeScolaire annee, Ec ec) {
         Maquette maquette = maquetteRepository.findById(ec.getMaquetteId()).orElseThrow();
-        if (maquette.getStatut() != StatutMaquette.VALIDEE && maquette.getStatut() != StatutMaquette.ARCHIVEE) {
+        if (!validee(maquette)) {
             throw new RegleGestionException("La maquette de cet EC n'est pas encore validée.");
         }
         Map<UUID, Ec> versions = ecRepository.findByEtablissementIdAndCodeIgnoreCase(TenantContext.get(), ec.getCode()).stream()
@@ -129,6 +129,14 @@ class ReferentielNotes {
         return new Cours(annee, ec, ueRepository.findById(ec.getUeId()).orElseThrow(), maquette, structureService.formation(maquette.getFormationId()),
                 versions.values().stream().map(Ec::getMaquetteId).collect(Collectors.toSet()),
                 affectations.stream().filter(a -> groupeIds.contains(a.getGroupeId())).toList(), groupes);
+    }
+
+    boolean valide(Ec ec) {
+        return validee(maquetteRepository.findById(ec.getMaquetteId()).orElseThrow());
+    }
+
+    private static boolean validee(Maquette maquette) {
+        return maquette.getStatut() == StatutMaquette.VALIDEE || maquette.getStatut() == StatutMaquette.ARCHIVEE;
     }
 
     /** Cours suivis par les inscrits d'un semestre, et ceux confiés à un enseignant. La version la plus récente représente les autres. */
@@ -223,7 +231,7 @@ class ReferentielNotes {
                 .sorted(Comparator.comparing(ReferentielPlanning::nom)).toList();
     }
 
-    private List<AffectationCours> siennes(Cours cours) {
+    List<AffectationCours> siennes(Cours cours) {
         UUID enseignantId = enseignantConnecte();
         return cours.affectations().stream().filter(a -> a.getEnseignantId().equals(enseignantId)).toList();
     }

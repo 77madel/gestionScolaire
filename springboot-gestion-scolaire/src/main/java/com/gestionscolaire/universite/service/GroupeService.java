@@ -11,6 +11,9 @@ import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.repository.AffectationCoursRepository;
+import com.gestionscolaire.universite.repository.CahierTexteRepository;
+import com.gestionscolaire.universite.repository.DevoirCoursRepository;
+import com.gestionscolaire.universite.repository.SupportCoursRepository;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
@@ -47,6 +50,9 @@ public class GroupeService {
     private final GroupeRepository groupeRepository;
     private final GroupeMembreRepository membreRepository;
     private final AffectationCoursRepository affectationRepository;
+    private final SupportCoursRepository supportRepository;
+    private final CahierTexteRepository cahierRepository;
+    private final DevoirCoursRepository devoirRepository;
     private final SeanceGroupeRepository seanceGroupeRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final EleveRepository eleveRepository;
@@ -125,6 +131,9 @@ public class GroupeService {
         }
         if (affectationRepository.existsByGroupeId(id) || seanceGroupeRepository.existsByGroupeId(id)) {
             throw new RegleGestionException("Le groupe « " + groupe.getCode() + " » a déjà des enseignants ou des séances : il ne peut pas être supprimé.");
+        }
+        if (supportRepository.existsByGroupeId(id) || cahierRepository.existsByGroupeId(id) || devoirRepository.existsByGroupeId(id)) {
+            throw new RegleGestionException("Le groupe « " + groupe.getCode() + " » a des documents de cours ou des devoirs : il ne peut pas être supprimé.");
         }
         groupeRepository.delete(groupe);
         contexte.tracer("SUPPRESSION_GROUPE", "Groupe", id, decrire(groupe), null);
