@@ -51,7 +51,7 @@ final class DessinMaquette implements AutoCloseable {
         this.calques = new LayerUtility(document);
     }
 
-    void page(DocumentDiplome.Feuille f, PDImageXObject qr) throws IOException {
+    void page(DocumentDiplome.Feuille f, PDImageXObject qr, List<PDImageXObject> signatures) throws IOException {
         ContenuDocument c = f.contenu();
         Fond fond = fond(c.maquette().fondId());
         PDPage page = new PDPage(fond.format());
@@ -66,14 +66,19 @@ final class DessinMaquette implements AutoCloseable {
                 if (z.qr()) {
                     float cote = points(z.largeur());
                     flux.drawImage(qr, points(z.x()), haut - points(z.y()) - cote, cote, cote);
+                } else if (z.signature() > 0) {
+                    float hauteur = points(z.largeur() * ZoneDto.HAUTEUR_SIGNATURE);
+                    if (z.signature() <= signatures.size()) {
+                        EcriturePdf.dessiner(flux, signatures.get(z.signature() - 1), points(z.x()), haut - points(z.y()) - hauteur, points(z.largeur()), hauteur, true);
+                    }
                 } else {
                     zone(flux, z, ModelesDiplome.remplir(z.texte(), valeurs), haut);
                 }
             }
             // Un duplicata se reconnaît toujours, même si la maquette ne le prévoit pas.
-            if (c.duplicataDe() != null && c.maquette().zones().stream().noneMatch(z -> !z.qr() && z.texte().contains("{duplicata}"))) {
+            if (c.duplicataDe() != null && c.maquette().zones().stream().noneMatch(z -> z.avecTexte() && z.texte().contains("{duplicata}"))) {
                 float marge = 15;
-                zone(flux, new ZoneDto(false, "", marge, 8, fond.format().getWidth() / FondsDocument.POINT - 2 * marge, 10, PoliceZone.TIMES, true, false, "#000000",
+                zone(flux, new ZoneDto(false, 0, "", marge, 8, fond.format().getWidth() / FondsDocument.POINT - 2 * marge, 10, PoliceZone.TIMES, true, false, "#000000",
                         AlignementZone.CENTRE, true), List.of(valeurs.get("duplicata")), haut);
             }
         }

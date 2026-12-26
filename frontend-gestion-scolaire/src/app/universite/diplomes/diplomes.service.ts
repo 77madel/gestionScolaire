@@ -38,6 +38,17 @@ export class DiplomesService {
     return this.http.get(`${this.base}/modeles/fonds/${id}/image`, { responseType: 'blob' });
   }
 
+  deposerSignature(fichier: Blob, nom: string, titulaire: string): Observable<{ id: string }> {
+    const corps = new FormData();
+    corps.append('fichier', fichier, nom);
+    corps.append('titulaire', titulaire);
+    return this.http.post<{ id: string }>(`${this.base}/modeles/signatures`, corps);
+  }
+
+  imageSignature(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/modeles/signatures/${id}/image`, { responseType: 'blob' });
+  }
+
   candidats(annee: string, formation: string): Observable<CandidatsDto> {
     return this.http.get<CandidatsDto>(`${this.base}/candidats`, { params: { annee, formation } });
   }

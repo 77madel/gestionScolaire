@@ -9,11 +9,13 @@ import { telecharger } from '../telechargement';
 import { ModeleDto, ParametresDto, TYPES_DOCUMENT } from './diplomes.model';
 import { DiplomesService } from './diplomes.service';
 import { MaquetteComponent } from './maquette.component';
+import { placerSignatures } from './maquette.model';
+import { SignatureComponent } from './signature.component';
 
 /** Conditions, mentions et textes des documents : chaque université met les siens (EF-DIP-02). */
 @Component({
   selector: 'app-modeles-diplome',
-  imports: [DatePipe, FormsModule, FeatherModule, MaquetteComponent],
+  imports: [DatePipe, FormsModule, FeatherModule, MaquetteComponent, SignatureComponent],
   templateUrl: './modeles-diplome.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -21,6 +23,8 @@ export class ModelesDiplomeComponent implements OnInit {
   parametres: ParametresDto | null = null;
   modele: ModeleDto | null = null;
   motsMaquette: string[] = [];
+  /** Images des deux signatures du modèle affiché. */
+  signatures = ['', ''];
   service = '';
   erreur = '';
   readonly types = TYPES_DOCUMENT;
@@ -67,6 +71,16 @@ export class ModelesDiplomeComponent implements OnInit {
     const debut = champ.selectionStart ?? this.modele.corps.length;
     this.modele.corps = `${this.modele.corps.slice(0, debut)}{${mot}}${this.modele.corps.slice(champ.selectionEnd ?? debut)}`;
     champ.focus();
+  }
+
+  signer(modele: ModeleDto, rang: 1 | 2, id: string | null): void {
+    if (rang === 1) modele.signatureId = id;
+    else modele.secondeSignatureId = id;
+    if (modele.maquette) placerSignatures(modele.maquette, [modele.signatureId, modele.secondeSignatureId]);
+  }
+
+  montrer(rang: 1 | 2, image: string): void {
+    this.signatures = rang === 1 ? [image, this.signatures[1]] : [this.signatures[0], image];
   }
 
   retirerMaquette(modele: ModeleDto): void {

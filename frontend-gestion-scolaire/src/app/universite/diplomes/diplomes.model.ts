@@ -26,6 +26,8 @@ export interface FondDto {
 /** Un texte placé sur la feuille, ou le QR code. Places en millimètres depuis le coin haut gauche, taille en points. */
 export interface ZoneDto {
   qr: boolean;
+  /** Rang du signataire dont la signature se place ici ; 0 pour un texte ou le QR code. */
+  signature: 0 | 1 | 2;
   texte: string;
   x: number;
   y: number;
@@ -60,6 +62,9 @@ export interface ModeleDto {
   paysage: boolean;
   /** Absente : DoniSo met le document en page. */
   maquette: MaquetteDto | null;
+  /** Signatures importées ; absentes si le document se signe à la main. */
+  signatureId: string | null;
+  secondeSignatureId: string | null;
   validePar: string | null;
   /** Absent : texte proposé par DoniSo, pas encore validé. */
   valideLe: string | null;

@@ -19,7 +19,7 @@ export function remplirExemple(texte: string): string {
 }
 
 export function nouvelleZone(texte: string, x: number, y: number, largeur: number, reste: Partial<ZoneDto> = {}): ZoneDto {
-  return { qr: false, texte, x: arrondi(x), y: arrondi(y), largeur: arrondi(largeur), taille: 14, police: 'TIMES', gras: false, italique: false, couleur: '#000000', alignement: 'CENTRE', uneLigne: false, ...reste };
+  return { qr: false, signature: 0, texte, x: arrondi(x), y: arrondi(y), largeur: arrondi(largeur), taille: 14, police: 'TIMES', gras: false, italique: false, couleur: '#000000', alignement: 'CENTRE', uneLigne: false, ...reste };
 }
 
 /** Un premier placement, à ajuster sur le dessin de l'université. */
@@ -40,6 +40,33 @@ export function zonesDeDepart(type: TypeDocument, fond: FondDto): ZoneDto[] {
     nouvelleZone('N° {numero}\nCode : {code}\n{verification}', l * 0.08, h * 0.86, l * 0.4, { taille: 8, police: 'HELVETICA', alignement: 'GAUCHE' })];
 }
 
+/** Hauteur du cadre d'une signature, en part de sa largeur ; la même que sur le PDF. */
+export const HAUTEUR_SIGNATURE = 0.4;
+
+/** Donne une place à chaque signature importée, juste au-dessus du nom du signataire, et retire les places devenues inutiles. */
+export function placerSignatures(maquette: MaquetteDto, signatures: [string | null, string | null]): void {
+  const fond = maquette.fond;
+  if (!fond) return;
+  signatures.forEach((id, i) => {
+    const rang = (i + 1) as 1 | 2;
+    const place = maquette.zones.find((z) => z.signature === rang);
+    if (id && !place) {
+      // Le placement de départ ne prévoit qu'un signataire : le second arrive avec son nom et sa fonction.
+      if (rang === 2 && !maquette.zones.some((z) => z.texte?.includes('{second_signataire}'))) {
+        maquette.zones.push(nouvelleZone('{seconde_fonction}', fond.largeur * 0.28, fond.hauteur * 0.755, fond.largeur * 0.25, { taille: 12 }),
+          nouvelleZone('{second_signataire}', fond.largeur * 0.28, fond.hauteur * 0.87, fond.largeur * 0.25, { taille: 12, gras: true }));
+      }
+      const nom = maquette.zones.find((z) => z.texte?.includes(rang === 1 ? '{signataire}' : '{second_signataire}'));
+      const largeur = 45;
+      const x = nom ? nom.x + (nom.largeur - largeur) / 2 : fond.largeur * 0.65;
+      const y = nom ? nom.y - largeur * HAUTEUR_SIGNATURE - 1 : fond.hauteur * 0.75;
+      maquette.zones.push(contenir({ ...nouvelleZone('', x, y, largeur), signature: rang }, fond));
+    } else if (!id && place) {
+      maquette.zones = maquette.zones.filter((z) => z !== place);
+    }
+  });
+}
+
 /** Garde les réglages quand l'université change de dessin : les places suivent la nouvelle feuille. */
 export function changerFond(maquette: MaquetteDto, fond: FondDto): MaquetteDto {
   const avant = maquette.fond ?? fond;
@@ -47,14 +74,14 @@ export function changerFond(maquette: MaquetteDto, fond: FondDto): MaquetteDto {
   const ry = fond.hauteur / avant.hauteur;
   return {
     ...maquette, fondId: fond.id, fond,
-    zones: maquette.zones.map((z) => contenir({ ...z, x: z.x * rx, y: z.y * ry, largeur: z.qr ? z.largeur : z.largeur * rx }, fond)),
+    zones: maquette.zones.map((z) => contenir({ ...z, x: z.x * rx, y: z.y * ry, largeur: z.qr || z.signature ? z.largeur : z.largeur * rx }, fond)),
   };
 }
 
 /** Ramène une zone dans la feuille. */
 export function contenir(z: ZoneDto, fond: FondDto): ZoneDto {
   const largeur = borner(z.largeur, z.qr ? 15 : 5, z.qr ? Math.min(fond.largeur, fond.hauteur) : fond.largeur);
-  const hauteur = z.qr ? largeur : (z.taille * 25.4) / 72;
+  const hauteur = z.qr ? largeur : z.signature ? largeur * HAUTEUR_SIGNATURE : (z.taille * 25.4) / 72;
   return { ...z, largeur: arrondi(largeur), x: arrondi(borner(z.x, 0, fond.largeur - largeur)), y: arrondi(borner(z.y, 0, fond.hauteur - hauteur)) };
 }
 

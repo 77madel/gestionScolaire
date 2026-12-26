@@ -47,7 +47,7 @@
       <form #f="ngForm" (ngSubmit)="valider()">
         <fieldset [disabled]="!scolarite.estDirection">
           @if (m.type !== 'SUPPLEMENT' && (m.maquette || scolarite.estDirection)) {
-            <app-maquette-document [modele]="m" [(maquette)]="m.maquette" [mots]="motsMaquette" [modifiable]="scolarite.estDirection"></app-maquette-document>
+            <app-maquette-document [modele]="m" [(maquette)]="m.maquette" [signatures]="signatures" [mots]="motsMaquette" [modifiable]="scolarite.estDirection"></app-maquette-document>
           }
           @if (!m.maquette) {
           <div class="row">
@@ -69,8 +69,10 @@
           <div class="row">
             <div class="col-md-6 mb-3"><label class="form-label" for="mSignataire">Signataire *</label><input id="mSignataire" name="signataire" class="form-control" [(ngModel)]="m.signataire" required maxlength="120"></div>
             <div class="col-md-6 mb-3"><label class="form-label" for="mFonction">Sa fonction *</label><input id="mFonction" name="fonction" class="form-control" [(ngModel)]="m.fonction" required maxlength="120" placeholder="Le Recteur"></div>
+            @if (scolarite.estDirection) { <app-signature class="col-12 mb-3" [titulaire]="m.signataire" [signature]="m.signatureId" (signatureChange)="signer(m, 1, $event)" (imageChange)="montrer(1, $event)"></app-signature> }
             <div class="col-md-6 mb-3"><label class="form-label" for="mSecond">Second signataire</label><input id="mSecond" name="second" class="form-control" [(ngModel)]="m.secondSignataire" maxlength="120"></div>
             <div class="col-md-6 mb-3"><label class="form-label" for="mSeconde">Sa fonction</label><input id="mSeconde" name="seconde" class="form-control" [(ngModel)]="m.secondeFonction" maxlength="120"></div>
+            @if (scolarite.estDirection && (m.secondSignataire || m.secondeSignatureId)) { <app-signature class="col-12 mb-3" [titulaire]="m.secondSignataire ?? ''" [signature]="m.secondeSignatureId" (signatureChange)="signer(m, 2, $event)" (imageChange)="montrer(2, $event)"></app-signature> }
           </div>
           @if (scolarite.estDirection) {
             <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid">Valider ce modèle</button>

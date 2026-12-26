@@ -22,7 +22,9 @@ import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,18 +48,20 @@ final class DocumentDiplome {
     record Feuille(String numero, String code, String adresse, String verification, LocalDateTime emisLe, ContenuDocument contenu, TypeDocument type) {
     }
 
-    /** maquettes : donne le PDF d'une maquette importée. */
-    static PlanningService.Document generer(List<Feuille> feuilles, File logo, Function<UUID, byte[]> maquettes, String nom) {
+    /** maquettes et signatures : donnent le PDF d'une maquette et le PNG d'une signature importées. */
+    static PlanningService.Document generer(List<Feuille> feuilles, File logo, Function<UUID, byte[]> maquettes, Function<UUID, byte[]> signatures, String nom) {
         try (PDDocument document = new PDDocument(); DessinMaquette dessin = new DessinMaquette(document, maquettes); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
             PDImageXObject image = logo == null ? null : PDImageXObject.createFromFileByContent(logo, document);
+            Map<UUID, PDImageXObject> connues = new HashMap<>();
             for (Feuille f : feuilles) {
+                List<PDImageXObject> signees = signatures(document, f, signatures, connues);
                 PDImageXObject qr = PDImageXObject.createFromByteArray(document, QrCodeGenerator.genererPng(f.adresse(), 300, 1), "qr");
                 if (f.type() == TypeDocument.SUPPLEMENT) {
-                    supplement(document, f, qr);
+                    supplement(document, f, qr, signees);
                 } else if (f.contenu().maquette() != null) {
-                    dessin.page(f, qr);
+                    dessin.page(f, qr, signees);
                 } else {
-                    page(document, f, qr, image);
+                    page(document, f, qr, image, signees);
                 }
             }
             document.save(sortie);
@@ -67,12 +71,24 @@ final class DocumentDiplome {
         }
     }
 
+    /** Une image par signataire, ou null s'il signe à la main. */
+    private static List<PDImageXObject> signatures(PDDocument document, Feuille f, Function<UUID, byte[]> signatures, Map<UUID, PDImageXObject> connues) throws IOException {
+        List<PDImageXObject> images = new ArrayList<>();
+        for (SignataireDto s : f.contenu().signataires()) {
+            if (s.signatureId() != null && !connues.containsKey(s.signatureId())) {
+                connues.put(s.signatureId(), PDImageXObject.createFromByteArray(document, signatures.apply(s.signatureId()), "signature"));
+            }
+            images.add(connues.get(s.signatureId()));
+        }
+        return images;
+    }
+
     // --- Attestation et diplôme : une seule page ---
 
     private record Ligne(String texte, PDType1Font police, float taille, float avant) {
     }
 
-    private static void page(PDDocument document, Feuille f, PDImageXObject qr, PDImageXObject logo) throws IOException {
+    private static void page(PDDocument document, Feuille f, PDImageXObject qr, PDImageXObject logo, List<PDImageXObject> signatures) throws IOException {
         ContenuDocument c = f.contenu();
         PDRectangle format = c.paysage() ? PAYSAGE : PDRectangle.A4;
         PDPage page = new PDPage(format);
@@ -102,7 +118,7 @@ final class DocumentDiplome {
                 y -= l.avant() + l.taille();
                 centrer(flux, l.texte(), l.police(), l.taille(), largeur / 2, largeur - 2 * MARGE, y);
             }
-            pied(flux, f, qr, largeur);
+            pied(flux, f, qr, largeur, signatures);
         }
     }
 
@@ -151,7 +167,7 @@ final class DocumentDiplome {
         lignes.add(new Ligne(ligne.toString(), police, taille, espace));
     }
 
-    private static void pied(PDPageContentStream flux, Feuille f, PDImageXObject qr, float largeur) throws IOException {
+    private static void pied(PDPageContentStream flux, Feuille f, PDImageXObject qr, float largeur, List<PDImageXObject> signatures) throws IOException {
         List<SignataireDto> signataires = f.contenu().signataires();
         float zone = (largeur - 2 * 45 - 190) / signataires.size();
         flux.drawImage(qr, 42, 62, QR, QR);
@@ -162,6 +178,7 @@ final class DocumentDiplome {
         for (int i = 0; i < signataires.size(); i++) {
             float milieu = 235 + zone * i + zone / 2;
             centrer(flux, signataires.get(i).fonction(), NORMAL, 11, milieu, zone - 10, PIED - 30);
+            EcriturePdf.dessiner(flux, signatures.get(i), milieu - zone / 2 + 10, 75, zone - 20, 54, true);
             centrer(flux, signataires.get(i).nom(), GRAS, 11, milieu, zone - 10, 62);
         }
     }
@@ -177,7 +194,7 @@ final class DocumentDiplome {
 
     // --- Supplément au diplôme (EF-DIP-08) ---
 
-    private static void supplement(PDDocument document, Feuille f, PDImageXObject qr) throws IOException {
+    private static void supplement(PDDocument document, Feuille f, PDImageXObject qr, List<PDImageXObject> signatures) throws IOException {
         ContenuDocument c = f.contenu();
         try (PagePdf page = new PagePdf(document, PDRectangle.A4, f.numero())) {
             page.image(qr, PDRectangle.A4.getWidth() - PagePdf.MARGE - QR, 12 - QR, QR);
@@ -217,14 +234,15 @@ final class DocumentDiplome {
             for (String l : c.competences().lines().toList()) {
                 page.paragraphe(l, 10);
             }
-            page.reserver(110);
+            page.reserver(120);
             page.espace(16);
             page.texte("Fait le " + f.emisLe().format(ControlePlanning.DATE) + ". Pour vérifier ce document : " + f.verification(), PETIT, 8.5f);
             float[] colonnes = new float[c.signataires().size()];
             Arrays.fill(colonnes, page.largeur() / colonnes.length);
             page.espace(6);
             page.colonnes(colonnes, PETIT, 10, c.signataires().stream().map(SignataireDto::fonction).toList());
-            page.espace(45);
+            page.images(colonnes, 42, signatures);
+            page.espace(12);
             page.colonnes(colonnes, PDType1Font.HELVETICA_BOLD, 10, c.signataires().stream().map(SignataireDto::nom).toList());
         }
     }

@@ -60,6 +60,13 @@ public class ModeleDocument extends EntiteEtablissement {
     @Column(name = "maquette")
     private String maquette;
 
+    /** Signature importée ; absente si le document se signe à la main. */
+    @Column(name = "signature_id")
+    private UUID signatureId;
+
+    @Column(name = "seconde_signature_id")
+    private UUID secondeSignatureId;
+
     @Column(name = "valide_par_id")
     private UUID valideParId;
 

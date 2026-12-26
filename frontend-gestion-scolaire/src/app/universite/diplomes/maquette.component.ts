@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { executer } from '../confirmation';
 import { MaquetteDto, ModeleDto, ZoneDto } from './diplomes.model';
 import { DiplomesService } from './diplomes.service';
-import { FAMILLES, aimanter, changerFond, contenir, nouvelleZone, remplirExemple, zonesDeDepart } from './maquette.model';
+import { FAMILLES, aimanter, changerFond, contenir, nouvelleZone, placerSignatures, remplirExemple, zonesDeDepart } from './maquette.model';
 
 /** Import du dessin de l'université, et placement des textes dessus (EF-DIP-02). */
 @Component({
@@ -15,6 +15,8 @@ import { FAMILLES, aimanter, changerFond, contenir, nouvelleZone, remplirExemple
 export class MaquetteComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) modele!: ModeleDto;
   @Input() maquette: MaquetteDto | null = null;
+  /** Images des signatures du premier et du second signataire. */
+  @Input() signatures: string[] = ['', ''];
   @Input() mots: string[] = [];
   @Input() modifiable = false;
   @Output() maquetteChange = new EventEmitter<MaquetteDto>();
@@ -63,8 +65,9 @@ export class MaquetteComponent implements OnChanges, OnDestroy {
     executer(this.api.deposerFond(fichier), (fond) => {
       this.envoi = false;
       if (this.modele.type !== type) return;
-      this.maquetteChange.emit(this.maquette ? changerFond(this.maquette, fond)
-        : { fondId: fond.id, fond, imprimerFond: true, zones: zonesDeDepart(type, fond) });
+      const maquette = this.maquette ? changerFond(this.maquette, fond) : { fondId: fond.id, fond, imprimerFond: true, zones: zonesDeDepart(type, fond) };
+      placerSignatures(maquette, [this.modele.signatureId, this.modele.secondeSignatureId]);
+      this.maquetteChange.emit(maquette);
     }, () => (this.envoi = false));
   }
 

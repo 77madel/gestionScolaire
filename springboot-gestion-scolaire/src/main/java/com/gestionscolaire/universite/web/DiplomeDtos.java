@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -40,7 +42,11 @@ public final class DiplomeDtos {
     /** valideLe absent : texte proposé par DoniSo, que la direction n'a pas encore validé. */
     public record ModeleDto(@NotNull TypeDocument type, @Size(max = 500) String entete, @NotBlank @Size(max = 100) String titre, @NotBlank @Size(max = 3000) String corps,
                             @NotBlank @Size(max = 120) String signataire, @NotBlank @Size(max = 120) String fonction, @Size(max = 120) String secondSignataire,
-                            @Size(max = 120) String secondeFonction, boolean paysage, @Valid MaquetteDto maquette, String validePar, LocalDateTime valideLe) {
+                            @Size(max = 120) String secondeFonction, boolean paysage, @Valid MaquetteDto maquette,
+                            UUID signatureId, UUID secondeSignatureId, String validePar, LocalDateTime valideLe) {
+    }
+
+    public record SignatureDto(UUID id) {
     }
 
     /** Maquette importée. Tailles en millimètres. */
@@ -54,10 +60,16 @@ public final class DiplomeDtos {
     public record MaquetteDto(@NotNull UUID fondId, boolean imprimerFond, @NotEmpty @Size(max = 40) List<@NotNull @Valid ZoneDto> zones, FondDto fond) {
     }
 
-    /** Un texte, ou le QR code. x, y et largeur : en millimètres depuis le coin haut gauche. taille : en points. uneLigne : réduire au lieu d'aller à la ligne. */
-    public record ZoneDto(boolean qr, @Size(max = 1000) String texte, @DecimalMin("0") @DecimalMax("500") double x, @DecimalMin("0") @DecimalMax("500") double y,
+    /** Un texte, le QR code ou une signature (1 ou 2 : rang du signataire, 0 sinon), dessinée dans un cadre dont la hauteur vaut 0,4 fois la largeur. x, y et largeur : en millimètres depuis le coin haut gauche. taille : en points. uneLigne : réduire au lieu d'aller à la ligne. */
+    public record ZoneDto(boolean qr, @Min(0) @Max(2) int signature, @Size(max = 1000) String texte, @DecimalMin("0") @DecimalMax("500") double x, @DecimalMin("0") @DecimalMax("500") double y,
                           @DecimalMin("5") @DecimalMax("500") double largeur, @DecimalMin("5") @DecimalMax("120") double taille, @NotNull PoliceZone police, boolean gras, boolean italique,
                           @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String couleur, @NotNull AlignementZone alignement, boolean uneLigne) {
+
+        public static final double HAUTEUR_SIGNATURE = 0.4;
+
+        public boolean avecTexte() {
+            return !qr && signature == 0;
+        }
     }
 
     /** mots : ce que les modèles peuvent contenir entre accolades. motsMaquette : ce qui s'y ajoute sur une maquette importée. */
@@ -131,7 +143,8 @@ public final class DiplomeDtos {
 
     // --- Contenu imprimé : gardé en JSON, ne retirer aucun champ ---
 
-    public record SignataireDto(String nom, String fonction) {
+    /** signatureId : absent si le document se signe à la main. */
+    public record SignataireDto(String nom, String fonction, UUID signatureId) {
     }
 
     public record ParcoursDto(String annee, int niveau) {

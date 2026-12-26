@@ -7,6 +7,7 @@ import com.gestionscolaire.universite.service.DiplomeService;
 import com.gestionscolaire.universite.service.FondsDocument;
 import com.gestionscolaire.universite.service.ModelesDiplome;
 import com.gestionscolaire.universite.service.PlanningService;
+import com.gestionscolaire.universite.service.SignaturesDocument;
 import com.gestionscolaire.universite.web.DiplomeDtos.*;
 import com.gestionscolaire.universite.web.JuryDtos.MotifDto;
 import jakarta.validation.Valid;
@@ -39,6 +40,7 @@ public class DiplomeController {
     private final DiplomeService diplomes;
     private final ModelesDiplome modeles;
     private final FondsDocument fonds;
+    private final SignaturesDocument signatures;
 
     // --- Règles et modèles ---
 
@@ -70,6 +72,16 @@ public class DiplomeController {
     @GetMapping(value = "/diplomes/modeles/fonds/{id}/image", produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] imageFond(@PathVariable UUID id) {
         return fonds.fond(id).getImage();
+    }
+
+    @PostMapping("/diplomes/modeles/signatures")
+    public SignatureDto deposerSignature(@RequestParam MultipartFile fichier, @RequestParam String titulaire) {
+        return signatures.deposer(fichier, titulaire);
+    }
+
+    @GetMapping(value = "/diplomes/modeles/signatures/{id}/image", produces = MediaType.IMAGE_PNG_VALUE)
+    public byte[] imageSignature(@PathVariable UUID id) {
+        return signatures.image(id);
     }
 
     @PutMapping("/diplomes/formations/{id}/competences")

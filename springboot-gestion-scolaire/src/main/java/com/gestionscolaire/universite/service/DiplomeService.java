@@ -76,6 +76,7 @@ public class DiplomeService {
     private final DossierDiplome dossierDiplome;
     private final ModelesDiplome modeles;
     private final FondsDocument fonds;
+    private final SignaturesDocument signatures;
     private final StructureService structureService;
     private final AnneeUniversitaireService anneeService;
     private final PlanningService planningService;
@@ -223,6 +224,7 @@ public class DiplomeService {
 
     private DocumentOfficiel emettre(TypeDocument type, UUID eleveId, UUID formationId, ContenuDocument contenu, UUID remplace) {
         DocumentOfficiel d = documentRepository.saveAndFlush(DocumentOfficiel.builder().type(type).numero(contexte.numeroSuivant(type.getPrefixe(), documentRepository::dernierNumero))
+                .signatureId(contenu.signataires().get(0).signatureId()).secondeSignatureId(contenu.signataires().size() < 2 ? null : contenu.signataires().get(1).signatureId())
                 .fondId(contenu.maquette() == null ? null : contenu.maquette().fondId()).code(AccesPublic.tirerCode()).eleveId(eleveId).formationId(formationId).contenu(ecrire(contenu)).etat(EtatDocument.VALIDE).emisLe(LocalDateTime.now())
                 .emisParId(contexte.utilisateurId()).remplaceId(remplace).build());
         contexte.tracer("EDITION_DOCUMENT", "DocumentOfficiel", d.getId(), null, d.getNumero() + ", " + contenu.matricule() + (contenu.duplicataDe() == null ? "" : ", duplicata de " + contenu.duplicataDe()));
@@ -257,7 +259,7 @@ public class DiplomeService {
     }
 
     private static List<SignataireDto> signataires(ModeleDto m) {
-        return Stream.of(new SignataireDto(m.signataire(), m.fonction()), new SignataireDto(m.secondSignataire(), m.secondeFonction())).filter(s -> s.nom() != null).toList();
+        return Stream.of(new SignataireDto(m.signataire(), m.fonction(), m.signatureId()), new SignataireDto(m.secondSignataire(), m.secondeFonction(), m.secondeSignatureId())).filter(s -> s.nom() != null).toList();
     }
 
     /** Montre un modèle avec un étudiant inventé, sans rien enregistrer. */
@@ -273,7 +275,7 @@ public class DiplomeService {
         String annee = LocalDate.now().getYear() - 1 + "-" + LocalDate.now().getYear();
         ContenuDocument contenu = contenu(modeles.verifier(dto), f, new Dossier(null, e, candidat, LocalDate.now(), annee, List.of()));
         return DocumentDiplome.generer(List.of(new DocumentDiplome.Feuille("SPÉCIMEN", "XXXX-XXXX-XXXX", adresse("/#/document/EXEMPLE"), adresse("/#/verifier/" + accesPublic.identifiantPublic()),
-                LocalDateTime.now(), contenu, dto.type())), logo(), this::fond, "apercu.pdf");
+                LocalDateTime.now(), contenu, dto.type())), logo(), this::fond, signatures::image, "apercu.pdf");
     }
 
     // --- Impression ---
@@ -292,7 +294,7 @@ public class DiplomeService {
         String verification = adresse("/#/verifier/" + accesPublic.identifiantPublic());
         String nom = documents.size() == 1 ? documents.get(0).getNumero() : documents.get(0).getNumero() + "-et-" + (documents.size() - 1) + "-autres";
         return DocumentDiplome.generer(documents.stream().map(d -> new DocumentDiplome.Feuille(d.getNumero(), d.getCode(), adresse("/#/document/" + d.getCode()), verification, d.getEmisLe(),
-                lire(d), d.getType())).toList(), logo(), this::fond, nom + ".pdf");
+                lire(d), d.getType())).toList(), logo(), this::fond, signatures::image, nom + ".pdf");
     }
 
     private String adresse(String page) {

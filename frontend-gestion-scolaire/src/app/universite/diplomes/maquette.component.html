@@ -16,10 +16,13 @@
         @else { <div class="text-center pt-5"><span class="spinner-border spinner-border-sm"></span></div> }
         @if (auMilieu) { <div class="milieu"></div> }
         @for (z of m.zones; track z) {
-          <div class="zone" role="button" tabindex="0" [class.zone--choisie]="choisie === z" [class.zone--fixe]="!modifiable" [attr.aria-label]="z.qr ? 'QR code' : z.texte" [attr.aria-pressed]="choisie === z"
+          <div class="zone" role="button" tabindex="0" [class.zone--choisie]="choisie === z" [class.zone--fixe]="!modifiable" [attr.aria-label]="z.qr ? 'QR code' : z.signature ? 'Signature' : z.texte" [attr.aria-pressed]="choisie === z"
             [style.left.%]="(z.x / m.fond!.largeur) * 100" [style.top.%]="(z.y / m.fond!.hauteur) * 100" [style.width.%]="(z.largeur / m.fond!.largeur) * 100"
             (focus)="choisie = z" (keydown)="touche($event, z)" (pointerdown)="saisir($event, z, feuille)" (pointermove)="glisser($event)" (pointerup)="lacher()" (pointercancel)="lacher()">
             @if (z.qr) { <div class="qr">QR code</div> }
+            @else if (z.signature) {
+              <div class="signature">@if (signatures[z.signature - 1]; as s) { <img [src]="s" alt="" draggable="false"> } @else { Signature }</div>
+            }
             @else {
               <div class="texte" [class.texte--une]="z.uneLigne" [style.font-family]="familles[z.police]" [style.font-size]="corps(z) + 'cqw'" [style.line-height]="corps(z) * 1.25 + 'cqw'"
                 [style.font-weight]="z.gras ? 700 : 400" [style.font-style]="z.italique ? 'italic' : 'normal'" [style.color]="z.couleur"
@@ -32,8 +35,8 @@
     </div>
     <div class="col-xl-4 mb-3" (keydown.enter)="valider($event)">
       @if (choisie; as z) {
-        <h6>{{ z.qr ? 'QR code' : 'Texte choisi' }}</h6>
-        @if (!z.qr) {
+        <h6>{{ z.qr ? 'QR code' : z.signature ? 'Signature de ' + (z.signature === 1 ? modele.signataire : modele.secondSignataire) : 'Texte choisi' }}</h6>
+        @if (!z.qr && !z.signature) {
           <textarea #texte class="form-control mb-2" rows="3" maxlength="1000" aria-label="Texte" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.texte"></textarea>
           @if (modifiable) {
             <div class="d-flex flex-wrap gap-1 mb-3">@for (mot of mots; track mot) { <button type="button" class="btn btn-sm btn-light mot" (click)="inserer(texte, mot)">{{ '{' + mot + '}' }}</button> }</div>
@@ -55,7 +58,7 @@
         </div>
         @if (modifiable) {
           <button type="button" class="btn-pill btn-pill--contour me-2" (click)="centrer(z)">Centrer sur la feuille</button>
-          @if (!z.qr) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(z)">Retirer ce texte</button> }
+          @if (!z.qr && !z.signature) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(z)">Retirer ce texte</button> }
         }
       } @else {
         <h6>Impression</h6>

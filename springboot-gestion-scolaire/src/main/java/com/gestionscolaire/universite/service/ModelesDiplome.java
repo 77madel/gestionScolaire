@@ -81,6 +81,7 @@ public class ModelesDiplome {
     private final ReglageDiplomeRepository reglageRepository;
     private final ModeleDocumentRepository modeleRepository;
     private final FondsDocument fonds;
+    private final SignaturesDocument signatures;
     private final ContexteUniversite contexte;
     private final ObjectMapper json;
 
@@ -103,7 +104,7 @@ public class ModelesDiplome {
             case ATTESTATION -> CORPS_ATTESTATION;
             case DIPLOME -> CORPS_DIPLOME;
             case SUPPLEMENT -> CORPS_SUPPLEMENT;
-        }, "", "", null, null, type == TypeDocument.DIPLOME, null, null, null);
+        }, "", "", null, null, type == TypeDocument.DIPLOME, null, null, null, null, null);
     }
 
     // --- Règles ---
@@ -167,6 +168,8 @@ public class ModelesDiplome {
         modele.setPaysage(verifie.paysage());
         modele.setFondId(verifie.maquette() == null ? null : verifie.maquette().fondId());
         modele.setMaquette(verifie.maquette() == null ? null : ecrire(verifie.maquette()));
+        modele.setSignatureId(verifie.signatureId());
+        modele.setSecondeSignatureId(verifie.secondeSignatureId());
         modele.setValideParId(contexte.utilisateurId());
         modele.setValideLe(LocalDateTime.now());
         modele = modeleRepository.saveAndFlush(modele);
@@ -176,7 +179,7 @@ public class ModelesDiplome {
 
     /** Un modèle prêt à servir : mots connus, signataires complets. */
     ModeleDto verifier(ModeleDto dto) {
-        MaquetteDto maquette = dto.maquette() == null ? null : verifier(dto.type(), dto.maquette());
+        MaquetteDto maquette = dto.maquette() == null ? null : verifierMaquette(dto);
         if (maquette == null) {
             verifierMots(dto.corps(), MOTS);
         }
@@ -188,8 +191,10 @@ public class ModelesDiplome {
         if ((second == null) != (fonction == null)) {
             throw new RegleGestionException("Indiquez le nom et la fonction du second signataire, ou aucun des deux.");
         }
+        signatures.verifier(dto.signatureId(), dto.signataire().trim());
+        signatures.verifier(dto.secondeSignatureId(), second);
         return new ModeleDto(dto.type(), AdmissionService.vide(dto.entete()), dto.titre().trim(), dto.corps().trim(), dto.signataire().trim(), dto.fonction().trim(), second, fonction,
-                dto.type() != TypeDocument.SUPPLEMENT && dto.paysage(), maquette, null, null);
+                dto.type() != TypeDocument.SUPPLEMENT && dto.paysage(), maquette, dto.signatureId(), dto.secondeSignatureId(), null, null);
     }
 
     private static void verifierMots(String texte, List<String> connus) {
@@ -202,25 +207,26 @@ public class ModelesDiplome {
     }
 
     /** Une maquette prête à servir : tout tient sur la feuille, et le document reste vérifiable. */
-    private MaquetteDto verifier(TypeDocument type, MaquetteDto maquette) {
-        if (type == TypeDocument.SUPPLEMENT) {
+    private MaquetteDto verifierMaquette(ModeleDto dto) {
+        MaquetteDto maquette = dto.maquette();
+        if (dto.type() == TypeDocument.SUPPLEMENT) {
             throw new RegleGestionException("Le supplément a plusieurs pages : DoniSo le met en page lui-même.");
         }
         FondDocument fond = fonds.fond(maquette.fondId());
         for (ZoneDto z : maquette.zones()) {
-            if (!z.qr()) {
+            if (z.avecTexte()) {
                 if (AdmissionService.vide(z.texte()) == null) {
                     throw new RegleGestionException("Un texte de la maquette est vide : remplissez-le ou retirez-le.");
                 }
                 verifierMots(z.texte(), MOTS_MAQUETTE);
             }
-            double bas = z.y() + (z.qr() ? z.largeur() : z.taille() / FondsDocument.POINT);
+            double bas = z.y() + (z.qr() ? z.largeur() : z.signature() > 0 ? z.largeur() * ZoneDto.HAUTEUR_SIGNATURE : z.taille() / FondsDocument.POINT);
             // Un dixième de millimètre près : les tailles sont arrondies.
             if (z.x() + z.largeur() > fond.getLargeur().doubleValue() + 0.1 || bas > fond.getHauteur().doubleValue() + 0.1) {
-                throw new RegleGestionException((z.qr() ? "Le QR code" : "« " + z.texte().lines().findFirst().orElse("").trim() + " »") + " sort de la feuille.");
+                throw new RegleGestionException((z.qr() ? "Le QR code" : z.signature() > 0 ? "Une signature" : "« " + z.texte().lines().findFirst().orElse("").trim() + " »") + " sort de la feuille.");
             }
         }
-        String textes = maquette.zones().stream().filter(z -> !z.qr()).map(ZoneDto::texte).collect(Collectors.joining("\n"));
+        String textes = maquette.zones().stream().filter(ZoneDto::avecTexte).map(ZoneDto::texte).collect(Collectors.joining("\n"));
         if (!textes.contains("{nom}") || !textes.contains("{numero}") || !textes.contains("{diplome}") && !textes.contains("{formation}")) {
             throw new RegleGestionException("La maquette doit porter au moins {nom}, {numero}, et {diplome} ou {formation}.");
         }
@@ -228,11 +234,19 @@ public class ModelesDiplome {
         if (qr.size() != 1 || qr.get(0).largeur() < 15) {
             throw new RegleGestionException("Placez un QR code d'au moins 15 mm de côté : il sert à vérifier le document.");
         }
+        for (int rang = 1; rang <= 2; rang++) {
+            int r = rang;
+            long places = maquette.zones().stream().filter(z -> z.signature() == r).count();
+            if (places > 1 || places == 0 && (rang == 1 ? dto.signatureId() : dto.secondeSignatureId()) != null) {
+                throw new RegleGestionException("Placez une fois la signature de " + (rang == 1 ? dto.signataire() : dto.secondSignataire()) + " sur la maquette.");
+            }
+        }
         return new MaquetteDto(maquette.fondId(), maquette.imprimerFond(), maquette.zones(), null);
     }
 
     private static String decrire(ModeleDocument m) {
-        return (m.getMaquette() == null ? m.getTitre() + "\n" + m.getCorps() : "maquette " + m.getMaquette()) + "\n" + m.getSignataire();
+        return (m.getMaquette() == null ? m.getTitre() + "\n" + m.getCorps() : "maquette " + m.getMaquette()) + "\n" + m.getSignataire() + (m.getSignatureId() == null ? "" : ", signature " + m.getSignatureId())
+                + (m.getSecondeSignatureId() == null ? "" : "\n" + m.getSecondSignataire() + ", signature " + m.getSecondeSignatureId());
     }
 
     private String ecrire(MaquetteDto maquette) {
@@ -262,11 +276,11 @@ public class ModelesDiplome {
         }
         FondDocument f = fonds.fond(modele.getFondId());
         return new ModeleDto(m.type(), m.entete(), m.titre(), m.corps(), m.signataire(), m.fonction(), m.secondSignataire(), m.secondeFonction(), m.paysage(),
-                new MaquetteDto(f.getId(), m.maquette().imprimerFond(), m.maquette().zones(), new FondDto(f.getId(), f.getNom(), f.getLargeur(), f.getHauteur())), m.validePar(), m.valideLe());
+                new MaquetteDto(f.getId(), m.maquette().imprimerFond(), m.maquette().zones(), new FondDto(f.getId(), f.getNom(), f.getLargeur(), f.getHauteur())), m.signatureId(), m.secondeSignatureId(), m.validePar(), m.valideLe());
     }
 
     ModeleDto toDto(ModeleDocument m) {
-        return new ModeleDto(m.getType(), m.getEntete(), m.getTitre(), m.getCorps(), m.getSignataire(), m.getFonction(), m.getSecondSignataire(), m.getSecondeFonction(), m.isPaysage(), lire(m),
+        return new ModeleDto(m.getType(), m.getEntete(), m.getTitre(), m.getCorps(), m.getSignataire(), m.getFonction(), m.getSecondSignataire(), m.getSecondeFonction(), m.isPaysage(), lire(m), m.getSignatureId(), m.getSecondeSignatureId(),
                 contexte.nomComplet(m.getValideParId()), m.getValideLe());
     }
 

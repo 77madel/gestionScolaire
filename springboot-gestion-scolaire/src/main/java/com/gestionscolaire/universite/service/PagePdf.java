@@ -106,6 +106,16 @@ final class PagePdf implements AutoCloseable {
         flux.drawImage(image, x, y + dy, cote, cote);
     }
 
+    /** Des images côte à côte, chacune réduite pour tenir dans sa colonne. Une image absente laisse sa place vide. */
+    void images(float[] largeurs, float hauteur, List<PDImageXObject> images) throws IOException {
+        float x = MARGE;
+        y -= hauteur;
+        for (int i = 0; i < largeurs.length; i++) {
+            EcriturePdf.dessiner(flux, images.get(i), x, y, largeurs[i] - 20, hauteur, false);
+            x += largeurs[i];
+        }
+    }
+
     void espace(float hauteur) {
         y -= hauteur;
     }

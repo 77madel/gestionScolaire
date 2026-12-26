@@ -248,9 +248,10 @@ public class SecurityConfig {
                 // Diplômes : la direction fixe les règles et les modèles, et annule ; elle reconnaît avec le responsable les semestres
                 // acquis ailleurs ; la scolarité édite et remet.
                 .requestMatchers("/api/universite/mes-documents").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.GET, "/api/universite/diplomes/modeles/signatures/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/diplomes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/diplomes/reglage", "/api/universite/diplomes/modeles").hasRole(ADMIN)
-                .requestMatchers(HttpMethod.POST, "/api/universite/diplomes/modeles/apercu", "/api/universite/diplomes/modeles/fonds", "/api/universite/diplomes/documents/*/annuler").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/diplomes/modeles/apercu", "/api/universite/diplomes/modeles/fonds", "/api/universite/diplomes/modeles/signatures", "/api/universite/diplomes/documents/*/annuler").hasRole(ADMIN)
                 .requestMatchers("/api/universite/diplomes/semestres-reconnus/**", "/api/universite/diplomes/formations/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/diplomes/**").hasAnyRole(ADMIN, SECRETARIAT)
                 // Examens : la scolarité, le responsable et la direction les organisent ; le surveillant a sa feuille d'émargement.

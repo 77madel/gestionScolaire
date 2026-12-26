@@ -1,6 +1,7 @@
 package com.gestionscolaire.universite;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -13,7 +14,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
 import java.util.List;
@@ -154,6 +158,80 @@ class DiplomeApiTest extends PlanningTestBase {
         // Une maquette inconnue est refusée.
         modele.put("maquette", maquetteDe(UUID.randomUUID().toString(), zone("{nom} {diplome} {numero}", 20, 60), qr()));
         appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uneSignatureImporteeSImprimeSousLeBonNom() throws Exception {
+        completer();
+        deposerSignature(scolarite, "Pr Sangaré", png(300, 100)).andExpect(status().isForbidden());
+        // Une feuille noire ou blanche n'est pas une signature.
+        assertThat(message(deposerSignature(direction, "Pr Sangaré", png(300, 100)))).contains("sombre");
+        assertThat(message(deposerSignature(direction, "Pr Sangaré", signature(false)))).contains("Aucune signature");
+        String id = objectMapper.readTree(deposerSignature(direction, "Pr Sangaré", signature(true)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).get("id").asText();
+
+        // Le papier est devenu transparent, les marges sont coupées, l'encre bleue est gardée.
+        String image = DIPLOMES + "/modeles/signatures/" + id + "/image";
+        appeler(scolarite, get(image), null).andExpect(status().isForbidden());
+        BufferedImage png = ImageIO.read(new ByteArrayInputStream(appeler(direction, get(image), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()));
+        assertThat(png.getWidth()).isBetween(195, 205);
+        assertThat(png.getHeight()).isBetween(55, 65);
+        assertThat(png.getRGB(100, 5) >>> 24).isZero();
+        assertThat(png.getRGB(2, 30)).isEqualTo(new Color(20, 40, 160).getRGB());
+
+        Map<String, Object> modele = saisieModele("ATTESTATION");
+        modele.put("signatureId", id);
+        modele.put("signataire", "Pr Koné");
+        assertThat(message(appeler(direction, put(DIPLOMES + "/modeles"), modele))).contains("celle de Pr Sangaré");
+        modele.put("signataire", "Pr Sangaré");
+        appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isOk());
+        // Le QR code et la signature.
+        assertThat(images(editer("ATTESTATION"))).isEqualTo(2);
+
+        // Sur une maquette importée, la signature a sa place.
+        String fond = objectMapper.readTree(importer(direction, "application/pdf", pdf(1, "UNIVERSITE EXEMPLE")).andReturn().getResponse().getContentAsByteArray()).get("id").asText();
+        modele = saisieModele("DIPLOME");
+        modele.put("signatureId", id);
+        modele.put("maquette", maquetteDe(fond, zone("{nom} {diplome} {numero}", 20, 60), qr()));
+        assertThat(message(appeler(direction, put(DIPLOMES + "/modeles"), modele))).contains("Placez une fois la signature de Pr Sangaré");
+        Map<String, Object> place = zone("", 120, 200);
+        place.putAll(Map.of("signature", 1, "largeur", 50));
+        modele.put("maquette", maquetteDe(fond, zone("{nom} {diplome} {numero}", 20, 60), qr(), place));
+        appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isOk());
+        assertThat(images(editer("DIPLOME"))).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_document_officiel WHERE signature_id = ?::uuid", Integer.class, id)).isEqualTo(2);
+    }
+
+    private ResultActions deposerSignature(String jeton, String titulaire, byte[] contenu) throws Exception {
+        return mockMvc.perform(multipart(DIPLOMES + "/modeles/signatures").file(new MockMultipartFile("fichier", "signature.png", "image/png", contenu)).param("titulaire", titulaire)
+                .header("Authorization", jeton));
+    }
+
+    /** Un papier un peu gris de 600 × 400 ; un trait bleu en U de 200 × 60 s'il est signé. */
+    private static byte[] signature(boolean signe) throws Exception {
+        BufferedImage feuille = new BufferedImage(600, 400, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = feuille.createGraphics();
+        g.setColor(new Color(225, 222, 215));
+        g.fillRect(0, 0, 600, 400);
+        if (signe) {
+            g.setColor(new Color(20, 40, 160));
+            g.fillRect(150, 120, 6, 60);
+            g.fillRect(150, 174, 200, 6);
+            g.fillRect(344, 120, 6, 60);
+        }
+        g.dispose();
+        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+        ImageIO.write(feuille, "png", sortie);
+        return sortie.toByteArray();
+    }
+
+    private static int images(ResultActions reponse) throws Exception {
+        try (PDDocument document = PDDocument.load(reponse.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())) {
+            int images = 0;
+            for (COSName nom : document.getPage(0).getResources().getXObjectNames()) {
+                images += document.getPage(0).getResources().isImageXObject(nom) ? 1 : 0;
+            }
+            return images;
+        }
     }
 
     private ResultActions importer(String jeton, String type, byte[] contenu) throws Exception {
