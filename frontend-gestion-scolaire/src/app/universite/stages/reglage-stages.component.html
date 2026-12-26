@@ -36,7 +36,7 @@
           </div>
           <div class="carte-arrondie mb-3">
             <h6><label for="convention" class="mb-0">Texte de la convention de stage</label></h6>
-            <textarea id="convention" name="convention" rows="12" class="form-control" [(ngModel)]="r.convention" required maxlength="6000"></textarea>
+            <textarea id="convention" name="convention" class="form-control" style="height: 22rem" [(ngModel)]="r.convention" required maxlength="6000"></textarea>
             <small class="text-muted">Mots remplacés pour chaque stage : {{ mots }}</small>
           </div>
         </fieldset>
