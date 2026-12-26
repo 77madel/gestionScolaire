@@ -8,7 +8,9 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.GenerateurLogin;
 import com.gestionscolaire.security.GenerateurMotDePasse;
@@ -42,6 +44,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private final SecurityService securityService;
     private final RefreshTokenService refreshTokenService;
     private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
+    private final EtablissementRepository etablissementRepository;
 
     @Value("${app.securite.activation-expiration-heures:48}")
     private long activationExpirationHeures;
@@ -49,6 +52,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public Utilisateur create(Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
+        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
         if (utilisateurRepository.existsByLogin(utilisateur.getLogin())) {
             throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
         }
@@ -65,6 +69,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public CompteGenere genererCompteSansEnvoi(Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
+        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
         if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
             throw new RegleGestionException(
                     "Une adresse e-mail est obligatoire pour envoyer les identifiants de connexion.");
@@ -122,6 +127,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public Utilisateur update(UUID id, Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
+        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
         findById(id);
         utilisateur.setId(id);
         return utilisateurRepository.save(utilisateur);
@@ -218,6 +224,14 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private void interdireRoleSuperAdmin(Role role) {
         if (role == Role.SUPER_ADMIN) {
             throw new AccessDeniedException("Ce role ne peut pas etre gere depuis cet ecran.");
+        }
+    }
+
+    /** Une école n'a pas d'écran de bibliothèque : ce compte n'y ouvrirait rien. */
+    private void reserverBibliothecaireAuxUniversites(Role role) {
+        if (role == Role.BIBLIOTHECAIRE && !etablissementRepository.findById(TenantContext.get())
+                .map(e -> e.getProfil().moduleActif(Module.LMD)).orElse(false)) {
+            throw new RegleGestionException("Le rôle Bibliothécaire n'existe que dans une université.");
         }
     }
 }

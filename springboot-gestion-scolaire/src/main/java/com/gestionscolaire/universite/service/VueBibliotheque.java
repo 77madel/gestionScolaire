@@ -50,7 +50,7 @@ class VueBibliotheque {
     /** Personnes qui tiennent la bibliothèque. */
     boolean personnel() {
         Utilisateur u = contexte.utilisateur();
-        return u != null && (u.getRole() == Role.ADMINISTRATEUR || u.getRole() == Role.SECRETARIAT);
+        return u != null && (u.getRole() == Role.BIBLIOTHECAIRE || u.getRole() == Role.SECRETARIAT || u.getRole() == Role.ADMINISTRATEUR);
     }
 
     Diffusion diffusion(Ouvrage o) {

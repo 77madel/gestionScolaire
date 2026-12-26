@@ -13,6 +13,8 @@ export function destinationParDefautPourRole(role: Role): string {
       return '/espace-eleve/emploi-du-temps';
     case Role.ENSEIGNANT:
       return '/espace-enseignant/tableau-de-bord';
+    case Role.BIBLIOTHECAIRE:
+      return '/universite/bibliotheque';
     case Role.SUPER_ADMIN:
       return '/plateforme/dashboard';
     default:

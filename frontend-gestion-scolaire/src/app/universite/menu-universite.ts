@@ -88,3 +88,10 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/bibliotheque', 'Bibliothèque', 'book'),
   lien('/espace-eleve/demandes', 'Demandes et réclamations', 'message-square'),
 ];
+
+export const MENU_BIBLIOTHECAIRE: RouteInfo[] = [
+  titre('BIBLIOTHÈQUE'),
+  lien('/universite/bibliotheque', 'Catalogue', 'book'),
+  lien('/universite/prets', 'Prêts et retours', 'repeat'),
+  lien('/universite/reglages-bibliotheque', 'Règles de prêt', 'sliders'),
+];

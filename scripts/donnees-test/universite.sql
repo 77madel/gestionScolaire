@@ -44,8 +44,8 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_pret') IS NULL THEN
-        RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
+    IF to_regclass('univ_pret') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+        RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
     -- 2. Efface la démonstration précédente, table par table, jusqu'à ce qu'il n'en reste rien -------------------
@@ -82,6 +82,8 @@ BEGIN
     -- Une aide saisie, ou un paiement reçu, par la première direction se valide ou s'annule par la seconde.
     INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
     VALUES (univ, 'Konaté', 'Moussa', 'direction2.demo', hache, 'ADMINISTRATEUR', now());
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    VALUES (univ, 'Sissoko', 'Mariam', 'bibliothecaire.demo', hache, 'BIBLIOTHECAIRE', now());
     INSERT INTO univ_reglage_presence (etablissement_id, delai_heures, seuil_alerte, seuil_exclusion) VALUES (univ, 0, 10, 25);
 
     -- 4. Structure et maquettes -----------------------------------------------------------------------------------

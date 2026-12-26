@@ -41,6 +41,7 @@ export class MonCompteComponent implements OnInit, OnDestroy {
     [Role.ENSEIGNANT]: 'Enseignant',
     [Role.ELEVE]: 'Élève',
     [Role.PARENT]: 'Parent',
+    [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
     [Role.SUPER_ADMIN]: 'Super administrateur',
   };
 

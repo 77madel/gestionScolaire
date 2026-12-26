@@ -65,6 +65,7 @@
                 <option [value]="Role.SECRETARIAT">Secrétariat</option>
                 <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
                 <option [value]="Role.ENSEIGNANT">Enseignant</option>
+                <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
                 <!-- Un compte Parent créé ici ne serait relié à aucun élève - cf. écran "Tuteurs". -->
                 <option [value]="Role.PARENT" *ngIf="estModification">Parent</option>
                 <option [value]="Role.ELEVE">Élève</option>

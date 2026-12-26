@@ -52,6 +52,18 @@ export class ScolariteService {
     return this.estDirection || this.authService.sessionValue?.role === Role.SECRETARIAT;
   }
 
+  get tientBibliotheque(): boolean {
+    return this.peutGerer || this.estBibliothecaire;
+  }
+
+  get peutReglerBibliotheque(): boolean {
+    return this.estDirection || this.estBibliothecaire;
+  }
+
+  private get estBibliothecaire(): boolean {
+    return this.authService.sessionValue?.role === Role.BIBLIOTHECAIRE;
+  }
+
   get peutDecider(): boolean {
     return this.estDirection || this.authService.sessionValue?.role === Role.RESPONSABLE_PEDAGOGIQUE;
   }

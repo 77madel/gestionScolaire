@@ -90,6 +90,15 @@ export const MES_DEMANDES_ROUTE: Route[] = [{ path: '', component: MesDemandesCo
 export const MON_MEMOIRE_ROUTE: Route[] = [{ path: '', component: MonMemoireComponent }];
 export const MA_BIBLIOTHEQUE_ROUTE: Route[] = [{ path: '', component: MaBibliothequeComponent }];
 
+/** Écrans du bibliothécaire : toute autre adresse de l'espace université le ramène au catalogue. */
+export const BIBLIOTHEQUE_ROUTE: Route[] = [
+  { path: 'bibliotheque', component: CatalogueComponent },
+  { path: 'bibliotheque/:id', component: OuvrageDetailComponent },
+  { path: 'prets', component: PretsComponent },
+  { path: 'reglages-bibliotheque', component: ReglageBibliothequeComponent },
+  { path: '**', redirectTo: 'bibliotheque' },
+];
+
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
   { path: 'structure', component: StructureComponent },

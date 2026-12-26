@@ -20,7 +20,7 @@ import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService, MonCompteService, ProfilService, Role } from '@core';
 import { SidebarService } from './sidebar.service';
-import { MENU_ENSEIGNANT_UNIVERSITE, MENU_ETUDIANT, MENU_UNIVERSITE } from '../../universite/menu-universite';
+import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, MENU_UNIVERSITE } from '../../universite/menu-universite';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
 const LIBELLES_ROLE: Record<Role, string> = {
@@ -30,6 +30,7 @@ const LIBELLES_ROLE: Record<Role, string> = {
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.ELEVE]: 'Élève',
   [Role.PARENT]: 'Parent',
+  [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
   [Role.SUPER_ADMIN]: 'Super administrateur',
 };
 
@@ -339,6 +340,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];
       this.siUniversite(MENU_ENSEIGNANT_UNIVERSITE);
+    } else if (role === Role.BIBLIOTHECAIRE) {
+      this.sidebarItems = [...MENU_BIBLIOTHECAIRE, MENU_GUIDE];
     } else if (role === Role.SUPER_ADMIN) {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {

@@ -43,6 +43,7 @@ public class SecurityConfig {
     private static final String SECRETARIAT = "SECRETARIAT";
     private static final String PEDAGOGIQUE = "RESPONSABLE_PEDAGOGIQUE";
     private static final String ENSEIGNANT = "ENSEIGNANT";
+    private static final String BIBLIOTHECAIRE = "BIBLIOTHECAIRE";
     /** Rôle plateforme, au-dessus des établissements - cf. Role.SUPER_ADMIN / docs/MULTI_ETABLISSEMENT.md. */
     private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
@@ -101,6 +102,9 @@ public class SecurityConfig {
                 // technique de clé étrangère). Règle déclarée avant les catch-all GET/anyRequest
                 // ci-dessous, qui excluent désormais explicitement ce rôle.
                 .requestMatchers("/api/mon-compte/**").authenticated()
+                // Le bibliothécaire n'est pas dans les catch-all : il lui faut ici le profil (menu) et ses notifications.
+                .requestMatchers(HttpMethod.GET, "/api/etablissement/profil").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE", BIBLIOTHECAIRE)
+                .requestMatchers("/api/espace-eleve/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE", BIBLIOTHECAIRE)
                 .requestMatchers("/api/sauvegardes/**").hasRole(SUPER_ADMIN)
 
                 // --- Établissements : SUPER_ADMIN pilote la plateforme (inscription, liste,
@@ -263,11 +267,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/demandes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/demandes/reglage").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/demandes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
-                // Bibliothèque : catalogue pour tous, guichet pour la scolarité. Un document confidentiel ne se télécharge pas, ce que contrôle CatalogueService.
-                .requestMatchers("/api/universite/bibliotheque/catalogue/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE")
+                // Bibliothèque : catalogue pour tous, guichet pour le bibliothécaire, ou la scolarité là où il n'y en a pas. Un document confidentiel ne se télécharge pas, ce que contrôle CatalogueService.
+                .requestMatchers("/api/universite/bibliotheque/catalogue/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", BIBLIOTHECAIRE)
                 .requestMatchers("/api/universite/bibliotheque/moi/**").hasAnyRole(ENSEIGNANT, "ELEVE")
-                .requestMatchers(HttpMethod.PUT, "/api/universite/bibliotheque/reglage").hasRole(ADMIN)
-                .requestMatchers("/api/universite/bibliotheque/**").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/bibliotheque/reglage").hasAnyRole(ADMIN, BIBLIOTHECAIRE)
+                .requestMatchers("/api/universite/bibliotheque/**").hasAnyRole(ADMIN, SECRETARIAT, BIBLIOTHECAIRE)
                 // Stages et mémoires : un enseignant n'atteint que ceux qu'il dirige ou juge, ce que contrôle VueMemoire. Le président du jury note.
                 .requestMatchers("/api/universite/mon-memoire/**").hasRole("ELEVE")
                 .requestMatchers(HttpMethod.PUT, "/api/universite/stages/reglage").hasRole(ADMIN)

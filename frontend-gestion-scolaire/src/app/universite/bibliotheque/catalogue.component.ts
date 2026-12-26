@@ -31,7 +31,7 @@ export class CatalogueComponent implements OnInit {
   constructor(private service: BibliothequeService, private router: Router, readonly scolarite: ScolariteService) {}
 
   ngOnInit(): void {
-    if (this.scolarite.peutGerer) this.service.memoires().subscribe({ next: (m) => (this.memoires = m), error: (e: Error) => (this.erreur = e.message) });
+    if (this.scolarite.tientBibliotheque) this.service.memoires().subscribe({ next: (m) => (this.memoires = m), error: (e: Error) => (this.erreur = e.message) });
   }
 
   choisir(m: MemoireACataloguerDto): void {

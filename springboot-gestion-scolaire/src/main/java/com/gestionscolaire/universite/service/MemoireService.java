@@ -405,6 +405,7 @@ public class MemoireService {
         m.setTransmisParId(contexte.utilisateurId());
         memoireRepository.saveAndFlush(m);
         contexte.tracer("TRANSMISSION_BIBLIOTHEQUE", "Memoire", id, null, m.getDiffusion().name());
+        alerte.prevenir(Role.BIBLIOTHECAIRE, "Mémoire à cataloguer", "« " + m.getTheme() + " », de " + VueMemoire.nom(etudiant(m)) + ", attend sa cote.", "/universite/bibliotheque");
         informer(m, "Mémoire remis à la bibliothèque", "« " + m.getTheme() + " » est archivé selon votre accord.");
         return vue.detail(m, true);
     }

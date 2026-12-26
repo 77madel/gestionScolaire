@@ -5,6 +5,9 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.RefreshTokenService;
 import com.gestionscolaire.security.SecurityService;
@@ -61,6 +64,9 @@ class UtilisateurServiceImplTest {
     @Mock
     private ReinitialisationMotDePasseService reinitialisationMotDePasseService;
 
+    @Mock
+    private EtablissementRepository etablissementRepository;
+
     @InjectMocks
     private UtilisateurServiceImpl utilisateurService;
 
@@ -95,6 +101,24 @@ class UtilisateurServiceImplTest {
 
         assertThatCode(() -> utilisateurService.create(administrateur)).doesNotThrowAnyException();
         verify(utilisateurRepository).save(administrateur);
+    }
+
+    /** Une école n'a pas d'écran de bibliothèque. */
+    @Test
+    void leRoleBibliothecaire_nExisteQueDansUneUniversite() {
+        Utilisateur bibliothecaire = utilisateur(Role.BIBLIOTHECAIRE);
+        TenantContext.set(bibliothecaire.getEtablissementId());
+        Etablissement etablissement = new Etablissement();
+        etablissement.setProfil(ProfilEtablissement.SECONDAIRE);
+        when(etablissementRepository.findById(bibliothecaire.getEtablissementId())).thenReturn(Optional.of(etablissement));
+
+        assertThatThrownBy(() -> utilisateurService.create(bibliothecaire)).isInstanceOf(RegleGestionException.class);
+        assertThatThrownBy(() -> utilisateurService.update(UUID.randomUUID(), bibliothecaire)).isInstanceOf(RegleGestionException.class);
+        verifyNoInteractions(utilisateurRepository);
+
+        etablissement.setProfil(ProfilEtablissement.UNIVERSITE);
+        when(utilisateurRepository.save(bibliothecaire)).thenReturn(bibliothecaire);
+        assertThatCode(() -> utilisateurService.create(bibliothecaire)).doesNotThrowAnyException();
     }
 
     @Test

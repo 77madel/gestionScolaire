@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { UtilisateurService, UtilisateurDto, Role } from '@core';
+import { UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-utilisateur-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, SiModuleDirective],
   templateUrl: './utilisateur-list.component.html',
   styleUrls: ['./utilisateur-list.component.scss'],
 })

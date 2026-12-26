@@ -8,7 +8,10 @@ import { SidebarService } from '../layout/sidebar/sidebar.service';
 import { ReglesEvaluationDto } from './evaluations/evaluations.model';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 import { TableauDeBordUniversiteComponent } from './tableau-de-bord/tableau-de-bord-universite.component';
-import { universiteGuard } from './universite.guard';
+import { bibliothecaireGuard, universiteGuard } from './universite.guard';
+import { BIBLIOTHEQUE_ROUTE } from './universite.routes';
+import { MENU_BIBLIOTHECAIRE } from './menu-universite';
+import { destinationParDefautPourRole } from '../core/utils/role-redirect.util';
 import { MaquetteDto, StatutMaquette, TableauBordUniversiteDto } from './universite.model';
 import { UniversiteService } from './universite.service';
 
@@ -66,6 +69,25 @@ describe('Espace université', () => {
 
     it('sans session, ne demande rien au serveur', async () => {
       expect(await ouvert(null, true)).toEqual({ ouvert: false, appels: 0 });
+    });
+  });
+
+  describe('bibliothécaire', () => {
+    const reserve = (role: Role) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: session(role) }] });
+      return TestBed.runInInjectionContext(() => bibliothecaireGuard(ROUTE, []));
+    };
+
+    it('a ses propres routes, que les autres comptes ne prennent pas', () => {
+      expect(reserve(Role.BIBLIOTHECAIRE)).toBeTrue();
+      expect(reserve(Role.SECRETARIAT)).toBeFalse();
+    });
+
+    it('arrive sur le catalogue, et chaque entrée de son menu mène à un de ses écrans', () => {
+      expect(destinationParDefautPourRole(Role.BIBLIOTHECAIRE)).toBe('/universite/bibliotheque');
+      const ecrans = BIBLIOTHEQUE_ROUTE.map((r) => '/universite/' + r.path);
+      expect(MENU_BIBLIOTHECAIRE.filter((m) => m.path).every((m) => ecrans.includes(m.path))).toBeTrue();
     });
   });
 

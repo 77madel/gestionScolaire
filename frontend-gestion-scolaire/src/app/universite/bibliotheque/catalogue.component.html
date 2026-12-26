@@ -27,14 +27,14 @@
     }
 
     <div class="carte-arrondie">
-      @if (scolarite.peutGerer) {
+      @if (scolarite.tientBibliotheque) {
         <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
           <a routerLink="/universite/reglages-bibliotheque" class="btn-pill btn-pill--contour"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a>
           <a routerLink="/universite/prets" class="btn-pill btn-pill--contour"><i-feather name="repeat" class="icon-16"></i-feather> Prêts et retours</a>
           @if (!nouveau) { <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau = true"><i-feather name="plus" class="icon-16"></i-feather> Nouvel ouvrage</button> }
         </div>
       }
-      <app-liste-ouvrages [gestion]="scolarite.peutGerer"></app-liste-ouvrages>
+      <app-liste-ouvrages [gestion]="scolarite.tientBibliotheque"></app-liste-ouvrages>
     </div>
   </div>
 </section>
