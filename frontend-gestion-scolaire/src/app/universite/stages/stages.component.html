@@ -1,0 +1,139 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Stages et entreprises</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (stage; as s) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete"><h6 class="mb-0">{{ stageId ? 'Modifier le stage' : 'Nouveau stage' }}</h6>
+          <button type="button" class="btn-icone" title="Fermer" (click)="stage = null"><i-feather name="x" class="icon-16"></i-feather></button></div>
+        <form #f="ngForm" id="form-stage" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-4 mb-3"><label class="form-label" for="matricule">Matricule de l'étudiant *</label>
+              <input id="matricule" name="matricule" class="form-control" [(ngModel)]="s.matricule" required maxlength="30" [disabled]="!!stageId"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="entreprise">Entreprise d'accueil *</label>
+              <select id="entreprise" name="entreprise" class="form-select" [(ngModel)]="s.entrepriseId" required>
+                <option [ngValue]="null" disabled>Choisir</option>
+                @for (e of accueil; track e.id) { <option [ngValue]="e.id">{{ e.nom }}</option> }
+              </select>
+              @if (!accueil.length) { <small class="text-danger">Ajoute d'abord une entreprise.</small> }</div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="encadreur">Encadreur à l'université</label>
+              <select id="encadreur" name="encadreur" class="form-select" [(ngModel)]="s.encadreurId">
+                <option [ngValue]="null">Plus tard</option>
+                @for (e of donnees?.encadreurs ?? []; track e.id) { <option [ngValue]="e.id">{{ e.nom }}</option> }
+              </select></div>
+            <div class="col-12 mb-3"><label class="form-label" for="sujet">Sujet du stage *</label>
+              <input id="sujet" name="sujet" class="form-control" [(ngModel)]="s.sujet" required maxlength="300"></div>
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="debut">Du *</label>
+              <input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="s.debut" required [min]="annee?.dateDebut ?? ''" [max]="annee?.dateFin ?? ''"></div>
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="fin">Au *</label>
+              <input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="s.fin" required [min]="s.debut || (annee?.dateDebut ?? '')" [max]="annee?.dateFin ?? ''"></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="maitre">Maître de stage *</label>
+              <input id="maitre" name="maitre" class="form-control" [(ngModel)]="s.maitre" required maxlength="150"></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="telMaitre">Son téléphone</label>
+              <input id="telMaitre" name="telMaitre" class="form-control" [(ngModel)]="s.maitreTelephone" maxlength="30"></div>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">{{ stageId ? 'Enregistrer' : 'Créer la convention' }}</button>
+        </form>
+      </div>
+    }
+
+    @if (entreprise; as e) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete"><h6 class="mb-0">{{ entrepriseId ? "Modifier l'entreprise" : 'Nouvelle entreprise' }}</h6>
+          <button type="button" class="btn-icone" title="Fermer" (click)="entreprise = null"><i-feather name="x" class="icon-16"></i-feather></button></div>
+        <form #g="ngForm" id="form-entreprise" (ngSubmit)="enregistrerEntreprise()">
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="nom">Nom *</label><input id="nom" name="nom" class="form-control" [(ngModel)]="e.nom" required maxlength="150"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="secteur">Secteur</label><input id="secteur" name="secteur" class="form-control" [(ngModel)]="e.secteur" maxlength="100"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="adresse">Adresse *</label><input id="adresse" name="adresse" class="form-control" [(ngModel)]="e.adresse" required maxlength="255"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="representant">Personne qui signe pour elle *</label>
+              <input id="representant" name="representant" class="form-control" [(ngModel)]="e.representant" required maxlength="150"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="telephone">Téléphone</label><input id="telephone" name="telephone" class="form-control" [(ngModel)]="e.telephone" maxlength="30"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="email">Email</label><input id="email" name="email" type="email" email class="form-control" [(ngModel)]="e.email" maxlength="150"></div>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="g.invalid || envoi">Enregistrer</button>
+        </form>
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="onglet" aria-label="Affichage"><option value="STAGES">Stages</option><option value="ENTREPRISES">Entreprises</option></select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Rechercher" aria-label="Rechercher">
+        <span class="ms-auto d-flex flex-wrap gap-2">
+          <a routerLink="/universite/reglages-stages" class="btn-pill btn-pill--contour"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a>
+          @if (onglet === 'STAGES') {
+            @if (annee && annee.etat !== 'CLOTUREE' && !stage) { <button type="button" class="btn-pill btn-pill--plein" (click)="saisir(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouveau stage</button> }
+          } @else if (!entreprise) { <button type="button" class="btn-pill btn-pill--plein" (click)="saisirEntreprise(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle entreprise</button> }
+        </span>
+      </div>
+
+      <div class="table-responsive">
+        @if (onglet === 'STAGES') {
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Étudiant</th><th>Entreprise</th><th>Dates</th><th>Convention</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (s of stages; track s.id) {
+                <tr [class.ligne-archivee]="s.annuleLe">
+                  <td><strong>{{ s.etudiant }}</strong><br><small class="text-muted">{{ s.matricule }}, {{ s.formation }}</small></td>
+                  <td>{{ s.entreprise }}<br><small class="text-muted">Maître de stage : {{ s.maitre }}</small></td>
+                  <td class="text-nowrap">{{ s.debut | date: 'dd/MM/yyyy' }}<br>au {{ s.fin | date: 'dd/MM/yyyy' }}</td>
+                  <td><span [class]="etat(s).badge">{{ etat(s).libelle }}</span><br><small class="text-muted">{{ s.numero }}</small></td>
+                  <td class="text-end text-nowrap"><button type="button" class="btn-pill btn-pill--contour" (click)="ouvert = ouvert === s.id ? null : s.id">{{ ouvert === s.id ? 'Fermer' : 'Suivre' }}</button></td>
+                </tr>
+                @if (ouvert === s.id) {
+                  <tr><td colspan="5" class="py-3">
+                    <p class="mb-2"><strong>Sujet :</strong> {{ s.sujet }}<br><strong>Encadreur :</strong> {{ s.encadreur ?? 'pas encore choisi' }}
+                      @if (s.motifAnnulation) { <br><strong>Annulé le {{ s.annuleLe | date: 'dd/MM/yyyy' }} :</strong> {{ s.motifAnnulation }} }</p>
+                    @if (!s.annuleLe) {
+                      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span>Signatures :</span>
+                        @for (x of signatures; track x.partie) {
+                          @if (s[x.champ]; as date) {
+                            <span class="badge-statut badge-statut--vert">{{ x.libelle }}, le {{ date | date: 'dd/MM/yyyy' }}
+                              <button type="button" class="btn btn-link p-0 ms-1" [attr.aria-label]="'Retirer la signature : ' + x.libelle" [disabled]="envoi" (click)="signer(s, x.partie, null)">×</button></span>
+                          } @else { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi || !jour" (click)="signer(s, x.partie, jour)">{{ x.libelle }} a signé</button> }
+                        }
+                        @if (!s.signee) { <label [for]="'jour' + s.id">le</label><input [id]="'jour' + s.id" type="date" class="form-control w-auto" [(ngModel)]="jour" [max]="aujourdhui"> }
+                      </div>
+                    }
+                    <div class="d-flex flex-wrap gap-2">
+                      <button type="button" class="btn-pill btn-pill--contour" (click)="service.convention(s, false, false)"><i-feather name="download" class="icon-16"></i-feather> {{ s.signee ? 'Convention' : 'Convention à signer' }}</button>
+                      @if (s.nomFichier) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.convention(s, true, false)"><i-feather name="file-text" class="icon-16"></i-feather> Copie signée</button> }
+                      @if (!s.annuleLe) {
+                        <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> {{ s.nomFichier ? 'Remplacer la copie signée' : 'Joindre la copie signée' }}</button>
+                        <input #champ type="file" hidden accept="application/pdf,image/jpeg,image/png" (change)="joindre(s, champ)">
+                        @if (estModifiable(s)) { <button type="button" class="btn-pill btn-pill--contour" (click)="saisir(s)"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button> }
+                        <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(s)">Annuler le stage</button>
+                      }
+                    </div>
+                  </td></tr>
+                }
+              } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ donnees ? 'Aucun stage.' : 'Chargement…' }}</td></tr> }
+            </tbody>
+          </table>
+        } @else {
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Entreprise</th><th>Représentant</th><th>Contact</th><th>Stages</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (e of entreprises; track e.id) {
+                <tr [class.ligne-archivee]="e.archivee">
+                  <td><strong>{{ e.nom }}</strong><br><small class="text-muted">{{ e.secteur ? e.secteur + ', ' : '' }}{{ e.adresse }}</small></td>
+                  <td>{{ e.representant }}</td><td>{{ e.telephone }}@if (e.email) { <br>{{ e.email }} }</td><td>{{ e.stages }}</td>
+                  <td class="text-end text-nowrap"><button type="button" class="btn-icone" title="Modifier" (click)="saisirEntreprise(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                    <button type="button" class="btn-icone" [title]="e.archivee ? 'Réactiver' : 'Archiver'" (click)="archiver(e)"><i-feather [name]="e.archivee ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather></button></td>
+                </tr>
+              } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ donnees ? 'Aucune entreprise.' : 'Chargement…' }}</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+</section>

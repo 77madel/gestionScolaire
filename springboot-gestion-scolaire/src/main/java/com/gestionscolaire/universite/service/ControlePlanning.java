@@ -14,16 +14,20 @@ import com.gestionscolaire.universite.model.JourFerie;
 import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.Seance;
 import com.gestionscolaire.universite.model.SeanceGroupe;
+import com.gestionscolaire.universite.model.Soutenance;
 import com.gestionscolaire.universite.repository.EcRepository;
+import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
 import com.gestionscolaire.universite.repository.ExamenSalleRepository;
 import com.gestionscolaire.universite.repository.ExamenSurveillantRepository;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.IndisponibiliteRepository;
 import com.gestionscolaire.universite.repository.JourFerieRepository;
+import com.gestionscolaire.universite.repository.MembreSoutenanceRepository;
 import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.repository.SeanceGroupeRepository;
 import com.gestionscolaire.universite.repository.SeanceRepository;
+import com.gestionscolaire.universite.repository.SoutenanceRepository;
 import com.gestionscolaire.universite.web.PlanningDtos.PeriodeCoursDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -59,6 +63,9 @@ class ControlePlanning {
     private final OrganisationExamenRepository examenRepository;
     private final ExamenSalleRepository examenSalleRepository;
     private final ExamenSurveillantRepository surveillantRepository;
+    private final ExamenPlaceRepository placeRepository;
+    private final SoutenanceRepository soutenanceRepository;
+    private final MembreSoutenanceRepository membreSoutenanceRepository;
     private final ReferentielPlanning referentiel;
 
     /** Ce que des séances ont en commun, avec les contraintes lues une seule fois. */
@@ -138,11 +145,46 @@ class ControlePlanning {
             return "Conflit : un examen occupe la " + ReferentielPlanning.nommer(cible.salle()) + " à cette heure.";
         }
         return surveillantRepository.findByEvaluationIdIn(examens).stream().anyMatch(s -> s.getEnseignantId().equals(cible.enseignant().getId()))
-                ? "Conflit : " + ReferentielPlanning.nom(cible.enseignant()) + " surveille un examen à cette heure." : null;
+                ? "Conflit : " + ReferentielPlanning.nom(cible.enseignant()) + " surveille un examen à cette heure."
+                : soutenance(Map.of(cible.enseignant().getId(), cible.enseignant()), Set.of(cible.salle().getId()), debut, fin, null);
+    }
+
+    /** sauf : mémoire dont la soutenance se déplace. */
+    private String soutenance(Map<UUID, Enseignant> enseignants, Collection<UUID> salles, LocalDateTime debut, LocalDateTime fin, UUID sauf) {
+        List<Soutenance> autres = soutenanceRepository.chevauchant(TenantContext.get(), debut, fin).stream().filter(s -> !s.getMemoireId().equals(sauf)).toList();
+        for (Soutenance s : autres) {
+            if (salles.contains(s.getSalleId())) {
+                return "Conflit : une soutenance occupe la " + salleRepository.findById(s.getSalleId()).map(ReferentielPlanning::nommer).orElse("") + " de " + s.getDebut().format(HEURE)
+                        + " à " + s.getFin().format(HEURE) + ".";
+            }
+        }
+        return membreSoutenanceRepository.findByMemoireIdInOrderByPosition(autres.stream().map(Soutenance::getMemoireId).toList()).stream()
+                .filter(m -> m.getEnseignantId() != null && enseignants.containsKey(m.getEnseignantId())).findFirst()
+                .map(m -> "Conflit : " + ReferentielPlanning.nom(enseignants.get(m.getEnseignantId())) + " est dans un jury de soutenance à cette heure.").orElse(null);
+    }
+
+    /** Une soutenance : ni le jury, ni la salle, ni l'étudiant ne sont pris ailleurs (EF-STG-07). */
+    void verifierSoutenance(List<Enseignant> jury, Salle salle, UUID inscriptionId, LocalDateTime debut, LocalDateTime fin, UUID memoireId) {
+        verifierLibres(jury, Set.of(salle.getId()), debut, fin, memoireId);
+        List<UUID> examens = examenRepository.chevauchant(TenantContext.get(), debut, fin).stream().map(OrganisationExamen::getEvaluationId).toList();
+        if (examenSalleRepository.findByEvaluationIdIn(examens).stream().anyMatch(s -> s.getSalleId().equals(salle.getId()))) {
+            throw new RegleGestionException("Conflit : un examen occupe la " + ReferentielPlanning.nommer(salle) + " à cette heure.");
+        }
+        Set<UUID> surveillants = surveillantRepository.findByEvaluationIdIn(examens).stream().map(s -> s.getEnseignantId()).collect(Collectors.toSet());
+        jury.stream().filter(e -> surveillants.contains(e.getId())).findFirst().ifPresent(e -> {
+            throw new RegleGestionException("Conflit : " + ReferentielPlanning.nom(e) + " surveille un examen à cette heure.");
+        });
+        if (placeRepository.findByEvaluationIdIn(examens).stream().anyMatch(p -> p.getInscriptionId().equals(inscriptionId))) {
+            throw new RegleGestionException("Conflit : l'étudiant passe un examen à cette heure.");
+        }
     }
 
     /** Refuse un examen un jour sans cours, avec un surveillant indisponible, ou pendant une séance qui prend la salle ou le surveillant. */
     void verifierLibres(List<Enseignant> surveillants, Collection<UUID> salles, LocalDateTime debut, LocalDateTime fin) {
+        verifierLibres(surveillants, salles, debut, fin, null);
+    }
+
+    private void verifierLibres(List<Enseignant> surveillants, Collection<UUID> salles, LocalDateTime debut, LocalDateTime fin, UUID memoireId) {
         List<JourFerie> joursFeries = jourFerieRepository.findByEtablissementIdOrderByDebutAsc(TenantContext.get());
         exigerLibre(contrainte(joursFeries, List.of(), debut, fin));
         Map<UUID, Enseignant> parId = surveillants.stream().collect(Collectors.toMap(Enseignant::getId, e -> e));
@@ -159,6 +201,7 @@ class ControlePlanning {
                 throw new RegleGestionException("Conflit : " + occupe + " a déjà " + decrire(s, groupes) + ".");
             }
         }
+        exigerLibre(soutenance(parId, salles, debut, fin, memoireId));
     }
 
     private static void exigerLibre(String probleme) {

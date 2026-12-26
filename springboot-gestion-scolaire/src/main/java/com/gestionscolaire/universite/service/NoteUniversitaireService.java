@@ -26,6 +26,7 @@ import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
 import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
+import com.gestionscolaire.universite.repository.SoutenanceRepository;
 import com.gestionscolaire.universite.service.EvaluationUniversitaireService.Situation;
 import com.gestionscolaire.universite.service.ReferentielNotes.Cours;
 import com.gestionscolaire.universite.service.ReferentielNotes.Etudiant;
@@ -45,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -77,6 +79,7 @@ public class NoteUniversitaireService {
     private final OrganisationExamenRepository examenRepository;
     private final ExamenPlaceRepository placeRepository;
     private final EcRepository ecRepository;
+    private final SoutenanceRepository soutenanceRepository;
     private final EffetsJury effetsJury;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -203,6 +206,7 @@ public class NoteUniversitaireService {
         Map<UUID, Etudiant> visibles = f.visibles().stream().collect(Collectors.toMap(e -> f.reference(e.id()), Function.identity()));
         Map<UUID, NoteSaisieDto> dernieres = new LinkedHashMap<>();
         saisies.forEach(n -> dernieres.put(n.inscriptionId(), n));
+        Set<UUID> soutenues = Set.copyOf(soutenanceRepository.inscriptionsNotees(f.evaluation().getId()));
         List<RefusNoteDto> refus = new ArrayList<>();
         List<NoteUniversitaire> ecrites = new ArrayList<>();
         List<NoteUniversitaire> videes = new ArrayList<>();
@@ -214,6 +218,9 @@ public class NoteUniversitaireService {
             String erreur = etudiant == null ? "Cet étudiant n'est pas dans votre liste pour cette épreuve." : erreur(f.evaluation(), n.etat(), n.valeur());
             if (erreur == null && identique(actuelle, n.etat(), n.valeur())) {
                 continue;
+            }
+            if (erreur == null && soutenues.contains(etudiant.id())) {
+                erreur = "Cette note vient du jury de soutenance : elle se change dans la fiche du mémoire.";
             }
             if (erreur == null && n.version() != (actuelle == null ? 0 : actuelle.getVersion())) {
                 erreur = "Cette note a changé entre-temps : elle est maintenant « " + decrire(actuelle) + " ».";
@@ -393,6 +400,9 @@ public class NoteUniversitaireService {
         if (erreur != null) {
             throw new RegleGestionException(erreur);
         }
+        if (dto.etat() != EtatNote.NOTE && soutenanceRepository.notee(evaluationId, dto.inscriptionId()).isPresent()) {
+            throw new RegleGestionException("Cet étudiant a soutenu son mémoire : indiquez une note.");
+        }
         NoteUniversitaire actuelle = f.notes().get(dto.inscriptionId());
         if (identique(actuelle, dto.etat(), dto.valeur())) {
             throw new RegleGestionException("C'est déjà la note enregistrée.");
@@ -446,6 +456,11 @@ public class NoteUniversitaireService {
             }
             noteRepository.saveAndFlush(remplir(note == null ? NoteUniversitaire.builder().evaluationId(e.getId()).inscriptionId(c.getInscriptionId()).build() : note,
                     c.getNouvelEtat(), c.getNouvelleValeur()));
+            // Le procès-verbal de soutenance porte toujours la note du cours.
+            soutenanceRepository.notee(e.getId(), c.getInscriptionId()).ifPresent(s -> {
+                s.setNote(c.getNouvelleValeur().multiply(BigDecimal.valueOf(20)).divide(e.getBareme(), 2, RoundingMode.HALF_UP));
+                soutenanceRepository.save(s);
+            });
         }
         c.setStatut(dto.acceptee() ? StatutCorrection.ACCEPTEE : StatutCorrection.REFUSEE);
         c.setDecideeParId(utilisateurId);

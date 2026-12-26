@@ -136,6 +136,16 @@ class DossierDiplome {
                 .thenComparing(d -> d.eleve().getMatricule())).toList();
     }
 
+    /** Résultats publiés et semestres reconnus d'un étudiant, du premier semestre à celui indiqué. */
+    List<SemestreDiplomeDto> semestres(InscriptionUniversitaire i, int jusqua) {
+        List<UUID> ids = List.of(i.getEleveId());
+        List<Jugement> juges = jugements(i.getFormationId(), ids).getOrDefault(i.getEleveId(), List.of());
+        Map<Integer, SemestreReconnu> reconnus = reconnuRepository.findByFormationIdAndEleveIdIn(i.getFormationId(), ids).stream()
+                .collect(Collectors.toMap(SemestreReconnu::getSemestre, Function.identity()));
+        int requis = maquetteRepository.findById(i.getMaquetteId()).orElseThrow().getRegles().getCreditsParSemestre();
+        return IntStream.rangeClosed(1, jusqua).mapToObj(s -> semestre(s, requis, juges.stream().filter(j -> j.jury().getSemestre() == s).toList(), reconnus.get(s))).toList();
+    }
+
     /** Du plus ancien au plus récent. */
     private Map<UUID, List<Jugement>> jugements(UUID formationId, List<UUID> eleveIds) {
         List<LigneProcesVerbal> lignes = ligneRepository.enVigueur(eleveIds);

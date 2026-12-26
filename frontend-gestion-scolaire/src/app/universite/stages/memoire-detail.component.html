@@ -1,0 +1,180 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ detail ? detail.memoire.etudiant : 'Mémoire' }}</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/memoires">Mémoires</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as d) {
+      @let m = d.memoire;
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">{{ m.theme }}</h6><span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span></div>
+        <p class="text-muted mb-2">{{ genres[m.genre] }}, {{ m.matricule }}, {{ m.formation }}, {{ m.annee }}</p>
+        <p style="white-space: pre-line">{{ m.resume }}</p>
+        @if (m.directeur) { <p class="mb-0"><strong>Directeur :</strong> {{ m.directeur }}<br><strong>Cours noté :</strong> {{ m.ec }}</p> }
+        @else if (m.directeurSouhaite) { <p class="mb-0"><strong>Directeur souhaité :</strong> {{ m.directeurSouhaite }}</p> }
+        @if (m.decisionMotif) { <p class="mb-0 mt-2"><strong>{{ m.statut === 'REFUSE' ? 'Motif du refus' : 'Remarque' }} :</strong> {{ m.decisionMotif }}</p> }
+      </div>
+
+      @if (d.droits.decider) {
+        <div class="carte-arrondie mb-3">
+          <h6>{{ m.statut === 'PROPOSE' ? 'Décision sur le thème' : 'Changer le directeur ou le cours' }}</h6>
+          @if (d.proches.length) {
+            <div class="alert alert-warning"><strong>Ce thème ressemble à un thème déjà enregistré :</strong>
+              <ul class="mb-0">@for (p of d.proches; track $index) { <li>« {{ p.theme }} », {{ p.etudiant }}, {{ p.annee }} ({{ p.ressemblance }} % de mots communs)</li> }</ul></div>
+          }
+          @if (choix; as c) {
+            <form #f="ngForm" id="form-decision" (ngSubmit)="valider()">
+              <div class="row">
+                <div class="col-md-6 mb-3"><label class="form-label" for="directeur">Directeur *</label>
+                  <select id="directeur" name="directeur" class="form-select" [(ngModel)]="directeurId" required>
+                    <option [ngValue]="null" disabled>Choisir</option>
+                    @for (e of c.encadreurs; track e.id) { <option [ngValue]="e.id" [disabled]="e.encadres >= c.plafond && e.id !== m.directeurId">{{ e.nom }} ({{ e.encadres }} sur {{ c.plafond }})</option> }
+                  </select></div>
+                <div class="col-md-6 mb-3"><label class="form-label" for="ec">Cours qui reçoit la note *</label>
+                  <select id="ec" name="ec" class="form-select" [(ngModel)]="ecId" required>
+                    <option [ngValue]="null" disabled>Choisir</option>
+                    @for (x of c.cours; track x.id) { <option [ngValue]="x.id">{{ x.intitule }}</option> }
+                  </select></div>
+              </div>
+              @if (d.proches.length) { <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="confirme" [(ngModel)]="confirme"> J'accepte ce thème malgré la ressemblance</label> }
+              <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi || (d.proches.length > 0 && !confirme)">{{ m.statut === 'PROPOSE' ? 'Valider le thème' : 'Enregistrer' }}</button>
+              @if (m.statut === 'PROPOSE') { <button type="button" class="btn btn-outline-danger" [disabled]="envoi" (click)="refuser()">Refuser</button> }
+            </form>
+          }
+        </div>
+      }
+
+      @if (d.conditions.length) {
+        <div class="carte-arrondie mb-3">
+          <h6>Conditions pour soutenir</h6>
+          <ul class="liste-taches mb-2">
+            @for (c of d.conditions; track c.libelle) {
+              <li><span><strong>{{ c.libelle }}</strong><br><small class="text-muted">{{ c.detail }}</small></span><span class="badge-statut" [class.badge-statut--vert]="c.remplie" [class.badge-statut--orange]="!c.remplie">{{ c.remplie ? 'Rempli' : 'Manque' }}</span></li>
+            }
+          </ul>
+          @if (d.droits.autoriser) {
+            @if (toutRempli) { <button type="button" class="btn btn-primary" [disabled]="envoi" (click)="autoriser()">Autoriser la soutenance</button> }
+            @else if (d.droits.deroger && d.versions.length) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="deroger()">Autoriser par dérogation</button> }
+            @else if (!d.droits.deroger) { <small class="text-muted">La direction peut autoriser par dérogation.</small> }
+          }
+        </div>
+      }
+
+      @if (m.statut === 'AUTORISE' || m.soutenance) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Soutenance</h6>
+            <span class="d-flex flex-wrap gap-2">
+              @if (d.droits.planifier && m.soutenance && !soutenance) { <button type="button" class="btn-pill btn-pill--contour" (click)="deplacer()">Changer la date ou le jury</button> }
+              @if (d.droits.autoriser && m.statut === 'AUTORISE') { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="retirerAutorisation()">Retirer l'autorisation</button> }
+              @if (m.statut === 'SOUTENU') { <button type="button" class="btn-pill btn-pill--contour" (click)="service.procesVerbal(m)"><i-feather name="download" class="icon-16"></i-feather> Procès-verbal</button> }
+            </span></div>
+          @if (m.derogation) { <p class="mb-2"><strong>Dérogation :</strong> {{ m.derogation }}</p> }
+          @if (m.soutenance; as s) {
+            @if (!soutenance) {
+              <p class="mb-2">Le {{ s.debut | date: 'dd/MM/yyyy' }}, de {{ s.debut | date: 'HH:mm' }} à {{ s.fin | date: 'HH:mm' }}, salle {{ s.salle }}.</p>
+              <ul class="mb-2">@for (x of s.jury; track $index) { <li>{{ nomFonction[x.fonction] }} : {{ x.nom }}</li> }</ul>
+              @if (s.note !== null) { <p class="mb-2"><strong>{{ s.note | number: '1.0-2' }} / 20</strong>{{ s.mention ? ', mention ' + s.mention : ', sans mention' }}, procès-verbal {{ s.numero }}</p> }
+            }
+          } @else if (!soutenance) { <p class="mb-0 text-muted">La date n'est pas encore fixée.</p> }
+
+          @if (soutenance; as s) {
+            @if (choix; as c) {
+              <form id="form-soutenance" (ngSubmit)="planifier()">
+                <div class="row">
+                  <div class="col-md-4 mb-3"><label class="form-label" for="jour">Jour *</label><input id="jour" name="jour" type="date" class="form-control" [(ngModel)]="s.jour" required></div>
+                  <div class="col-6 col-md-2 mb-3"><label class="form-label" for="debut">De *</label><input id="debut" name="debut" type="time" class="form-control" [(ngModel)]="s.debut" required></div>
+                  <div class="col-6 col-md-2 mb-3"><label class="form-label" for="fin">À *</label><input id="fin" name="fin" type="time" class="form-control" [(ngModel)]="s.fin" required></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="salle">Salle *</label>
+                    <select id="salle" name="salle" class="form-select" [(ngModel)]="s.salleId" required>
+                      <option [ngValue]="null" disabled>Choisir</option>
+                      @for (x of c.salles; track x.id) { <option [ngValue]="x.id">{{ x.nom }}</option> }
+                    </select></div>
+                </div>
+                <p class="mb-1"><strong>Jury</strong> <small class="text-muted">({{ c.juryMinimum }} au moins)</small></p>
+                @for (x of s.jury; track x; let n = $index) {
+                  <div class="row align-items-center">
+                    <div class="col-md-3 mb-2"><select class="form-select" [name]="'fonction' + n" [(ngModel)]="x.fonction" aria-label="Fonction">
+                      @for (o of fonctions; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }</select></div>
+                    <div class="col-md-4 mb-2"><select class="form-select" [name]="'membre' + n" [(ngModel)]="x.enseignantId" aria-label="Enseignant">
+                      <option [ngValue]="null">Personne extérieure</option>
+                      @for (e of c.encadreurs; track e.id) { <option [ngValue]="e.id">{{ e.nom }}</option> }</select></div>
+                    <div class="col-10 col-md-4 mb-2">@if (!x.enseignantId) { <input class="form-control" [name]="'nom' + n" [(ngModel)]="x.nom" maxlength="150" placeholder="Nom et organisme" aria-label="Nom de la personne extérieure"> }</div>
+                    <div class="col-2 col-md-1 mb-2">@if (s.jury.length > 1) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="s.jury.splice(n, 1)"><i-feather name="trash-2" class="icon-16"></i-feather></button> }</div>
+                  </div>
+                }
+                @if (s.jury.length < 10) { <button type="button" class="d-flex btn-pill btn-pill--contour mb-3" (click)="s.jury.push({ fonction: 'EXAMINATEUR', enseignantId: null, nom: null })"><i-feather name="plus" class="icon-16"></i-feather> Autre membre</button> }
+                @if (erreurSoutenance(s, c.juryMinimum); as raison) { <p class="text-muted mb-2">{{ raison }}</p> }
+                <button type="submit" class="btn btn-primary me-2" [disabled]="!!erreurSoutenance(s, c.juryMinimum) || envoi">Enregistrer et prévenir</button>
+                @if (m.soutenance) { <button type="button" class="btn btn-light" (click)="soutenance = null">Annuler</button> }
+              </form>
+            }
+          } @else if (d.droits.noter) {
+            <form #n="ngForm" id="form-note" class="mt-3" (ngSubmit)="noter()">
+              <div class="row">
+                <div class="col-md-3 mb-3"><label class="form-label" for="note">Note sur 20 *</label>
+                  <input id="note" name="note" type="number" class="form-control" [(ngModel)]="note" required min="0" max="20" step="0.01"></div>
+                <div class="col-md-9 mb-3"><label class="form-label" for="observations">Observations du jury</label>
+                  <textarea id="observations" name="observations" rows="2" class="form-control" [(ngModel)]="observations" maxlength="2000"></textarea></div>
+              </div>
+              <button type="submit" class="btn btn-primary" [disabled]="n.invalid || envoi">{{ m.statut === 'SOUTENU' ? 'Corriger la note' : 'Enregistrer la note' }}</button>
+              <small class="text-muted d-block mt-1">La note va dans « {{ m.ec }} ».</small>
+            </form>
+          }
+        </div>
+      }
+
+      @if (m.statut === 'SOUTENU') {
+        <div class="carte-arrondie mb-3">
+          <h6>Bibliothèque</h6>
+          <p class="mb-2"><strong>Accord de l'étudiant :</strong> {{ m.diffusion ? diffusions[m.diffusion] : 'pas encore donné' }}@if (m.accordLe) {, le {{ m.accordLe | date: 'dd/MM/yyyy' }}}<br>
+            <strong>Version finale :</strong> {{ finaleDeposee ? 'déposée' : 'pas encore déposée' }}</p>
+          @if (m.transmisLe) { <p class="mb-0">Remis à la bibliothèque le {{ m.transmisLe | date: 'dd/MM/yyyy' }}.</p> }
+          @else if (d.droits.transmettre) { <button type="button" class="btn btn-primary" [disabled]="envoi || !m.diffusion || !finaleDeposee" (click)="transmettre()">Remettre à la bibliothèque</button> }
+        </div>
+      }
+
+      @if (m.directeur) {
+        <div class="row">
+          <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+            <h6>Manuscrit</h6>
+            <ul class="liste-taches">
+              @for (v of d.versions; track v.id) {
+                <li><span><strong>Version {{ v.numero }}{{ v.finale ? ' finale' : '' }}</strong>, le {{ v.deposeeLe | date: 'dd/MM/yyyy HH:mm' }}@if (v.commentaire) { <br><small>{{ v.commentaire }}</small> }</span>
+                  <button type="button" class="btn-icone" title="Télécharger" (click)="service.version(m.id, v)"><i-feather name="download" class="icon-16"></i-feather></button></li>
+              } @empty { <li class="text-muted">Rien n'est encore déposé.</li> }
+            </ul>
+            @if (m.avis; as a) { <p class="mt-2 mb-0"><strong>Avis {{ a.favorable ? 'favorable' : 'défavorable' }}</strong> du directeur sur la version {{ a.version }}, le {{ a.le | date: 'dd/MM/yyyy' }}@if (a.commentaire) {. {{ a.commentaire }}}</p> }
+            @if (d.droits.encadrer && m.statut === 'VALIDE' && d.versions.length) {
+              <label class="form-label mb-0 mt-3" for="avis">Avis sur la version {{ d.versions[0].numero }} (texte obligatoire si défavorable)</label>
+              <textarea id="avis" rows="2" class="form-control mb-2" [(ngModel)]="avis" maxlength="1000"></textarea>
+              <button type="button" class="btn btn-primary me-2" [disabled]="envoi" (click)="donnerAvis(true)">Avis favorable</button>
+              <button type="button" class="btn btn-outline-danger" [disabled]="envoi || !avis.trim()" (click)="donnerAvis(false)">À reprendre</button>
+            }
+          </div></div>
+          <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+            <h6>Rendez-vous d'encadrement</h6>
+            <ul class="liste-taches">
+              @for (r of d.rendezVous; track r.id) {
+                <li><span><strong>{{ r.jour | date: 'dd/MM/yyyy' }}</strong>@if (r.par) { <small class="text-muted">, noté par {{ r.par }}</small> }<br><span style="white-space: pre-line">{{ r.compteRendu }}</span>
+                  @if (r.prochain) { <br><small class="text-muted">Prochain rendez-vous le {{ r.prochain | date: 'dd/MM/yyyy' }}</small> }</span></li>
+              } @empty { <li class="text-muted">Aucun rendez-vous noté.</li> }
+            </ul>
+            @if (d.droits.encadrer) {
+              <form #r="ngForm" id="form-rendez-vous" class="mt-3" (ngSubmit)="noterRendezVous()">
+                <div class="row">
+                  <div class="col-6 mb-2"><label class="form-label mb-0" for="rvJour">Rendez-vous du *</label><input id="rvJour" name="rvJour" type="date" class="form-control" [(ngModel)]="rendezVous.jour" required [max]="aujourdhui"></div>
+                  <div class="col-6 mb-2"><label class="form-label mb-0" for="rvProchain">Prochain le</label><input id="rvProchain" name="rvProchain" type="date" class="form-control" [(ngModel)]="rendezVous.prochain"></div>
+                </div>
+                <label class="form-label mb-0" for="rvTexte">Compte rendu *</label>
+                <textarea id="rvTexte" name="rvTexte" rows="2" class="form-control mb-2" [(ngModel)]="rendezVous.compteRendu" required maxlength="2000"></textarea>
+                <button type="submit" class="btn-pill btn-pill--plein" [disabled]="r.invalid || !rendezVous.compteRendu.trim() || envoi">Ajouter</button>
+              </form>
+            }
+          </div></div>
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_demande') IS NULL THEN
+    IF to_regclass('univ_soutenance') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -527,11 +527,47 @@ BEGIN
     SELECT univ, 'DEM-' || extract(year FROM jour) || '-00006', t.id, d.id, 'La deuxième partie de ma copie ne semble pas avoir été comptée.',
            c.intitule || ' : ' || replace(to_char(d.moyenne, 'FM90.00'), '.', ',') || ', semestre 6, première session, ' || premiere - 1 || '-' || premiere, compte, c.ec, 'RECUE', now(), jour + t.delai, t.circuit, 0, now()
     FROM d_type t JOIN d_diplome d ON d.num = 46 JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre = 6 AND c.rang = 1 WHERE t.nature = 'CONTESTATION';
+
+    -- 16. Stages et mémoires : deux étudiants en dernière année de gestion, dont un thème qui ressemble à l'autre ------
+    CREATE TEMP TABLE d_stagiaire ON COMMIT DROP AS
+    SELECT x.*, gen_random_uuid() AS id, gen_random_uuid() AS inscription, 'DEMO-' || lpad(num::text, 4, '0') AS matricule
+    FROM (VALUES (50, 'Koné', 'Djénéba', 'F'), (51, 'Sissoko', 'Bakary', 'M')) AS x (num, nom, prenom, sexe);
+    INSERT INTO eleve (id, etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
+    SELECT id, univ, matricule, nom, prenom, make_date(premiere - 22, 3, num - 40), 'Bamako', sexe, 'Bamako', 'ACTIF', 'VALIDE', debut_an FROM d_stagiaire;
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    SELECT univ, nom, prenom, 'stagiaire.demo', hache, 'ELEVE', now() FROM d_stagiaire WHERE num = 50 RETURNING id INTO compte;
+    UPDATE eleve SET utilisateur_id = compte WHERE id = (SELECT id FROM d_stagiaire WHERE num = 50);
+    INSERT INTO univ_inscription (id, etablissement_id, annee_id, formation_id, maquette_id, eleve_id, niveau, type, statut, date_inscription, justification, montant, minimum, validee_par_id, validee_le)
+    SELECT d.inscription, univ, annee, f.id, f.maquette, d.id, 3, 'REPRISE', 'VALIDEE', debut_an, 'Données de test', 150000, 50000, scolarite, debut_an FROM d_stagiaire d JOIN d_formation f ON f.code = 'L-GEST';
+    INSERT INTO univ_inscription_ue (etablissement_id, inscription_id, ue_id) SELECT univ, d.inscription, c.ue FROM d_stagiaire d JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre IN (5, 6) AND c.rang <= 5;
+    INSERT INTO univ_semestre_reconnu (etablissement_id, eleve_id, formation_id, semestre, moyenne, reference, reconnu_le, reconnu_par_id)
+    SELECT univ, d.id, f.id, x.semestre, 12, 'Relevés papier des deux premières années', now(), responsable FROM d_stagiaire d JOIN d_formation f ON f.code = 'L-GEST' CROSS JOIN generate_series(1, 4) AS x(semestre);
+    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, date_versement, date_operation, recu_par_id)
+    SELECT univ, inscription, 'V-' || premiere || '-9' || lpad(num::text, 4, '0'), 150000, 'ESPECES', debut_an + time '09:30', debut_an, scolarite FROM d_stagiaire;
+    INSERT INTO univ_entreprise (etablissement_id, nom, secteur, adresse, representant, telephone, archivee)
+    VALUES (univ, 'Pharmacie du Fleuve', 'Santé', 'ACI 2000, Bamako', 'Fatou Coulibaly', '20 00 00 11', false), (univ, 'Pharmacie Djoliba', 'Santé', 'Angoulême, Ségou', 'Mamadou Kanté', '20 00 00 12', false),
+           (univ, 'Cabinet Niger Conseil', 'Conseil', 'Hippodrome, Bamako', 'Rokia Sow', '20 00 00 13', false);
+    INSERT INTO univ_stage (etablissement_id, numero, inscription_id, entreprise_id, encadreur_id, sujet, debut, fin, maitre, maitre_telephone, signe_etudiant, signe_entreprise, signe_universite, cree_le, cree_par_id)
+    SELECT univ, 'STG-' || extract(year FROM jour) || '-' || lpad((d.num - 49)::text, 5, '0'), d.inscription, e.id, t.id, x.sujet, least(jour + 15, fin_an - 45), least(jour + 75, fin_an), x.maitre, '70 00 01 0' || d.num - 49,
+           jour, CASE d.num WHEN 50 THEN jour END, CASE d.num WHEN 50 THEN jour END, now(), scolarite
+    FROM (VALUES (50, 'Pharmacie du Fleuve', 1, 'Suivre les entrées et les sorties de médicaments.', 'Seydou Fofana'),
+                 (51, 'Pharmacie Djoliba', 5, 'Préparer les commandes et contrôler les livraisons.', 'Oumou Camara')) AS x (num, entreprise, enseignant, sujet, maitre)
+         JOIN d_stagiaire d ON d.num = x.num JOIN univ_entreprise e ON e.etablissement_id = univ AND e.nom = x.entreprise JOIN d_enseignant t ON t.num = x.enseignant;
+    INSERT INTO univ_memoire (etablissement_id, inscription_id, genre, theme, resume, directeur_souhaite_id, statut, propose_le, decide_le, decide_par_id, ec_id, directeur_id)
+    SELECT univ, d.inscription, 'MEMOIRE', x.theme, x.resume, t.id, x.statut, now() - x.age * interval '1 day', CASE x.statut WHEN 'VALIDE' THEN now() - interval '9 days' END,
+           CASE x.statut WHEN 'VALIDE' THEN responsable END, CASE x.statut WHEN 'VALIDE' THEN c.ec END, CASE x.statut WHEN 'VALIDE' THEN t.id END
+    FROM (VALUES (50, 1, 'VALIDE', 12, 'Gestion des stocks de médicaments dans les pharmacies de Bamako', 'Des médicaments manquent ou se périment. Le travail compare trois pharmacies et propose une méthode de commande.'),
+                 (51, 5, 'PROPOSE', 1, 'La gestion du stock de médicaments dans une pharmacie de Ségou', 'La pharmacie veut réduire les pertes de médicaments périmés.')) AS x (num, enseignant, statut, age, theme, resume)
+         JOIN d_stagiaire d ON d.num = x.num JOIN d_enseignant t ON t.num = x.enseignant JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre = 6 AND c.rang = 1;
+    INSERT INTO univ_memoire_rendez_vous (etablissement_id, memoire_id, jour, compte_rendu, prochain, note_le, note_par_id)
+    SELECT univ, m.id, jour - x.age, x.texte, jour - x.age + 7, now(), (SELECT utilisateur_id FROM enseignant WHERE id = m.directeur_id)
+    FROM univ_memoire m CROSS JOIN (VALUES (8, 'Plan discuté. Choisir les trois pharmacies à visiter.'), (1, 'Plan accepté. Rédiger la première partie.')) AS x (age, texte) WHERE m.etablissement_id = univ AND m.statut = 'VALIDE';
 END
 $demo$;
 
 SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_inscription WHERE etablissement_id = e.id) || ' inscriptions, '
        || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels, '
        || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes, '
-       || (SELECT count(*) FROM univ_demande WHERE etablissement_id = e.id) || ' demandes.' AS resultat
+       || (SELECT count(*) FROM univ_demande WHERE etablissement_id = e.id) || ' demandes, '
+       || (SELECT count(*) FROM univ_stage WHERE etablissement_id = e.id) || ' stages.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

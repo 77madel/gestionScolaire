@@ -10,30 +10,41 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
-/** Contrôle et range un document envoyé : PDF ou photo, 5 Mo au plus. */
+/** Contrôle et range un document envoyé : PDF ou photo de 5 Mo au plus, ou manuscrit. */
 @Component
 @RequiredArgsConstructor
 class PieceDeposee {
 
     private static final Map<String, String> EXTENSIONS =
             Map.of("application/pdf", ".pdf", "image/jpeg", ".jpg", "image/png", ".png");
-    private static final long TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
+
+    private static final int MANUSCRIT_MO = 15;
 
     private final StorageService storageService;
 
     /** Chemin du fichier rangé. */
     String ranger(String dossier, MultipartFile fichier) {
+        return ranger(dossier, fichier, 5, EXTENSIONS.keySet(), "PDF, JPEG ou PNG uniquement");
+    }
+
+    /** Un manuscrit : PDF seulement, plus lourd qu'une pièce de dossier. */
+    String rangerManuscrit(String dossier, MultipartFile fichier) {
+        return ranger(dossier, fichier, MANUSCRIT_MO, Set.of("application/pdf"), "enregistrez votre manuscrit en PDF");
+    }
+
+    private String ranger(String dossier, MultipartFile fichier, int tailleMo, Set<String> types, String attendu) {
         if (fichier == null || fichier.isEmpty()) {
             throw new RegleGestionException("Aucun fichier reçu.");
         }
-        if (fichier.getSize() > TAILLE_MAX) {
-            throw new RegleGestionException("Le fichier dépasse la taille maximale autorisée (5 Mo).");
+        if (fichier.getSize() > tailleMo * 1024L * 1024) {
+            throw new RegleGestionException("Le fichier dépasse la taille maximale autorisée (" + tailleMo + " Mo).");
         }
         String type = fichier.getContentType() == null ? "" : fichier.getContentType().toLowerCase();
-        if (!EXTENSIONS.containsKey(type)) {
-            throw new RegleGestionException("Format non accepté : PDF, JPEG ou PNG uniquement.");
+        if (!types.contains(type)) {
+            throw new RegleGestionException("Format non accepté : " + attendu + ".");
         }
         SignatureFichier.verifier(fichier, type);
         try {

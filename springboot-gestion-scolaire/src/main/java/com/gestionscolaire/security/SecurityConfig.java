@@ -263,6 +263,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/demandes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/demandes/reglage").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/demandes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                // Stages et mémoires : un enseignant n'atteint que ceux qu'il dirige ou juge, ce que contrôle VueMemoire. Le président du jury note.
+                .requestMatchers("/api/universite/mon-memoire/**").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/stages/reglage").hasRole(ADMIN)
+                .requestMatchers("/api/universite/stages/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/memoires/*/decision", "/api/universite/memoires/*/autorisation", "/api/universite/memoires/*/autorisation/retrait")
+                .hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/memoires/*/soutenance").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/memoires/*/transmission").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/memoires/*/choix").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/memoires/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 // Finances : la scolarité encaisse, saisit les aides et relance ; la direction valide les aides, annule et règle.
                 // PaiementService et RemiseService vérifient en plus que ce sont deux personnes différentes.
                 .requestMatchers("/api/universite/mes-paiements/**").hasRole("ELEVE")

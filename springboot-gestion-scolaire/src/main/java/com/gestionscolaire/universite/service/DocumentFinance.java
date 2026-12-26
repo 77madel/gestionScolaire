@@ -34,11 +34,11 @@ final class DocumentFinance {
     private DocumentFinance() {
     }
 
-    private interface Contenu {
+    interface Contenu {
         void ecrire(PDDocument document, PagePdf page) throws IOException;
     }
 
-    private static PlanningService.Document document(String nom, String pied, Contenu contenu) {
+    static PlanningService.Document document(String nom, String pied, Contenu contenu) {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
             try (PagePdf page = new PagePdf(document, PDRectangle.A4, pied)) {
                 contenu.ecrire(document, page);
@@ -147,7 +147,7 @@ final class DocumentFinance {
         });
     }
 
-    private static void entete(PagePdf page, Etablissement etablissement, String titre) throws IOException {
+    static void entete(PagePdf page, Etablissement etablissement, String titre) throws IOException {
         page.texte(etablissement.getNom(), GRAS, 13);
         if (etablissement.getAdresse() != null) {
             page.texte(etablissement.getAdresse(), NORMAL, 9);
@@ -171,7 +171,7 @@ final class DocumentFinance {
         ligne(page, i.compte().avance() > 0 ? "Avance" : "Reste à payer", VueFinance.montant(i.compte().avance() > 0 ? i.compte().avance() : i.compte().reste()));
     }
 
-    private static void ligne(PagePdf page, String nom, String valeur) throws IOException {
+    static void ligne(PagePdf page, String nom, String valeur) throws IOException {
         page.colonnes(DEUX, NORMAL, 11, List.of(nom, valeur));
     }
 

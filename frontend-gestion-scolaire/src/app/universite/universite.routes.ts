@@ -44,6 +44,11 @@ import { MesPaiementsComponent } from './finances/mes-paiements.component';
 import { DemandesComponent } from './demandes/demandes.component';
 import { MesDemandesComponent } from './demandes/mes-demandes.component';
 import { ReglageDemandesComponent } from './demandes/reglage-demandes.component';
+import { MemoireDetailComponent } from './stages/memoire-detail.component';
+import { MemoiresComponent } from './stages/memoires.component';
+import { MonMemoireComponent } from './stages/mon-memoire.component';
+import { ReglageStagesComponent } from './stages/reglage-stages.component';
+import { StagesComponent } from './stages/stages.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -77,6 +82,7 @@ export const MES_EPREUVES_ROUTE: Route[] = [{ path: '', component: MesEpreuvesCo
 export const MES_PAIEMENTS_ROUTE: Route[] = [{ path: '', component: MesPaiementsComponent }];
 
 export const MES_DEMANDES_ROUTE: Route[] = [{ path: '', component: MesDemandesComponent }];
+export const MON_MEMOIRE_ROUTE: Route[] = [{ path: '', component: MonMemoireComponent }];
 
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
@@ -98,6 +104,10 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'departs', component: DepartsComponent },
   { path: 'demandes', component: DemandesComponent },
   { path: 'reglages-demandes', component: ReglageDemandesComponent },
+  { path: 'stages', component: StagesComponent },
+  { path: 'memoires', component: MemoiresComponent },
+  { path: 'memoires/:id', component: MemoireDetailComponent },
+  { path: 'reglages-stages', component: ReglageStagesComponent },
   { path: 'emploi-du-temps', component: PlanningComponent },
   { path: 'affectations', component: AffectationsComponent },
   { path: 'jours-feries', component: ContraintesComponent },
