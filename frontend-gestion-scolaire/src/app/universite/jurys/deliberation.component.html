@@ -1,0 +1,116 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Délibération</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/jurys">Jurys</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as d) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="flex-grow-1"><h6 class="mb-0">{{ d.jury.formation }}, semestre {{ d.jury.semestre }}, {{ nomSession(d.jury.session).toLowerCase() }}</h6>
+          <small class="text-muted">{{ d.jury.annee }}. Président : {{ d.jury.president }}. Membres : {{ d.jury.membres.join(', ') }}.</small></div>
+        @if (enCours) {
+          @if (nombre('adecider')) { <button type="button" class="btn-pill btn-pill--plein" (click)="confirmerTout()">Confirmer les propositions</button> }
+          @if (!regles) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirSimulation()">Simuler d'autres règles</button> }
+          @if (d.jury.preside) {
+            <button type="button" class="btn-pill btn-pill--contour" (click)="suspendre()">Suspendre</button>
+            @if (!nombre('adecider')) { <button type="button" class="btn-pill btn-pill--plein" (click)="signer()">Signer le procès-verbal</button> }
+          }
+        } @else { <span class="badge-statut badge-statut--vert">Procès-verbal signé</span> }
+      </div>
+
+      @if (regles && enCours) { <ng-container [ngTemplateOutlet]="essai"></ng-container> }
+
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          @for (v of vues; track v.cle) {
+            <button type="button" class="btn-pill" [class.btn-pill--plein]="vue === v.cle" [class.btn-pill--contour]="vue !== v.cle" [attr.aria-pressed]="vue === v.cle" (click)="vue = v.cle">{{ v.libelle }} ({{ nombre(v.cle) }})</button>
+          }
+          <input class="form-control w-auto ms-md-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+        </div>
+        @if (vue === 'limites') { <p class="text-muted">Une UE au moins est manquée d'un point ou moins.</p> }
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Étudiant</th><th>Moyenne</th><th>Crédits</th><th>UE non validées</th><th>Décision</th><th></th></tr></thead>
+            <tbody>
+              @for (e of etudiants; track e.inscriptionId) {
+                <tr>
+                  <td>{{ e.nom }} {{ e.prenom }}<br><small class="text-muted">{{ e.matricule }}</small></td>
+                  <td><strong>{{ e.resultat.moyenne | number: '1.2-2' }}</strong></td>
+                  <td class="text-nowrap">{{ e.resultat.creditsAcquis }} sur {{ e.resultat.credits }}</td>
+                  <td>@for (ue of e.resultat.ues; track ue.ueId) { @if (!acquise(ue)) { <div class="text-nowrap">{{ ue.code }} : {{ ue.moyenne | number: '1.2-2' }}</div> } }
+                    @for (p of e.points; track p.ueId) { <div class="text-nowrap text-muted">+{{ p.points }} en {{ p.ue }}</div> }</td>
+                  <td>@if (e.decision) { <span [class]="decisions[e.decision].badge">{{ decisions[e.decision].libelle }}</span> }
+                    @else if (e.proposee) { <span class="badge-statut badge-statut--gris">Proposé : {{ decisions[e.proposee].libelle.toLowerCase() }}</span> }
+                    @if (e.motif) { <br><small class="text-muted">{{ e.motif }}</small> }</td>
+                  <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" [attr.aria-expanded]="ouvert === e.inscriptionId" (click)="basculer(e)">{{ ouvert === e.inscriptionId ? 'Fermer' : 'Examiner' }}</button></td>
+                </tr>
+                @if (ouvert === e.inscriptionId) {
+                  <tr><td colspan="6">
+                    <ul class="liste-taches">
+                      @for (ue of e.resultat.ues; track ue.ueId) {
+                        <li class="flex-wrap">
+                          <span><strong>{{ ue.code }}, {{ ue.intitule }}</strong>&ngsp;<small class="text-muted">{{ ue.credits }} crédits, {{ jugees[ue.etat] }}</small>
+                            @for (ec of ue.ecs; track ec.ecId) { <br><small>{{ ec.intitule }} : {{ ec.moyenne | number: '1.2-2' }}{{ etatsEc[ec.etat] ? ', ' + etatsEc[ec.etat] : '' }}</small> }</span>
+                          <span class="text-end"><strong>{{ ue.moyenne | number: '1.2-2' }}</strong>
+                            @if (pointsDe(e, ue)) { <br><small class="text-muted">dont {{ pointsDe(e, ue) }} de jury</small> }
+                            @if (enCours && points?.ueId !== ue.ueId && ue.moyenne !== null && (!acquise(ue) || pointsDe(e, ue))) { <br><button type="button" class="btn btn-link p-0" (click)="saisirPoints(e, ue)">{{ pointsDe(e, ue) ? 'Changer les points' : 'Ajouter des points' }}</button> }</span>
+                          @if (points?.ueId === ue.ueId && points; as p) {
+                            <form class="d-flex flex-wrap align-items-end gap-2 w-100" (ngSubmit)="enregistrerPoints(e, p.points)">
+                              <div><label class="form-label" for="dPoints">Points</label><input id="dPoints" name="points" type="number" min="0.01" max="20" step="0.01" class="form-control" style="width: 6rem" [(ngModel)]="p.points"></div>
+                              <div class="flex-grow-1"><label class="form-label" for="dMotifPoints">Motif, écrit au procès-verbal *</label><input id="dMotifPoints" name="motifPoints" class="form-control" maxlength="500" [(ngModel)]="p.motif"></div>
+                              <button type="submit" class="btn btn-primary" [disabled]="occupe || !p.points || !p.motif.trim()">Ajouter</button>
+                              @if (pointsDe(e, ue)) { <button type="button" class="btn btn-outline-danger" [disabled]="occupe" (click)="enregistrerPoints(e, 0)">Retirer les points</button> }
+                              <button type="button" class="btn btn-outline-secondary" (click)="points = null">Annuler</button>
+                            </form>
+                          }
+                        </li>
+                      }
+                    </ul>
+                    @if (e.manquants) { <p class="mb-2">Il lui manque {{ e.manquants }} crédits dans la formation. {{ e.detteMax ? 'Le passage avec dette en accepte ' + e.detteMax + ' au plus.' : 'Les règles de la formation n\'acceptent pas de dette.' }}</p> }
+                    @if (enCours && e.possibles.length) {
+                      <form class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="decider(e)">
+                        <div><label class="form-label" for="dDecision">Décision</label>
+                          <select id="dDecision" name="decision" class="form-select w-auto" [(ngModel)]="decision">@for (x of e.possibles; track x) { <option [value]="x">{{ decisions[x].libelle }}{{ x === e.proposee ? ' (proposé)' : '' }}</option> }</select></div>
+                        @if (decision !== e.proposee) { <div class="flex-grow-1"><label class="form-label" for="dMotif">Motif, écrit au procès-verbal *</label><input id="dMotif" name="motif" class="form-control" maxlength="500" [(ngModel)]="motif"></div> }
+                        <button type="submit" class="btn btn-primary" [disabled]="occupe || (decision !== e.proposee && !motif.trim()) || (decision === e.decision && motif === (e.motif ?? ''))">{{ e.decision ? 'Changer la décision' : 'Confirmer' }}</button>
+                      </form>
+                    }
+                    @if (erreurDetail) { <div class="alert alert-danger mt-2 mb-0">{{ erreurDetail }}</div> }
+                  </td></tr>
+                }
+              } @empty { <tr><td colspan="6" class="text-center text-muted py-4">Aucun étudiant pour ce choix.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>
+
+<ng-template #essai>
+  @if (regles; as r) {
+    <div class="carte-arrondie mb-3">
+      <h6>Simulation</h6>
+      <p class="text-muted">Changez une règle pour voir son effet. Rien n'est enregistré : la délibération garde les règles de la formation.</p>
+      <form #f="ngForm" (ngSubmit)="simuler()">
+        <app-champs-regles [regles]="r"></app-champs-regles>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || occupe">Voir l'effet</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="regles = null; simulation = null">Fermer</button>
+      </form>
+      @if (simulation; as s) {
+        <div class="mt-3" aria-live="polite">
+          <strong>{{ s.effets.length ? s.effets.length + ' étudiant' + (s.effets.length > 1 ? 's' : '') + ' sur ' + s.etudiants + ' aurai' + (s.effets.length > 1 ? 'ent' : 't') + ' un autre résultat.' : 'Aucun résultat ne changerait.' }}</strong>
+          @if (s.effets.length) {
+            <div class="table-responsive liste-rejets"><table class="table table-universite mb-0">
+              <thead><tr><th>Étudiant</th><th>Moyenne</th><th>Crédits</th><th>Proposition</th></tr></thead>
+              <tbody>@for (x of s.effets; track x.inscriptionId) {
+                <tr><td>{{ x.nom }}</td><td>{{ x.moyenneAvant | number: '1.2-2' }} puis <strong>{{ x.moyenneApres | number: '1.2-2' }}</strong></td><td>{{ x.creditsAvant }} puis <strong>{{ x.creditsApres }}</strong></td>
+                  <td>@if (x.avant === x.apres) { Sans changement } @else { {{ x.avant ? decisions[x.avant].libelle : 'Aucune' }} puis <strong>{{ x.apres ? decisions[x.apres].libelle : 'aucune' }}</strong> }</td></tr> }</tbody></table></div>
+          }
+        </div>
+      }
+    </div>
+  }
+</ng-template>

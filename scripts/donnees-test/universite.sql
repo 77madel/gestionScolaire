@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_examen_place') IS NULL THEN
+    IF to_regclass('univ_jury') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -171,9 +171,9 @@ BEGIN
     FROM d_etudiant;
     INSERT INTO univ_coordonnees (eleve_id, etablissement_id, telephone, garant_nom, garant_lien, garant_telephone, mise_a_jour_le)
     SELECT id, univ, '70 00 00 ' || lpad(num::text, 2, '0'), 'Parent de ' || prenom, 'PERE', '60 00 00 ' || lpad(num::text, 2, '0'), now() FROM d_etudiant;
-    FOR r IN SELECT * FROM d_etudiant WHERE num IN (1, 2) ORDER BY num LOOP
+    FOR r IN SELECT * FROM d_etudiant WHERE num IN (1, 2, 33) ORDER BY num LOOP
         INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
-        VALUES (univ, r.nom, r.prenom, CASE r.num WHEN 1 THEN 'etudiant.demo' ELSE 'etudiant2.demo' END, hache, 'ELEVE', now()) RETURNING id INTO compte;
+        VALUES (univ, r.nom, r.prenom, CASE r.num WHEN 1 THEN 'etudiant.demo' WHEN 2 THEN 'etudiant2.demo' ELSE 'etudiant3.demo' END, hache, 'ELEVE', now()) RETURNING id INTO compte;
         UPDATE eleve SET utilisateur_id = compte WHERE id = r.id;
     END LOOP;
 
@@ -318,7 +318,7 @@ BEGIN
                                          absence_justifiee, ec_conserves, rattrapage_remplace, note_retenue, arrondi, delai_saisie_jours, saisie_par_personnel)
     VALUES (univ, 30, 40, 60, 10, true, false, 'A_REMPLACER', true, 'EXAMEN', 'MEILLEURE', 'CENTIEME', 15, false);
     -- La gestion suit d'autres règles que l'informatique : contrôle continu seul, compensation entre UE à partir de 8.
-    UPDATE univ_maquette SET poids_controle_continu = 100, poids_examen = 0, compensation_entre_ue = true, moyenne_ue_minimum = 8, rattrapage_remplace = 'MOYENNE_EC'
+    UPDATE univ_maquette SET poids_controle_continu = 100, poids_examen = 0, compensation_entre_ue = true, moyenne_ue_minimum = 8, rattrapage_remplace = 'MOYENNE_EC', credits_dette_max = 12
     WHERE id = (SELECT maquette FROM d_formation WHERE code = 'L-GEST');
     -- En informatique, la quatrième matière n'a pas d'examen.
     UPDATE univ_ec SET poids_controle_continu = 100 WHERE id IN (SELECT ec FROM d_cours WHERE formation = 'L-INFO' AND rang = 4);
@@ -350,7 +350,7 @@ BEGIN
     FROM (SELECT v.id AS epreuve, e.inscription, v.date_epreuve, (SELECT t.utilisateur_id FROM univ_affectation a JOIN enseignant t ON t.id = a.enseignant_id WHERE a.ec_id = v.ec AND t.utilisateur_id IS NOT NULL LIMIT 1) AS auteur,
                  CASE WHEN v.formation = 'L-INFO' AND v.rang = 3 AND e.num = 3 THEN 'ABSENT_JUSTIFIE' WHEN v.formation = 'L-INFO' AND v.rang = 2 AND v.ordre = 1 AND e.num = 5 THEN 'ABSENT'
                       WHEN v.formation = 'L-INFO' AND v.rang = 4 AND v.ordre = 2 AND e.num = 7 THEN 'NON_REMISE' ELSE 'NOTE' END AS etat,
-                 v.bareme / 20.0 * CASE WHEN e.num = 33 AND v.rang IN (1, 2) THEN 6 + v.ordre * 0.5 WHEN e.num = 36 THEN CASE v.rang WHEN 2 THEN 9 ELSE 13 END
+                 v.bareme / 20.0 * CASE WHEN e.num = 33 AND v.rang IN (1, 2) THEN 7 + v.ordre * 0.5 WHEN e.num = 36 THEN CASE v.rang WHEN 2 THEN 9 ELSE 13 END
                                         ELSE CASE v.formation WHEN 'L-GEST' THEN 10 ELSE 7 END + (e.num * e.num * 7 + e.num * 3 + v.rang * 13 + v.ordre * 5) % 17 / 2.0 END AS valeur
           FROM d_epreuve v JOIN univ_inscription_ue u ON u.ue_id = v.ue JOIN d_etudiant e ON e.inscription = u.inscription_id
           WHERE e.statut = 'VALIDEE' AND e.num < 39 AND (v.etat = 'COMPLETE' OR v.etat = 'PARTIELLE' AND e.num % 5 <> 0)) n;
@@ -403,6 +403,12 @@ BEGIN
     INSERT INTO univ_controle_notes (etablissement_id, annee_id, ec_code, session, statut, transmis_le, verrouille_par_id, verrouille_le)
     SELECT univ, precedente, code, CASE type WHEN 'RATTRAPAGE' THEN 2 ELSE 1 END, 'VERROUILLE', max(date_epreuve) + time '18:00', responsable, max(date_epreuve) + 1 + time '10:00'
     FROM d_ancienne GROUP BY code, CASE type WHEN 'RATTRAPAGE' THEN 2 ELSE 1 END;
+
+    -- 13. Le jury de gestion est constitué et toutes ses notes sont verrouillées : son président, le responsable, peut l'ouvrir ---------
+    INSERT INTO univ_jury (etablissement_id, annee_id, formation_id, semestre, session, statut, president_id)
+    SELECT univ, annee, id, 1, 1, 'PREPARE', responsable FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;
+    INSERT INTO univ_jury_membre (etablissement_id, jury_id, utilisateur_id)
+    SELECT univ, cible, id FROM utilisateur WHERE etablissement_id = univ AND login IN ('direction.demo', 'enseignant.demo');
 END
 $demo$;
 

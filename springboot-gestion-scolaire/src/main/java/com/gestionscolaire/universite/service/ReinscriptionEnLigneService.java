@@ -73,6 +73,7 @@ public class ReinscriptionEnLigneService {
     private final SecurityService securityService;
     private final AccesPublic accesPublic;
     private final EmailGateway emailGateway;
+    private final EffetsJury effetsJury;
     private final ContexteUniversite contexte;
 
     /** Un étudiant dans une formation : il peut en suivre deux. */
@@ -137,6 +138,7 @@ public class ReinscriptionEnLigneService {
             if (dto.passage() && estDerniereAnneeDuCycle(formation, derniere.getNiveau())) {
                 throw new RegleGestionException(nom + " était en dernière année de « " + formation.getIntitule() + " » : aucun passage n'est possible.");
             }
+            effetsJury.verifierSuite(derniere, dto.passage());
             int niveau = derniere.getNiveau() + (dto.passage() ? 1 : 0);
             verifierTarif(annee, formation, niveau);
             Reinscription r = decidees.getOrDefault(cle, Reinscription.builder().anneeId(annee.getId()).eleveId(cle.eleveId())

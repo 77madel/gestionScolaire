@@ -124,6 +124,23 @@ class ReinscriptionEnLigneApiTest extends UniversiteTestBase {
     }
 
     @Test
+    void laDecisionDuJurySImpose() throws Exception {
+        UUID jury = UUID.randomUUID();
+        UUID pv = UUID.randomUUID();
+        jdbc.update("INSERT INTO univ_jury (id, etablissement_id, annee_id, formation_id, semestre, session, statut, president_id) SELECT ?, ?, annee_id, formation_id, 2, 1, 'SIGNE', "
+                + "(SELECT id FROM utilisateur WHERE login = 'resp.univc') FROM univ_inscription WHERE eleve_id = ?", jury, UNIVERSITE, awa);
+        jdbc.update("INSERT INTO univ_pv (id, etablissement_id, jury_id, version, numero, entete, signe_le, en_vigueur) VALUES (?, ?, ?, 1, 'PV-1', '{}', now(), true)", pv, UNIVERSITE, jury);
+        jdbc.update("INSERT INTO univ_pv_ligne (etablissement_id, pv_id, inscription_id, eleve_id, decision, detail) SELECT ?, ?, id, eleve_id, 'AJOURNE', '{}' FROM univ_inscription WHERE eleve_id = ?",
+                UNIVERSITE, pv, awa);
+        assertThat(objectMapper.readTree(autorisation(true, JOUR, awa).andExpect(status().isConflict()).andReturn().getResponse().getContentAsByteArray()).get("message").asText())
+                .contains("Ajourné");
+        jdbc.update("UPDATE univ_pv_ligne SET decision = 'EXCLUSION'");
+        autorisation(false, JOUR, awa).andExpect(status().isConflict());
+        jdbc.update("UPDATE univ_pv_ligne SET decision = 'DETTE'");
+        autoriser(true, awa);
+    }
+
+    @Test
     void apresLaDateLimiteLEtudiantNeConfirmePlus() throws Exception {
         String code = nouveauCode(autoriser(true, awa).at("/0/reinscriptionId").asText());
         jdbc.update("UPDATE univ_reinscription SET limite = ?", JOUR.minusDays(1));

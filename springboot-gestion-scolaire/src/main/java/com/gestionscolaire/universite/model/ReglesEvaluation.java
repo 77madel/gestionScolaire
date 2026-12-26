@@ -71,4 +71,8 @@ public class ReglesEvaluation {
     @Column(nullable = false, length = 12)
     @Builder.Default
     private Arrondi arrondi = Arrondi.CENTIEME;
+
+    /** Crédits qui peuvent manquer à un étudiant admis à passer quand même (RG-EVA-10). 0 : aucun passage avec dette. */
+    @Column(name = "credits_dette_max", nullable = false)
+    private int creditsDetteMax;
 }

@@ -91,8 +91,8 @@ public class SecurityConfig {
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
-                // Contrôle d'une carte d'étudiant : le QR code porte un code tiré au hasard, sans autre accès.
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**").permitAll()
+                // Contrôle d'une carte d'étudiant ou d'un relevé de notes : le QR code porte un code tiré au hasard, sans autre accès.
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -235,6 +235,15 @@ public class SecurityConfig {
                 // Notes : l'enseignant crée les épreuves et saisit les notes de ses cours, le responsable et la direction les
                 // verrouillent et décident des corrections ; l'étudiant ne voit que ses dates.
                 .requestMatchers("/api/universite/mes-epreuves/**").hasRole("ELEVE")
+                // Jurys : le responsable et la direction les constituent ; la délibération n'est ouverte qu'aux membres, ce que
+                // contrôle JuryService. Les étudiants voient leurs résultats une fois publiés.
+                .requestMatchers("/api/universite/mes-resultats").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/jurys").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.GET, "/api/universite/jurys").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/jurys/*/publier").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/universite/jurys/*/rouvrir").hasRole(ADMIN)
+                .requestMatchers("/api/universite/jurys/**", "/api/universite/proces-verbaux/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/universite/releves").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 // Examens : la scolarité, le responsable et la direction les organisent ; le surveillant a sa feuille d'émargement.
                 .requestMatchers("/api/universite/mes-surveillances").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/examens/*/emargement").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)

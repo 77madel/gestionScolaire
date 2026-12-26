@@ -59,6 +59,7 @@ public class EvaluationUniversitaireService {
     private final OrganisationExamenRepository examenRepository;
     private final ExamenPlaceRepository placeRepository;
     private final CalculAssiduite assiduite;
+    private final EffetsJury effetsJury;
     private final ReferentielNotes referentielNotes;
     private final ReferentielPlanning referentiel;
     private final ResultatNotes resultats;
@@ -316,6 +317,7 @@ public class EvaluationUniversitaireService {
         }
         if (controle.getStatut() == StatutControle.VERROUILLE) {
             contexte.exigerDirection("Rouvrir des notes verrouillées");
+            effetsJury.exigerNotesLibres(cours.annee().getId(), cours.formation().getId(), cours.ue().getSemestre());
             if (session == 1 && !situation(cours).session(2).isEmpty()) {
                 throw new RegleGestionException("Le rattrapage de cet EC est déjà organisé : passez par une demande de correction.");
             }
@@ -433,6 +435,10 @@ public class EvaluationUniversitaireService {
         ControleNotes controle = referentielNotes.controle(s.cours(), session);
         return new SessionDto(controle.getStatut(), manques(s, session, repassage), contexte.nomComplet(controle.getTransmisParId()), controle.getTransmisLe(),
                 contexte.nomComplet(controle.getVerrouilleParId()), controle.getVerrouilleLe(), controle.getMotifRenvoi());
+    }
+
+    List<String> manques(Situation s, int session) {
+        return manques(s, session, resultats.repassage(s.cours(), s.etudiants()));
     }
 
     /** Ce qui empêche de transmettre ou de verrouiller. Une case vide n'est jamais prise pour un zéro (EF-EVA-06). */

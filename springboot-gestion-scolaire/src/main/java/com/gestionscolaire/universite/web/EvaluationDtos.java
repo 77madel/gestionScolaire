@@ -47,7 +47,9 @@ public final class EvaluationDtos {
             @NotNull Boolean ecConserves,
             @NotNull RattrapageRemplace rattrapageRemplace,
             @NotNull NoteRetenue noteRetenue,
-            @NotNull Arrondi arrondi) {
+            @NotNull Arrondi arrondi,
+            /** Absent : 0, aucun passage avec dette. */
+            @Min(0) @Max(120) int creditsDetteMax) {
     }
 
     public record ReglageEvaluationDto(@NotNull @Valid ReglesEvaluationDto regles,

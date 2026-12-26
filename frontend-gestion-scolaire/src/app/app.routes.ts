@@ -455,5 +455,11 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () =>
             import('./universite/carte-publique/carte-publique.component').then((m) => m.CartePubliqueComponent),
     },
+    {
+        // Vérification d'un relevé de notes : page ouverte par son QR code.
+        path: 'releve/:code',
+        loadComponent: () =>
+            import('./universite/releve-public/releve-public.component').then((m) => m.RelevePublicComponent),
+    },
     { path: '**', component: Page404Component },
 ];

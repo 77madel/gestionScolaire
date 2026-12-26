@@ -19,6 +19,7 @@ import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.NatureUe;
+import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.Ue;
@@ -96,7 +97,11 @@ class ReferentielNotes {
     }
 
     static int poidsControleContinu(Ec ec, Maquette maquette) {
-        return ec.getPoidsControleContinu() == null ? maquette.getRegles().getPoidsControleContinu() : ec.getPoidsControleContinu();
+        return poidsControleContinu(ec, maquette.getRegles());
+    }
+
+    static int poidsControleContinu(Ec ec, ReglesEvaluation regles) {
+        return ec.getPoidsControleContinu() == null ? regles.getPoidsControleContinu() : ec.getPoidsControleContinu();
     }
 
     // --- Cours ---

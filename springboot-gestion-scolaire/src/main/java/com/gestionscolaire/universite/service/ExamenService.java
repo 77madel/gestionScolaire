@@ -90,6 +90,7 @@ public class ExamenService {
     private final AnneeUniversitaireService anneeService;
     private final PlanningService planningService;
     private final JustificatifService justificatifService;
+    private final EffetsJury effetsJury;
     private final AlertePresence alerte;
     private final ContexteUniversite contexte;
 
@@ -344,6 +345,9 @@ public class ExamenService {
         }
         if (!o.getDebut().isAfter(LocalDateTime.now())) {
             throw new RegleGestionException("L'épreuve a déjà commencé.");
+        }
+        if (x.evaluation().getType() == TypeEvaluation.RATTRAPAGE) {
+            effetsJury.exigerPremiereSessionPubliee(x.cours().annee().getId(), x.cours().formation().getId(), x.cours().ue().getSemestre());
         }
         List<String> manques = manques(x, o);
         if (!manques.isEmpty()) {

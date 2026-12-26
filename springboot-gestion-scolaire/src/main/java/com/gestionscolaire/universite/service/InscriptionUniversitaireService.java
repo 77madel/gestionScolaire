@@ -86,6 +86,7 @@ public class InscriptionUniversitaireService {
     private final GroupeService groupeService;
     private final SituationService situationService;
     private final SecurityService securityService;
+    private final EffetsJury effetsJury;
     private final ContexteUniversite contexte;
 
     @Transactional(readOnly = true)
@@ -164,6 +165,7 @@ public class InscriptionUniversitaireService {
         Maquette maquette;
         if (derniere.isPresent()) {
             type = typeReinscription(derniere.get(), annee, dto);
+            effetsJury.verifierSuite(derniere.get(), type != TypeInscriptionUniversitaire.REDOUBLEMENT);
             // La promotion garde ses règles, même si une maquette plus récente existe.
             maquette = maquetteRepository.findById(derniere.get().getMaquetteId()).orElseThrow();
         } else {

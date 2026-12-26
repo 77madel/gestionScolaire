@@ -36,6 +36,11 @@
       <input id="rUeMinimum" name="rUeMinimum" type="number" class="form-control" [(ngModel)]="regles.moyenneUeMinimum" min="0" max="20" step="0.25" placeholder="Pas de minimum"></div>
   }
 </div>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label" for="rDette">Crédits qui peuvent manquer pour passer avec dette *</label>
+    <input id="rDette" name="rDette" type="number" class="form-control" [(ngModel)]="regles.creditsDetteMax" required min="0" max="120" step="1">
+    <small class="text-muted">0 : aucun passage avec dette. Le jury peut toujours décider autrement pour un étudiant, avec un motif.</small></div>
+</div>
 
 <h6>Rattrapage</h6>
 <div class="row">

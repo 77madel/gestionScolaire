@@ -5,7 +5,12 @@ import com.gestionscolaire.universite.model.Ec;
 import com.gestionscolaire.universite.model.EtatNote;
 import com.gestionscolaire.universite.model.EvaluationUniversitaire;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
-import com.gestionscolaire.universite.model.Maquette;
+import com.gestionscolaire.universite.model.DecisionJury;
+import com.gestionscolaire.universite.model.Jury;
+import com.gestionscolaire.universite.model.JuryPoint;
+import com.gestionscolaire.universite.model.LigneProcesVerbal;
+import com.gestionscolaire.universite.model.ProcesVerbal;
+import com.gestionscolaire.universite.model.StatutJury;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.NoteUniversitaire;
 import com.gestionscolaire.universite.model.OrganisationExamen;
@@ -18,7 +23,11 @@ import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
+import com.gestionscolaire.universite.repository.JuryPointRepository;
+import com.gestionscolaire.universite.repository.JuryRepository;
+import com.gestionscolaire.universite.repository.LigneProcesVerbalRepository;
 import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
+import com.gestionscolaire.universite.repository.ProcesVerbalRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
 import com.gestionscolaire.universite.service.CalculNotes.Epreuve;
 import com.gestionscolaire.universite.service.CalculNotes.NotesEc;
@@ -30,6 +39,7 @@ import com.gestionscolaire.universite.service.ReferentielNotes.Etudiant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,6 +63,10 @@ class ResultatNotes {
     private final NoteUniversitaireRepository noteRepository;
     private final ControleNotesRepository controleRepository;
     private final OrganisationExamenRepository examenRepository;
+    private final JuryRepository juryRepository;
+    private final JuryPointRepository pointRepository;
+    private final ProcesVerbalRepository pvRepository;
+    private final LigneProcesVerbalRepository ligneRepository;
     private final ListeAppel listeAppel;
 
     /** Notes d'un étudiant pour un semestre, avec les règles qui s'y appliquent. */
@@ -73,14 +87,20 @@ class ResultatNotes {
 
     /** Dossiers par inscription. Un étudiant d'une autre année d'études n'y a que les UE où il est noté. */
     Map<UUID, Dossier> dossiers(UUID anneeId, int semestre, Collection<InscriptionUniversitaire> inscriptions) {
+        return dossiers(anneeId, semestre, inscriptions, null, null);
+    }
+
+    /** Les points de jury comptent une fois le PV signé ; ceux du jury en cours, seulement pour lui. essai : règles à essayer à la place de celles des maquettes. */
+    Map<UUID, Dossier> dossiers(UUID anneeId, int semestre, Collection<InscriptionUniversitaire> inscriptions, UUID juryId, ReglesEvaluation essai) {
         Map<String, List<EvaluationUniversitaire>> evaluations = evaluationRepository.findByAnneeIdOrderByDateAscIntituleAsc(anneeId).stream()
                 .collect(Collectors.groupingBy(EvaluationUniversitaire::getEcCode));
         Set<UUID> inscrits = inscriptions.stream().map(InscriptionUniversitaire::getId).collect(Collectors.toSet());
         Map<UUID, Map<UUID, NoteUniversitaire>> notes = notes(evaluations.values().stream().flatMap(List::stream).toList(), inscrits);
         Map<UUID, Set<String>> choix = listeAppel.choix(inscrits);
+        Map<String, BigDecimal> points = points(semestre, inscrits, juryId);
         Map<UUID, Dossier> dossiers = new HashMap<>();
         inscriptions.stream().collect(Collectors.groupingBy(InscriptionUniversitaire::getMaquetteId)).forEach((maquetteId, siennes) -> {
-            Maquette maquette = maquetteRepository.findById(maquetteId).orElseThrow();
+            ReglesEvaluation regles = essai != null ? essai : maquetteRepository.findById(maquetteId).orElseThrow().getRegles();
             List<Ue> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquetteId).stream().filter(ue -> ue.getSemestre() == semestre).toList();
             Map<UUID, List<Ec>> ecs = ecRepository.findByMaquetteIdOrderByCodeAsc(maquetteId).stream().collect(Collectors.groupingBy(Ec::getUeId));
             for (InscriptionUniversitaire i : siennes) {
@@ -91,14 +111,24 @@ class ResultatNotes {
                         .filter(ue -> duNiveau || ecs.getOrDefault(ue.getId(), List.of()).stream()
                                 .anyMatch(ec -> evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()).stream().anyMatch(e -> siens.containsKey(e.getId()))))
                         .map(ue -> new NotesUe(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(), ecs.getOrDefault(ue.getId(), List.of()).stream()
-                                .map(ec -> notesEc(ec, maquette, evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()), siens)).toList()))
-                        .toList(), maquette.getRegles()));
+                                .map(ec -> notesEc(ec, regles, evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()), siens)).toList(),
+                                points.getOrDefault(i.getId() + "/" + ue.getId() + "/1", BigDecimal.ZERO), points.getOrDefault(i.getId() + "/" + ue.getId() + "/2", BigDecimal.ZERO)))
+                        .toList(), regles));
             }
         });
         return dossiers;
     }
 
-    private static NotesEc notesEc(Ec ec, Maquette maquette, List<EvaluationUniversitaire> evaluations, Map<UUID, NoteUniversitaire> notes) {
+    /** Par « inscription/UE/session ». */
+    private Map<String, BigDecimal> points(int semestre, Set<UUID> inscriptions, UUID juryId) {
+        List<JuryPoint> points = pointRepository.findByInscriptionIdIn(inscriptions);
+        Map<UUID, Jury> jurys = juryRepository.findAllById(points.stream().map(JuryPoint::getJuryId).distinct().toList()).stream()
+                .filter(j -> j.getSemestre() == semestre && (j.getStatut() == StatutJury.SIGNE || j.getId().equals(juryId))).collect(Collectors.toMap(Jury::getId, Function.identity()));
+        return points.stream().filter(p -> jurys.containsKey(p.getJuryId()))
+                .collect(Collectors.toMap(p -> p.getInscriptionId() + "/" + p.getUeId() + "/" + jurys.get(p.getJuryId()).getSession(), JuryPoint::getPoints));
+    }
+
+    private static NotesEc notesEc(Ec ec, ReglesEvaluation regles, List<EvaluationUniversitaire> evaluations, Map<UUID, NoteUniversitaire> notes) {
         Map<UUID, EvaluationUniversitaire> remplacements = evaluations.stream().filter(e -> e.getRemplaceId() != null)
                 .collect(Collectors.toMap(EvaluationUniversitaire::getRemplaceId, Function.identity()));
         List<Epreuve> epreuves = evaluations.stream().filter(e -> e.getType().isPonderee()).map(e -> {
@@ -109,7 +139,7 @@ class ResultatNotes {
         }).toList();
         Epreuve rattrapage = evaluations.stream().filter(e -> e.getType() == TypeEvaluation.RATTRAPAGE && notes.containsKey(e.getId()))
                 .findFirst().map(e -> epreuve(e, e, notes.get(e.getId()))).orElse(null);
-        return new NotesEc(ec.getId(), ec.getCode(), ec.getIntitule(), ec.getCoefficient(), ReferentielNotes.poidsControleContinu(ec, maquette), epreuves, rattrapage);
+        return new NotesEc(ec.getId(), ec.getCode(), ec.getIntitule(), ec.getCoefficient(), ReferentielNotes.poidsControleContinu(ec, regles), epreuves, rattrapage);
     }
 
     /** prevue donne le type et le poids ; passee, celle où l'étudiant a composé, donne le barème. */
@@ -124,6 +154,14 @@ class ResultatNotes {
         return noteRepository.findByEvaluationIdIn(ids).stream()
                 .filter(n -> inscriptions.contains(n.getInscriptionId()) && !anonymes.contains(n.getEvaluationId()))
                 .collect(Collectors.groupingBy(NoteUniversitaire::getInscriptionId, Collectors.toMap(NoteUniversitaire::getEvaluationId, Function.identity())));
+    }
+
+    /** Étudiants que le jury de première session n'a pas envoyés au rattrapage. */
+    private Set<UUID> ecartes(Cours cours) {
+        return juryRepository.findByAnneeIdAndFormationIdAndSemestreAndSession(cours.annee().getId(), cours.formation().getId(), cours.ue().getSemestre(), 1).stream()
+                .flatMap(j -> pvRepository.findByJuryIdOrderByVersionDesc(j.getId()).stream()).filter(ProcesVerbal::isEnVigueur)
+                .flatMap(pv -> ligneRepository.findByPvId(pv.getId()).stream()).filter(l -> l.getDecision() != DecisionJury.RATTRAPAGE)
+                .map(LigneProcesVerbal::getInscriptionId).collect(Collectors.toSet());
     }
 
     /** Codes des EC dont les notes de la session 1 sont verrouillées. */
@@ -155,6 +193,7 @@ class ResultatNotes {
                 }
             }
         }
+        repassent.removeAll(ecartes(cours));
         return new Repassage(repassent, connus);
     }
 }

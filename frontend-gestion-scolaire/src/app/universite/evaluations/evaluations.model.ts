@@ -19,6 +19,8 @@ export interface ReglesEvaluationDto {
   ecConserves: boolean;
   rattrapageRemplace: 'EXAMEN' | 'MOYENNE_EC';
   noteRetenue: 'MEILLEURE' | 'DERNIERE';
+  /** Crédits qui peuvent manquer à un étudiant admis à passer quand même ; 0 : aucun. */
+  creditsDetteMax: number;
   arrondi: 'CENTIEME' | 'DIXIEME' | 'QUART' | 'DEMI';
 }
 

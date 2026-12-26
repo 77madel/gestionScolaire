@@ -53,6 +53,7 @@ public class MaquetteService {
     private final FormationRepository formationRepository;
     private final StructureService structureService;
     private final ReglesNotes reglesNotes;
+    private final EffetsJury effetsJury;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -123,6 +124,7 @@ public class MaquetteService {
         if (maquette.getStatut() != StatutMaquette.VALIDEE && maquette.getStatut() != StatutMaquette.ARCHIVEE) {
             throw new RegleGestionException("Cette maquette n'est pas encore validée : ses règles se modifient directement.");
         }
+        effetsJury.exigerReglesLibres(maquette.getFormationId());
         ReglesEvaluation regles = ReglesNotes.verifiees(dto.regles());
         if (regles.getCreditsParSemestre() != maquette.getRegles().getCreditsParSemestre()) {
             throw new RegleGestionException("Les crédits par semestre d'une maquette validée ne changent plus : dupliquez-la pour une nouvelle promotion.");

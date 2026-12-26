@@ -43,6 +43,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/examens', 'Examens', 'calendar'),
   lien('/universite/moyennes', 'Moyennes et rattrapage', 'bar-chart-2'),
   lien('/universite/corrections', 'Corrections de notes', 'refresh-cw'),
+  lien('/universite/jurys', 'Jurys et relevés', 'award'),
   lien('/universite/regles-evaluation', "Règles d'évaluation", 'sliders'),
   titre('FINANCES'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
@@ -57,11 +58,12 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien('/espace-enseignant/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
+  lien('/universite/jurys', 'Jurys', 'award'),
 ];
 
 export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/dossier', 'Dossier', 'user'),
   lien('/espace-eleve/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/espace-eleve/absences', 'Absences', 'calendar'),
-  lien('/espace-eleve/bulletins', 'Évaluations', 'edit-3'),
+  lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
 ];

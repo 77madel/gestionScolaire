@@ -1,21 +1,37 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { aujourdHui } from '../bornes-dates';
 import { ExamensService } from '../examens/examens.service';
+import { DECISIONS, MonResultatDto, UES_JUGEES, nomSession } from '../jurys/jurys.model';
+import { JurysService } from '../jurys/jurys.service';
 import { MonEpreuveDto, TYPES_EPREUVE } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
-/** Épreuves de l'étudiant connecté. Aucune note : les résultats sont communiqués après la signature du PV (RG-EVA-11). */
+/** Épreuves et résultats de l'étudiant connecté. Aucune note avant la publication du procès-verbal (RG-EVA-11). */
 @Component({
   selector: 'app-mes-epreuves',
-  imports: [DatePipe, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FeatherModule],
   template: `
     <section class="main-content">
-      <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations</h5></li></ul>
+      <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et résultats</h5></li></ul>
       <div class="section-body">
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
-        <div class="alert alert-info">Tes résultats seront communiqués après la décision du jury.</div>
+        @for (r of resultats; track $index) {
+          <div class="carte-arrondie mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Semestre {{ r.semestre }}, {{ nomSession(r.session).toLowerCase() }} <small class="text-muted">{{ r.annee }}</small></h6>
+              <span [class]="decisions[r.decision].badge + ' ms-auto'">{{ decisions[r.decision].libelle }}</span></div>
+            <p class="my-2">Moyenne <strong>{{ r.resultat.moyenne | number: '1.2-2' }}</strong>, {{ r.resultat.creditsAcquis }} crédits sur {{ r.resultat.credits }}.</p>
+            <ul class="liste-taches">
+              @for (ue of r.resultat.ues; track ue.ueId) {
+                <li><span><strong>{{ ue.intitule }}</strong>&ngsp;<small class="text-muted">{{ ue.code }}, {{ ue.credits }} crédits, {{ jugees[ue.etat] }}</small>
+                  @for (ec of ue.ecs; track ec.ecId) { <br><small>{{ ec.intitule }} : {{ ec.moyenne | number: '1.2-2' }}</small> }</span>
+                  <strong>{{ ue.moyenne | number: '1.2-2' }}</strong></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (resultats?.length === 0) { <div class="alert alert-info">Tes résultats seront affichés ici après la décision du jury.</div> }
         @for (bloc of blocs; track bloc.titre) {
           <div class="carte-arrondie mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">{{ bloc.titre }}</h6>
@@ -37,9 +53,13 @@ import { EvaluationsService } from './evaluations.service';
 export class MesEpreuvesComponent implements OnInit {
   epreuves: MonEpreuveDto[] | null = null;
   erreur = '';
+  resultats: MonResultatDto[] | null = null;
   readonly types = TYPES_EPREUVE;
+  readonly decisions = DECISIONS;
+  readonly jugees = UES_JUGEES;
+  readonly nomSession = nomSession;
 
-  constructor(private service: EvaluationsService, readonly examens: ExamensService) {}
+  constructor(private service: EvaluationsService, readonly examens: ExamensService, private jurys: JurysService) {}
 
   get blocs(): { titre: string; vide: string; convocation: boolean; epreuves: MonEpreuveDto[] }[] {
     const jour = aujourdHui();
@@ -52,6 +72,7 @@ export class MesEpreuvesComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.jurys.mesResultats().subscribe({ next: (r) => (this.resultats = r), error: (e: Error) => (this.erreur = e.message) });
     this.service.mesEpreuves().subscribe({ next: (e) => (this.epreuves = e), error: (e: Error) => (this.erreur = e.message) });
   }
 }

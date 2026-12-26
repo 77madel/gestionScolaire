@@ -31,6 +31,8 @@ import { ExamensComponent } from './examens/examens.component';
 import { CorrectionsNotesComponent } from './evaluations/corrections.component';
 import { MoyennesComponent } from './evaluations/moyennes.component';
 import { MesEpreuvesComponent } from './evaluations/mes-epreuves.component';
+import { JurysComponent } from './jurys/jurys.component';
+import { DeliberationComponent } from './jurys/deliberation.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -87,6 +89,8 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'examens', component: ExamensComponent },
   { path: 'moyennes', component: MoyennesComponent },
   { path: 'corrections', component: CorrectionsNotesComponent },
+  { path: 'jurys', component: JurysComponent },
+  { path: 'jurys/:id', component: DeliberationComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },
   { path: '**', component: Page404Component },
 ];

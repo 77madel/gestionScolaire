@@ -162,7 +162,7 @@ public class ResultatService {
         return moyenne == null ? "" : moyenne.toPlainString().replace('.', ',');
     }
 
-    private static ResultatDto toDto(ResultatSemestre r, ReglesEvaluation regles) {
+    static ResultatDto toDto(ResultatSemestre r, ReglesEvaluation regles) {
         return new ResultatDto(regles.getArrondi().appliquer(r.moyenne()), r.creditsAcquis(), r.credits(), r.ues().stream().noneMatch(ue -> ue.etat() == EtatUe.INCOMPLETE),
                 r.ues().stream().map(ue -> {
                     List<UUID> repasses = CalculNotes.aRepasser(ue, regles);

@@ -77,6 +77,7 @@ public class NoteUniversitaireService {
     private final OrganisationExamenRepository examenRepository;
     private final ExamenPlaceRepository placeRepository;
     private final EcRepository ecRepository;
+    private final EffetsJury effetsJury;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final EvaluationUniversitaireService evaluationService;
@@ -438,6 +439,8 @@ public class NoteUniversitaireService {
         anneeService.nonCloturee(e.getAnneeId());
         NoteUniversitaire note = noteRepository.findByEvaluationIdIn(List.of(e.getId())).stream().filter(n -> n.getInscriptionId().equals(c.getInscriptionId())).findFirst().orElse(null);
         if (dto.acceptee()) {
+            Cours cours = referentielNotes.accessible(e.getAnneeId(), e.getEcId());
+            effetsJury.exigerNotesLibres(e.getAnneeId(), cours.formation().getId(), cours.ue().getSemestre());
             if (!identique(note, c.getAncienEtat(), c.getAncienneValeur())) {
                 throw new RegleGestionException("La note a changé depuis cette demande : refusez-la, puis faites-en une nouvelle.");
             }

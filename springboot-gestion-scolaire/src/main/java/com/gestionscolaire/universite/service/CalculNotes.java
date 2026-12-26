@@ -42,7 +42,12 @@ final class CalculNotes {
     record NotesEc(UUID id, String code, String intitule, BigDecimal coefficient, int poidsControleContinu, List<Epreuve> epreuves, Epreuve rattrapage) {
     }
 
-    record NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs) {
+    /** points et pointsRattrapage : points de jury de chaque session, ajoutés à la moyenne de l'UE. */
+    record NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs, BigDecimal points, BigDecimal pointsRattrapage) {
+
+        NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs) {
+            this(id, code, intitule, credits, ecs, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
     }
 
     // --- Ce que donnent les règles ---
@@ -70,11 +75,11 @@ final class CalculNotes {
     record ResultatSemestre(BigDecimal moyenne, int creditsAcquis, int credits, List<ResultatUe> ues) {
     }
 
-    /** Résultat avant le rattrapage (session 1) ou en tenant compte de lui (session 2). */
+    /** Résultat avant le rattrapage (session 1) ou en tenant compte de lui (session 2) : une UE acquise l'est pour de bon (RG-EVA-05). */
     static ResultatSemestre semestre(List<NotesUe> ues, ReglesEvaluation regles, int session) {
-        List<ResultatUe> premiere = compenser(ues.stream().map(ue -> ue(ue, regles, List.of())).toList(), regles);
+        List<ResultatUe> premiere = compenser(ues.stream().map(ue -> ue(ue, regles, List.of(), ue.points())).toList(), regles);
         List<ResultatUe> resultats = session == 1 ? premiere
-                : compenser(premiere.stream().map(r -> ue(r.notes(), regles, aRepasser(r, regles))).toList(), regles);
+                : compenser(premiere.stream().map(r -> r.etat().acquise() ? r : ue(r.notes(), regles, aRepasser(r, regles), r.notes().pointsRattrapage())).toList(), regles);
         return new ResultatSemestre(moyenneSemestre(resultats),
                 resultats.stream().filter(r -> r.etat().acquise()).mapToInt(r -> r.notes().credits()).sum(),
                 ues.stream().mapToInt(NotesUe::credits).sum(), resultats);
@@ -89,7 +94,7 @@ final class CalculNotes {
         return regles.isEcConserves() && !echoues.isEmpty() ? echoues : ue.ecs().stream().map(e -> e.notes().id()).toList();
     }
 
-    private static ResultatUe ue(NotesUe ue, ReglesEvaluation regles, List<UUID> repasses) {
+    private static ResultatUe ue(NotesUe ue, ReglesEvaluation regles, List<UUID> repasses, BigDecimal points) {
         List<ResultatEc> ecs = ue.ecs().stream().map(ec -> ec(ec, regles, repasses.contains(ec.id()))).toList();
         if (ecs.isEmpty() || ecs.stream().anyMatch(e -> e.etat() == EtatEc.INCOMPLET)) {
             return new ResultatUe(ue, null, EtatUe.INCOMPLETE, ecs);
@@ -97,7 +102,7 @@ final class CalculNotes {
         if (ecs.stream().anyMatch(e -> e.moyenne() == null)) {
             return new ResultatUe(ue, null, EtatUe.NON_VALIDEE, ecs);
         }
-        BigDecimal moyenne = ponderer(ecs.stream().map(e -> new Terme(e.moyenne(), e.notes().coefficient())).toList());
+        BigDecimal moyenne = ponderer(ecs.stream().map(e -> new Terme(e.moyenne(), e.notes().coefficient())).toList()).add(points).min(VINGT);
         boolean validee = atteint(moyenne, regles.getSeuilValidation(), regles) && ecs.stream().noneMatch(e -> e.etat() == EtatEc.ELIMINATOIRE)
                 && (regles.isCompensationDansUe() || ecs.stream().allMatch(e -> e.etat() == EtatEc.REUSSI));
         return new ResultatUe(ue, moyenne, validee ? EtatUe.VALIDEE : EtatUe.NON_VALIDEE, ecs);
