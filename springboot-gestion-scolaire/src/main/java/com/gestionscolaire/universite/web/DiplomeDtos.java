@@ -1,7 +1,9 @@
 package com.gestionscolaire.universite.web;
 
+import com.gestionscolaire.universite.model.AlignementZone;
 import com.gestionscolaire.universite.model.EtatDocument;
 import com.gestionscolaire.universite.model.MoyenneSur;
+import com.gestionscolaire.universite.model.PoliceZone;
 import com.gestionscolaire.universite.model.TypeDocument;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -10,12 +12,14 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Attestations, diplômes, suppléments et registre. */
@@ -36,11 +40,28 @@ public final class DiplomeDtos {
     /** valideLe absent : texte proposé par DoniSo, que la direction n'a pas encore validé. */
     public record ModeleDto(@NotNull TypeDocument type, @Size(max = 500) String entete, @NotBlank @Size(max = 100) String titre, @NotBlank @Size(max = 3000) String corps,
                             @NotBlank @Size(max = 120) String signataire, @NotBlank @Size(max = 120) String fonction, @Size(max = 120) String secondSignataire,
-                            @Size(max = 120) String secondeFonction, boolean paysage, String validePar, LocalDateTime valideLe) {
+                            @Size(max = 120) String secondeFonction, boolean paysage, @Valid MaquetteDto maquette, String validePar, LocalDateTime valideLe) {
     }
 
-    /** mots : ce que les modèles peuvent contenir entre accolades. */
-    public record ParametresDto(ReglageDiplomeDto reglage, List<ModeleDto> modeles, List<String> mots) {
+    /** Maquette importée. Tailles en millimètres. */
+    public record FondDto(UUID id, String nom, BigDecimal largeur, BigDecimal hauteur) {
+    }
+
+    /**
+     * Textes placés sur une maquette importée ; ils remplacent alors l'en-tête, le titre et le texte du modèle. imprimerFond : faux si les feuilles sont déjà imprimées. fond :
+     * rempli par DoniSo.
+     */
+    public record MaquetteDto(@NotNull UUID fondId, boolean imprimerFond, @NotEmpty @Size(max = 40) List<@NotNull @Valid ZoneDto> zones, FondDto fond) {
+    }
+
+    /** Un texte, ou le QR code. x, y et largeur : en millimètres depuis le coin haut gauche. taille : en points. uneLigne : réduire au lieu d'aller à la ligne. */
+    public record ZoneDto(boolean qr, @Size(max = 1000) String texte, @DecimalMin("0") @DecimalMax("500") double x, @DecimalMin("0") @DecimalMax("500") double y,
+                          @DecimalMin("5") @DecimalMax("500") double largeur, @DecimalMin("5") @DecimalMax("120") double taille, @NotNull PoliceZone police, boolean gras, boolean italique,
+                          @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String couleur, @NotNull AlignementZone alignement, boolean uneLigne) {
+    }
+
+    /** mots : ce que les modèles peuvent contenir entre accolades. motsMaquette : ce qui s'y ajoute sur une maquette importée. */
+    public record ParametresDto(ReglageDiplomeDto reglage, List<ModeleDto> modeles, List<String> mots, List<String> motsMaquette) {
     }
 
     public record CompetencesDto(@Size(max = 3000) String competences) {
@@ -116,9 +137,10 @@ public final class DiplomeDtos {
     public record ParcoursDto(String annee, int niveau) {
     }
 
-    /** corps : lignes du modèle, déjà remplies. duplicataDe : numéro du premier document. */
+    /** corps : lignes du modèle, déjà remplies. duplicataDe : numéro du premier document. maquette et valeurs : absents si DoniSo a mis le document en page. */
     public record ContenuDocument(String universite, String entete, String titre, List<String> corps, boolean paysage, List<SignataireDto> signataires, String matricule, String nom,
                                   String prenom, LocalDate dateNaissance, String lieuNaissance, String diplome, String formation, String annee, LocalDate obtenuLe, BigDecimal moyenne,
-                                  String mention, int credits, List<SemestreDiplomeDto> semestres, List<ParcoursDto> parcours, String competences, String duplicataDe) {
+                                  String mention, int credits, List<SemestreDiplomeDto> semestres, List<ParcoursDto> parcours, String competences, String duplicataDe,
+                                  MaquetteDto maquette, Map<String, String> valeurs) {
     }
 }

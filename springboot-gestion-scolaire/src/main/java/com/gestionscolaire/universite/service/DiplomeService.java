@@ -75,6 +75,7 @@ public class DiplomeService {
     private final FormationRepository formationRepository;
     private final DossierDiplome dossierDiplome;
     private final ModelesDiplome modeles;
+    private final FondsDocument fonds;
     private final StructureService structureService;
     private final AnneeUniversitaireService anneeService;
     private final PlanningService planningService;
@@ -222,7 +223,7 @@ public class DiplomeService {
 
     private DocumentOfficiel emettre(TypeDocument type, UUID eleveId, UUID formationId, ContenuDocument contenu, UUID remplace) {
         DocumentOfficiel d = documentRepository.saveAndFlush(DocumentOfficiel.builder().type(type).numero(contexte.numeroSuivant(type.getPrefixe(), documentRepository::dernierNumero))
-                .code(AccesPublic.tirerCode()).eleveId(eleveId).formationId(formationId).contenu(ecrire(contenu)).etat(EtatDocument.VALIDE).emisLe(LocalDateTime.now())
+                .fondId(contenu.maquette() == null ? null : contenu.maquette().fondId()).code(AccesPublic.tirerCode()).eleveId(eleveId).formationId(formationId).contenu(ecrire(contenu)).etat(EtatDocument.VALIDE).emisLe(LocalDateTime.now())
                 .emisParId(contexte.utilisateurId()).remplaceId(remplace).build());
         contexte.tracer("EDITION_DOCUMENT", "DocumentOfficiel", d.getId(), null, d.getNumero() + ", " + contenu.matricule() + (contenu.duplicataDe() == null ? "" : ", duplicata de " + contenu.duplicataDe()));
         return d;
@@ -251,7 +252,8 @@ public class DiplomeService {
         valeurs.put("universite", universite);
         return new ContenuDocument(universite, modele.entete(), modele.titre(), ModelesDiplome.remplir(modele.corps(), valeurs), modele.paysage(), signataires(modele), e.getMatricule(), e.getNom(),
                 e.getPrenom(), e.getDateNaissance(), e.getLieuNaissance(), ModelesDiplome.diplome(f), f.getIntitule(), d.annee(), d.obtenuLe(), d.dto().moyenne(), d.dto().mention(),
-                d.dto().requis(), d.dto().semestres(), d.parcours().stream().map(i -> new ParcoursDto(anneeService.annee(i.getAnneeId()).getLibelle(), i.getNiveau())).toList(), f.getCompetences(), null);
+                d.dto().requis(), d.dto().semestres(), d.parcours().stream().map(i -> new ParcoursDto(anneeService.annee(i.getAnneeId()).getLibelle(), i.getNiveau())).toList(), f.getCompetences(), null,
+                modele.maquette(), modele.maquette() == null ? null : valeurs);
     }
 
     private static List<SignataireDto> signataires(ModeleDto m) {
@@ -269,9 +271,9 @@ public class DiplomeService {
         CandidatDto candidat = new CandidatDto(null, e.getMatricule(), e.getNom(), e.getPrenom(), 180, 180,
                 new BigDecimal("14.20"), "Bien", semestres, List.of(), List.of(), List.of());
         String annee = LocalDate.now().getYear() - 1 + "-" + LocalDate.now().getYear();
-        ContenuDocument contenu = contenu(ModelesDiplome.verifier(dto), f, new Dossier(null, e, candidat, LocalDate.now(), annee, List.of()));
+        ContenuDocument contenu = contenu(modeles.verifier(dto), f, new Dossier(null, e, candidat, LocalDate.now(), annee, List.of()));
         return DocumentDiplome.generer(List.of(new DocumentDiplome.Feuille("SPÉCIMEN", "XXXX-XXXX-XXXX", adresse("/#/document/EXEMPLE"), adresse("/#/verifier/" + accesPublic.identifiantPublic()),
-                LocalDateTime.now(), contenu, dto.type())), logo(), "apercu.pdf");
+                LocalDateTime.now(), contenu, dto.type())), logo(), this::fond, "apercu.pdf");
     }
 
     // --- Impression ---
@@ -290,11 +292,15 @@ public class DiplomeService {
         String verification = adresse("/#/verifier/" + accesPublic.identifiantPublic());
         String nom = documents.size() == 1 ? documents.get(0).getNumero() : documents.get(0).getNumero() + "-et-" + (documents.size() - 1) + "-autres";
         return DocumentDiplome.generer(documents.stream().map(d -> new DocumentDiplome.Feuille(d.getNumero(), d.getCode(), adresse("/#/document/" + d.getCode()), verification, d.getEmisLe(),
-                lire(d), d.getType())).toList(), logo(), nom + ".pdf");
+                lire(d), d.getType())).toList(), logo(), this::fond, nom + ".pdf");
     }
 
     private String adresse(String page) {
         return adresseDuSite.replaceAll("/+$", "") + page;
+    }
+
+    private byte[] fond(UUID id) {
+        return fonds.fond(id).getPdf();
     }
 
     private File logo() {
@@ -348,7 +354,8 @@ public class DiplomeService {
         invalider(ancien, EtatDocument.REMPLACE, motif);
         return presenter(List.of(emettre(ancien.getType(), ancien.getEleveId(), ancien.getFormationId(), new ContenuDocument(c.universite(), c.entete(), c.titre(), c.corps(), c.paysage(),
                 signataires(modele), c.matricule(), c.nom(), c.prenom(), c.dateNaissance(), c.lieuNaissance(), c.diplome(), c.formation(), c.annee(), c.obtenuLe(), c.moyenne(), c.mention(),
-                c.credits(), c.semestres(), c.parcours(), c.competences(), c.duplicataDe() == null ? ancien.getNumero() : c.duplicataDe()), ancien.getId()))).get(0);
+                c.credits(), c.semestres(), c.parcours(), c.competences(), c.duplicataDe() == null ? ancien.getNumero() : c.duplicataDe(),
+                c.maquette(), c.valeurs()), ancien.getId()))).get(0);
     }
 
     /** Le supplément suit le sort de son diplôme. */

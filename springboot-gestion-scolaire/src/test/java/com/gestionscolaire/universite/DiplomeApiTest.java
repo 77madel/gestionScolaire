@@ -2,11 +2,19 @@ package com.gestionscolaire.universite;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,6 +104,99 @@ class DiplomeApiTest extends PlanningTestBase {
         assertThat(compter()).isZero();
         appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isOk());
         assertThat(pdf(editer("DIPLOME"))).contains("est titulaire de : Licence").contains("DI-");
+    }
+
+    @Test
+    void uneMaquetteImporteeRemplaceLaMiseEnPage() throws Exception {
+        completer();
+        importer(scolarite, "image/png", png(1600, 1131)).andExpect(status().isForbidden());
+        assertThat(message(importer(direction, "application/pdf", png(10, 10)))).contains("ne correspond pas");
+        assertThat(message(importer(direction, "application/pdf", pdf(2, "Page")))).contains("une seule page");
+        assertThat(message(importer(direction, "application/pdf", "%PDF-1.4 abîmé".getBytes()))).contains("illisible");
+
+        // Une image couchée devient une A4 couchée.
+        JsonNode image = objectMapper.readTree(importer(direction, "image/png", png(1600, 1131)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        assertThat(image.get("largeur").asDouble()).isEqualTo(297);
+        assertThat(image.get("hauteur").asDouble()).isEqualTo(210);
+
+        JsonNode fond = objectMapper.readTree(importer(direction, "application/pdf", pdf(1, "UNIVERSITE EXEMPLE")).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        String fondId = fond.get("id").asText();
+        byte[] apercu = appeler(scolarite, get(DIPLOMES + "/modeles/fonds/" + fondId + "/image"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(apercu).startsWith(0x89, 'P', 'N', 'G');
+
+        Map<String, Object> modele = saisieModele("DIPLOME");
+        modele.put("maquette", maquetteDe(fondId, zone("{prenom} {nom}", 20, 60), zone("{diplome}", 20, 80), zone("N° {numero}", 20, 100)));
+        assertThat(message(appeler(direction, put(DIPLOMES + "/modeles"), modele))).contains("QR code");
+        modele.put("maquette", maquetteDe(fondId, zone("{prenom} {nom}", 20, 60), zone("{diplome}", 20, 80), qr()));
+        assertThat(message(appeler(direction, put(DIPLOMES + "/modeles"), modele))).contains("{numero}");
+        modele.put("maquette", maquetteDe(fondId, zone("{prenom} {nom}", 100, 60), zone("{diplome}", 20, 80), zone("{numero}", 20, 100), qr()));
+        assertThat(message(appeler(direction, put(DIPLOMES + "/modeles"), modele))).contains("sort de la feuille");
+        modele.put("maquette", maquetteDe(fondId, zone("{prenom} {nom}", 20, 60), zone("{diplome}\nSpécialité : {specialite}\nMention : {mention}", 20, 80), zone("N° {numero}, {fonction} {signataire}", 20, 110), qr()));
+        assertThat(pdf(appeler(direction, post(DIPLOMES + "/modeles/apercu"), modele))).contains("UNIVERSITE EXEMPLE").contains("Awa Diallo").contains("SPÉCIMEN").doesNotContain("{");
+        appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isOk());
+
+        // Le document édité garde sa maquette, même si le modèle revient ensuite à la mise en page de DoniSo.
+        String texte = pdf(editer("DIPLOME"));
+        assertThat(texte).contains("UNIVERSITE EXEMPLE").contains("Mention : Assez bien").contains("Recteur Pr Sangaré").contains("DI-").doesNotContain("Spécialité").doesNotContain("Vu les procès-verbaux");
+        modele.put("maquette", null);
+        appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isOk());
+        JsonNode d = registre("DIPLOME").at("/documents/0");
+        JsonNode duplicata = objectMapper.readTree(appeler(direction, post(DIPLOMES + "/documents/" + d.get("id").asText() + "/dupliquer"), Map.of("motif", "Perdu"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        assertThat(pdf(appeler(scolarite, post(DIPLOMES + "/documents/imprimer"), Map.of("documentIds", List.of(duplicata.get("id").asText())))))
+                .contains("UNIVERSITE EXEMPLE").contains("DUPLICATA du document " + d.get("numero").asText());
+
+        // Sur des feuilles déjà imprimées, seuls les textes sortent.
+        Map<String, Object> maquette = maquetteDe(fondId, zone("{nom} {diplome} {numero}", 20, 60), qr());
+        maquette.put("imprimerFond", false);
+        modele.put("maquette", maquette);
+        assertThat(pdf(appeler(direction, post(DIPLOMES + "/modeles/apercu"), modele))).doesNotContain("UNIVERSITE EXEMPLE").contains("Diallo Licence");
+        // Une maquette inconnue est refusée.
+        modele.put("maquette", maquetteDe(UUID.randomUUID().toString(), zone("{nom} {diplome} {numero}", 20, 60), qr()));
+        appeler(direction, put(DIPLOMES + "/modeles"), modele).andExpect(status().isNotFound());
+    }
+
+    private ResultActions importer(String jeton, String type, byte[] contenu) throws Exception {
+        return mockMvc.perform(multipart(DIPLOMES + "/modeles/fonds").file(new MockMultipartFile("fichier", "maquette", type, contenu)).header("Authorization", jeton));
+    }
+
+    private static byte[] png(int largeur, int hauteur) throws Exception {
+        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_RGB), "png", sortie);
+        return sortie.toByteArray();
+    }
+
+    private static byte[] pdf(int pages, String texte) throws Exception {
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
+            for (int i = 0; i < pages; i++) {
+                PDPage page = new PDPage(PDRectangle.A4);
+                document.addPage(page);
+                try (PDPageContentStream flux = new PDPageContentStream(document, page)) {
+                    flux.beginText();
+                    flux.setFont(PDType1Font.HELVETICA, 12);
+                    flux.newLineAtOffset(200, 780);
+                    flux.showText(texte);
+                    flux.endText();
+                }
+            }
+            document.save(sortie);
+            return sortie.toByteArray();
+        }
+    }
+
+    @SafeVarargs
+    private static Map<String, Object> maquetteDe(String fondId, Map<String, Object>... zones) {
+        return new HashMap<>(Map.of("fondId", fondId, "imprimerFond", true, "zones", List.of(zones)));
+    }
+
+    private static Map<String, Object> zone(String texte, int x, int y) {
+        return new HashMap<>(Map.of("qr", false, "texte", texte, "x", x, "y", y, "largeur", 170, "taille", 14, "police", "TIMES", "couleur", "#1a2b3c", "alignement", "CENTRE"));
+    }
+
+    private static Map<String, Object> qr() {
+        Map<String, Object> zone = zone("", 20, 250);
+        zone.putAll(Map.of("qr", true, "largeur", 25));
+        return zone;
     }
 
     @Test

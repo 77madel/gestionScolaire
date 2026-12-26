@@ -44,6 +44,10 @@ public class DocumentOfficiel extends EntiteEtablissement {
     @Column(name = "contenu", nullable = false, updatable = false)
     private String contenu;
 
+    /** Maquette sur laquelle il est imprimé. */
+    @Column(name = "fond_id", updatable = false)
+    private UUID fondId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "etat", nullable = false, length = 10)
     private EtatDocument etat;

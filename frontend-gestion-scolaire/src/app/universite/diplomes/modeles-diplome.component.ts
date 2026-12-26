@@ -3,22 +3,24 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import Swal from 'sweetalert2';
-import { executer } from '../confirmation';
+import { confirmer, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { telecharger } from '../telechargement';
 import { ModeleDto, ParametresDto, TYPES_DOCUMENT } from './diplomes.model';
 import { DiplomesService } from './diplomes.service';
+import { MaquetteComponent } from './maquette.component';
 
 /** Conditions, mentions et textes des documents : chaque université met les siens (EF-DIP-02). */
 @Component({
   selector: 'app-modeles-diplome',
-  imports: [DatePipe, FormsModule, FeatherModule],
+  imports: [DatePipe, FormsModule, FeatherModule, MaquetteComponent],
   templateUrl: './modeles-diplome.component.html',
   styleUrls: ['../universite.scss'],
 })
 export class ModelesDiplomeComponent implements OnInit {
   parametres: ParametresDto | null = null;
   modele: ModeleDto | null = null;
+  motsMaquette: string[] = [];
   service = '';
   erreur = '';
   readonly types = TYPES_DOCUMENT;
@@ -31,6 +33,7 @@ export class ModelesDiplomeComponent implements OnInit {
 
   private afficher(p: ParametresDto, rang: number): void {
     this.parametres = p;
+    this.motsMaquette = [...p.mots, ...p.motsMaquette];
     this.modele = p.modeles[rang];
   }
 
@@ -64,6 +67,11 @@ export class ModelesDiplomeComponent implements OnInit {
     const debut = champ.selectionStart ?? this.modele.corps.length;
     this.modele.corps = `${this.modele.corps.slice(0, debut)}{${mot}}${this.modele.corps.slice(champ.selectionEnd ?? debut)}`;
     champ.focus();
+  }
+
+  retirerMaquette(modele: ModeleDto): void {
+    confirmer('Revenir à la mise en page de DoniSo ?', 'Revenir', 'Les places réglées sur cette maquette seront perdues. Les documents déjà édités ne changent pas.')
+      .subscribe(() => (modele.maquette = null));
   }
 
   apercu(): void {

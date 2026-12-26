@@ -15,6 +15,39 @@ export interface ReglageDiplomeDto {
   mentions: MentionDto[];
 }
 
+/** Dessin importé par l'université. Tailles en millimètres. */
+export interface FondDto {
+  id: string;
+  nom: string;
+  largeur: number;
+  hauteur: number;
+}
+
+/** Un texte placé sur la feuille, ou le QR code. Places en millimètres depuis le coin haut gauche, taille en points. */
+export interface ZoneDto {
+  qr: boolean;
+  texte: string;
+  x: number;
+  y: number;
+  largeur: number;
+  taille: number;
+  police: 'TIMES' | 'HELVETICA' | 'COURIER';
+  gras: boolean;
+  italique: boolean;
+  couleur: string;
+  alignement: 'GAUCHE' | 'CENTRE' | 'DROITE';
+  /** Réduire le texte au lieu d'aller à la ligne. */
+  uneLigne: boolean;
+}
+
+export interface MaquetteDto {
+  fondId: string;
+  /** Faux si les feuilles sont déjà imprimées. */
+  imprimerFond: boolean;
+  zones: ZoneDto[];
+  fond: FondDto | null;
+}
+
 export interface ModeleDto {
   type: TypeDocument;
   entete: string | null;
@@ -25,6 +58,8 @@ export interface ModeleDto {
   secondSignataire: string | null;
   secondeFonction: string | null;
   paysage: boolean;
+  /** Absente : DoniSo met le document en page. */
+  maquette: MaquetteDto | null;
   validePar: string | null;
   /** Absent : texte proposé par DoniSo, pas encore validé. */
   valideLe: string | null;
@@ -34,6 +69,8 @@ export interface ParametresDto {
   reglage: ReglageDiplomeDto;
   modeles: ModeleDto[];
   mots: string[];
+  /** S'ajoutent aux mots sur une maquette importée. */
+  motsMaquette: string[];
 }
 
 export interface SemestreDiplomeDto {

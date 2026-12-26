@@ -43,9 +43,13 @@
     </div>
     @if (modele; as m) {
       <p>@if (m.valideLe) { Validé le {{ m.valideLe | date: 'dd/MM/yyyy' }}@if (m.validePar) { par {{ m.validePar }}}. Les documents déjà édités gardent leur texte. }
-        @else { DoniSo propose ce texte. Ajoutez le signataire, adaptez le reste, puis validez. }</p>
+        @else { DoniSo propose une mise en page. Ajoutez le signataire, adaptez le reste, puis validez. }</p>
       <form #f="ngForm" (ngSubmit)="valider()">
         <fieldset [disabled]="!scolarite.estDirection">
+          @if (m.type !== 'SUPPLEMENT' && (m.maquette || scolarite.estDirection)) {
+            <app-maquette-document [modele]="m" [(maquette)]="m.maquette" [mots]="motsMaquette" [modifiable]="scolarite.estDirection"></app-maquette-document>
+          }
+          @if (!m.maquette) {
           <div class="row">
             <div class="col-md-6 mb-3"><label class="form-label" for="mEntete">En-tête</label>
               <textarea id="mEntete" name="entete" class="form-control" rows="3" maxlength="500" [(ngModel)]="m.entete" placeholder="Pays, devise, ministère…"></textarea>
@@ -61,6 +65,7 @@
             }
             <small class="text-muted">@if (m.type === 'SUPPLEMENT') { Le parcours, les crédits et les compétences s'ajoutent tout seuls. }
               @else { DoniSo remplace les mots entre accolades. Une ligne dont l'information manque ne s'imprime pas. Une ligne qui commence par # s'écrit en grand. }</small></div>
+          }
           <div class="row">
             <div class="col-md-6 mb-3"><label class="form-label" for="mSignataire">Signataire *</label><input id="mSignataire" name="signataire" class="form-control" [(ngModel)]="m.signataire" required maxlength="120"></div>
             <div class="col-md-6 mb-3"><label class="form-label" for="mFonction">Sa fonction *</label><input id="mFonction" name="fonction" class="form-control" [(ngModel)]="m.fonction" required maxlength="120" placeholder="Le Recteur"></div>
@@ -70,6 +75,7 @@
           @if (scolarite.estDirection) {
             <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid">Valider ce modèle</button>
             <button type="button" class="btn btn-outline-secondary" [disabled]="f.invalid" (click)="apercu()">Voir un exemple</button>
+            @if (m.maquette) { <button type="button" class="btn btn-link" (click)="retirerMaquette(m)">Revenir à la mise en page de DoniSo</button> }
           }
         </fieldset>
       </form>

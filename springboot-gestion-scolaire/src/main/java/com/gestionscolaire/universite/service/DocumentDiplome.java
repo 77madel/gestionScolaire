@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Attestations, diplômes et suppléments en PDF, un document après l'autre. */
@@ -44,13 +46,16 @@ final class DocumentDiplome {
     record Feuille(String numero, String code, String adresse, String verification, LocalDateTime emisLe, ContenuDocument contenu, TypeDocument type) {
     }
 
-    static PlanningService.Document generer(List<Feuille> feuilles, File logo, String nom) {
-        try (PDDocument document = new PDDocument(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
+    /** maquettes : donne le PDF d'une maquette importée. */
+    static PlanningService.Document generer(List<Feuille> feuilles, File logo, Function<UUID, byte[]> maquettes, String nom) {
+        try (PDDocument document = new PDDocument(); DessinMaquette dessin = new DessinMaquette(document, maquettes); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
             PDImageXObject image = logo == null ? null : PDImageXObject.createFromFileByContent(logo, document);
             for (Feuille f : feuilles) {
                 PDImageXObject qr = PDImageXObject.createFromByteArray(document, QrCodeGenerator.genererPng(f.adresse(), 300, 1), "qr");
                 if (f.type() == TypeDocument.SUPPLEMENT) {
                     supplement(document, f, qr);
+                } else if (f.contenu().maquette() != null) {
+                    dessin.page(f, qr);
                 } else {
                     page(document, f, qr, image);
                 }

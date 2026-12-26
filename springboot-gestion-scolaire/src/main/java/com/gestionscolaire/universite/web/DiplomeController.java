@@ -4,6 +4,7 @@ import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.model.TypeDocument;
 import com.gestionscolaire.universite.service.DiplomeService;
+import com.gestionscolaire.universite.service.FondsDocument;
 import com.gestionscolaire.universite.service.ModelesDiplome;
 import com.gestionscolaire.universite.service.PlanningService;
 import com.gestionscolaire.universite.web.DiplomeDtos.*;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +38,7 @@ public class DiplomeController {
 
     private final DiplomeService diplomes;
     private final ModelesDiplome modeles;
+    private final FondsDocument fonds;
 
     // --- Règles et modèles ---
 
@@ -57,6 +60,16 @@ public class DiplomeController {
     @PostMapping("/diplomes/modeles/apercu")
     public ResponseEntity<byte[]> apercu(@Valid @RequestBody ModeleDto dto) {
         return pdf(diplomes.apercu(dto));
+    }
+
+    @PostMapping("/diplomes/modeles/fonds")
+    public FondDto deposerFond(@RequestParam MultipartFile fichier) {
+        return fonds.deposer(fichier);
+    }
+
+    @GetMapping(value = "/diplomes/modeles/fonds/{id}/image", produces = MediaType.IMAGE_PNG_VALUE)
+    public byte[] imageFond(@PathVariable UUID id) {
+        return fonds.fond(id).getImage();
     }
 
     @PutMapping("/diplomes/formations/{id}/competences")

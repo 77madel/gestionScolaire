@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CandidatsDto, DocumentDto, ModeleDto, MonDocumentDto, ParametresDto, ReconnaissanceDto, ReglageDiplomeDto, RegistreDto, TypeDocument } from './diplomes.model';
+import { CandidatsDto, DocumentDto, FondDto, ModeleDto, MonDocumentDto, ParametresDto, ReconnaissanceDto, ReglageDiplomeDto, RegistreDto, TypeDocument } from './diplomes.model';
 
 /** API des attestations, des diplômes et de leur registre. */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +26,16 @@ export class DiplomesService {
 
   apercu(modele: ModeleDto): Observable<Blob> {
     return this.http.post(`${this.base}/modeles/apercu`, modele, { responseType: 'blob' });
+  }
+
+  deposerFond(fichier: File): Observable<FondDto> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.post<FondDto>(`${this.base}/modeles/fonds`, corps);
+  }
+
+  imageFond(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/modeles/fonds/${id}/image`, { responseType: 'blob' });
   }
 
   candidats(annee: string, formation: string): Observable<CandidatsDto> {

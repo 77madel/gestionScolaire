@@ -1,8 +1,11 @@
 package com.gestionscolaire.universite.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Diplome;
+import com.gestionscolaire.universite.model.FondDocument;
 import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.ModeleDocument;
 import com.gestionscolaire.universite.model.MoyenneSur;
@@ -10,10 +13,13 @@ import com.gestionscolaire.universite.model.ReglageDiplome;
 import com.gestionscolaire.universite.model.TypeDocument;
 import com.gestionscolaire.universite.repository.ModeleDocumentRepository;
 import com.gestionscolaire.universite.repository.ReglageDiplomeRepository;
+import com.gestionscolaire.universite.web.DiplomeDtos.FondDto;
+import com.gestionscolaire.universite.web.DiplomeDtos.MaquetteDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.MentionDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.ModeleDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.ParametresDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.ReglageDiplomeDto;
+import com.gestionscolaire.universite.web.DiplomeDtos.ZoneDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +37,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Règles des diplômes et textes des documents, que chaque université adapte sans développeur (EF-DIP-02). */
 @Service
@@ -41,6 +48,7 @@ public class ModelesDiplome {
     /** Ce qu'un modèle peut contenir entre accolades. */
     static final List<String> MOTS = List.of("nom", "prenom", "ne", "date_naissance", "lieu_naissance", "matricule", "diplome", "formation", "domaine", "mention_formation",
             "specialite", "mention", "moyenne", "credits", "annee", "date_obtention", "universite");
+    private static final List<String> MOTS_MAQUETTE = Stream.concat(MOTS.stream(), DessinMaquette.MOTS.stream()).toList();
     private static final Pattern MOT = Pattern.compile("\\{([^{}]*)}");
 
     private static final String CORPS_ATTESTATION = """
@@ -72,12 +80,14 @@ public class ModelesDiplome {
 
     private final ReglageDiplomeRepository reglageRepository;
     private final ModeleDocumentRepository modeleRepository;
+    private final FondsDocument fonds;
     private final ContexteUniversite contexte;
+    private final ObjectMapper json;
 
     @Transactional(readOnly = true)
     public ParametresDto parametres() {
         Map<TypeDocument, ModeleDocument> modeles = valides();
-        return new ParametresDto(reglage(), Arrays.stream(TypeDocument.values()).map(t -> modeles.containsKey(t) ? toDto(modeles.get(t)) : propose(t)).toList(), MOTS);
+        return new ParametresDto(reglage(), Arrays.stream(TypeDocument.values()).map(t -> modeles.containsKey(t) ? pourEcran(modeles.get(t)) : propose(t)).toList(), MOTS, DessinMaquette.MOTS);
     }
 
     Map<TypeDocument, ModeleDocument> valides() {
@@ -93,7 +103,7 @@ public class ModelesDiplome {
             case ATTESTATION -> CORPS_ATTESTATION;
             case DIPLOME -> CORPS_DIPLOME;
             case SUPPLEMENT -> CORPS_SUPPLEMENT;
-        }, "", "", null, null, type == TypeDocument.DIPLOME, null, null);
+        }, "", "", null, null, type == TypeDocument.DIPLOME, null, null, null);
     }
 
     // --- Règles ---
@@ -146,7 +156,7 @@ public class ModelesDiplome {
     public ParametresDto valider(ModeleDto dto) {
         ModeleDto verifie = verifier(dto);
         ModeleDocument modele = Optional.ofNullable(valides().get(dto.type())).orElseGet(() -> ModeleDocument.builder().type(dto.type()).build());
-        String avant = modele.getId() == null ? null : modele.getTitre() + "\n" + modele.getCorps() + "\n" + modele.getSignataire();
+        String avant = modele.getId() == null ? null : decrire(modele);
         modele.setEntete(verifie.entete());
         modele.setTitre(verifie.titre());
         modele.setCorps(verifie.corps());
@@ -155,22 +165,22 @@ public class ModelesDiplome {
         modele.setSecondSignataire(verifie.secondSignataire());
         modele.setSecondeFonction(verifie.secondeFonction());
         modele.setPaysage(verifie.paysage());
+        modele.setFondId(verifie.maquette() == null ? null : verifie.maquette().fondId());
+        modele.setMaquette(verifie.maquette() == null ? null : ecrire(verifie.maquette()));
         modele.setValideParId(contexte.utilisateurId());
         modele.setValideLe(LocalDateTime.now());
         modele = modeleRepository.saveAndFlush(modele);
-        contexte.tracer("VALIDATION_MODELE", "ModeleDocument", modele.getId(), avant, modele.getTitre() + "\n" + modele.getCorps() + "\n" + modele.getSignataire());
+        contexte.tracer("VALIDATION_MODELE", "ModeleDocument", modele.getId(), avant, decrire(modele));
         return parametres();
     }
 
     /** Un modèle prêt à servir : mots connus, signataires complets. */
-    static ModeleDto verifier(ModeleDto dto) {
-        Matcher mots = MOT.matcher(dto.corps());
-        while (mots.find()) {
-            if (!MOTS.contains(mots.group(1))) {
-                throw new RegleGestionException("DoniSo ne connaît pas {" + mots.group(1) + "}. Choisissez un mot de la liste.");
-            }
+    ModeleDto verifier(ModeleDto dto) {
+        MaquetteDto maquette = dto.maquette() == null ? null : verifier(dto.type(), dto.maquette());
+        if (maquette == null) {
+            verifierMots(dto.corps(), MOTS);
         }
-        if (dto.type() != TypeDocument.SUPPLEMENT && !(dto.corps().contains("{nom}") && dto.corps().contains("{diplome}"))) {
+        if (maquette == null && dto.type() != TypeDocument.SUPPLEMENT && !(dto.corps().contains("{nom}") && dto.corps().contains("{diplome}"))) {
             throw new RegleGestionException("Le texte doit contenir au moins {nom} et {diplome}.");
         }
         String second = AdmissionService.vide(dto.secondSignataire());
@@ -179,11 +189,84 @@ public class ModelesDiplome {
             throw new RegleGestionException("Indiquez le nom et la fonction du second signataire, ou aucun des deux.");
         }
         return new ModeleDto(dto.type(), AdmissionService.vide(dto.entete()), dto.titre().trim(), dto.corps().trim(), dto.signataire().trim(), dto.fonction().trim(), second, fonction,
-                dto.type() != TypeDocument.SUPPLEMENT && dto.paysage(), null, null);
+                dto.type() != TypeDocument.SUPPLEMENT && dto.paysage(), maquette, null, null);
+    }
+
+    private static void verifierMots(String texte, List<String> connus) {
+        Matcher mots = MOT.matcher(texte);
+        while (mots.find()) {
+            if (!connus.contains(mots.group(1))) {
+                throw new RegleGestionException("DoniSo ne connaît pas {" + mots.group(1) + "}. Choisissez un mot de la liste.");
+            }
+        }
+    }
+
+    /** Une maquette prête à servir : tout tient sur la feuille, et le document reste vérifiable. */
+    private MaquetteDto verifier(TypeDocument type, MaquetteDto maquette) {
+        if (type == TypeDocument.SUPPLEMENT) {
+            throw new RegleGestionException("Le supplément a plusieurs pages : DoniSo le met en page lui-même.");
+        }
+        FondDocument fond = fonds.fond(maquette.fondId());
+        for (ZoneDto z : maquette.zones()) {
+            if (!z.qr()) {
+                if (AdmissionService.vide(z.texte()) == null) {
+                    throw new RegleGestionException("Un texte de la maquette est vide : remplissez-le ou retirez-le.");
+                }
+                verifierMots(z.texte(), MOTS_MAQUETTE);
+            }
+            double bas = z.y() + (z.qr() ? z.largeur() : z.taille() / FondsDocument.POINT);
+            // Un dixième de millimètre près : les tailles sont arrondies.
+            if (z.x() + z.largeur() > fond.getLargeur().doubleValue() + 0.1 || bas > fond.getHauteur().doubleValue() + 0.1) {
+                throw new RegleGestionException((z.qr() ? "Le QR code" : "« " + z.texte().lines().findFirst().orElse("").trim() + " »") + " sort de la feuille.");
+            }
+        }
+        String textes = maquette.zones().stream().filter(z -> !z.qr()).map(ZoneDto::texte).collect(Collectors.joining("\n"));
+        if (!textes.contains("{nom}") || !textes.contains("{numero}") || !textes.contains("{diplome}") && !textes.contains("{formation}")) {
+            throw new RegleGestionException("La maquette doit porter au moins {nom}, {numero}, et {diplome} ou {formation}.");
+        }
+        List<ZoneDto> qr = maquette.zones().stream().filter(ZoneDto::qr).toList();
+        if (qr.size() != 1 || qr.get(0).largeur() < 15) {
+            throw new RegleGestionException("Placez un QR code d'au moins 15 mm de côté : il sert à vérifier le document.");
+        }
+        return new MaquetteDto(maquette.fondId(), maquette.imprimerFond(), maquette.zones(), null);
+    }
+
+    private static String decrire(ModeleDocument m) {
+        return (m.getMaquette() == null ? m.getTitre() + "\n" + m.getCorps() : "maquette " + m.getMaquette()) + "\n" + m.getSignataire();
+    }
+
+    private String ecrire(MaquetteDto maquette) {
+        try {
+            return json.writeValueAsString(maquette);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private MaquetteDto lire(ModeleDocument m) {
+        if (m.getMaquette() == null) {
+            return null;
+        }
+        try {
+            return json.readValue(m.getMaquette(), MaquetteDto.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Avec la taille et le nom de la maquette, dont l'écran a besoin. */
+    private ModeleDto pourEcran(ModeleDocument modele) {
+        ModeleDto m = toDto(modele);
+        if (m.maquette() == null) {
+            return m;
+        }
+        FondDocument f = fonds.fond(modele.getFondId());
+        return new ModeleDto(m.type(), m.entete(), m.titre(), m.corps(), m.signataire(), m.fonction(), m.secondSignataire(), m.secondeFonction(), m.paysage(),
+                new MaquetteDto(f.getId(), m.maquette().imprimerFond(), m.maquette().zones(), new FondDto(f.getId(), f.getNom(), f.getLargeur(), f.getHauteur())), m.validePar(), m.valideLe());
     }
 
     ModeleDto toDto(ModeleDocument m) {
-        return new ModeleDto(m.getType(), m.getEntete(), m.getTitre(), m.getCorps(), m.getSignataire(), m.getFonction(), m.getSecondSignataire(), m.getSecondeFonction(), m.isPaysage(),
+        return new ModeleDto(m.getType(), m.getEntete(), m.getTitre(), m.getCorps(), m.getSignataire(), m.getFonction(), m.getSecondSignataire(), m.getSecondeFonction(), m.isPaysage(), lire(m),
                 contexte.nomComplet(m.getValideParId()), m.getValideLe());
     }
 

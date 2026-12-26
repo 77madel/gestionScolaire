@@ -52,6 +52,14 @@ public class ModeleDocument extends EntiteEtablissement {
     @Column(name = "paysage", nullable = false)
     private boolean paysage;
 
+    /** Maquette importée ; absente si DoniSo met le document en page. */
+    @Column(name = "fond_id")
+    private UUID fondId;
+
+    /** Place des textes sur la maquette, en JSON. */
+    @Column(name = "maquette")
+    private String maquette;
+
     @Column(name = "valide_par_id")
     private UUID valideParId;
 
