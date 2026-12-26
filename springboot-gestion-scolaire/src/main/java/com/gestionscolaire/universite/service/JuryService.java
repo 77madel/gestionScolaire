@@ -13,6 +13,8 @@ import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.DecisionJury;
+import com.gestionscolaire.universite.model.DocumentOfficiel;
+import com.gestionscolaire.universite.model.EtatDocument;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Jury;
 import com.gestionscolaire.universite.model.JuryDecision;
@@ -26,6 +28,7 @@ import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.StatutCorrection;
 import com.gestionscolaire.universite.model.StatutJury;
 import com.gestionscolaire.universite.repository.CorrectionNoteRepository;
+import com.gestionscolaire.universite.repository.DocumentOfficielRepository;
 import com.gestionscolaire.universite.repository.JuryDecisionRepository;
 import com.gestionscolaire.universite.repository.JuryMembreRepository;
 import com.gestionscolaire.universite.repository.JuryPointRepository;
@@ -95,6 +98,7 @@ public class JuryService {
     private final JuryDecisionRepository decisionRepository;
     private final ProcesVerbalRepository pvRepository;
     private final LigneProcesVerbalRepository ligneRepository;
+    private final DocumentOfficielRepository documentRepository;
     private final CorrectionNoteRepository correctionRepository;
     private final MaquetteRepository maquetteRepository;
     private final UeRepository ueRepository;
@@ -542,6 +546,12 @@ public class JuryService {
                     });
         }
         ProcesVerbal pv = pvEnVigueur(id);
+        List<String> delivres = documentRepository.findByEleveIdInAndEtat(ligneRepository.findByPvId(pv.getId()).stream().map(LigneProcesVerbal::getEleveId).toList(), EtatDocument.VALIDE).stream()
+                .filter(d -> d.getFormationId().equals(jury.getFormationId())).map(DocumentOfficiel::getNumero).sorted().toList();
+        if (!delivres.isEmpty()) {
+            throw new RegleGestionException("Des diplômes ou des attestations s'appuient sur ce procès-verbal : annulez d'abord " + String.join(", ", delivres.subList(0, Math.min(5, delivres.size())))
+                    + (delivres.size() > 5 ? "..." : "."));
+        }
         pv.setEnVigueur(false);
         pvRepository.saveAndFlush(pv);
         jury.setStatut(StatutJury.PREPARE);

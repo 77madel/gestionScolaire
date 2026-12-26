@@ -443,9 +443,10 @@ export interface CartesDto {
 }
 
 export type TypeDepart = 'SORTIE' | 'SUSPENSION';
-export type MotifDepart = 'ABANDON' | 'TRANSFERT' | 'EXCLUSION' | 'DECES';
+export type MotifDepart = 'DIPLOME' | 'ABANDON' | 'TRANSFERT' | 'EXCLUSION' | 'DECES';
 
 export const LIBELLES_MOTIF_DEPART: Record<MotifDepart, string> = {
+  DIPLOME: 'Diplômé',
   ABANDON: 'Abandon',
   TRANSFERT: 'Transfert vers un autre établissement',
   EXCLUSION: 'Exclusion',

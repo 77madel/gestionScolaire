@@ -11,11 +11,14 @@ import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
 import com.gestionscolaire.universite.model.Depart;
+import com.gestionscolaire.universite.model.EtatDocument;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.MotifDepart;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.TypeDepart;
+import com.gestionscolaire.universite.model.TypeDocument;
 import com.gestionscolaire.universite.repository.DepartRepository;
+import com.gestionscolaire.universite.repository.DocumentOfficielRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.web.DepartDtos.DepartDto;
 import com.gestionscolaire.universite.web.DepartDtos.DepartSaisieDto;
@@ -53,6 +56,7 @@ public class DepartService {
     private final DepartRepository departRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final EleveRepository eleveRepository;
+    private final DocumentOfficielRepository documentRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final EleveService eleveService;
     private final AnneeUniversitaireService anneeService;
@@ -89,6 +93,9 @@ public class DepartService {
         InscriptionUniversitaire derniere = derniereInscription(eleve.getId())
                 .orElseThrow(() -> new RegleGestionException("Cet étudiant n'a aucune inscription."));
         verifier(dto, premierJour(derniere, eleve.getId()));
+        if (dto.motif() == MotifDepart.DIPLOME && documentRepository.findByEleveIdInAndEtat(List.of(eleve.getId()), EtatDocument.VALIDE).stream().noneMatch(d -> d.getType() == TypeDocument.DIPLOME)) {
+            throw new RegleGestionException("Aucun diplôme de cet étudiant n'est au registre.");
+        }
 
         boolean sortie = dto.type() == TypeDepart.SORTIE;
         Depart depart = departRepository.saveAndFlush(Depart.builder().eleveId(eleve.getId()).type(dto.type()).motif(dto.motif())

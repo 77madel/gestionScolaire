@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_jury') IS NULL THEN
+    IF to_regclass('univ_document_officiel') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -409,6 +409,58 @@ BEGIN
     SELECT univ, annee, id, 1, 1, 'PREPARE', responsable FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;
     INSERT INTO univ_jury_membre (etablissement_id, jury_id, utilisateur_id)
     SELECT univ, cible, id FROM utilisateur WHERE etablissement_id = univ AND login IN ('direction.demo', 'enseignant.demo');
+
+    -- 14. Quatre étudiants ont fini la licence en gestion l'année précédente ---------------------------------------
+    -- 46 est prêt, 47 attend le quitus de la bibliothèque, 48 doit encore des frais, 49 a ses deux premières années à faire reconnaître.
+    CREATE TEMP TABLE d_diplome ON COMMIT DROP AS
+    SELECT x.*, gen_random_uuid() AS id, gen_random_uuid() AS inscription, 'DEMO-' || lpad(num::text, 4, '0') AS matricule
+    FROM (VALUES (46, 'Diarra', 'Aïssata', 'F', 14.5), (47, 'Coulibaly', 'Moussa', 'M', 12.25), (48, 'Sangaré', 'Kadiatou', 'F', 11), (49, 'Touré', 'Seydou', 'M', 13)) AS x (num, nom, prenom, sexe, moyenne);
+    INSERT INTO eleve (id, etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
+    SELECT id, univ, matricule, nom, prenom, make_date(premiere - 23, num % 12 + 1, num % 28 + 1), 'Bamako', sexe, 'Bamako', 'ACTIF', 'VALIDE', make_date(premiere - 1, 10, 1) FROM d_diplome;
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    SELECT univ, nom, prenom, 'diplome.demo', hache, 'ELEVE', now() FROM d_diplome WHERE num = 46 RETURNING id INTO compte;
+    UPDATE eleve SET utilisateur_id = compte WHERE id = (SELECT id FROM d_diplome WHERE num = 46);
+    INSERT INTO univ_inscription (id, etablissement_id, annee_id, formation_id, maquette_id, eleve_id, niveau, type, statut, date_inscription, justification, montant, minimum, validee_par_id, validee_le)
+    SELECT d.inscription, univ, precedente, f.id, f.maquette, d.id, 3, 'REPRISE', 'VALIDEE', make_date(premiere - 1, 10, 5), 'Données de test', 150000, 50000, scolarite, make_date(premiere - 1, 10, 5)
+    FROM d_diplome d JOIN d_formation f ON f.code = 'L-GEST';
+    INSERT INTO univ_inscription_ue (etablissement_id, inscription_id, ue_id)
+    SELECT univ, d.inscription, c.ue FROM d_diplome d JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre IN (5, 6) AND c.rang <= 5;
+    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, date_versement, recu_par_id)
+    SELECT univ, inscription, 'V-' || premiere - 1 || '-' || lpad((num - 45)::text, 5, '0'), CASE num WHEN 48 THEN 125000 ELSE 150000 END, 'ESPECES', make_date(premiere - 1, 10, 5) + time '09:30', scolarite FROM d_diplome;
+    FOR sem IN 5..6 LOOP
+        INSERT INTO univ_jury (etablissement_id, annee_id, formation_id, semestre, session, statut, president_id, ouvert_le)
+        SELECT univ, precedente, id, sem, 1, 'SIGNE', responsable, make_date(premiere, CASE sem WHEN 5 THEN 2 ELSE 7 END, 16) + time '09:00' FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;
+        INSERT INTO univ_jury_membre (etablissement_id, jury_id, utilisateur_id) VALUES (univ, cible, direction);
+        INSERT INTO univ_pv (etablissement_id, jury_id, version, numero, entete, signe_le, signe_par_id, en_vigueur, publication_le, prevenus)
+        SELECT univ, cible, 1, 'PV-' || premiere || '-' || lpad((sem - 4)::text, 5, '0'),
+               json_build_object('universite', 'Université de démonstration', 'formation', 'Licence en gestion', 'annee', premiere - 1 || '-' || premiere, 'semestre', sem, 'session', 1, 'ouvertLe', j.ouvert_le,
+                                 'president', 'Oumar Keïta', 'membres', json_build_array('Aminata Traoré'), 'regles', json_build_array())::text,
+               j.ouvert_le + interval '2 hours', responsable, true, j.ouvert_le + interval '3 hours', true
+        FROM univ_jury j WHERE j.id = cible RETURNING id INTO compte;
+        INSERT INTO univ_pv_ligne (etablissement_id, pv_id, inscription_id, eleve_id, decision, detail)
+        SELECT univ, compte, d.inscription, d.id, 'VALIDE',
+               json_build_object('inscriptionId', d.inscription, 'matricule', d.matricule, 'nom', d.nom, 'prenom', d.prenom, 'points', json_build_array(), 'manquants', 0, 'proposee', 'VALIDE', 'decision', 'VALIDE',
+                                 'resultat', json_build_object('moyenne', d.moyenne, 'creditsAcquis', 30, 'credits', 30, 'complet', true, 'ues',
+                                                               (SELECT json_agg(json_build_object('ueId', c.ue, 'code', 'GES' || sem || '0' || c.rang, 'intitule', c.intitule, 'credits', 6, 'moyenne', d.moyenne,
+                                                                                                  'etat', 'VALIDEE', 'ecs', json_build_array()) ORDER BY c.rang)
+                                                                FROM d_cours c WHERE c.formation = 'L-GEST' AND c.semestre = sem AND c.rang <= 5)))::text
+        FROM d_diplome d;
+    END LOOP;
+    INSERT INTO univ_semestre_reconnu (etablissement_id, eleve_id, formation_id, semestre, moyenne, reference, reconnu_le, reconnu_par_id)
+    SELECT univ, d.id, f.id, x.semestre, d.moyenne, 'Relevés papier des deux premières années', now(), responsable
+    FROM d_diplome d JOIN d_formation f ON f.code = 'L-GEST' CROSS JOIN generate_series(1, 4) AS x(semestre) WHERE d.num <> 49;
+    INSERT INTO univ_quitus (etablissement_id, eleve_id, formation_id, service, donne_le, enregistre_par_id)
+    SELECT univ, d.id, f.id, 'Bibliothèque', now(), scolarite FROM d_diplome d JOIN d_formation f ON f.code = 'L-GEST' WHERE d.num <> 47;
+    UPDATE univ_formation SET competences = E'Tenir et analyser la comptabilité d''une entreprise.\nPréparer un budget et suivre la trésorerie.\nPrésenter un dossier de gestion à l''oral et à l''écrit.'
+    WHERE id = (SELECT id FROM d_formation WHERE code = 'L-GEST');
+    -- Les modèles de l'attestation et du diplôme sont validés ; celui du supplément reste à valider.
+    INSERT INTO univ_modele_document (etablissement_id, type, entete, titre, corps, signataire, fonction, paysage, valide_par_id, valide_le)
+    VALUES (univ, 'ATTESTATION', E'République du Mali\nUn Peuple, Un But, Une Foi', 'ATTESTATION DE RÉUSSITE',
+            E'L''université atteste que\n# {prenom} {nom}\n{ne} le {date_naissance} à {lieu_naissance}\nmatricule {matricule}\na obtenu le diplôme de\n# {diplome}\n{formation}\nDomaine : {domaine}\nAnnée académique {annee}, {credits} crédits\nMention : {mention}\nCette attestation est délivrée pour servir et valoir ce que de droit.',
+            'Aminata Traoré', 'La Directrice', false, direction, now()),
+           (univ, 'DIPLOME', E'République du Mali\nUn Peuple, Un But, Une Foi', 'DIPLÔME',
+            E'Vu les procès-verbaux des jurys, le diplôme de\n# {diplome}\n{formation}\nDomaine : {domaine}\nest décerné à\n# {prenom} {nom}\n{ne} le {date_naissance} à {lieu_naissance}\nau titre de l''année académique {annee}\nMention : {mention}',
+            'Aminata Traoré', 'La Directrice', true, direction, now());
 END
 $demo$;
 

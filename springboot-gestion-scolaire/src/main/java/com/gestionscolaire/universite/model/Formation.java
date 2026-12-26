@@ -48,4 +48,8 @@ public class Formation extends EntiteEtablissement {
 
     @Column(nullable = false)
     private boolean archivee;
+
+    /** Ce que le diplômé sait faire : le supplément au diplôme le reprend. */
+    @Column(length = 3000)
+    private String competences;
 }

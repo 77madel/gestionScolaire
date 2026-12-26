@@ -1,0 +1,105 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+  <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="charger()" aria-label="Formation">
+    @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+  </select>
+</div>
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+@if (donnees; as d) {
+  @if (!d.modeles.length) {
+    <div class="alert alert-warning">Aucun document ne peut encore être édité : la direction doit d'abord valider les modèles.
+      @if (scolarite.estDirection) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="modeles.emit()">Voir les modèles</button> }</div>
+  }
+  @if (d.candidats.length) {
+    <div class="carte-arrondie mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <strong class="me-auto">{{ prets }} {{ prets > 1 ? 'dossiers prêts' : 'dossier prêt' }} sur {{ d.candidats.length }}</strong>
+        <select class="form-select w-auto" [(ngModel)]="vue" aria-label="Dossiers affichés"><option value="tous">Tous les dossiers</option><option value="prets">Dossiers prêts</option><option value="bloques">Dossiers incomplets</option></select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top">
+        <label class="me-2"><input type="checkbox" class="form-check-input me-1" [checked]="tousCoches" (change)="cocherTout()"> Tout cocher</label>
+        @if (choisis.length) {
+          <span class="text-muted">{{ choisis.length }} {{ choisis.length > 1 ? 'étudiants cochés' : 'étudiant coché' }}</span>
+          @if (scolarite.peutGerer) {
+            @for (s of services; track s) { <button type="button" class="btn-pill btn-pill--contour" (click)="noterQuitus(choisis, s, true)">Quitus reçu : {{ s }}</button> }
+          }
+          @if (peutReconnaitre(choisis)) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirReconnaissance()">Reconnaître des semestres</button> }
+          @if (scolarite.peutGerer) {
+            <span class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+              <select class="form-select w-auto" [(ngModel)]="type" aria-label="Document à éditer">
+                @for (t of listeTypes; track t) { <option [value]="t" [disabled]="!d.modeles.includes(t)">{{ types[t] }}{{ d.modeles.includes(t) ? '' : ' (modèle à valider)' }}</option> }
+              </select>
+              <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe || !imprimables.length || !d.modeles.includes(type)" (click)="editer()"><i-feather name="printer" class="icon-16"></i-feather> Éditer pour {{ imprimables.length }}</button>
+            </span>
+          }
+        } @else { <span class="text-muted">Cochez des étudiants pour éditer leurs documents ou compléter leur dossier.</span> }
+      </div>
+
+      @if (reconnaissance; as r) {
+        <form #f="ngForm" class="mt-3 pt-3 border-top" (ngSubmit)="reconnaitre()">
+          <p class="mb-2">Semestres acquis avant DoniSo, ou dans une autre université. Un semestre déjà jugé ici n'apparaît pas.</p>
+          @if (r.semestres.length) {
+            <div class="d-flex flex-wrap gap-3 mb-3">
+              @for (s of r.semestres; track s.numero) { <label><input type="checkbox" class="form-check-input me-1" [name]="'s' + s.numero" [(ngModel)]="s.choisi"> Semestre {{ s.numero }}</label> }
+            </div>
+            <div class="row">
+              <div class="col-md-7 mb-3"><label class="form-label" for="rReference">Document qui le prouve *</label>
+                <input id="rReference" name="reference" class="form-control" [(ngModel)]="r.reference" required maxlength="200" placeholder="Relevé n° 12, procès-verbal, décision d'équivalence…"></div>
+              <div class="col-md-5 mb-3"><label class="form-label" for="rMoyenne">Moyenne de chaque semestre sur 20</label>
+                <input id="rMoyenne" name="moyenne" type="number" class="form-control" [(ngModel)]="r.moyenne" min="0" max="20" step="0.01">
+                <small class="text-muted">Sans elle, la mention ne sera pas calculée.</small></div>
+            </div>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !semestreChoisi || !r.reference.trim()">Reconnaître</button>
+          } @else { <p class="text-muted">Aucun semestre n'est à reconnaître pour tous les étudiants cochés.</p> }
+          <button type="button" class="btn btn-outline-secondary" (click)="reconnaissance = null">Annuler</button>
+        </form>
+      }
+    </div>
+
+    @for (c of affiches; track c.inscriptionId) {
+      <div class="carte-arrondie mb-2">
+        <div class="d-flex flex-wrap align-items-start gap-2">
+          <input type="checkbox" class="form-check-input mt-1" [checked]="coches.has(c.inscriptionId)" (change)="cocher(c)" [attr.aria-label]="'Choisir ' + c.prenom + ' ' + c.nom">
+          <div class="flex-grow-1">
+            <strong>{{ c.nom }} {{ c.prenom }}</strong> <small class="text-muted ms-1">{{ c.matricule }}</small><br>
+            <small>{{ c.credits }} crédits sur {{ c.requis }}@if (c.moyenne !== null) {, moyenne {{ c.moyenne | number: '1.2-2' }}}@if (c.mention) {, mention {{ c.mention }}}</small>
+          </div>
+          @if (c.bloquants.length) { <span class="badge-statut badge-statut--orange">{{ c.bloquants.length }} {{ c.bloquants.length > 1 ? 'points à régler' : 'point à régler' }}</span> }
+          @else { <span class="badge-statut badge-statut--vert">Dossier prêt</span> }
+        </div>
+        @if (c.bloquants.length) { <ul class="mb-0 mt-2">@for (b of c.bloquants; track b) { <li>{{ b }}</li> }</ul> }
+        <div class="d-flex flex-wrap gap-3 mt-2">
+          @for (q of c.quitus; track q.service) {
+            <label [title]="q.donneLe ? 'Noté par ' + q.par + ' le ' + (q.donneLe | date: 'dd/MM/yyyy') : ''"><input type="checkbox" class="form-check-input me-1" [checked]="q.donneLe" [disabled]="!scolarite.peutGerer" (click)="$event.preventDefault(); noterQuitus([c], q.service, !q.donneLe)"> Quitus {{ q.service }}</label>
+          }
+          @for (doc of c.documents; track doc.id) { <span class="badge-statut badge-statut--bleu">{{ types[doc.type] }} {{ doc.numero }}</span> }
+        </div>
+        @if (reconnus(c); as liste) {
+          @if (liste.length) {
+            <details class="mt-2"><summary class="small text-muted">{{ liste.length }} {{ liste.length > 1 ? 'semestres reconnus' : 'semestre reconnu' }}</summary>
+              @for (s of liste; track s.semestre) {
+                <small class="text-muted d-block">Semestre {{ s.semestre }}, {{ s.source?.toLowerCase() }}@if (s.moyenne !== null) {, moyenne {{ s.moyenne | number: '1.2-2' }}}.
+                  @if (scolarite.peutDecider) { <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="retirer(c, s)">Retirer</button> }</small>
+              }</details>
+          }
+        }
+      </div>
+    } @empty { <div class="carte-arrondie mb-3 text-muted">Aucun dossier pour ce choix.</div> }
+
+    <div class="carte-arrondie mt-3">
+      <h6>Compétences de la formation</h6>
+      @if (competences !== null) {
+        <form (ngSubmit)="enregistrerCompetences()">
+          <textarea class="form-control mb-2" name="competences" rows="5" maxlength="3000" [(ngModel)]="competences" aria-label="Compétences" placeholder="Une compétence par ligne"></textarea>
+          <button type="submit" class="btn btn-primary me-2">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="competences = null">Annuler</button>
+        </form>
+      } @else {
+        <p class="mb-2" style="white-space: pre-line">{{ d.competences || 'Pas encore décrites. Le supplément au diplôme en a besoin.' }}</p>
+        @if (scolarite.peutDecider) { <button type="button" class="btn-pill btn-pill--contour" (click)="competences = d.competences ?? ''">{{ d.competences ? 'Modifier' : 'Décrire les compétences' }}</button> }
+      }
+    </div>
+  } @else { <div class="carte-arrondie text-muted">Aucun étudiant n'est inscrit en dernière année de cette formation pour l'année choisie. Choisissez l'année où les étudiants ont fini.</div> }
+} @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

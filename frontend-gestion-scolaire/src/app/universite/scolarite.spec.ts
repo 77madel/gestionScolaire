@@ -207,7 +207,7 @@ describe('Scolarité université', () => {
     fixture.detectChanges();
     const page = fixture.componentInstance;
     expect(page.saisie).toEqual(jasmine.objectContaining({ type: null, motif: null, dateEffet: '' }));
-    expect(page.motifsPossibles).toEqual(['ABANDON', 'TRANSFERT', 'DECES']);
+    expect(page.motifsPossibles).toEqual(['DIPLOME', 'ABANDON', 'TRANSFERT', 'DECES']);
     expect(page.aDecider({ dateRetour: null, retourPrevu: '2020-01-01' } as DepartDto)).toBeTrue();
     expect(page.aDecider({ dateRetour: '2020-01-02', retourPrevu: '2020-01-01' } as DepartDto)).toBeFalse();
   });

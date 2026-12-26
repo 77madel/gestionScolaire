@@ -91,8 +91,9 @@ public class SecurityConfig {
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
-                // Contrôle d'une carte d'étudiant ou d'un relevé de notes : le QR code porte un code tiré au hasard, sans autre accès.
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**").permitAll()
+                // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
+                // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -244,6 +245,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/universite/jurys/*/rouvrir").hasRole(ADMIN)
                 .requestMatchers("/api/universite/jurys/**", "/api/universite/proces-verbaux/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers("/api/universite/releves").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Diplômes : la direction fixe les règles et les modèles, et annule ; elle reconnaît avec le responsable les semestres
+                // acquis ailleurs ; la scolarité édite et remet.
+                .requestMatchers("/api/universite/mes-documents").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.GET, "/api/universite/diplomes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/diplomes/reglage", "/api/universite/diplomes/modeles").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/diplomes/modeles/apercu", "/api/universite/diplomes/documents/*/annuler").hasRole(ADMIN)
+                .requestMatchers("/api/universite/diplomes/semestres-reconnus/**", "/api/universite/diplomes/formations/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/diplomes/**").hasAnyRole(ADMIN, SECRETARIAT)
                 // Examens : la scolarité, le responsable et la direction les organisent ; le surveillant a sa feuille d'émargement.
                 .requestMatchers("/api/universite/mes-surveillances").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/examens/*/emargement").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)

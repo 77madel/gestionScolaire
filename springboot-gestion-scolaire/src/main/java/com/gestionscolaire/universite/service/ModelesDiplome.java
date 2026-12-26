@@ -1,0 +1,211 @@
+package com.gestionscolaire.universite.service;
+
+import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.universite.model.Diplome;
+import com.gestionscolaire.universite.model.Formation;
+import com.gestionscolaire.universite.model.ModeleDocument;
+import com.gestionscolaire.universite.model.MoyenneSur;
+import com.gestionscolaire.universite.model.ReglageDiplome;
+import com.gestionscolaire.universite.model.TypeDocument;
+import com.gestionscolaire.universite.repository.ModeleDocumentRepository;
+import com.gestionscolaire.universite.repository.ReglageDiplomeRepository;
+import com.gestionscolaire.universite.web.DiplomeDtos.MentionDto;
+import com.gestionscolaire.universite.web.DiplomeDtos.ModeleDto;
+import com.gestionscolaire.universite.web.DiplomeDtos.ParametresDto;
+import com.gestionscolaire.universite.web.DiplomeDtos.ReglageDiplomeDto;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/** Règles des diplômes et textes des documents, que chaque université adapte sans développeur (EF-DIP-02). */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ModelesDiplome {
+
+    /** Ce qu'un modèle peut contenir entre accolades. */
+    static final List<String> MOTS = List.of("nom", "prenom", "ne", "date_naissance", "lieu_naissance", "matricule", "diplome", "formation", "domaine", "mention_formation",
+            "specialite", "mention", "moyenne", "credits", "annee", "date_obtention", "universite");
+    private static final Pattern MOT = Pattern.compile("\\{([^{}]*)}");
+
+    private static final String CORPS_ATTESTATION = """
+            L'université atteste que
+            # {prenom} {nom}
+            {ne} le {date_naissance} à {lieu_naissance}
+            matricule {matricule}
+            a obtenu le diplôme de
+            # {diplome}
+            {formation}
+            Domaine : {domaine}
+            Spécialité : {specialite}
+            Année académique {annee}, {credits} crédits
+            Mention : {mention}
+            Cette attestation est délivrée pour servir et valoir ce que de droit.""";
+    private static final String CORPS_DIPLOME = """
+            Vu les procès-verbaux des jurys, le diplôme de
+            # {diplome}
+            {formation}
+            Domaine : {domaine}
+            Spécialité : {specialite}
+            est décerné à
+            # {prenom} {nom}
+            {ne} le {date_naissance} à {lieu_naissance}
+            au titre de l'année académique {annee}
+            Mention : {mention}""";
+    private static final String CORPS_SUPPLEMENT = """
+            Ce document accompagne le diplôme. Il décrit le parcours, les crédits et les compétences de l'étudiant.""";
+
+    private final ReglageDiplomeRepository reglageRepository;
+    private final ModeleDocumentRepository modeleRepository;
+    private final ContexteUniversite contexte;
+
+    @Transactional(readOnly = true)
+    public ParametresDto parametres() {
+        Map<TypeDocument, ModeleDocument> modeles = valides();
+        return new ParametresDto(reglage(), Arrays.stream(TypeDocument.values()).map(t -> modeles.containsKey(t) ? toDto(modeles.get(t)) : propose(t)).toList(), MOTS);
+    }
+
+    Map<TypeDocument, ModeleDocument> valides() {
+        return modeleRepository.findByEtablissementId(TenantContext.get()).stream().collect(Collectors.toMap(ModeleDocument::getType, m -> m));
+    }
+
+    private static ModeleDto propose(TypeDocument type) {
+        return new ModeleDto(type, "", switch (type) {
+            case ATTESTATION -> "ATTESTATION DE RÉUSSITE";
+            case DIPLOME -> "DIPLÔME";
+            case SUPPLEMENT -> "SUPPLÉMENT AU DIPLÔME";
+        }, switch (type) {
+            case ATTESTATION -> CORPS_ATTESTATION;
+            case DIPLOME -> CORPS_DIPLOME;
+            case SUPPLEMENT -> CORPS_SUPPLEMENT;
+        }, "", "", null, null, type == TypeDocument.DIPLOME, null, null);
+    }
+
+    // --- Règles ---
+
+    ReglageDiplomeDto reglage() {
+        return reglageRepository.findById(TenantContext.get()).map(r -> new ReglageDiplomeDto(r.isSoldeExige(), r.getQuitus().lines().toList(), r.getMoyenneSur(),
+                r.getMentions().lines().map(l -> new MentionDto(l.substring(l.indexOf(' ') + 1), new BigDecimal(l.substring(0, l.indexOf(' '))))).toList()))
+                .orElseGet(() -> new ReglageDiplomeDto(true, List.of("Bibliothèque"), MoyenneSur.FORMATION, List.of(mention("Passable", 10), mention("Assez bien", 12), mention("Bien", 14),
+                        mention("Très bien", 16))));
+    }
+
+    private static MentionDto mention(String nom, int seuil) {
+        return new MentionDto(nom, BigDecimal.valueOf(seuil));
+    }
+
+    /** Vaut pour les prochains documents : ceux du registre ne changent pas. */
+    public ParametresDto regler(ReglageDiplomeDto dto) {
+        List<String> quitus = dto.quitus().stream().map(ModelesDiplome::uneLigne).toList();
+        if (new HashSet<>(quitus.stream().map(String::toLowerCase).toList()).size() < quitus.size()) {
+            throw new RegleGestionException("Un service n'apparaît qu'une fois dans la liste.");
+        }
+        if (new TreeSet<>(dto.mentions().stream().map(MentionDto::seuil).toList()).size() < dto.mentions().size()) {
+            throw new RegleGestionException("Deux mentions ne peuvent pas commencer à la même moyenne.");
+        }
+        String avant = decrire(reglage());
+        reglageRepository.saveAndFlush(ReglageDiplome.builder().etablissementId(TenantContext.get()).soldeExige(dto.soldeExige()).quitus(String.join("\n", quitus))
+                .moyenneSur(dto.moyenneSur()).mentions(dto.mentions().stream().sorted(Comparator.comparing(MentionDto::seuil))
+                        .map(m -> m.seuil().toPlainString() + " " + uneLigne(m.nom())).collect(Collectors.joining("\n"))).build());
+        contexte.tracer("REGLAGE_DIPLOMES", "Etablissement", TenantContext.get(), avant, decrire(reglage()));
+        return parametres();
+    }
+
+    private static String uneLigne(String texte) {
+        return texte.trim().replaceAll("\\s+", " ");
+    }
+
+    private static String decrire(ReglageDiplomeDto r) {
+        return "Frais payés " + (r.soldeExige() ? "exigés" : "non exigés") + " ; quitus : " + String.join(", ", r.quitus()) + " ; mention sur "
+                + (r.moyenneSur() == MoyenneSur.FORMATION ? "toute la formation" : "la dernière année") + " : "
+                + r.mentions().stream().map(m -> m.nom() + " à partir de " + m.seuil().toPlainString()).collect(Collectors.joining(", "));
+    }
+
+    /** Mention d'une moyenne : la plus haute atteinte ; absente sans moyenne. */
+    static String mention(BigDecimal moyenne, List<MentionDto> mentions) {
+        return moyenne == null ? null : mentions.stream().filter(m -> moyenne.compareTo(m.seuil()) >= 0).max(Comparator.comparing(MentionDto::seuil)).map(MentionDto::nom).orElse(null);
+    }
+
+    // --- Modèles ---
+
+    public ParametresDto valider(ModeleDto dto) {
+        ModeleDto verifie = verifier(dto);
+        ModeleDocument modele = Optional.ofNullable(valides().get(dto.type())).orElseGet(() -> ModeleDocument.builder().type(dto.type()).build());
+        String avant = modele.getId() == null ? null : modele.getTitre() + "\n" + modele.getCorps() + "\n" + modele.getSignataire();
+        modele.setEntete(verifie.entete());
+        modele.setTitre(verifie.titre());
+        modele.setCorps(verifie.corps());
+        modele.setSignataire(verifie.signataire());
+        modele.setFonction(verifie.fonction());
+        modele.setSecondSignataire(verifie.secondSignataire());
+        modele.setSecondeFonction(verifie.secondeFonction());
+        modele.setPaysage(verifie.paysage());
+        modele.setValideParId(contexte.utilisateurId());
+        modele.setValideLe(LocalDateTime.now());
+        modele = modeleRepository.saveAndFlush(modele);
+        contexte.tracer("VALIDATION_MODELE", "ModeleDocument", modele.getId(), avant, modele.getTitre() + "\n" + modele.getCorps() + "\n" + modele.getSignataire());
+        return parametres();
+    }
+
+    /** Un modèle prêt à servir : mots connus, signataires complets. */
+    static ModeleDto verifier(ModeleDto dto) {
+        Matcher mots = MOT.matcher(dto.corps());
+        while (mots.find()) {
+            if (!MOTS.contains(mots.group(1))) {
+                throw new RegleGestionException("DoniSo ne connaît pas {" + mots.group(1) + "}. Choisissez un mot de la liste.");
+            }
+        }
+        if (dto.type() != TypeDocument.SUPPLEMENT && !(dto.corps().contains("{nom}") && dto.corps().contains("{diplome}"))) {
+            throw new RegleGestionException("Le texte doit contenir au moins {nom} et {diplome}.");
+        }
+        String second = AdmissionService.vide(dto.secondSignataire());
+        String fonction = AdmissionService.vide(dto.secondeFonction());
+        if ((second == null) != (fonction == null)) {
+            throw new RegleGestionException("Indiquez le nom et la fonction du second signataire, ou aucun des deux.");
+        }
+        return new ModeleDto(dto.type(), AdmissionService.vide(dto.entete()), dto.titre().trim(), dto.corps().trim(), dto.signataire().trim(), dto.fonction().trim(), second, fonction,
+                dto.type() != TypeDocument.SUPPLEMENT && dto.paysage(), null, null);
+    }
+
+    ModeleDto toDto(ModeleDocument m) {
+        return new ModeleDto(m.getType(), m.getEntete(), m.getTitre(), m.getCorps(), m.getSignataire(), m.getFonction(), m.getSecondSignataire(), m.getSecondeFonction(), m.isPaysage(),
+                contexte.nomComplet(m.getValideParId()), m.getValideLe());
+    }
+
+    /** Remplit les lignes d'un modèle. Une ligne dont une information manque n'est pas imprimée. */
+    static List<String> remplir(String corps, Map<String, String> valeurs) {
+        List<String> lignes = new ArrayList<>();
+        for (String ligne : corps.lines().toList()) {
+            Matcher mots = MOT.matcher(ligne);
+            boolean complete = mots.results().allMatch(m -> valeurs.get(m.group(1)) != null);
+            if (complete) {
+                lignes.add(MOT.matcher(ligne).replaceAll(m -> Matcher.quoteReplacement(valeurs.get(m.group(1)))).trim());
+            }
+        }
+        return lignes;
+    }
+
+    static String diplome(Formation f) {
+        return f.getDiplome() == Diplome.AUTRE ? f.getIntitule() : switch (f.getDiplome()) {
+            case LICENCE -> "Licence";
+            case LICENCE_PRO -> "Licence professionnelle";
+            case MASTER -> "Master";
+            default -> "Doctorat";
+        };
+    }
+}

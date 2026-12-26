@@ -461,5 +461,17 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () =>
             import('./universite/releve-public/releve-public.component').then((m) => m.RelevePublicComponent),
     },
+    {
+        // Vérification d'une attestation ou d'un diplôme par son QR code.
+        path: 'document/:code',
+        loadComponent: () =>
+            import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
+    },
+    {
+        // La même, avec le numéro du document et le nom de son titulaire.
+        path: 'verifier/:universite',
+        loadComponent: () =>
+            import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
+    },
     { path: '**', component: Page404Component },
 ];

@@ -11,8 +11,6 @@ import com.gestionscolaire.universite.web.JuryDtos.LignePvDto;
 import com.gestionscolaire.universite.web.JuryDtos.PointsDto;
 import com.gestionscolaire.universite.web.JuryDtos.PvDto;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -34,8 +32,7 @@ final class DocumentJury {
     private static final PDType1Font NORMAL = PDType1Font.HELVETICA;
     private static final PDType1Font GRAS = PDType1Font.HELVETICA_BOLD;
     private static final PDRectangle PAYSAGE = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
-    private static final float MARGE = 36;
-    private static final float LIGNE = 17;
+    private static final float LIGNE = PagePdf.LIGNE;
 
     private DocumentJury() {
     }
@@ -44,99 +41,12 @@ final class DocumentJury {
     record Feuille(String numero, String code, String adresse, LocalDateTime emisLe, Eleve etudiant, String formation, String annee, int niveau, List<ReleveService.Semestre> semestres) {
     }
 
-    /** Écrit de haut en bas, et change de page quand la place manque. */
-    private static final class Page implements AutoCloseable {
-
-        private final PDDocument document;
-        private final PDRectangle format;
-        private final String pied;
-        private PDPageContentStream flux;
-        private float y;
-        private int numero;
-
-        Page(PDDocument document, PDRectangle format, String pied) throws IOException {
-            this.document = document;
-            this.format = format;
-            this.pied = pied;
-            suivante();
-        }
-
-        float largeur() {
-            return format.getWidth() - 2 * MARGE;
-        }
-
-        void suivante() throws IOException {
-            if (flux != null) {
-                flux.close();
-            }
-            PDPage page = new PDPage(format);
-            document.addPage(page);
-            flux = new PDPageContentStream(document, page);
-            y = format.getHeight() - 45;
-            EcriturePdf.ecrire(flux, pied + ", page " + ++numero, MARGE, 22, NORMAL, 8, largeur());
-        }
-
-        boolean reserver(float hauteur) throws IOException {
-            if (y - hauteur >= 40) {
-                return false;
-            }
-            suivante();
-            return true;
-        }
-
-        void texte(String texte, PDType1Font police, float taille) throws IOException {
-            reserver(taille + 5);
-            EcriturePdf.ecrire(flux, texte, MARGE, y, police, taille, largeur());
-            y -= taille + 5;
-        }
-
-        /** Coupe un long texte entre les mots. */
-        void paragraphe(String texte, float taille) throws IOException {
-            StringBuilder ligne = new StringBuilder();
-            for (String mot : texte.split("\\s+")) {
-                if (!ligne.isEmpty() && (ligne.length() + mot.length()) * taille * 0.5f > largeur()) {
-                    texte(ligne.toString(), NORMAL, taille);
-                    ligne.setLength(0);
-                }
-                ligne.append(ligne.isEmpty() ? "" : " ").append(mot);
-            }
-            texte(ligne.toString(), NORMAL, taille);
-        }
-
-        void rangee(float[] largeurs, PDType1Font police, float taille, boolean fond, List<String> valeurs) throws IOException {
-            float x = MARGE;
-            for (int i = 0; i < largeurs.length; i++) {
-                if (fond) {
-                    flux.setNonStrokingColor(0.94f, 0.95f, 0.97f);
-                    flux.addRect(x, y - 5, largeurs[i], LIGNE);
-                    flux.fill();
-                    flux.setNonStrokingColor(0f, 0f, 0f);
-                }
-                flux.setStrokingColor(0.7f, 0.72f, 0.76f);
-                flux.addRect(x, y - 5, largeurs[i], LIGNE);
-                flux.stroke();
-                EcriturePdf.ecrire(flux, valeurs.get(i), x + 3, y, police, taille, largeurs[i] - 6);
-                x += largeurs[i];
-            }
-            y -= LIGNE;
-        }
-
-        void espace(float hauteur) {
-            y -= hauteur;
-        }
-
-        @Override
-        public void close() throws IOException {
-            flux.close();
-        }
-    }
-
     // --- Procès-verbal (EF-JUR-08) ---
 
     static PlanningService.Document pv(PvDto dto) {
         EntetePvDto e = dto.entete();
         return document("proces-verbal-" + dto.pv().numero() + ".pdf", document -> {
-            try (Page page = new Page(document, PAYSAGE, dto.pv().numero())) {
+            try (PagePdf page = new PagePdf(document, PAYSAGE, dto.pv().numero())) {
                 page.texte(e.universite(), GRAS, 13);
                 page.texte("PROCÈS-VERBAL DE DÉLIBÉRATION " + dto.pv().numero(), GRAS, 14);
                 page.texte(e.formation() + ", semestre " + e.semestre() + ", " + session(e.session()) + ", année " + e.annee(), NORMAL, 11);
@@ -209,9 +119,9 @@ final class DocumentJury {
     static PlanningService.Document releves(Etablissement etablissement, List<Feuille> feuilles, String nom) {
         return document(nom, document -> {
             for (Feuille f : feuilles) {
-                try (Page page = new Page(document, PDRectangle.A4, f.numero())) {
+                try (PagePdf page = new PagePdf(document, PDRectangle.A4, f.numero())) {
                     PDImageXObject qr = PDImageXObject.createFromByteArray(document, QrCodeGenerator.genererPng(f.adresse(), 240, 1), "qr");
-                    page.flux.drawImage(qr, PDRectangle.A4.getWidth() - MARGE - 72, page.y - 62, 72, 72);
+                    page.image(qr, PDRectangle.A4.getWidth() - PagePdf.MARGE - 72, -62, 72);
                     page.texte(etablissement.getNom(), GRAS, 13);
                     page.texte("RELEVÉ DE NOTES", GRAS, 16);
                     page.texte("N° " + f.numero() + ". Code de vérification : " + f.code(), NORMAL, 9);
@@ -237,7 +147,7 @@ final class DocumentJury {
         });
     }
 
-    private static void semestre(Page page, ReleveService.Semestre s) throws IOException {
+    private static void semestre(PagePdf page, ReleveService.Semestre s) throws IOException {
         ResultatDto r = s.ligne().resultat();
         float[] largeurs = {70, 243, 45, 60, 105};
         page.espace(10);

@@ -1,7 +1,9 @@
 package com.gestionscolaire.universite.model;
 
-/** Motif d'une sortie. Le diplôme s'y ajoutera avec le registre des diplômes, qui seul le prouve (PR-10). */
+/** Motif d'une sortie. */
 public enum MotifDepart {
+    /** Seulement si le diplôme est au registre, qui seul le prouve (PR-10). */
+    DIPLOME(false),
     ABANDON(true),
     /** Son compte reste ouvert : il a encore ses documents à demander. */
     TRANSFERT(false),

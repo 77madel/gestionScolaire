@@ -5,6 +5,8 @@ import { aujourdHui } from '../bornes-dates';
 import { ExamensService } from '../examens/examens.service';
 import { DECISIONS, MonResultatDto, UES_JUGEES, nomSession } from '../jurys/jurys.model';
 import { JurysService } from '../jurys/jurys.service';
+import { MonDocumentDto, TYPES_DOCUMENT } from '../diplomes/diplomes.model';
+import { DiplomesService } from '../diplomes/diplomes.service';
 import { MonEpreuveDto, TYPES_EPREUVE } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
@@ -17,6 +19,17 @@ import { EvaluationsService } from './evaluations.service';
       <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et résultats</h5></li></ul>
       <div class="section-body">
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        @if (documents.length) {
+          <div class="carte-arrondie mb-3">
+            <h6 class="mb-0">Attestations et diplômes</h6>
+            <ul class="liste-taches">
+              @for (d of documents; track d.numero) {
+                <li><span><strong>{{ typesDocument[d.type] }}</strong><br><small class="text-muted">{{ d.diplome }}, {{ d.annee }}, n° {{ d.numero }}</small></span>
+                  <span>{{ d.remisLe ? 'Remis le ' + (d.remisLe | date: 'dd/MM/yyyy') : 'Pas encore remis' }}</span></li>
+              }
+            </ul>
+          </div>
+        }
         @for (r of resultats; track $index) {
           <div class="carte-arrondie mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Semestre {{ r.semestre }}, {{ nomSession(r.session).toLowerCase() }} <small class="text-muted">{{ r.annee }}</small></h6>
@@ -54,12 +67,14 @@ export class MesEpreuvesComponent implements OnInit {
   epreuves: MonEpreuveDto[] | null = null;
   erreur = '';
   resultats: MonResultatDto[] | null = null;
+  documents: MonDocumentDto[] = [];
   readonly types = TYPES_EPREUVE;
+  readonly typesDocument = TYPES_DOCUMENT;
   readonly decisions = DECISIONS;
   readonly jugees = UES_JUGEES;
   readonly nomSession = nomSession;
 
-  constructor(private service: EvaluationsService, readonly examens: ExamensService, private jurys: JurysService) {}
+  constructor(private service: EvaluationsService, readonly examens: ExamensService, private jurys: JurysService, private diplomes: DiplomesService) {}
 
   get blocs(): { titre: string; vide: string; convocation: boolean; epreuves: MonEpreuveDto[] }[] {
     const jour = aujourdHui();
@@ -72,6 +87,7 @@ export class MesEpreuvesComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.diplomes.miens().subscribe({ next: (d) => (this.documents = d), error: (e: Error) => (this.erreur = e.message) });
     this.jurys.mesResultats().subscribe({ next: (r) => (this.resultats = r), error: (e: Error) => (this.erreur = e.message) });
     this.service.mesEpreuves().subscribe({ next: (e) => (this.epreuves = e), error: (e: Error) => (this.erreur = e.message) });
   }
