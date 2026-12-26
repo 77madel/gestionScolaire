@@ -29,6 +29,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/groupes', 'Groupes', 'grid'),
   lien('/universite/cartes', "Cartes d'étudiant", 'credit-card'),
   lien('/universite/departs', 'Sorties et suspensions', 'log-out'),
+  lien('/universite/demandes', 'Demandes et réclamations', 'message-square'),
   titre('ENSEIGNEMENT'),
   lien('/ecole/enseignants', 'Enseignants', 'user-check'),
   lien('/universite/affectations', 'Affectations et volumes', 'link'),
@@ -66,6 +67,7 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
   lien('/universite/jurys', 'Jurys', 'award'),
+  lien('/universite/demandes', 'Contestations de notes', 'message-square'),
 ];
 
 export const MENU_ETUDIANT: RouteInfo[] = [
@@ -74,4 +76,5 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/absences', 'Absences', 'calendar'),
   lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
   lien('/espace-eleve/paiements', 'Paiements', 'dollar-sign'),
+  lien('/espace-eleve/demandes', 'Demandes et réclamations', 'message-square'),
 ];

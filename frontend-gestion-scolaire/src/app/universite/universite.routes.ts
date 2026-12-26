@@ -41,6 +41,9 @@ import { MobilesComponent } from './finances/mobiles.component';
 import { EncaissementsComponent } from './finances/encaissements.component';
 import { ReglageFinancesComponent } from './finances/reglage-finances.component';
 import { MesPaiementsComponent } from './finances/mes-paiements.component';
+import { DemandesComponent } from './demandes/demandes.component';
+import { MesDemandesComponent } from './demandes/mes-demandes.component';
+import { ReglageDemandesComponent } from './demandes/reglage-demandes.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -73,6 +76,8 @@ export const MES_EPREUVES_ROUTE: Route[] = [{ path: '', component: MesEpreuvesCo
 
 export const MES_PAIEMENTS_ROUTE: Route[] = [{ path: '', component: MesPaiementsComponent }];
 
+export const MES_DEMANDES_ROUTE: Route[] = [{ path: '', component: MesDemandesComponent }];
+
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
   { path: 'structure', component: StructureComponent },
@@ -91,6 +96,8 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: 'cartes', component: CartesComponent },
   { path: 'departs', component: DepartsComponent },
+  { path: 'demandes', component: DemandesComponent },
+  { path: 'reglages-demandes', component: ReglageDemandesComponent },
   { path: 'emploi-du-temps', component: PlanningComponent },
   { path: 'affectations', component: AffectationsComponent },
   { path: 'jours-feries', component: ContraintesComponent },

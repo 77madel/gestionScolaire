@@ -258,6 +258,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/mes-surveillances").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/examens/*/emargement").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers("/api/universite/examens/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Demandes : chaque service répond à son tour, ce que contrôle DemandeService ; la direction règle délais et circuits.
+                .requestMatchers("/api/universite/mes-demandes/**").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/demandes/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/universite/demandes/reglage").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/demandes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 // Finances : la scolarité encaisse, saisit les aides et relance ; la direction valide les aides, annule et règle.
                 // PaiementService et RemiseService vérifient en plus que ce sont deux personnes différentes.
                 .requestMatchers("/api/universite/mes-paiements/**").hasRole("ELEVE")

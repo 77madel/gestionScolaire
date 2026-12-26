@@ -76,7 +76,7 @@ abstract class PlanningTestBase extends UniversiteTestBase {
 
     @AfterEach
     void retirerComptes() {
-        for (String table : new String[]{"univ_document_officiel", "univ_releve", "univ_pv_ligne", "univ_pv", "univ_jury"}) {
+        for (String table : new String[]{"univ_demande", "univ_document_officiel", "univ_releve", "univ_pv_ligne", "univ_pv", "univ_jury"}) {
             jdbc.update("DELETE FROM " + table);
         }
         jdbc.update("DELETE FROM univ_examen_place");

@@ -1,0 +1,68 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Demandes des étudiants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <select class="form-select w-auto" [(ngModel)]="filtre" aria-label="Affichage">
+          <option value="A_TRAITER">À traiter par moi</option><option value="OUVERTES">Toutes celles en cours</option><option value="TOUTES">Toutes</option>
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Numéro, nom ou matricule" aria-label="Rechercher">
+        @if (!enseignant) { <a routerLink="/universite/reglages-demandes" class="btn-pill btn-pill--contour ms-auto"><i-feather name="sliders" class="icon-16"></i-feather> Délais et circuits</a> }
+      </div>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Demande</th><th>Étudiant</th><th>Réponse promise</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (d of lignes; track d.id) {
+              <tr>
+                <td><strong>{{ d.type }}</strong><br><small class="text-muted">{{ d.numero }}, le {{ d.deposeeLe | date: 'dd/MM/yyyy' }}</small></td>
+                <td>{{ d.etudiant }}<br><small class="text-muted">{{ d.matricule }}{{ d.formation ? ', ' + d.formation : '' }}</small></td>
+                <td>{{ d.echeance | date: 'dd/MM/yyyy' }}@if (d.enRetard) { <br><span class="badge-statut badge-statut--rouge">En retard</span> }</td>
+                <td><span [class]="statuts[d.statut].badge">{{ statuts[d.statut].libelle }}</span>
+                  @if (estOuverte(d)) { <br><small class="text-muted">Chez : {{ chez(d) }}</small>@if (d.remontee) { <br><small class="text-danger">Sans réponse, remontée au responsable</small> } }</td>
+                <td class="text-end text-nowrap"><button type="button" class="btn-pill" [class.btn-pill--plein]="d.aTraiter" [class.btn-pill--contour]="!d.aTraiter" (click)="basculer(d)">{{ ouverte === d.id ? 'Fermer' : d.aTraiter ? 'Traiter' : 'Voir' }}</button></td>
+              </tr>
+              @if (ouverte === d.id) {
+                <tr><td colspan="5" class="py-3">
+                  @if (d.cible) { <p class="mb-1"><strong>{{ d.cible }}</strong>
+                    @if (d.anneeId && d.ecId) { <a class="ms-2" [routerLink]="['/ecole/evaluations', d.anneeId, d.ecId]">Voir les notes du cours</a> }</p> }
+                  <p class="mb-2" style="white-space: pre-line">{{ d.message }}</p>
+                  @if (d.nomFichier) { <p class="mb-2"><button type="button" class="btn btn-link p-0" (click)="service.telecharger(d, 'fichier', false)">Voir le document joint</button></p> }
+                  @if (d.etapes.length > 1) {
+                    <ol class="mb-2">
+                      @for (e of d.etapes; track e.service; let dernier = $last) {
+                        <li>{{ services[e.service] }}@if (e.favorable !== null) { : avis <strong>{{ e.favorable ? 'favorable' : 'défavorable' }}</strong>, {{ e.par }}, le {{ e.le | date: 'dd/MM/yyyy' }}@if (e.commentaire) {. {{ e.commentaire }}} } @else if (e.enCours) { : <strong>en ce moment</strong> } @else if (dernier && !e.faite) { : décide }</li>
+                      }
+                    </ol>
+                  }
+                  @if (d.closeLe) {
+                    <p class="mb-0">{{ statuts[d.statut].libelle }} le {{ d.closeLe | date: 'dd/MM/yyyy' }}{{ d.closePar ? ' par ' + d.closePar : '' }}@if (d.reponse) {. {{ d.reponse }}}
+                      @if (d.nomReponse) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="service.telecharger(d, 'reponse', false)">Document remis</button> }</p>
+                  }
+                  @if (d.aTraiter) {
+                    <label class="form-label mb-0" [for]="'reponse' + d.id">{{ d.aDecider ? "Réponse à l'étudiant (obligatoire pour un refus)" : 'Avis pour le service suivant (obligatoire si défavorable)' }}</label>
+                    <textarea [id]="'reponse' + d.id" rows="2" class="form-control mb-2" [(ngModel)]="reponse" maxlength="1000"></textarea>
+                    @if (d.aDecider) {
+                      <label class="form-label mb-0" [for]="'fichier' + d.id">Document à remettre en ligne (facultatif, PDF ou photo)</label>
+                      <input #champ [id]="'fichier' + d.id" type="file" class="form-control mb-2" accept="application/pdf,image/jpeg,image/png" (change)="fichier = champ.files?.[0] ?? null">
+                    }
+                    <div class="d-flex flex-wrap gap-2">
+                      <button type="button" class="btn btn-primary" [disabled]="envoi" (click)="repondre(d, true)">{{ d.aDecider ? 'Accepter' : 'Avis favorable' }}</button>
+                      <button type="button" class="btn btn-outline-danger" [disabled]="envoi || !reponse.trim()" (click)="repondre(d, false)">{{ d.aDecider ? 'Refuser' : 'Avis défavorable' }}</button>
+                      @if (d.statut === 'RECUE') { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="prendre(d)">Dire à l'étudiant que c'est en cours</button> }
+                    </div>
+                  }
+                </td></tr>
+              }
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ !demandes ? 'Chargement…' : filtre === 'A_TRAITER' ? 'Rien à traiter.' : filtre === 'OUVERTES' ? 'Aucune demande en cours.' : 'Aucune demande.' }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

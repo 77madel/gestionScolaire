@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_reglage_finance') IS NULL THEN
+    IF to_regclass('univ_demande') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -469,14 +469,16 @@ BEGIN
         SELECT univ, cible, 1, 'PV-' || premiere || '-' || lpad((sem - 4)::text, 5, '0'),
                json_build_object('universite', 'Université de démonstration', 'formation', 'Licence en gestion', 'annee', premiere - 1 || '-' || premiere, 'semestre', sem, 'session', 1, 'ouvertLe', j.ouvert_le,
                                  'president', 'Oumar Keïta', 'membres', json_build_array('Aminata Traoré'), 'regles', json_build_array())::text,
-               j.ouvert_le + interval '2 hours', responsable, true, j.ouvert_le + interval '3 hours', true
+               j.ouvert_le + interval '2 hours', responsable, true, CASE sem WHEN 5 THEN j.ouvert_le + interval '3 hours' ELSE now() - interval '5 days' END, true
         FROM univ_jury j WHERE j.id = cible RETURNING id INTO compte;
         INSERT INTO univ_pv_ligne (etablissement_id, pv_id, inscription_id, eleve_id, decision, detail)
         SELECT univ, compte, d.inscription, d.id, 'VALIDE',
                json_build_object('inscriptionId', d.inscription, 'matricule', d.matricule, 'nom', d.nom, 'prenom', d.prenom, 'points', json_build_array(), 'manquants', 0, 'proposee', 'VALIDE', 'decision', 'VALIDE',
                                  'resultat', json_build_object('moyenne', d.moyenne, 'creditsAcquis', 30, 'credits', 30, 'complet', true, 'ues',
                                                                (SELECT json_agg(json_build_object('ueId', c.ue, 'code', 'GES' || sem || '0' || c.rang, 'intitule', c.intitule, 'credits', 6, 'moyenne', d.moyenne,
-                                                                                                  'etat', 'VALIDEE', 'ecs', json_build_array()) ORDER BY c.rang)
+                                                                                                  'etat', 'VALIDEE', 'ecs',
+                                                                                                  json_build_array(json_build_object('ecId', c.ec, 'code', 'EC-GES' || sem || '0' || c.rang, 'intitule', c.intitule,
+                                                                                                                                     'coefficient', 1, 'moyenne', d.moyenne, 'etat', 'REUSSI', 'aRepasser', false))) ORDER BY c.rang)
                                                                 FROM d_cours c WHERE c.formation = 'L-GEST' AND c.semestre = sem AND c.rang <= 5)))::text
         FROM d_diplome d;
     END LOOP;
@@ -495,10 +497,41 @@ BEGIN
            (univ, 'DIPLOME', E'République du Mali\nUn Peuple, Un But, Une Foi', 'DIPLÔME',
             E'Vu les procès-verbaux des jurys, le diplôme de\n# {diplome}\n{formation}\nDomaine : {domaine}\nest décerné à\n# {prenom} {nom}\n{ne} le {date_naissance} à {lieu_naissance}\nau titre de l''année académique {annee}\nMention : {mention}',
             'Aminata Traoré', 'La Directrice', true, direction, now());
+
+    -- 15. Demandes et réclamations, à différentes étapes ------------------------------------------------------------
+    CREATE TEMP TABLE d_type ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS id, x.* FROM (VALUES
+        (0, 'Attestation d''inscription', 'SIMPLE', 3, 'SCOLARITE', NULL), (1, 'Attestation de réussite', 'SIMPLE', 5, 'SCOLARITE', NULL), (2, 'Relevé de notes', 'SIMPLE', 5, 'SCOLARITE', NULL),
+        (3, 'Duplicata d''un document', 'SIMPLE', 7, 'SCOLARITE', 'Déclaration de perte'), (4, 'Contestation d''une note', 'CONTESTATION', 10, 'ENSEIGNANT,PEDAGOGIE', NULL),
+        (5, 'Changement de filière', 'CHANGEMENT_FILIERE', 15, 'PEDAGOGIE,SCOLARITE,DIRECTION', NULL), (6, 'Transfert vers un autre établissement', 'TRANSFERT', 15, 'SCOLARITE,DIRECTION', NULL)
+    ) AS x (position, intitule, nature, delai, circuit, piece);
+    INSERT INTO univ_type_demande (id, etablissement_id, position, intitule, nature, delai_jours, circuit, piece, actif) SELECT id, univ, position, intitule, nature, delai, circuit, piece, true FROM d_type;
+    INSERT INTO univ_reglage_demande (etablissement_id, contestation_jours, remontee_jours) VALUES (univ, 15, 5);
+    -- L'enseignant qui a donné le premier cours du dernier semestre de gestion répond à la contestation de ce cours.
+    INSERT INTO univ_groupe (etablissement_id, annee_id, formation_id, semestre, type, code, capacite) SELECT univ, precedente, id, 6, 'CM', 'CM1', 100 FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;
+    INSERT INTO univ_affectation (etablissement_id, enseignant_id, ec_id, groupe_id)
+    SELECT univ, t.id, c.ec, cible FROM d_cours c JOIN d_enseignant t ON t.num = 1 WHERE c.formation = 'L-GEST' AND c.semestre = 6 AND c.rang = 1;
+    INSERT INTO univ_demande (etablissement_id, numero, type_id, eleve_id, message, cible, formation_id, statut, deposee_le, echeance, circuit, etape, etape_depuis, remontee_le, reponse, close_le, close_par_id)
+    SELECT univ, 'DEM-' || extract(year FROM jour) || '-' || lpad(x.n::text, 5, '0'), t.id, e.id, x.message, CASE t.nature WHEN 'CHANGEMENT_FILIERE' THEN 'Licence en gestion' WHEN 'TRANSFERT' THEN 'Université de Ségou' END,
+           CASE t.nature WHEN 'CHANGEMENT_FILIERE' THEN (SELECT id FROM d_formation WHERE code = 'L-GEST') END, x.statut, now() - x.age * interval '1 day', jour - x.age + t.delai, t.circuit, x.etape,
+           now() - x.age_etape * interval '1 day', CASE WHEN x.remontee THEN now() - interval '1 day' END, x.reponse, CASE WHEN x.close THEN now() - interval '1 day' END,
+           CASE WHEN x.close THEN CASE x.statut WHEN 'RETIREE' THEN (SELECT utilisateur_id FROM eleve WHERE id = e.id) ELSE scolarite END END
+    FROM (VALUES (1, 3, 6, 'Ma famille déménage à Ségou.', 'RETIREE', 12, 0, 12, false, NULL, true), (2, 2, 2, 'Pour une demande de bourse.', 'EN_COURS', 8, 0, 8, true, NULL, false),
+                 (3, 1, 0, 'Pour ouvrir un compte à la banque.', 'ACCEPTEE', 6, 0, 6, false, 'Passez la retirer au guichet, de 8 h à 12 h.', true),
+                 (4, 3, 5, 'La gestion correspond mieux à mon projet professionnel.', 'EN_COURS', 3, 1, 1, false, NULL, false),
+                 (5, 1, 2, 'Pour un dossier de stage.', 'RECUE', 1, 0, 1, false, NULL, false)) AS x (n, num, type, message, statut, age, etape, age_etape, remontee, reponse, close)
+         JOIN d_type t ON t.position = x.type JOIN d_etudiant e ON e.num = x.num;
+    INSERT INTO univ_demande_avis (etablissement_id, demande_id, etape, favorable, commentaire, donne_le, donne_par_id)
+    SELECT univ, id, 0, true, 'Bon dossier : il reste des places en gestion.', now() - interval '1 day', responsable FROM univ_demande WHERE etablissement_id = univ AND etape = 1;
+    INSERT INTO univ_demande (etablissement_id, numero, type_id, eleve_id, message, cible, pv_id, ec_id, statut, deposee_le, echeance, circuit, etape, etape_depuis)
+    SELECT univ, 'DEM-' || extract(year FROM jour) || '-00006', t.id, d.id, 'La deuxième partie de ma copie ne semble pas avoir été comptée.',
+           c.intitule || ' : ' || replace(to_char(d.moyenne, 'FM90.00'), '.', ',') || ', semestre 6, première session, ' || premiere - 1 || '-' || premiere, compte, c.ec, 'RECUE', now(), jour + t.delai, t.circuit, 0, now()
+    FROM d_type t JOIN d_diplome d ON d.num = 46 JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre = 6 AND c.rang = 1 WHERE t.nature = 'CONTESTATION';
 END
 $demo$;
 
 SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_inscription WHERE etablissement_id = e.id) || ' inscriptions, '
        || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels, '
-       || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes.' AS resultat
+       || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes, '
+       || (SELECT count(*) FROM univ_demande WHERE etablissement_id = e.id) || ' demandes.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

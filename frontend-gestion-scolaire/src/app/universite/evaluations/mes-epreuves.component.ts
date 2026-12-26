@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { aujourdHui } from '../bornes-dates';
 import { ExamensService } from '../examens/examens.service';
@@ -13,7 +14,7 @@ import { EvaluationsService } from './evaluations.service';
 /** Épreuves et résultats de l'étudiant connecté. Aucune note avant la publication du procès-verbal (RG-EVA-11). */
 @Component({
   selector: 'app-mes-epreuves',
-  imports: [DatePipe, DecimalPipe, FeatherModule],
+  imports: [DatePipe, DecimalPipe, RouterLink, FeatherModule],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et résultats</h5></li></ul>
@@ -44,6 +45,7 @@ import { EvaluationsService } from './evaluations.service';
             </ul>
           </div>
         }
+        @if (resultats?.length) { <p><a routerLink="/espace-eleve/demandes" [queryParams]="{ contester: 1 }">Contester une note</a></p> }
         @if (resultats?.length === 0) { <div class="alert alert-info">Tes résultats seront affichés ici après la décision du jury.</div> }
         @for (bloc of blocs; track bloc.titre) {
           <div class="carte-arrondie mb-3">
