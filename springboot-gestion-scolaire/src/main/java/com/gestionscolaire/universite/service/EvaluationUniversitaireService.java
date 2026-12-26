@@ -10,13 +10,18 @@ import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.universite.model.ControleNotes;
 import com.gestionscolaire.universite.model.EtatNote;
 import com.gestionscolaire.universite.model.EvaluationUniversitaire;
+import com.gestionscolaire.universite.model.ExamenPlace;
+import com.gestionscolaire.universite.model.Justificatif;
 import com.gestionscolaire.universite.model.NoteUniversitaire;
+import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.TypeEvaluation;
 import com.gestionscolaire.universite.model.TypePeriode;
 import com.gestionscolaire.universite.repository.ControleNotesRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
+import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
+import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.service.ReferentielNotes.Cours;
 import com.gestionscolaire.universite.service.ReferentielNotes.Etudiant;
 import com.gestionscolaire.universite.service.ResultatNotes.Repassage;
@@ -51,6 +56,9 @@ public class EvaluationUniversitaireService {
     private final EvaluationUniversitaireRepository evaluationRepository;
     private final NoteUniversitaireRepository noteRepository;
     private final ControleNotesRepository controleRepository;
+    private final OrganisationExamenRepository examenRepository;
+    private final ExamenPlaceRepository placeRepository;
+    private final CalculAssiduite assiduite;
     private final ReferentielNotes referentielNotes;
     private final ReferentielPlanning referentiel;
     private final ResultatNotes resultats;
@@ -141,6 +149,9 @@ public class EvaluationUniversitaireService {
                 throw new RegleGestionException("Des notes sont déjà saisies : l'épreuve ne peut pas être placée dans le futur.");
             }
         }
+        if (!dto.date().equals(e.getDate()) && examenRepository.existsById(id)) {
+            throw new RegleGestionException("L'heure et les salles de cette épreuve sont fixées : la scolarité change sa date depuis « Examens ».");
+        }
         String avant = decrire(cours, e);
         e.setIntitule(dto.intitule().trim());
         e.setDate(dto.date());
@@ -160,6 +171,9 @@ public class EvaluationUniversitaireService {
         }
         if (situation(cours).evaluations().stream().anyMatch(x -> id.equals(x.getRemplaceId()))) {
             throw new RegleGestionException("Une épreuve de remplacement dépend de celle-ci : supprimez-la d'abord.");
+        }
+        if (examenRepository.existsById(id)) {
+            throw new RegleGestionException("L'heure et les salles de cette épreuve sont fixées : la scolarité doit d'abord les retirer depuis « Examens ».");
         }
         evaluationRepository.delete(e);
         evaluationRepository.flush();
@@ -208,7 +222,7 @@ public class EvaluationUniversitaireService {
     }
 
     /** La date appartient à la période du calendrier, si elle y est fixée (PR-16). */
-    private void verifierDate(Cours cours, TypeEvaluation type, LocalDate date) {
+    void verifierDate(Cours cours, TypeEvaluation type, LocalDate date) {
         if (date.isBefore(cours.annee().getDateDebut()) || date.isAfter(cours.annee().getDateFin())) {
             throw new RegleGestionException("La date doit être dans l'année " + cours.annee().getLibelle() + ".");
         }
@@ -259,7 +273,35 @@ public class EvaluationUniversitaireService {
         controle.setMotifRenvoi(null);
         controleRepository.saveAndFlush(controle);
         contexte.tracer("VERROUILLAGE_NOTES", "Ec", ecId, null, decrire(cours, session));
+        leverAnonymat(situation(cours), session);
         return detail(cours);
+    }
+
+    /**
+     * Les notes verrouillées, les noms reviennent (EF-EVA-04). Le correcteur ne pouvait pas savoir qui avait un justificatif :
+     * les absences couvertes par un justificatif accepté deviennent justifiées.
+     */
+    private void leverAnonymat(Situation s, int session) {
+        for (EvaluationUniversitaire e : s.session(session)) {
+            OrganisationExamen o = examenRepository.findById(e.getId()).filter(OrganisationExamen::cacheLesNoms).orElse(null);
+            if (o == null) {
+                continue;
+            }
+            o.setLeveLe(LocalDateTime.now());
+            examenRepository.saveAndFlush(o);
+            Map<UUID, NoteUniversitaire> notes = s.notes().getOrDefault(e.getId(), Map.of());
+            List<Etudiant> absents = s.etudiants().stream().filter(x -> notes.containsKey(x.id()) && notes.get(x.id()).getEtat() == EtatNote.ABSENT).toList();
+            Map<UUID, List<Justificatif>> justificatifs = assiduite.acceptes(absents.stream().map(x -> x.eleve().getId()).toList());
+            List<Etudiant> justifies = absents.stream().filter(x -> justificatifs.getOrDefault(x.eleve().getId(), List.of()).stream().anyMatch(j -> j.couvre(e.getDate()))).toList();
+            for (Etudiant x : justifies) {
+                NoteUniversitaire note = notes.get(x.id());
+                note.setEtat(EtatNote.ABSENT_JUSTIFIE);
+                note.setVersion(note.getVersion() + 1);
+                noteRepository.saveAndFlush(note);
+            }
+            contexte.tracer("LEVEE_ANONYMAT", "Evaluation", e.getId(), null, decrire(s.cours(), e)
+                    + (justifies.isEmpty() ? "" : " ; absences justifiées : " + justifies.stream().map(x -> x.eleve().getMatricule()).collect(Collectors.joining(", "))));
+        }
     }
 
     /** Rend la saisie à l'enseignant. Rouvrir des notes verrouillées revient à la direction. */
@@ -327,6 +369,11 @@ public class EvaluationUniversitaireService {
     /** Étudiants qui passent l'épreuve ; ceux d'un rattrapage se déduisent des résultats. */
     List<Etudiant> passent(Situation s, EvaluationUniversitaire e) {
         return e.getType() == TypeEvaluation.RATTRAPAGE ? passent(s, e, resultats.repassage(s.cours(), s.etudiants())) : s.passent(e);
+    }
+
+    /** Vrai quand la liste de rattrapage ne peut plus changer. */
+    boolean repassageConnu(Situation s) {
+        return resultats.repassage(s.cours(), s.etudiants()).connus();
     }
 
     private static List<Etudiant> passent(Situation s, EvaluationUniversitaire e, Repassage repassage) {
@@ -410,11 +457,22 @@ public class EvaluationUniversitaireService {
             int vides = passent.size() - s.remplies(e, passent);
             if (!passee(e)) {
                 manques.add("« " + e.getIntitule() + " » a lieu le " + e.getDate().format(ControlePlanning.DATE) + ".");
+            } else if (sansCopie(e, passent) > 0) {
+                manques.add("« " + e.getIntitule() + " » : " + sansCopie(e, passent) + " étudiant(s) sans numéro de copie. La scolarité leur donne une place depuis « Examens ».");
             } else if (vides > 0) {
                 manques.add("« " + e.getIntitule() + " » : " + vides + (vides > 1 ? " cases vides." : " case vide."));
             }
         }
         return manques;
+    }
+
+    /** Dans un examen anonyme, un étudiant ajouté après coup n'a pas encore de copie, et le correcteur ne le voit pas. */
+    private long sansCopie(EvaluationUniversitaire e, List<Etudiant> passent) {
+        if (examenRepository.findById(e.getId()).filter(OrganisationExamen::cacheLesNoms).isEmpty()) {
+            return 0;
+        }
+        Set<UUID> places = placeRepository.findByEvaluationIdIn(List.of(e.getId())).stream().map(ExamenPlace::getInscriptionId).collect(Collectors.toSet());
+        return passent.stream().filter(x -> !places.contains(x.id())).count();
     }
 
     private void exigerComplet(Cours cours, int session) {
@@ -432,7 +490,7 @@ public class EvaluationUniversitaireService {
         return cours;
     }
 
-    private void exigerSaisie(Cours cours, int session) {
+    void exigerSaisie(Cours cours, int session) {
         StatutControle statut = referentielNotes.controle(cours, session).getStatut();
         if (statut != StatutControle.SAISIE) {
             throw new RegleGestionException(statut == StatutControle.VERROUILLE ? "Les notes de cet EC sont verrouillées."
@@ -450,7 +508,11 @@ public class EvaluationUniversitaireService {
     }
 
     private DatesDto dates(Cours cours, TypePeriode type) {
-        PeriodeCoursDto periode = referentiel.periode(cours.annee().getId(), cours.formation().getId(), cours.ue().getSemestre(), type);
+        return dates(cours.annee().getId(), cours.formation().getId(), cours.ue().getSemestre(), type);
+    }
+
+    DatesDto dates(UUID anneeId, UUID formationId, int semestre, TypePeriode type) {
+        PeriodeCoursDto periode = referentiel.periode(anneeId, formationId, semestre, type);
         return periode == null ? new DatesDto(null, null) : new DatesDto(periode.debut(), periode.fin());
     }
 

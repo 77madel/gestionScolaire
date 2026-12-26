@@ -27,6 +27,7 @@ import { ReglageEvaluationComponent } from './evaluations/reglage-evaluation.com
 import { CoursNotesComponent } from './evaluations/cours-notes.component';
 import { CoursDetailComponent } from './evaluations/cours-detail.component';
 import { FeuilleNotesComponent } from './evaluations/feuille-notes.component';
+import { ExamensComponent } from './examens/examens.component';
 import { CorrectionsNotesComponent } from './evaluations/corrections.component';
 import { MoyennesComponent } from './evaluations/moyennes.component';
 import { MesEpreuvesComponent } from './evaluations/mes-epreuves.component';
@@ -83,6 +84,7 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'jours-feries', component: ContraintesComponent },
   { path: 'assiduite', component: AssiduiteComponent },
   { path: 'justificatifs', component: JustificatifsComponent },
+  { path: 'examens', component: ExamensComponent },
   { path: 'moyennes', component: MoyennesComponent },
   { path: 'corrections', component: CorrectionsNotesComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },

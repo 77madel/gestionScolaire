@@ -1,11 +1,15 @@
 package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.repository.SalleRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.EtatNote;
 import com.gestionscolaire.universite.model.EvaluationUniversitaire;
+import com.gestionscolaire.universite.model.ExamenPlace;
 import com.gestionscolaire.universite.model.InscriptionUe;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.NatureUe;
+import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.ReglageEvaluation;
 import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutInscription;
@@ -13,10 +17,12 @@ import com.gestionscolaire.universite.model.TypeEvaluation;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
+import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
 import com.gestionscolaire.universite.repository.InscriptionUeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
+import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.repository.ReglageEvaluationRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
 import com.gestionscolaire.universite.service.CalculNotes.Epreuve;
@@ -62,6 +68,9 @@ public class ResultatService {
     private final MaquetteRepository maquetteRepository;
     private final UeRepository ueRepository;
     private final EcRepository ecRepository;
+    private final OrganisationExamenRepository examenRepository;
+    private final ExamenPlaceRepository placeRepository;
+    private final SalleRepository salleRepository;
     private final ReglesNotes regles;
     private final ResultatNotes resultats;
     private final ReferentielNotes referentielNotes;
@@ -169,6 +178,8 @@ public class ResultatService {
     @Transactional(readOnly = true)
     public List<MonEpreuveDto> mesEpreuves() {
         List<MonEpreuveDto> miennes = new ArrayList<>();
+        Map<UUID, OrganisationExamen> examens = examenRepository.findByEtablissementIdAndPublieLeIsNotNull(TenantContext.get()).stream()
+                .collect(Collectors.toMap(OrganisationExamen::getEvaluationId, Function.identity()));
         for (InscriptionUniversitaire i : inscriptionRepository.findByEleveId(justificatifService.etudiantConnecte().getId())) {
             if (i.getStatut() != StatutInscription.VALIDEE || anneeService.estCloturee(i.getAnneeId())) {
                 continue;
@@ -179,13 +190,22 @@ public class ResultatService {
                     .collect(Collectors.toMap(Ue::getId, Function.identity()));
             Map<String, List<EvaluationUniversitaire>> evaluations = evaluationRepository.findByAnneeIdOrderByDateAscIntituleAsc(i.getAnneeId()).stream()
                     .collect(Collectors.groupingBy(EvaluationUniversitaire::getEcCode));
+            Map<UUID, ExamenPlace> places = placeRepository.findByInscriptionIdIn(List.of(i.getId())).stream().filter(p -> examens.containsKey(p.getEvaluationId()))
+                    .collect(Collectors.toMap(ExamenPlace::getEvaluationId, Function.identity()));
             var maquette = maquetteRepository.findById(i.getMaquetteId()).orElseThrow();
             ecRepository.findByMaquetteIdOrderByCodeAsc(i.getMaquetteId()).stream().filter(ec -> ues.containsKey(ec.getUeId())).forEach(ec -> {
                 int cc = ReferentielNotes.poidsControleContinu(ec, maquette);
                 evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()).stream()
-                        .filter(e -> e.getType().isPonderee() || e.getType() == TypeEvaluation.REMPLACEMENT && manquee(e, i.getId()))
-                        .forEach(e -> miennes.add(new MonEpreuveDto(ec.getIntitule(), ues.get(ec.getUeId()).getIntitule(), ues.get(ec.getUeId()).getSemestre(), e.getType(),
-                                e.getIntitule(), e.getDate(), e.getPoids() == null ? null : Math.round(e.getPoids() * (e.getType().isControleContinu() ? cc : 100 - cc) / 100f))));
+                        .filter(e -> e.getType().isPonderee() || e.getType() == TypeEvaluation.REMPLACEMENT && manquee(e, i.getId())
+                                || e.getType() == TypeEvaluation.RATTRAPAGE && places.containsKey(e.getId()))
+                        .forEach(e -> {
+                            ExamenPlace place = places.get(e.getId());
+                            OrganisationExamen examen = place == null ? null : examens.get(e.getId());
+                            miennes.add(new MonEpreuveDto(ec.getIntitule(), ues.get(ec.getUeId()).getIntitule(), ues.get(ec.getUeId()).getSemestre(), e.getType(),
+                                e.getIntitule(), e.getDate(), e.getPoids() == null ? null : Math.round(e.getPoids() * (e.getType().isControleContinu() ? cc : 100 - cc) / 100f),
+                                    examen == null ? null : examen.getDebut(), examen == null ? null : examen.getFin(),
+                                    place == null ? null : salleRepository.findById(place.getSalleId()).orElseThrow().getNom(), place == null ? null : place.getNumero()));
+                        });
             });
         }
         return miennes.stream().sorted(Comparator.comparing(MonEpreuveDto::date).thenComparing(MonEpreuveDto::cours)).toList();

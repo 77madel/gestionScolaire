@@ -57,11 +57,16 @@ class ContexteUniversite {
     String numeroSuivant(String prefixe, BiFunction<UUID, String, Optional<String>> dernier) {
         UUID etablissementId = TenantContext.get();
         String debut = prefixe + "-" + Year.now().getValue() + "-";
-        entityManager.createNativeQuery("SELECT CAST(pg_advisory_xact_lock(hashtext(:cle)) AS text)")
-                .setParameter("cle", etablissementId + prefixe).getSingleResult();
+        verrouiller(prefixe);
         int suivant = dernier.apply(etablissementId, debut)
                 .map(n -> Integer.parseInt(n.substring(debut.length())) + 1).orElse(1);
         return debut + String.format("%05d", suivant);
+    }
+
+    /** Une opération à la fois dans l'établissement, jusqu'à la fin de la transaction. */
+    void verrouiller(String operation) {
+        entityManager.createNativeQuery("SELECT CAST(pg_advisory_xact_lock(hashtext(:cle)) AS text)")
+                .setParameter("cle", TenantContext.get() + operation).getSingleResult();
     }
 
     void tracer(String action, String entite, UUID id, String avant, String apres) {

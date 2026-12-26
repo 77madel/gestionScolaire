@@ -64,6 +64,10 @@ export class FeuilleNotesComponent implements OnInit, OnDestroy {
     return this.route.snapshot.paramMap.get('id') as string;
   }
 
+  nommer(c: CaseNote): string {
+    return this.feuille?.anonyme ? c.ligne.matricule : `${c.ligne.nom} ${c.ligne.prenom}`;
+  }
+
   get groupes(): string[] {
     return [...new Set(this.cases.flatMap((c) => c.ligne.groupes))].sort();
   }

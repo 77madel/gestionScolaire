@@ -8,6 +8,7 @@ import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.NoteUniversitaire;
+import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.TypeEvaluation;
@@ -17,6 +18,7 @@ import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
+import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
 import com.gestionscolaire.universite.service.CalculNotes.Epreuve;
 import com.gestionscolaire.universite.service.CalculNotes.NotesEc;
@@ -50,6 +52,7 @@ class ResultatNotes {
     private final EvaluationUniversitaireRepository evaluationRepository;
     private final NoteUniversitaireRepository noteRepository;
     private final ControleNotesRepository controleRepository;
+    private final OrganisationExamenRepository examenRepository;
     private final ListeAppel listeAppel;
 
     /** Notes d'un étudiant pour un semestre, avec les règles qui s'y appliquent. */
@@ -114,10 +117,12 @@ class ResultatNotes {
         return new Epreuve(prevue.getType(), prevue.getPoids(), passee.getBareme(), note == null ? null : note.getEtat(), note == null ? null : note.getValeur());
     }
 
-    /** Notes par inscription, puis par épreuve. */
+    /** Notes par inscription, puis par épreuve. Celles d'une copie encore anonyme n'y sont pas : la moyenne dirait de qui elle est. */
     private Map<UUID, Map<UUID, NoteUniversitaire>> notes(List<EvaluationUniversitaire> evaluations, Set<UUID> inscriptions) {
-        return noteRepository.findByEvaluationIdIn(evaluations.stream().map(EvaluationUniversitaire::getId).toList()).stream()
-                .filter(n -> inscriptions.contains(n.getInscriptionId()))
+        List<UUID> ids = evaluations.stream().map(EvaluationUniversitaire::getId).toList();
+        Set<UUID> anonymes = examenRepository.findAllById(ids).stream().filter(OrganisationExamen::cacheLesNoms).map(OrganisationExamen::getEvaluationId).collect(Collectors.toSet());
+        return noteRepository.findByEvaluationIdIn(ids).stream()
+                .filter(n -> inscriptions.contains(n.getInscriptionId()) && !anonymes.contains(n.getEvaluationId()))
                 .collect(Collectors.groupingBy(NoteUniversitaire::getInscriptionId, Collectors.toMap(NoteUniversitaire::getEvaluationId, Function.identity())));
     }
 

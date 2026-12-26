@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { executer } from '../confirmation';
+import { SurveillancesComponent } from '../examens/surveillances.component';
 import { AnneeDto } from '../scolarite.model';
 import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
@@ -18,7 +19,7 @@ import { NotesLocalesService } from './notes-locales.service';
 /** Cours de l'enseignant connecté ; pour le personnel, avancement de la saisie d'un semestre (EF-EVA-11). */
 @Component({
   selector: 'app-cours-notes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent],
   templateUrl: './cours-notes.component.html',
   styleUrls: ['../universite.scss'],
 })

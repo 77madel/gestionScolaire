@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_correction_note') IS NULL THEN
+    IF to_regclass('univ_examen_place') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -325,12 +325,12 @@ BEGIN
 
     -- etat : A_SAISIR (aucune note), PARTIELLE (il en manque), COMPLETE. jours : ancienneté de l'épreuve.
     CREATE TEMP TABLE d_epreuve ON COMMIT DROP AS
-    SELECT gen_random_uuid() AS id, m.*, c.ec, c.ue, 'EC-' || f.prefixe || c.semestre || '0' || c.rang AS code, CASE m.type WHEN 'EXAMEN' THEN x.debut + 2 * m.rang - 1 ELSE least(greatest(jour - m.jours, p.debut), p.fin) END AS date_epreuve
+    SELECT gen_random_uuid() AS id, m.*, c.ec, c.ue, 'EC-' || f.prefixe || c.semestre || '0' || c.rang AS code, CASE WHEN m.type = 'EXAMEN' AND m.jours = 0 THEN x.debut + 2 * m.rang - 1 ELSE least(greatest(jour - m.jours, p.debut), p.fin) END AS date_epreuve
     FROM (VALUES ('L-INFO', 1, 1, 1, 'DEVOIR', 'Devoir 1', 40, 20, 'PARTIELLE', 21), ('L-INFO', 1, 1, 2, 'TP', 'Travaux pratiques', 60, 20, 'COMPLETE', 3), ('L-INFO', 1, 1, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
                  ('L-INFO', 1, 2, 1, 'INTERROGATION', 'Interrogation 1', 50, 10, 'COMPLETE', 24), ('L-INFO', 1, 2, 2, 'DEVOIR', 'Devoir', 50, 20, 'COMPLETE', 10), ('L-INFO', 1, 2, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
                  ('L-INFO', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12), ('L-INFO', 1, 5, 1, 'INTERROGATION', 'Interrogation orale', 100, 20, 'COMPLETE', 15), ('L-INFO', 1, 6, 1, 'INTERROGATION', 'Interrogation orale', 100, 20, 'COMPLETE', 15),
                  ('L-INFO', 1, 4, 1, 'DEVOIR', 'Devoir', 40, 20, 'COMPLETE', 22), ('L-INFO', 1, 4, 2, 'EXPOSE', 'Exposé', 60, 20, 'COMPLETE', 9),
-                 ('L-INFO', 2, 1, 1, 'PROJET', 'Mini-projet', 100, 20, 'COMPLETE', 8), ('L-INFO', 2, 4, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 11),
+                 ('L-INFO', 2, 1, 1, 'PROJET', 'Mini-projet', 100, 20, 'COMPLETE', 8), ('L-INFO', 2, 1, 2, 'EXAMEN', 'Examen anticipé', 100, 20, 'PARTIELLE', 4), ('L-INFO', 2, 4, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 11),
                  ('L-INFO', 2, 2, 1, 'TP', 'Travaux pratiques', 100, 20, 'COMPLETE', 13), ('L-INFO', 2, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 16), ('L-INFO', 2, 5, 1, 'PROJET', 'Site web', 100, 20, 'COMPLETE', 10), ('L-INFO', 2, 6, 1, 'TP', 'Travaux pratiques', 100, 20, 'COMPLETE', 10),
                  ('L-GEST', 1, 1, 1, 'DEVOIR', 'Devoir 1', 50, 20, 'COMPLETE', 23), ('L-GEST', 1, 1, 2, 'DEVOIR', 'Devoir 2', 50, 20, 'COMPLETE', 9),
                  ('L-GEST', 1, 2, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 14), ('L-GEST', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 13), ('L-GEST', 1, 4, 1, 'EXPOSE', 'Exposé', 100, 20, 'COMPLETE', 10),
@@ -340,7 +340,7 @@ BEGIN
          JOIN d_cours c ON c.formation = m.formation AND c.semestre = 2 * m.niveau - 2 + parite AND c.rang = m.rang
          JOIN univ_periode p ON p.annee_id = annee AND p.semestre = parite AND p.type = 'COURS'
          JOIN univ_periode x ON x.annee_id = annee AND x.semestre = parite AND x.type = 'SESSION_NORMALE';
-    UPDATE d_epreuve SET date_epreuve = date_epreuve + CASE WHEN date_epreuve < jour THEN 1 ELSE -1 END WHERE extract(isodow FROM date_epreuve) = 7 AND type <> 'EXAMEN';
+    UPDATE d_epreuve SET date_epreuve = date_epreuve + CASE WHEN date_epreuve < jour THEN 1 ELSE -1 END WHERE extract(isodow FROM date_epreuve) = 7 AND (type <> 'EXAMEN' OR jours > 0);
     INSERT INTO univ_evaluation (id, etablissement_id, annee_id, ec_id, ec_code, type, intitule, date_epreuve, poids, bareme)
     SELECT id, univ, annee, ec, code, type, intitule, date_epreuve, poids, bareme FROM d_epreuve;
 
@@ -363,6 +363,20 @@ BEGIN
     INSERT INTO univ_correction_note (etablissement_id, evaluation_id, inscription_id, ancien_etat, ancienne_valeur, nouvel_etat, nouvelle_valeur, motif, statut, demandee_par_id, demandee_le)
     SELECT univ, v.id, e.inscription, n.etat, n.valeur, 'NOTE', least(n.valeur + 2, 20), 'Erreur d''addition sur la copie', 'DEMANDEE', scolarite, now()
     FROM d_epreuve v JOIN d_etudiant e ON e.num = 2 JOIN univ_note n ON n.evaluation_id = v.id AND n.inscription_id = e.inscription WHERE v.formation = 'L-INFO' AND v.niveau = 1 AND v.rang = 4 AND v.ordre = 1;
+
+    -- Deux examens organisés : l'examen final de la première matière, convocations envoyées, et un examen anticipé déjà passé dont les copies
+    -- anonymes sont en partie corrigées. Celui de la deuxième matière reste à organiser.
+    CREATE TEMP TABLE d_examen ON COMMIT DROP AS
+    SELECT v.*, s.id AS salle_id FROM d_epreuve v JOIN salle s ON s.etablissement_id = univ AND s.nom = CASE v.niveau WHEN 1 THEN 'Amphi A' ELSE 'Salle 103' END
+    WHERE v.formation = 'L-INFO' AND v.rang = 1 AND v.type = 'EXAMEN';
+    INSERT INTO univ_examen (evaluation_id, etablissement_id, debut, fin, anonyme, publie_le)
+    SELECT id, univ, date_epreuve + time '16:00', date_epreuve + time '18:00', true, least(now(), date_epreuve - interval '10 days') FROM d_examen;
+    INSERT INTO univ_examen_salle (etablissement_id, evaluation_id, salle_id, places) SELECT univ, id, salle_id, CASE niveau WHEN 1 THEN 60 ELSE 30 END FROM d_examen;
+    INSERT INTO univ_examen_surveillant (etablissement_id, evaluation_id, salle_id, enseignant_id)
+    SELECT univ, x.id, x.salle_id, t.id FROM d_examen x JOIN d_enseignant t ON t.num IN (2, CASE x.niveau WHEN 1 THEN 1 ELSE 4 END);
+    INSERT INTO univ_examen_place (etablissement_id, evaluation_id, inscription_id, salle_id, numero, copie)
+    SELECT univ, x.id, e.inscription, x.salle_id, row_number() OVER (PARTITION BY x.id ORDER BY e.nom, e.prenom, e.num), upper(translate(left(md5('copie' || x.niveau || '-' || e.num), 5), '0158b', 'GHJKM'))
+    FROM d_examen x JOIN univ_inscription_ue u ON u.ue_id = x.ue JOIN d_etudiant e ON e.inscription = u.inscription_id WHERE e.statut = 'VALIDEE' AND e.num < 39;
 
     -- 12. Année précédente, entièrement notée et verrouillée --------------------------------------------------------
     -- 24 et 44 repassent une matière, 43 en repasse trois et redouble ; les autres ont tout validé.

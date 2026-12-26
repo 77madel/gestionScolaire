@@ -76,6 +76,8 @@ abstract class PlanningTestBase extends UniversiteTestBase {
 
     @AfterEach
     void retirerComptes() {
+        jdbc.update("DELETE FROM univ_examen_place");
+        jdbc.update("DELETE FROM univ_examen");
         jdbc.update("DELETE FROM univ_seance");
         jdbc.update("DELETE FROM univ_affectation");
         jdbc.update("DELETE FROM notification_interne WHERE etablissement_id = ?", UNIVERSITE);

@@ -234,7 +234,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/presences/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 // Notes : l'enseignant crée les épreuves et saisit les notes de ses cours, le responsable et la direction les
                 // verrouillent et décident des corrections ; l'étudiant ne voit que ses dates.
-                .requestMatchers("/api/universite/mes-epreuves").hasRole("ELEVE")
+                .requestMatchers("/api/universite/mes-epreuves/**").hasRole("ELEVE")
+                // Examens : la scolarité, le responsable et la direction les organisent ; le surveillant a sa feuille d'émargement.
+                .requestMatchers("/api/universite/mes-surveillances").hasRole(ENSEIGNANT)
+                .requestMatchers(HttpMethod.GET, "/api/universite/examens/*/emargement").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/universite/examens/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/evaluations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/reglage/exemple").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/evaluations/mes-cours").hasRole(ENSEIGNANT)

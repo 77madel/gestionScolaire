@@ -1,0 +1,117 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Examens</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Évaluations</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+        @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+        @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+      </select>
+      <div class="ms-auto d-flex gap-2">
+        @if (sessionPubliee(false)) { <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerConvocations(1)"><i-feather name="printer" class="icon-16"></i-feather> Convocations</button> }
+        @if (sessionPubliee(true)) { <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerConvocations(2)"><i-feather name="printer" class="icon-16"></i-feather> Convocations du rattrapage</button> }
+      </div>
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (donnees; as d) {
+      @if (!d.salles.length) { <div class="alert alert-warning">Créez d'abord une <a routerLink="/ecole/salles">salle</a>.</div> }
+      @if (d.sansExamen.length) {
+        <div class="alert alert-info">Pas encore d'examen pour : {{ d.sansExamen.join(', ') }}. Il se crée depuis la page du cours, dans <a routerLink="/ecole/evaluations">Évaluations et notes</a>.</div>
+      }
+      @for (e of d.examens; track e.evaluationId) {
+        <div class="carte-arrondie mb-3">
+          <div class="d-flex flex-wrap align-items-start gap-2">
+            <div class="flex-grow-1">
+              <h6 class="mb-1">{{ e.cours }} <small class="text-muted">{{ e.code }}@if (e.type !== 'EXAMEN') {, {{ types[e.type].toLowerCase() }}}</small></h6>
+              <div>{{ e.date | date: 'EEEE d MMMM yyyy' }}@if (e.organisation; as o) {, de {{ o.debut | date: 'HH:mm' }} à {{ o.fin | date: 'HH:mm' }}}.
+                @if (e.etudiants !== null) { {{ e.etudiants }} étudiant{{ e.etudiants > 1 ? 's' : '' }}. }</div>
+            </div>
+            @if (e.organisation; as o) {
+              <span class="badge-statut" [class.badge-statut--vert]="o.publieLe" [class.badge-statut--orange]="!o.publieLe">{{ o.publieLe ? 'Convocations envoyées' : 'À envoyer' }}</span>
+            } @else { <span class="badge-statut badge-statut--gris">À organiser</span> }
+          </div>
+
+          @if (formulaire?.examen === e) {
+            <ng-container [ngTemplateOutlet]="saisie"></ng-container>
+          } @else {
+            @if (e.organisation; as o) {
+              <ul class="liste-taches mt-2">
+                @for (s of o.salles; track s.salleId) {
+                  <li><span><strong>{{ s.nom }}</strong><br><small class="text-muted">{{ s.surveillants.length ? 'Surveillé par ' + nomsSurveillants(s.surveillants) : 'Pas encore de surveillant' }}</small></span>
+                    <span>{{ s.occupees }} étudiant{{ s.occupees > 1 ? 's' : '' }} pour {{ s.places }} place{{ s.places > 1 ? 's' : '' }}</span></li>
+                }
+              </ul>
+              @if (o.anonyme) { <p class="text-muted mb-2">{{ o.levee ? 'Les copies étaient anonymes. Les noms sont revenus au verrouillage des notes.' : 'Copies anonymes : le correcteur ne voit que des numéros, jusqu\'au verrouillage des notes.' }}</p> }
+            }
+            @if (e.modifiable && e.organisation) { @for (m of e.manques; track m) { <div class="alert alert-warning py-2 mb-2">{{ m }}</div> } }
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              @if (e.modifiable && e.etudiants && d.salles.length) {
+                <button type="button" class="btn-pill" [class.btn-pill--plein]="!e.organisation" [class.btn-pill--contour]="e.organisation" (click)="ouvrir(e)">{{ e.organisation ? 'Modifier' : 'Choisir l\'heure et les salles' }}</button>
+              } @else if (e.etudiants === null) { <span class="text-muted">La liste de rattrapage sera connue quand les notes de la première session seront verrouillées.</span> }
+              @else if (!e.organisation && !e.modifiable) { <span class="text-muted">Les notes sont déjà transmises ou verrouillées.</span> }
+              @if (e.organisation; as o) {
+                @if (e.modifiable && !o.publieLe && !e.manques.length) { <button type="button" class="btn-pill btn-pill--plein" (click)="publier(e)"><i-feather name="send" class="icon-16"></i-feather> Envoyer les convocations</button> }
+                <button type="button" class="btn-pill btn-pill--contour" (click)="emargement(e)"><i-feather name="printer" class="icon-16"></i-feather> Émargement</button>
+                <button type="button" class="btn-pill btn-pill--contour" (click)="etiquettes(e)"><i-feather name="tag" class="icon-16"></i-feather> Étiquettes</button>
+                @if (e.modifiable && !e.notes) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(e)">Retirer</button> }
+              }
+            </div>
+          }
+        </div>
+      } @empty { <div class="carte-arrondie"><p class="text-muted mb-0">Aucun examen pour ce semestre.</p></div> }
+    } @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>
+
+<ng-template #saisie>
+  @if (formulaire; as f) {
+    <form class="mt-3" (ngSubmit)="enregistrer()">
+      <div class="row">
+        <div class="col-md-4 mb-3"><label class="form-label" for="xDate">Date *</label>
+          <input id="xDate" name="date" type="date" class="form-control" [min]="bornes.debut" [max]="bornes.fin" [(ngModel)]="f.date" [disabled]="figee">
+          @if (bornes.debut) { <small class="text-muted">Du {{ bornes.debut | date: 'dd/MM/yyyy' }} au {{ bornes.fin | date: 'dd/MM/yyyy' }}.</small> }</div>
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="xDebut">De *</label>
+          <input id="xDebut" name="debut" type="time" step="300" class="form-control" [(ngModel)]="f.debut" [disabled]="figee"></div>
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="xFin">À *</label>
+          <input id="xFin" name="fin" type="time" step="300" class="form-control" [(ngModel)]="f.fin" [disabled]="figee"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="xAnonyme">Copies</label>
+          <select id="xAnonyme" name="anonyme" class="form-select" [(ngModel)]="f.anonyme" [disabled]="figee">
+            <option [ngValue]="true">Anonymes, avec un numéro</option><option [ngValue]="false">Avec le nom</option></select></div>
+      </div>
+      @if (figee) { <p class="text-muted">Des notes sont déjà saisies : seules les salles et les surveillants changent encore.</p> }
+
+      @for (s of f.salles; track $index) {
+        <div class="row align-items-start">
+          <div class="col-md-4 mb-3"><label class="form-label" [for]="'xSalle' + $index">Salle</label>
+            <select [id]="'xSalle' + $index" [name]="'salle' + $index" class="form-select" [ngModel]="s.salleId" (ngModelChange)="changerSalle(s, $event)">
+              @for (x of sallesLibres(s); track x.id) { <option [value]="x.id">{{ x.nom }} ({{ x.capacite }} places)</option> }</select></div>
+          <div class="col-md-2 mb-3"><label class="form-label" [for]="'xPlaces' + $index">Places utilisées</label>
+            <input [id]="'xPlaces' + $index" [name]="'places' + $index" type="number" min="1" [max]="capacite(s.salleId)" class="form-control" [(ngModel)]="s.places"></div>
+          <div class="col-md-5 mb-3"><label class="form-label" [for]="'xSurveillants' + $index">Surveillants</label>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              @for (id of s.surveillants; track id) {
+                <span class="badge-statut badge-statut--bleu">{{ nomsSurveillants([id]) }} <button type="button" class="btn btn-link p-0 ms-1 align-baseline" [attr.aria-label]="'Retirer ' + nomsSurveillants([id])" (click)="s.surveillants.splice($index, 1)">×</button></span>
+              }
+              <select #choix [id]="'xSurveillants' + $index" class="form-select w-auto" (change)="ajouterSurveillant(s, choix)"><option value="">Ajouter</option>
+                @for (x of surveillantsLibres; track x.id) { <option [value]="x.id">{{ x.nom }}</option> }</select>
+            </div></div>
+          @if (f.salles.length > 1) { <div class="col-md-1 mb-3 pt-md-4"><button type="button" class="btn-pill btn-pill--contour" aria-label="Retirer cette salle" (click)="f.salles.splice($index, 1)"><i-feather name="x" class="icon-16"></i-feather></button></div> }
+        </div>
+      }
+      <p [class.text-danger]="places < (f.examen.etudiants ?? 0)">{{ places }} place{{ places > 1 ? 's' : '' }} pour {{ f.examen.etudiants }} étudiant{{ (f.examen.etudiants ?? 0) > 1 ? 's' : '' }}.
+        @if (sallesLibres(null).length) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="ajouterSalle()">Ajouter une salle</button> }</p>
+      @if (f.examen.organisation?.publieLe) { <div class="alert alert-info">Les convocations sont déjà envoyées : les étudiants dont l'heure, la salle ou la place change seront prévenus.</div> }
+      @if (erreurFormulaire) { <div class="alert alert-danger">{{ erreurFormulaire }}</div> }
+      <button type="submit" class="btn btn-primary me-2" [disabled]="!valide || occupe">Enregistrer</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="formulaire = null">Annuler</button>
+    </form>
+  }
+</ng-template>

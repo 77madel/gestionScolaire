@@ -12,16 +12,20 @@ import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.CorrectionNote;
 import com.gestionscolaire.universite.model.EtatNote;
 import com.gestionscolaire.universite.model.EvaluationUniversitaire;
+import com.gestionscolaire.universite.model.ExamenPlace;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Justificatif;
 import com.gestionscolaire.universite.model.NoteUniversitaire;
+import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.StatutCorrection;
 import com.gestionscolaire.universite.repository.CorrectionNoteRepository;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
+import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
+import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.service.EvaluationUniversitaireService.Situation;
 import com.gestionscolaire.universite.service.ReferentielNotes.Cours;
 import com.gestionscolaire.universite.service.ReferentielNotes.Etudiant;
@@ -44,6 +48,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +65,7 @@ import java.util.stream.Collectors;
 public class NoteUniversitaireService {
 
     private static final List<String> COLONNES = List.of("Matricule", "Nom", "Prénom", "Note");
+    private static final List<String> COLONNES_ANONYMES = List.of("Copie", "Note");
     /** Ce que la colonne « Note » du classeur accepte à la place d'un nombre. */
     private static final Map<String, EtatNote> ABREVIATIONS = Map.of("abs", EtatNote.ABSENT, "abj", EtatNote.ABSENT_JUSTIFIE, "nr", EtatNote.NON_REMISE);
     /** Demandes déjà décidées que la liste montre encore. */
@@ -68,6 +74,8 @@ public class NoteUniversitaireService {
     private final NoteUniversitaireRepository noteRepository;
     private final CorrectionNoteRepository correctionRepository;
     private final EvaluationUniversitaireRepository evaluationRepository;
+    private final OrganisationExamenRepository examenRepository;
+    private final ExamenPlaceRepository placeRepository;
     private final EcRepository ecRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -79,8 +87,24 @@ public class NoteUniversitaireService {
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
-    /** Une épreuve et les étudiants que la personne connectée y voit. */
-    private record Feuille(Situation situation, EvaluationUniversitaire evaluation, List<Etudiant> tous, List<Etudiant> visibles) {
+    /**
+     * Une épreuve et les étudiants que la personne connectée y voit. copies : par inscription, quand les noms sont cachés ;
+     * la place remplace alors l'inscription partout où l'étudiant est désigné. Sinon, copies est null.
+     */
+    private record Feuille(Situation situation, EvaluationUniversitaire evaluation, List<Etudiant> tous, List<Etudiant> visibles, Map<UUID, ExamenPlace> copies) {
+
+        boolean anonyme() {
+            return copies != null;
+        }
+
+        UUID reference(UUID inscriptionId) {
+            return anonyme() ? copies.get(inscriptionId).getId() : inscriptionId;
+        }
+
+        /** Ce que la personne connectée connaît de l'étudiant : son matricule, ou son numéro de copie. */
+        String nommer(Etudiant e) {
+            return anonyme() ? copies.get(e.id()).getCopie() : e.eleve().getMatricule();
+        }
 
         Map<UUID, NoteUniversitaire> notes() {
             return situation.notes().getOrDefault(evaluation.getId(), Map.of());
@@ -98,14 +122,21 @@ public class NoteUniversitaireService {
         Set<UUID> visibles = f.visibles().stream().map(Etudiant::id).collect(Collectors.toSet());
         List<CorrectionNote> corrections = correctionRepository.findByEvaluationIdOrderByDemandeeLeDesc(id).stream().filter(c -> visibles.contains(c.getInscriptionId())).toList();
         return new FeuilleNotesDto(evaluationService.presenter(f.situation()), evaluationService.presenter(f.situation(), f.evaluation(), f.tous()), statut,
-                raison == null, raison, lignes(f, f.visibles()), presenter(corrections));
+                raison == null, raison, f.anonyme(), lignes(f, f.visibles()), f.anonyme() ? List.of() : presenter(corrections));
     }
 
     private Feuille lire(EvaluationUniversitaire e) {
         Cours cours = referentielNotes.accessible(e.getAnneeId(), e.getEcId());
         Situation s = evaluationService.situation(cours);
         List<Etudiant> tous = evaluationService.passent(s, e);
-        return new Feuille(s, e, tous, referentielNotes.visibles(cours, tous));
+        List<Etudiant> visibles = referentielNotes.visibles(cours, tous);
+        if (examenRepository.findById(e.getId()).filter(OrganisationExamen::cacheLesNoms).isEmpty()) {
+            return new Feuille(s, e, tous, visibles, null);
+        }
+        Map<UUID, ExamenPlace> copies = placeRepository.findByEvaluationIdIn(List.of(e.getId())).stream()
+                .collect(Collectors.toMap(ExamenPlace::getInscriptionId, Function.identity()));
+        return new Feuille(s, e, tous, visibles.stream().filter(x -> copies.containsKey(x.id()))
+                .sorted(Comparator.comparing(x -> copies.get(x.id()).getCopie())).toList(), copies);
     }
 
     /** Pourquoi la personne connectée n'écrit pas ici ; null si elle le peut. */
@@ -131,6 +162,10 @@ public class NoteUniversitaireService {
                 .filter(c -> c.getStatut() == StatutCorrection.DEMANDEE).map(CorrectionNote::getInscriptionId).collect(Collectors.toSet());
         return etudiants.stream().map(e -> {
             NoteUniversitaire n = f.notes().get(e.id());
+            if (f.anonyme()) {
+                return new LigneNoteDto(f.reference(e.id()), f.nommer(e), "", "", List.of(), n == null ? null : n.getEtat(), n == null ? null : n.getValeur(),
+                        n == null ? 0 : n.getVersion(), false, false);
+            }
             return new LigneNoteDto(e.id(), e.eleve().getMatricule(), e.eleve().getNom(), e.eleve().getPrenom(), ReferentielNotes.noms(e.groupes()),
                     n == null ? null : n.getEtat(), n == null ? null : n.getValeur(), n == null ? 0 : n.getVersion(),
                     justificatifs.getOrDefault(e.eleve().getId(), List.of()).stream().anyMatch(j -> j.couvre(f.evaluation().getDate())), enAttente.contains(e.id()));
@@ -160,11 +195,11 @@ public class NoteUniversitaireService {
         List<RefusNoteDto> refus = ecrire(f, saisies);
         Set<UUID> envoyees = saisies.stream().map(NoteSaisieDto::inscriptionId).collect(Collectors.toSet());
         Feuille apres = lire(e);
-        return new NotesEnregistreesDto(lignes(apres, apres.visibles().stream().filter(x -> envoyees.contains(x.id())).toList()), refus);
+        return new NotesEnregistreesDto(lignes(apres, apres.visibles().stream().filter(x -> envoyees.contains(apres.reference(x.id()))).toList()), refus);
     }
 
     private List<RefusNoteDto> ecrire(Feuille f, List<NoteSaisieDto> saisies) {
-        Map<UUID, Etudiant> visibles = f.visibles().stream().collect(Collectors.toMap(Etudiant::id, Function.identity()));
+        Map<UUID, Etudiant> visibles = f.visibles().stream().collect(Collectors.toMap(e -> f.reference(e.id()), Function.identity()));
         Map<UUID, NoteSaisieDto> dernieres = new LinkedHashMap<>();
         saisies.forEach(n -> dernieres.put(n.inscriptionId(), n));
         List<RefusNoteDto> refus = new ArrayList<>();
@@ -174,7 +209,7 @@ public class NoteUniversitaireService {
         List<String> apres = new ArrayList<>();
         for (NoteSaisieDto n : dernieres.values()) {
             Etudiant etudiant = visibles.get(n.inscriptionId());
-            NoteUniversitaire actuelle = f.notes().get(n.inscriptionId());
+            NoteUniversitaire actuelle = etudiant == null ? null : f.notes().get(etudiant.id());
             String erreur = etudiant == null ? "Cet étudiant n'est pas dans votre liste pour cette épreuve." : erreur(f.evaluation(), n.etat(), n.valeur());
             if (erreur == null && identique(actuelle, n.etat(), n.valeur())) {
                 continue;
@@ -187,13 +222,13 @@ public class NoteUniversitaireService {
                 continue;
             }
             if (actuelle != null) {
-                avant.add(etudiant.eleve().getMatricule() + " " + decrire(actuelle));
-                apres.add(etudiant.eleve().getMatricule() + " " + decrire(n.etat(), n.valeur()));
+                avant.add(f.nommer(etudiant) + " " + decrire(actuelle));
+                apres.add(f.nommer(etudiant) + " " + decrire(n.etat(), n.valeur()));
             }
             if (n.etat() == null) {
                 videes.add(actuelle);
             } else {
-                ecrites.add(remplir(actuelle == null ? NoteUniversitaire.builder().evaluationId(f.evaluation().getId()).inscriptionId(n.inscriptionId()).build() : actuelle,
+                ecrites.add(remplir(actuelle == null ? NoteUniversitaire.builder().evaluationId(f.evaluation().getId()).inscriptionId(etudiant.id()).build() : actuelle,
                         n.etat(), n.valeur()));
             }
         }
@@ -259,10 +294,10 @@ public class NoteUniversitaireService {
             NoteUniversitaire n = f.notes().get(e.id());
             String note = n == null ? "" : n.getEtat() == EtatNote.NOTE ? decrire(n)
                     : ABREVIATIONS.entrySet().stream().filter(a -> a.getValue() == n.getEtat()).findFirst().orElseThrow().getKey().toUpperCase();
-            return List.of(e.eleve().getMatricule(), e.eleve().getNom(), e.eleve().getPrenom(), note);
+            return f.anonyme() ? List.of(f.nommer(e), note) : List.of(e.eleve().getMatricule(), e.eleve().getNom(), e.eleve().getPrenom(), note);
         }).toList();
         return new PlanningService.Document("notes-" + f.situation().cours().ec().getCode() + "-" + f.evaluation().getDate() + ".xlsx",
-                ClasseurSimple.generer("Notes", COLONNES, lignes));
+                ClasseurSimple.generer("Notes", f.anonyme() ? COLONNES_ANONYMES : COLONNES, lignes));
     }
 
     /** Compare le classeur à la liste ; n'enregistre que si on le demande et qu'il ne reste aucun écart. */
@@ -274,24 +309,28 @@ public class NoteUniversitaireService {
         if (raison != null) {
             throw new RegleGestionException(raison);
         }
-        Map<String, Etudiant> parMatricule = f.visibles().stream().collect(Collectors.toMap(e -> e.eleve().getMatricule().toUpperCase(), Function.identity()));
+        String cle = f.anonyme() ? "Copie" : "Matricule";
+        String nomCle = f.anonyme() ? "Ce numéro de copie" : "Ce matricule";
+        Map<String, Etudiant> parCle = f.visibles().stream().collect(Collectors.toMap(e -> f.nommer(e).toUpperCase(), Function.identity()));
         List<AnomalieImportDto> anomalies = new ArrayList<>();
         List<NoteSaisieDto> saisies = new ArrayList<>();
         Set<UUID> lus = new HashSet<>();
         int modifiees = 0;
         int identiques = 0;
         int vides = 0;
-        for (LecteurClasseur.Ligne ligne : LecteurClasseur.lire(fichier, COLONNES)) {
-            String matricule = ligne.texte("Matricule");
+        for (LecteurClasseur.Ligne ligne : LecteurClasseur.lire(fichier, f.anonyme() ? COLONNES_ANONYMES : COLONNES)) {
+            String lue = ligne.texte(cle);
             try {
-                Etudiant etudiant = parMatricule.get(ligne.obligatoire("Matricule").toUpperCase());
+                Etudiant etudiant = parCle.get(ligne.obligatoire(cle).toUpperCase());
                 if (etudiant == null) {
-                    throw new RegleGestionException("Ce matricule n'est pas dans la liste de cette épreuve.");
+                    throw new RegleGestionException(nomCle + " n'est pas dans la liste de cette épreuve.");
                 }
                 if (!lus.add(etudiant.id())) {
-                    throw new RegleGestionException("Ce matricule est présent deux fois.");
+                    throw new RegleGestionException(nomCle + " est présent deux fois.");
                 }
-                verifierIdentite(ligne, etudiant.eleve());
+                if (!f.anonyme()) {
+                    verifierIdentite(ligne, etudiant.eleve());
+                }
                 NoteSaisieDto saisie = saisie(ligne, etudiant, f);
                 NoteUniversitaire actuelle = f.notes().get(etudiant.id());
                 if (saisie == null) {
@@ -303,7 +342,7 @@ public class NoteUniversitaireService {
                     saisies.add(saisie);
                 }
             } catch (RegleGestionException e) {
-                anomalies.add(new AnomalieImportDto(ligne.numero(), matricule, e.getMessage()));
+                anomalies.add(new AnomalieImportDto(ligne.numero(), lue, e.getMessage()));
             }
         }
         boolean enregistre = appliquer && anomalies.isEmpty();
@@ -335,7 +374,7 @@ public class NoteUniversitaireService {
             throw new RegleGestionException(erreur);
         }
         NoteUniversitaire actuelle = f.notes().get(etudiant.id());
-        return new NoteSaisieDto(etudiant.id(), etat, valeur, actuelle == null ? 0 : actuelle.getVersion());
+        return new NoteSaisieDto(f.reference(etudiant.id()), etat, valeur, actuelle == null ? 0 : actuelle.getVersion());
     }
 
     // --- Correction après verrouillage (EF-EVA-09) ---

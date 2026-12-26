@@ -11,6 +11,7 @@
       <div class="carte-arrondie mb-3">
         <h6 class="mb-1">{{ f.epreuve.intitule }} <span class="ms-1" [class]="statuts[f.statut].badge">{{ statuts[f.statut].libelle }}</span></h6>
         <p class="text-muted">{{ f.cours.intitule }}, le {{ f.epreuve.date | date: 'dd/MM/yyyy' }}. Notée sur {{ virgule(f.epreuve.bareme) }}.</p>
+        @if (f.anonyme) { <div class="alert alert-info">Copies anonymes : vous notez des numéros. Les noms reviennent quand les notes sont verrouillées.</div> }
         @if (f.raison) { <div class="alert alert-info">{{ f.raison }}</div> }
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -44,16 +45,16 @@
 
         @for (c of affichees; track c.ligne.inscriptionId) {
           <div class="ligne-note">
-            <div class="ligne-note__etudiant"><strong>{{ c.ligne.nom }} {{ c.ligne.prenom }}</strong><br>
-              <small class="text-muted">{{ c.ligne.matricule }}@if (c.ligne.groupes.length) {, {{ c.ligne.groupes.join(', ') }}}</small>
+            <div class="ligne-note__etudiant"><strong>{{ nommer(c) }}</strong><br>
+              <small class="text-muted">{{ f.anonyme ? 'Copie anonyme' : c.ligne.matricule }}@if (c.ligne.groupes.length) {, {{ c.ligne.groupes.join(', ') }}}</small>
               @if (c.ligne.justificatif) { <span class="badge-statut badge-statut--vert ms-1">Justificatif accepté ce jour-là</span> }</div>
             @if (f.saisissable) {
               <div class="ligne-note__saisie">
                 @if (c.etat === 'NOTE') {
                   <input type="text" inputmode="decimal" autocomplete="off" data-note class="form-control" [class.is-invalid]="c.erreur" [(ngModel)]="c.texte" (blur)="enregistrer(c)" (keydown.enter)="suivante($event)"
-                    [attr.aria-label]="'Note de ' + c.ligne.prenom + ' ' + c.ligne.nom + ' sur ' + virgule(f.epreuve.bareme)">
+                    [attr.aria-label]="'Note de ' + nommer(c) + ' sur ' + virgule(f.epreuve.bareme)">
                 }
-                <select class="form-select" [ngModel]="c.etat" (ngModelChange)="changerEtat(c, $event)" [attr.aria-label]="'Situation de ' + c.ligne.prenom + ' ' + c.ligne.nom">
+                <select class="form-select" [ngModel]="c.etat" (ngModelChange)="changerEtat(c, $event)" [attr.aria-label]="'Situation de ' + nommer(c)">
                   @for (e of etats; track e.valeur) { <option [value]="e.valeur">{{ e.libelle }}</option> }</select>
               </div>
               <div class="ligne-note__etat" [class.ligne-note__etat--large]="c.refusee" aria-live="polite">

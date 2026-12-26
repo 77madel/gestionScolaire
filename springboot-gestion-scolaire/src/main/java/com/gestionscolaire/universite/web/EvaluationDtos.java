@@ -107,8 +107,8 @@ public final class EvaluationDtos {
                                int version, boolean justificatif, boolean correction) {
     }
 
-    /** saisissable : la personne connectée peut encore écrire. raison : pourquoi non. */
-    public record FeuilleNotesDto(CoursNotesDto cours, EpreuveDto epreuve, StatutControle statut, boolean saisissable, String raison,
+    /** anonyme : les lignes portent un numéro de copie à la place du matricule, sans aucun nom. saisissable : la personne connectée peut encore écrire. raison : pourquoi non. */
+    public record FeuilleNotesDto(CoursNotesDto cours, EpreuveDto epreuve, StatutControle statut, boolean saisissable, String raison, boolean anonyme,
                                   List<LigneNoteDto> lignes, List<CorrectionDto> corrections) {
     }
 
@@ -170,6 +170,8 @@ public final class EvaluationDtos {
 
     // --- Étudiant : ses épreuves, sans aucune note avant la signature du PV (RG-EVA-11) ---
 
-    public record MonEpreuveDto(String cours, String ue, int semestre, TypeEvaluation type, String intitule, LocalDate date, Integer part) {
+    /** debut, fin, salle et place : une fois la convocation envoyée. */
+    public record MonEpreuveDto(String cours, String ue, int semestre, TypeEvaluation type, String intitule, LocalDate date, Integer part,
+                                LocalDateTime debut, LocalDateTime fin, String salle, Integer place) {
     }
 }

@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Salle;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -10,13 +11,17 @@ import com.gestionscolaire.universite.model.Groupe;
 import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.Indisponibilite;
 import com.gestionscolaire.universite.model.JourFerie;
+import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.Seance;
 import com.gestionscolaire.universite.model.SeanceGroupe;
 import com.gestionscolaire.universite.repository.EcRepository;
+import com.gestionscolaire.universite.repository.ExamenSalleRepository;
+import com.gestionscolaire.universite.repository.ExamenSurveillantRepository;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.IndisponibiliteRepository;
 import com.gestionscolaire.universite.repository.JourFerieRepository;
+import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.repository.SeanceGroupeRepository;
 import com.gestionscolaire.universite.repository.SeanceRepository;
 import com.gestionscolaire.universite.web.PlanningDtos.PeriodeCoursDto;
@@ -51,6 +56,9 @@ class ControlePlanning {
     private final SalleRepository salleRepository;
     private final JourFerieRepository jourFerieRepository;
     private final IndisponibiliteRepository indisponibiliteRepository;
+    private final OrganisationExamenRepository examenRepository;
+    private final ExamenSalleRepository examenSalleRepository;
+    private final ExamenSurveillantRepository surveillantRepository;
     private final ReferentielPlanning referentiel;
 
     /** Ce que des séances ont en commun, avec les contraintes lues une seule fois. */
@@ -121,7 +129,42 @@ class ControlePlanning {
                 return "Conflit : " + occupe + (occupe.startsWith("des") ? " ont" : " a") + " déjà " + decrire(autre, siens) + ".";
             }
         }
-        return null;
+        return examen(cible, debut, fin);
+    }
+
+    private String examen(Cible cible, LocalDateTime debut, LocalDateTime fin) {
+        List<UUID> examens = examenRepository.chevauchant(TenantContext.get(), debut, fin).stream().map(OrganisationExamen::getEvaluationId).toList();
+        if (examenSalleRepository.findByEvaluationIdIn(examens).stream().anyMatch(s -> s.getSalleId().equals(cible.salle().getId()))) {
+            return "Conflit : un examen occupe la " + ReferentielPlanning.nommer(cible.salle()) + " à cette heure.";
+        }
+        return surveillantRepository.findByEvaluationIdIn(examens).stream().anyMatch(s -> s.getEnseignantId().equals(cible.enseignant().getId()))
+                ? "Conflit : " + ReferentielPlanning.nom(cible.enseignant()) + " surveille un examen à cette heure." : null;
+    }
+
+    /** Refuse un examen un jour sans cours, avec un surveillant indisponible, ou pendant une séance qui prend la salle ou le surveillant. */
+    void verifierLibres(List<Enseignant> surveillants, Collection<UUID> salles, LocalDateTime debut, LocalDateTime fin) {
+        List<JourFerie> joursFeries = jourFerieRepository.findByEtablissementIdOrderByDebutAsc(TenantContext.get());
+        exigerLibre(contrainte(joursFeries, List.of(), debut, fin));
+        Map<UUID, Enseignant> parId = surveillants.stream().collect(Collectors.toMap(Enseignant::getId, e -> e));
+        for (Indisponibilite i : indisponibiliteRepository.findByEnseignantIdIn(parId.keySet())) {
+            if (i.touche(debut, fin)) {
+                throw new RegleGestionException(ReferentielPlanning.nom(parId.get(i.getEnseignantId())) + " est indisponible à cette heure" + (i.getMotif() == null ? "." : " (" + i.getMotif() + ")."));
+            }
+        }
+        for (Seance s : seanceRepository.chevauchant(TenantContext.get(), debut, fin)) {
+            String occupe = salles.contains(s.getSalleId()) ? "la " + salleRepository.findById(s.getSalleId()).map(ReferentielPlanning::nommer).orElse("")
+                    : parId.containsKey(s.getEnseignantId()) ? ReferentielPlanning.nom(parId.get(s.getEnseignantId())) : null;
+            if (occupe != null) {
+                List<UUID> groupes = seanceGroupeRepository.findBySeanceIdIn(List.of(s.getId())).stream().map(SeanceGroupe::getGroupeId).toList();
+                throw new RegleGestionException("Conflit : " + occupe + " a déjà " + decrire(s, groupes) + ".");
+            }
+        }
+    }
+
+    private static void exigerLibre(String probleme) {
+        if (probleme != null) {
+            throw new RegleGestionException(probleme);
+        }
     }
 
     /** « Algorithmique » (CM1, salle A1, 04/01/2027 de 08:00 à 10:00, Oumar Keita). */

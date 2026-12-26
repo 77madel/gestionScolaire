@@ -40,6 +40,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/justificatifs', 'Justificatifs', 'file-text'),
   titre('ÉVALUATIONS'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
+  lien('/universite/examens', 'Examens', 'calendar'),
   lien('/universite/moyennes', 'Moyennes et rattrapage', 'bar-chart-2'),
   lien('/universite/corrections', 'Corrections de notes', 'refresh-cw'),
   lien('/universite/regles-evaluation', "Règles d'évaluation", 'sliders'),

@@ -124,6 +124,8 @@ export interface FeuilleNotesDto {
   statut: StatutControle;
   saisissable: boolean;
   raison: string | null;
+  /** Les lignes portent un numéro de copie dans « matricule », sans aucun nom. */
+  anonyme: boolean;
   lignes: LigneNoteDto[];
   corrections: CorrectionDto[];
 }
@@ -221,6 +223,11 @@ export interface MonEpreuveDto {
   intitule: string;
   date: string;
   part: number | null;
+  /** Présents une fois la convocation envoyée. */
+  debut: string | null;
+  fin: string | null;
+  salle: string | null;
+  place: number | null;
 }
 
 export const TYPES_EPREUVE: Record<TypeEpreuve, string> = {
