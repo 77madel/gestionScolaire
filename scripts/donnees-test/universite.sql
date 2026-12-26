@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_soutenance') IS NULL THEN
+    IF to_regclass('univ_pret') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -562,6 +562,39 @@ BEGIN
     INSERT INTO univ_memoire_rendez_vous (etablissement_id, memoire_id, jour, compte_rendu, prochain, note_le, note_par_id)
     SELECT univ, m.id, jour - x.age, x.texte, jour - x.age + 7, now(), (SELECT utilisateur_id FROM enseignant WHERE id = m.directeur_id)
     FROM univ_memoire m CROSS JOIN (VALUES (8, 'Plan discuté. Choisir les trois pharmacies à visiter.'), (1, 'Plan accepté. Rédiger la première partie.')) AS x (age, texte) WHERE m.etablissement_id = univ AND m.statut = 'VALIDE';
+    -- 17. Bibliothèque : catalogue, livres sortis dont un en retard, une réservation et deux mémoires remis --------------
+    CREATE TEMP TABLE d_ouvrage ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS id, x.* FROM (VALUES
+        (1, 'LIVRE', 'Introduction à l''algorithmique', 'Département d''informatique', 'Algorithmes, structures de données', '004 INF', 'Presses de démonstration', 2021, false, NULL, 2),
+        (2, 'LIVRE', 'Comptabilité générale : cours et exercices', 'Département de gestion', 'Comptabilité, bilan', '657 GES', 'Presses de démonstration', 2023, false, NULL, 1),
+        (3, 'LIVRE', 'Statistiques pour la gestion', 'Département de gestion', 'Statistiques, probabilités', '519 GES', 'Presses de démonstration', 2020, false, NULL, 3),
+        (4, 'LIVRE', 'Dictionnaire économique', 'Collectif', 'Économie, vocabulaire', '330 DIC', 'Presses de démonstration', 2019, true, NULL, 1),
+        (5, 'REVUE', 'Revue malienne de gestion, numéro 12', 'Collectif', 'Gestion, entreprises maliennes', 'REV 12', 'Presses de démonstration', 2025, true, NULL, 1),
+        (6, 'MEMOIRE', 'Le microcrédit et les commerçantes de Bamako', 'Anciens étudiants', 'Microcrédit, commerce', 'MEM 2019-04', NULL, 2019, false, 'Mémoire sur papier, soutenu avant DoniSo.', 1),
+        (7, 'NUMERIQUE', 'Statistiques nationales du Mali', 'Institut national de la statistique', 'Statistiques, population, économie', 'NUM 1', NULL, NULL, false, 'Site de l''institut national de la statistique.', 0)
+    ) AS x (num, genre, titre, auteurs, sujets, cote, editeur, parution, sur_place, resume, exemplaires);
+    INSERT INTO univ_ouvrage (id, etablissement_id, genre, titre, auteurs, sujets, cote, editeur, annee, resume, sur_place, lien, diffusion, archive, recherche, cree_le)
+    SELECT id, univ, genre, titre, auteurs, sujets, cote, editeur, parution, resume, sur_place, CASE num WHEN 7 THEN 'https://www.instat-mali.org' END, 'LIBRE', false,
+           translate(lower(concat_ws(' ', titre, auteurs, sujets, cote)), 'àâäçéèêëîïôöùûü', 'aaaceeeeiioouuu'), now() FROM d_ouvrage;
+    INSERT INTO univ_exemplaire (etablissement_id, ouvrage_id, code, etat, ajoute_le)
+    SELECT univ, o.id, 'DEMO-' || o.num || chr(64 + x.rang), 'EN_SERVICE', now() FROM d_ouvrage o CROSS JOIN LATERAL generate_series(1, o.exemplaires) AS x(rang);
+    -- Le diplômé sans quitus a encore un livre ; le seul exemplaire de comptabilité est attendu.
+    INSERT INTO univ_pret (etablissement_id, exemplaire_id, eleve_id, enseignant_id, sorti_le, sorti_par_id, echeance, prolongations)
+    SELECT univ, e.id, x.eleve, x.enseignant, now() - x.age * interval '1 day', scolarite, jour + x.reste, 0
+    FROM (VALUES ('DEMO-1A', (SELECT id FROM d_etudiant WHERE num = 1), NULL::uuid, 12, 2), ('DEMO-2A', (SELECT id FROM d_etudiant WHERE num = 2), NULL, 5, 9),
+                 ('DEMO-3A', (SELECT id FROM d_diplome WHERE num = 47), NULL, 20, -6), ('DEMO-3B', NULL, (SELECT id FROM d_enseignant WHERE num = 1), 10, 20)) AS x (code, eleve, enseignant, age, reste)
+         JOIN univ_exemplaire e ON e.etablissement_id = univ AND e.code = x.code;
+    INSERT INTO univ_reservation (etablissement_id, ouvrage_id, eleve_id, demandee_le, statut)
+    SELECT univ, o.id, d.id, now() - interval '1 day', 'EN_ATTENTE' FROM d_ouvrage o CROSS JOIN d_stagiaire d WHERE o.num = 2 AND d.num = 50;
+    INSERT INTO univ_memoire (etablissement_id, inscription_id, genre, theme, resume, statut, propose_le, ec_id, directeur_id, diffusion, accord_le, transmis_le, transmis_par_id)
+    SELECT univ, d.inscription, 'MEMOIRE', x.theme, x.resume, 'SOUTENU', now() - interval '300 days', c.ec, t.id, 'CONFIDENTIEL', now() - interval '20 days', now() - interval '15 days', scolarite
+    FROM (VALUES (46, 'Contrôle interne d''une entreprise de transport', 'Le travail décrit les contrôles de caisse et de carburant.'),
+                 (48, 'Trésorerie d''une coopérative de coton', 'Le travail suit les entrées et les sorties d''argent pendant une campagne.')) AS x (num, theme, resume)
+         JOIN d_diplome d ON d.num = x.num JOIN d_enseignant t ON t.num = 1 JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre = 6 AND c.rang = 1;
+    INSERT INTO univ_ouvrage (etablissement_id, genre, titre, auteurs, sujets, cote, annee, resume, sur_place, memoire_id, archive, recherche, cree_le)
+    SELECT univ, 'MEMOIRE', m.theme, d.prenom || ' ' || d.nom, 'Contrôle, transport', 'MEM ' || premiere || '-01', premiere, m.resume, false, m.id, false,
+           translate(lower(concat_ws(' ', m.theme, d.prenom, d.nom, 'Contrôle, transport', 'MEM ' || premiere || '-01')), 'àâäçéèêëîïôöùûü', 'aaaceeeeiioouuu'), now()
+    FROM univ_memoire m JOIN d_diplome d ON d.inscription = m.inscription_id WHERE d.num = 46;
 END
 $demo$;
 
@@ -569,5 +602,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_seance WHERE etablissement_id = e.id) || ' séances, ' || (SELECT count(*) FROM univ_appel WHERE etablissement_id = e.id) || ' appels, '
        || (SELECT count(*) FROM univ_evaluation WHERE etablissement_id = e.id) || ' épreuves, ' || (SELECT count(*) FROM univ_note WHERE etablissement_id = e.id) || ' notes, '
        || (SELECT count(*) FROM univ_demande WHERE etablissement_id = e.id) || ' demandes, '
-       || (SELECT count(*) FROM univ_stage WHERE etablissement_id = e.id) || ' stages.' AS resultat
+       || (SELECT count(*) FROM univ_stage WHERE etablissement_id = e.id) || ' stages, '
+       || (SELECT count(*) FROM univ_ouvrage WHERE etablissement_id = e.id) || ' ouvrages.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

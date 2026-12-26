@@ -33,6 +33,9 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('STAGES ET MÉMOIRES'),
   lien('/universite/stages', 'Stages et entreprises', 'briefcase'),
   lien('/universite/memoires', 'Mémoires et soutenances', 'book-open'),
+  titre('BIBLIOTHÈQUE'),
+  lien('/universite/bibliotheque', 'Catalogue', 'book'),
+  lien('/universite/prets', 'Prêts et retours', 'repeat'),
   titre('ENSEIGNEMENT'),
   lien('/ecole/enseignants', 'Enseignants', 'user-check'),
   lien('/universite/affectations', 'Affectations et volumes', 'link'),
@@ -71,6 +74,7 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
   lien('/universite/jurys', 'Jurys', 'award'),
   lien('/universite/memoires', 'Mémoires et soutenances', 'book-open'),
+  lien('/universite/ma-bibliotheque', 'Bibliothèque', 'book'),
   lien('/universite/demandes', 'Contestations de notes', 'message-square'),
 ];
 
@@ -81,5 +85,6 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
   lien('/espace-eleve/paiements', 'Paiements', 'dollar-sign'),
   lien('/espace-eleve/memoire', 'Stage et mémoire', 'book-open'),
+  lien('/espace-eleve/bibliotheque', 'Bibliothèque', 'book'),
   lien('/espace-eleve/demandes', 'Demandes et réclamations', 'message-square'),
 ];

@@ -1,0 +1,123 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Prêts et retours</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/bibliotheque">Catalogue</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="row">
+      <div class="col-lg-7 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6>Prêter</h6>
+          @if (!fiche) {
+            <form id="form-lecteur" class="d-flex flex-wrap gap-2" (ngSubmit)="chercher()">
+              <input name="texte" class="form-control" style="max-width: 20rem" [(ngModel)]="texte" placeholder="Matricule ou nom du lecteur" aria-label="Lecteur">
+              <button type="submit" class="btn btn-primary" [disabled]="!texte.trim()">Chercher</button>
+            </form>
+            @if (trouves) {
+              <div class="resultats-eleves mt-3">
+                @for (l of trouves; track l.id) {
+                  <button type="button" class="resultat-eleve" (click)="ouvrir(l)">{{ l.nom }} <small class="text-muted">{{ l.matricule }}, {{ l.profil === 'ETUDIANT' ? 'étudiant' : 'enseignant' }}</small></button>
+                } @empty { <p class="text-muted mb-0">Aucun lecteur trouvé.</p> }
+              </div>
+            }
+          } @else {
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div><strong>{{ fiche.lecteur.nom }}</strong>&ngsp;<span class="text-muted">{{ fiche.lecteur.matricule }}</span><br><small class="text-muted">{{ fiche.detail }}. {{ fiche.prets.length }} livre(s) sur {{ fiche.quota }}.</small></div>
+              <button type="button" class="btn-icone" title="Changer de lecteur" (click)="fermer()"><i-feather name="x" class="icon-16"></i-feather></button>
+            </div>
+            @if (!fiche.lecteur.compte) { <p class="text-muted mb-2">Sans compte DoniSo : il ne reçoit pas les rappels.</p> }
+            @if (fiche.empechement) { <div class="alert alert-warning">{{ fiche.empechement }}</div> }
+            @else {
+              <form id="form-pret" class="d-flex flex-wrap gap-2 mb-3" (ngSubmit)="preter()">
+                <input name="codePret" class="form-control" style="max-width: 16rem" [(ngModel)]="codePret" maxlength="40" placeholder="Code de l'exemplaire" aria-label="Code de l'exemplaire à prêter">
+                <button type="submit" class="btn btn-primary" [disabled]="!codePret.trim() || envoi">Prêter</button>
+              </form>
+            }
+            <ul class="liste-taches">
+              @for (p of fiche.prets; track p.id) {
+                <li class="flex-wrap"><span><strong>{{ p.titre }}</strong><br><small class="text-muted">{{ p.code }}</small>&ngsp;<span [class]="etat(p).badge">{{ etat(p).libelle }}</span></span>
+                  <span class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="rendre(p.code)">Rendu</button>
+                    @if (p.perduLe) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="regler(p)">Remplacé ou payé</button> }
+                    @else {
+                      <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi || !!p.refusProlongation" [title]="p.refusProlongation ?? ''" (click)="prolonger(p)">Prolonger</button>
+                      <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="perdre(p)">Perdu</button>
+                    }
+                  </span></li>
+              }
+              @for (r of fiche.reservations; track r.id) {
+                <li class="flex-wrap"><span><strong>{{ r.titre }}</strong><br><small class="text-muted">Réservé{{ r.code ? ', exemplaire ' + r.code : '' }}</small></span>
+                  <span class="d-flex flex-wrap align-items-center gap-2"><span [class]="etatReservation(r).badge">{{ etatReservation(r).libelle }}</span>
+                    <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(r)">Annuler</button></span></li>
+              }
+            </ul>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+              @if (fiche.quitus?.donneLe) {
+                <span class="badge-statut badge-statut--vert">Quitus donné le {{ fiche.quitus?.donneLe | date: 'dd/MM/yyyy' }}</span>
+                <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="noterQuitus(false)">Retirer le quitus</button>
+              } @else if (fiche.quitus?.service && !fiche.prets.length) {
+                <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="noterQuitus(true)"><i-feather name="check" class="icon-16"></i-feather> Donner le quitus pour le diplôme</button>
+              }
+              @if (!fiche.prets.length) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.attestation(fiche.lecteur)"><i-feather name="download" class="icon-16"></i-feather> Attestation de quitus</button> }
+              @else { <small class="text-muted">Pas de quitus tant qu'un livre manque.</small> }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="col-lg-5 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6>Reprendre un livre</h6>
+          <form id="form-retour" class="d-flex flex-wrap gap-2" (ngSubmit)="rendre(codeRetour)">
+            <input name="codeRetour" class="form-control" style="max-width: 16rem" [(ngModel)]="codeRetour" maxlength="40" placeholder="Code de l'exemplaire" aria-label="Code de l'exemplaire rendu">
+            <button type="submit" class="btn btn-primary" [disabled]="!codeRetour.trim() || envoi">Rendu</button>
+          </form>
+          @if (retour; as r) {
+            <div class="alert mt-3 mb-0" [class]="r.misDeCotePour ? 'alert-warning' : 'alert-success'">
+              « {{ r.pret.titre }} » est rendu par {{ r.pret.lecteur?.nom }}@if (r.pret.joursDeRetard) {, avec {{ r.pret.joursDeRetard }} jour(s) de retard}.
+              @if (r.misDeCotePour; as m) {&ngsp;<strong>Mets-le de côté pour {{ m.lecteur?.nom }}</strong> ({{ m.lecteur?.matricule }}), jusqu'au {{ m.jusquAu | date: 'dd/MM/yyyy' }}.@if (!m.lecteur?.compte) {&ngsp;Préviens ce lecteur : il n'a pas de compte.} }
+              @else {&ngsp;Il retourne en rayon, cote {{ r.pret.cote }}. }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <select class="form-select w-auto" [(ngModel)]="vue" aria-label="Affichage">
+          <option value="PRETS">Livres sortis ({{ suivi?.prets?.length ?? 0 }})</option><option value="RETARDS">En retard ou perdus ({{ retards }})</option><option value="RESERVATIONS">Réservations ({{ suivi?.reservations?.length ?? 0 }})</option>
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Rechercher" aria-label="Rechercher">
+      </div>
+      <div class="table-responsive">
+        @if (vue === 'RESERVATIONS') {
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Ouvrage</th><th>Lecteur</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (r of reservations; track r.id) {
+                <tr><td><a [routerLink]="['/universite/bibliotheque', r.ouvrageId]"><strong>{{ r.titre }}</strong></a><br><small class="text-muted">Cote {{ r.cote }}{{ r.code ? ', exemplaire ' + r.code : '' }}</small></td>
+                  <td>{{ r.lecteur?.nom }}<br><small class="text-muted">{{ r.lecteur?.matricule }}{{ r.lecteur?.compte ? '' : ', sans compte' }}</small></td>
+                  <td><span [class]="etatReservation(r).badge">{{ etatReservation(r).libelle }}</span></td>
+                  <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(r)">Annuler</button></td></tr>
+              } @empty { <tr><td colspan="4" class="text-center text-muted py-4">{{ suivi ? 'Aucune réservation.' : 'Chargement…' }}</td></tr> }
+            </tbody>
+          </table>
+        } @else {
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Ouvrage</th><th>Lecteur</th><th>État</th><th>Dernier rappel</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (p of prets; track p.id) {
+                <tr><td><a [routerLink]="['/universite/bibliotheque', p.ouvrageId]"><strong>{{ p.titre }}</strong></a><br><small class="text-muted">Exemplaire {{ p.code }}, sorti le {{ p.sortiLe | date: 'dd/MM/yyyy' }}</small></td>
+                  <td>{{ p.lecteur?.nom }}<br><small class="text-muted">{{ p.lecteur?.matricule }}</small></td>
+                  <td><span [class]="etat(p).badge">{{ etat(p).libelle }}</span></td>
+                  <td>{{ p.rappeleLe ? (p.rappeleLe | date: 'dd/MM/yyyy') : p.lecteur?.compte ? 'Pas encore' : 'Sans compte, à prévenir' }}</td>
+                  <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(p.lecteur)">Voir le lecteur</button></td></tr>
+              } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ !suivi ? 'Chargement…' : vue === 'RETARDS' ? 'Aucun livre en retard.' : 'Aucun livre sorti.' }}</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+</section>

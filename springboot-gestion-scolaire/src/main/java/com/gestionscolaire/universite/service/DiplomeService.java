@@ -70,6 +70,7 @@ public class DiplomeService {
 
     private final DocumentOfficielRepository documentRepository;
     private final QuitusRepository quitusRepository;
+    private final DettesBibliotheque dettes;
     private final SemestreReconnuRepository reconnuRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final FormationRepository formationRepository;
@@ -111,8 +112,15 @@ public class DiplomeService {
         if (!modeles.reglage().quitus().contains(dto.service())) {
             throw new RegleGestionException("« " + dto.service() + " » n'est plus dans les règles des diplômes.");
         }
+        boolean bibliotheque = dto.donne() && DettesBibliotheque.estBibliotheque(dto.service());
+        if (bibliotheque) {
+            contexte.verrouiller(ReservationService.VERROU);
+        }
         contexte.verrouiller("diplomes");
         for (InscriptionUniversitaire i : inscriptions(dto.inscriptionIds())) {
+            if (bibliotheque) {
+                dettes.exigerAucune(i.getEleveId());
+            }
             Quitus actuel = quitusRepository.findByFormationIdAndEleveIdIn(i.getFormationId(), List.of(i.getEleveId())).stream().filter(q -> q.getService().equals(dto.service())).findFirst()
                     .orElse(null);
             if (dto.donne() == (actuel != null)) {

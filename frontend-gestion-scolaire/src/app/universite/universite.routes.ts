@@ -46,6 +46,11 @@ import { MesDemandesComponent } from './demandes/mes-demandes.component';
 import { ReglageDemandesComponent } from './demandes/reglage-demandes.component';
 import { MemoireDetailComponent } from './stages/memoire-detail.component';
 import { MemoiresComponent } from './stages/memoires.component';
+import { CatalogueComponent } from './bibliotheque/catalogue.component';
+import { MaBibliothequeComponent } from './bibliotheque/ma-bibliotheque.component';
+import { OuvrageDetailComponent } from './bibliotheque/ouvrage-detail.component';
+import { PretsComponent } from './bibliotheque/prets.component';
+import { ReglageBibliothequeComponent } from './bibliotheque/reglage-bibliotheque.component';
 import { MonMemoireComponent } from './stages/mon-memoire.component';
 import { ReglageStagesComponent } from './stages/reglage-stages.component';
 import { StagesComponent } from './stages/stages.component';
@@ -83,6 +88,7 @@ export const MES_PAIEMENTS_ROUTE: Route[] = [{ path: '', component: MesPaiements
 
 export const MES_DEMANDES_ROUTE: Route[] = [{ path: '', component: MesDemandesComponent }];
 export const MON_MEMOIRE_ROUTE: Route[] = [{ path: '', component: MonMemoireComponent }];
+export const MA_BIBLIOTHEQUE_ROUTE: Route[] = [{ path: '', component: MaBibliothequeComponent }];
 
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
@@ -108,6 +114,11 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'memoires', component: MemoiresComponent },
   { path: 'memoires/:id', component: MemoireDetailComponent },
   { path: 'reglages-stages', component: ReglageStagesComponent },
+  { path: 'bibliotheque', component: CatalogueComponent },
+  { path: 'bibliotheque/:id', component: OuvrageDetailComponent },
+  { path: 'prets', component: PretsComponent },
+  { path: 'reglages-bibliotheque', component: ReglageBibliothequeComponent },
+  { path: 'ma-bibliotheque', component: MaBibliothequeComponent },
   { path: 'emploi-du-temps', component: PlanningComponent },
   { path: 'affectations', component: AffectationsComponent },
   { path: 'jours-feries', component: ContraintesComponent },

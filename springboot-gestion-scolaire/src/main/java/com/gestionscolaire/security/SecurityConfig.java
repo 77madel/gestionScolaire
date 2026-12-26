@@ -263,6 +263,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/demandes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/demandes/reglage").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/demandes/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                // Bibliothèque : catalogue pour tous, guichet pour la scolarité. Un document confidentiel ne se télécharge pas, ce que contrôle CatalogueService.
+                .requestMatchers("/api/universite/bibliotheque/catalogue/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE")
+                .requestMatchers("/api/universite/bibliotheque/moi/**").hasAnyRole(ENSEIGNANT, "ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/bibliotheque/reglage").hasRole(ADMIN)
+                .requestMatchers("/api/universite/bibliotheque/**").hasAnyRole(ADMIN, SECRETARIAT)
                 // Stages et mémoires : un enseignant n'atteint que ceux qu'il dirige ou juge, ce que contrôle VueMemoire. Le président du jury note.
                 .requestMatchers("/api/universite/mon-memoire/**").hasRole("ELEVE")
                 .requestMatchers(HttpMethod.PUT, "/api/universite/stages/reglage").hasRole(ADMIN)

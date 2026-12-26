@@ -30,9 +30,9 @@ class PieceDeposee {
         return ranger(dossier, fichier, 5, EXTENSIONS.keySet(), "PDF, JPEG ou PNG uniquement");
     }
 
-    /** Un manuscrit : PDF seulement, plus lourd qu'une pièce de dossier. */
+    /** Un manuscrit ou un livre numérique : PDF seulement, plus lourd qu'une pièce de dossier. */
     String rangerManuscrit(String dossier, MultipartFile fichier) {
-        return ranger(dossier, fichier, MANUSCRIT_MO, Set.of("application/pdf"), "enregistrez votre manuscrit en PDF");
+        return ranger(dossier, fichier, MANUSCRIT_MO, Set.of("application/pdf"), "PDF uniquement");
     }
 
     private String ranger(String dossier, MultipartFile fichier, int tailleMo, Set<String> types, String attendu) {

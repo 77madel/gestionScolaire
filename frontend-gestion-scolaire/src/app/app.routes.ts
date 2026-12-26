@@ -117,6 +117,14 @@ export const APP_ROUTE: Route[] = [
                     import('./universite/universite.routes').then((m) => m.MON_MEMOIRE_ROUTE),
             },
             {
+                path: 'espace-eleve/bibliotheque',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MA_BIBLIOTHEQUE_ROUTE),
+            },
+            {
                 path: 'espace-eleve/absences',
                 canMatch: [universiteGuard],
                 canActivate: [RoleGuard],
