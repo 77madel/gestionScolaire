@@ -11,6 +11,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,13 +101,39 @@ class PresenceApiTest extends PlanningTestBase {
     void uneSaisieTardiveExigeUnMotifEtUnAppelBloqueLaSeance() throws Exception {
         assertRefus(appel(professeur, seancePubliee(cm, keita, grande, JOUR.plusDays(1), 8), 0, Map.of(inscriptionAwa, "ABSENT")), "s'ouvre 15 minutes avant");
         UUID ancienne = seancePubliee(cm, keita, grande, PASSE, 8);
-        assertRefus(appel(professeur, ancienne, 0, Map.of(inscriptionAwa, "ABSENT")), "indiquez le motif");
-        appeler(professeur, put(PRESENCES + "/seances/" + ancienne), corps(0, "Feuille papier", Map.of(inscriptionAwa, "ABSENT"))).andExpect(status().isOk());
+        assertRefus(appel(professeur, ancienne, 0, Map.of(inscriptionAwa, "ABSENT")), "Demandez à la scolarité");
+        assertRefus(appeler(professeur, put(PRESENCES + "/seances/" + ancienne), corps(0, "Oubli", Map.of(inscriptionAwa, "ABSENT"))), "Demandez à la scolarité");
+        assertRefus(appel(scolarite, ancienne, 0, Map.of(inscriptionAwa, "ABSENT")), "indiquez le motif");
+        appeler(scolarite, put(PRESENCES + "/seances/" + ancienne), corps(0, "Feuille papier", Map.of(inscriptionAwa, "ABSENT"))).andExpect(status().isOk());
 
         assertRefus(reporter(ancienne.toString()), "L'appel de cette séance est déjà fait");
         appeler(professeur, post(PRESENCES + "/seances/" + ancienne + "/effacer"), Map.of("motif", "Erreur")).andExpect(status().isForbidden());
         appeler(scolarite, post(PRESENCES + "/seances/" + ancienne + "/effacer"), Map.of("motif", "Mauvaise séance")).andExpect(status().isNoContent());
         reporter(ancienne.toString()).andExpect(status().isOk());
+    }
+
+    @Test
+    void lAppelSeFermeALaFinDuCours() throws Exception {
+        regler(0, null, null).andExpect(status().isOk());
+        // Un cours qui dure toute la journée est en cours.
+        UUID enCours = seancePubliee(cm, keita, grande, JOUR, 8);
+        jdbc.update("UPDATE univ_seance SET debut = ?, fin = ? WHERE id = ?", JOUR.atStartOfDay(), JOUR.atTime(23, 59, 59), enCours);
+        appel(professeur, enCours, 0, Map.of(inscriptionAwa, "ABSENT")).andExpect(status().isOk());
+        UUID terminee = seancePubliee(cm, keita, grande, HIER, 8);
+        assertRefus(appel(professeur, terminee, 0, Map.of(inscriptionAwa, "PRESENT")), "L'appel est fermé");
+
+        // Saisi pendant le cours sans connexion : accepté à son arrivée, mais pas s'il a été saisi après la fin, ni s'il arrive trop tard.
+        assertRefus(envoiTardif(terminee, HIER.atTime(10, 1)), "L'appel est fermé");
+        envoiTardif(terminee, HIER.atTime(9, 30)).andExpect(status().isOk());
+        assertThat(feuille(terminee).at("/lignes/1/statut").asText()).isEqualTo("PRESENT");
+        assertRefus(appel(professeur, terminee, 1, Map.of(inscriptionAwa, "ABSENT")), "L'appel est fermé");
+        assertRefus(envoiTardif(seancePubliee(cm, keita, grande, JOUR.minusDays(3), 8), JOUR.minusDays(3).atTime(9, 30)), "L'appel est fermé");
+    }
+
+    private ResultActions envoiTardif(UUID seance, LocalDateTime saisiLe) throws Exception {
+        Map<String, Object> corps = new HashMap<>(corps(0, "Appel saisi sans connexion", Map.of(inscriptionAwa, "PRESENT")));
+        corps.put("saisiLe", saisiLe.toString());
+        return appeler(professeur, put(PRESENCES + "/seances/" + seance), corps);
     }
 
     @Test

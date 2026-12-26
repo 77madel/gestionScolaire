@@ -79,7 +79,7 @@ BEGIN
     VALUES (univ, 'Keïta', 'Oumar', 'responsable.demo', hache, 'RESPONSABLE_PEDAGOGIQUE', now()) RETURNING id INTO responsable;
     INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
     VALUES (univ, 'Coulibaly', 'Fanta', 'scolarite.demo', hache, 'SECRETARIAT', now()) RETURNING id INTO scolarite;
-    INSERT INTO univ_reglage_presence (etablissement_id, delai_heures, seuil_alerte, seuil_exclusion) VALUES (univ, 24, 10, 25);
+    INSERT INTO univ_reglage_presence (etablissement_id, delai_heures, seuil_alerte, seuil_exclusion) VALUES (univ, 0, 10, 25);
 
     -- 4. Structure et maquettes -----------------------------------------------------------------------------------
     CREATE TEMP TABLE d_formation (code text PRIMARY KEY, prefixe text, id uuid, maquette uuid) ON COMMIT DROP;

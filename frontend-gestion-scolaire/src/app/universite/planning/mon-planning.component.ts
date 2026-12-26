@@ -41,7 +41,7 @@ import { lundiDe } from './semaine';
               @if (s.rattrape) { <br>Rattrapage de la séance du {{ s.rattrape | date: 'dd/MM/yyyy' }}. }</p>
             @if (enseignant && tenue(s)) {
               <div class="d-flex flex-wrap gap-2 mt-3">
-                <a class="btn-pill btn-pill--plein" [routerLink]="['/ecole/appel', s.id]"><i-feather name="check-square" class="icon-16"></i-feather> Appel</a>
+                <a class="btn-pill" [class.btn-pill--plein]="!terminee(s)" [class.btn-pill--contour]="terminee(s)" [routerLink]="['/ecole/appel', s.id]"><i-feather name="check-square" class="icon-16"></i-feather> {{ terminee(s) ? "Voir l'appel" : "Faire l'appel" }}</a>
                 @if (s.statut === 'PLANIFIEE' && terminee(s)) { <button type="button" class="btn-pill btn-pill--contour" (click)="declarer(s)">J'ai fait cette séance</button> }
               </div>
             }

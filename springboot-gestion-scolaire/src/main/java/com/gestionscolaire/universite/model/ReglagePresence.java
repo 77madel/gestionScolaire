@@ -15,14 +15,14 @@ import java.util.UUID;
 @Builder
 public class ReglagePresence {
 
-    /** Tant que la direction n'a rien réglé : une journée pour faire l'appel, aucun seuil. */
-    public static final int DELAI_PAR_DEFAUT = 24;
+    /** Tant que la direction n'a rien réglé : l'appel se ferme à la fin du cours, aucun seuil. */
+    public static final int DELAI_PAR_DEFAUT = 0;
 
     @Id
     @Column(name = "etablissement_id", nullable = false, updatable = false)
     private UUID etablissementId;
 
-    /** Heures laissées après la fin de la séance ; ensuite, l'appel exige un motif. */
+    /** Heures laissées à l'enseignant après la fin de la séance ; ensuite, seul le personnel saisit, avec un motif. */
     @Column(name = "delai_heures", nullable = false)
     @Builder.Default
     private int delaiHeures = DELAI_PAR_DEFAUT;

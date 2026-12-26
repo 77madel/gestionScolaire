@@ -91,7 +91,7 @@ export class AppelsLocauxService {
     if (this.envoiEnCours || !appels.length || !navigator.onLine) return;
     this.envoiEnCours = true;
     from(appels).pipe(
-      concatMap((appel) => this.transmettre(appel).pipe(
+      concatMap((appel) => this.transmettre(appel, true).pipe(
         catchError((e: Error) => {
           // Toujours pas de connexion, ou session à rouvrir : on réessaiera.
           if (!estCoupure(e) && this.auth.sessionValue) this.ecrire(`appel.${appel.seanceId}`, { ...appel, refus: e.message });
@@ -101,8 +101,9 @@ export class AppelsLocauxService {
     ).subscribe({ complete: () => (this.envoiEnCours = false) });
   }
 
-  private transmettre(appel: AppelLocal): Observable<FeuilleAppelDto> {
-    return this.service.enregistrer(appel.seanceId, { ...appel.saisie, motif: this.motif(appel) }).pipe(
+  /** apresCoupure : l'heure de saisie accompagne l'appel, pour que le serveur l'accepte même si le cours est terminé. */
+  private transmettre(appel: AppelLocal, apresCoupure = false): Observable<FeuilleAppelDto> {
+    return this.service.enregistrer(appel.seanceId, { ...appel.saisie, motif: this.motif(appel), ...(apresCoupure && maintenant() > appel.limite ? { saisiLe: appel.saisiLe } : {}) }).pipe(
       tap((f) => {
         this.ecrire(`feuille.${appel.seanceId}`, f);
         // Une correction faite pendant l'envoi ne disparaît pas avec lui.

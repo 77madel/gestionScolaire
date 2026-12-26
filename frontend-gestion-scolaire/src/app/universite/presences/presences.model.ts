@@ -5,7 +5,7 @@ export type StatutPresence = 'PRESENT' | 'ABSENT' | 'RETARD' | 'DISPENSE';
 export type NiveauAssiduite = 'NORMAL' | 'ALERTE' | 'EXCLUSION';
 export type StatutJustificatif = 'DEPOSE' | 'ACCEPTE' | 'REFUSE';
 
-/** L'appel se fait de ouverture à limite, puis avec un motif. */
+/** L'enseignant fait l'appel de ouverture à limite ; ensuite, le personnel seul, avec un motif. */
 export interface SeanceAppelDto {
   seance: SeanceDto;
   ouverture: string;
@@ -48,6 +48,8 @@ export interface AppelSaisieDto {
   version: number;
   remplacer: boolean;
   motif: string | null;
+  /** Heure de la saisie, pour un appel fait à temps mais envoyé après la limite. */
+  saisiLe?: string;
   lignes: LigneSaisieDto[];
 }
 

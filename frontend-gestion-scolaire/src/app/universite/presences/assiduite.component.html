@@ -21,15 +21,15 @@
     @if (donnees; as d) {
       <div class="carte-arrondie mb-3">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <p class="mb-0">L'appel se fait jusqu'à {{ d.reglage.delaiHeures }} h après la séance, puis avec un motif.
+          <p class="mb-0">L'enseignant fait l'appel jusqu'à {{ d.reglage.delaiHeures ? d.reglage.delaiHeures + ' h après la fin du cours' : 'la fin du cours' }}. Ensuite, seul le personnel peut le saisir ou le corriger, avec un motif.
             @if (d.reglage.seuilExclusion) { L'étudiant est prévenu à {{ d.reglage.seuilAlerte }} % d'absences non justifiées dans un cours, l'exclusion de l'examen est prévue à {{ d.reglage.seuilExclusion }} %. }
             @else { Aucun seuil d'exclusion n'est fixé : personne n'est alerté. }</p>
           @if (scolarite.estDirection && !reglage) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="modifierReglage(d.reglage)">Modifier ces règles</button> }
         </div>
         @if (reglage; as r) {
           <form #f="ngForm" class="row align-items-end mt-3" (ngSubmit)="regler()">
-            <div class="col-md-3 mb-3"><label class="form-label" for="delai">Délai pour faire l'appel (heures) *</label>
-              <input id="delai" name="delai" type="number" class="form-control" min="1" max="720" [(ngModel)]="r.delaiHeures" required></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="delai">Délai après la fin du cours (heures) *</label>
+              <input id="delai" name="delai" type="number" class="form-control" min="0" max="720" [(ngModel)]="r.delaiHeures" required></div>
             <div class="col-md-3 mb-3"><label class="form-label" for="avecSeuils">Exclusion de l'examen</label>
               <select id="avecSeuils" name="avecSeuils" class="form-select" [(ngModel)]="avecSeuils">
                 <option [ngValue]="false">Pas prévue au règlement</option><option [ngValue]="true">Prévue au règlement</option></select></div>

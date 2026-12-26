@@ -77,7 +77,18 @@ export class AppelsComponent implements OnInit, OnDestroy {
     if (attente) return attente.refus ? { libelle: 'Envoi refusé', badge: 'badge-statut badge-statut--rouge' } : { libelle: 'En attente d’envoi', badge: 'badge-statut badge-statut--orange' };
     if (s.faitLe) return { libelle: 'Appel fait', badge: 'badge-statut badge-statut--vert' };
     if (!this.ouvert(s)) return { libelle: 'À venir', badge: 'badge-statut badge-statut--gris' };
-    return maintenant() > s.limite ? { libelle: 'Pas fait à temps', badge: 'badge-statut badge-statut--rouge' } : { libelle: 'À faire', badge: 'badge-statut badge-statut--bleu' };
+    return this.ferme(s) ? { libelle: 'Pas fait à temps', badge: 'badge-statut badge-statut--rouge' } : { libelle: 'À faire', badge: 'badge-statut badge-statut--bleu' };
+  }
+
+  ferme(s: SeanceAppelDto): boolean {
+    return maintenant() > s.limite;
+  }
+
+  /** Après le cours, l'enseignant relit l'appel ; le personnel peut encore le saisir ou le corriger, avec un motif. */
+  action(s: SeanceAppelDto): string {
+    if (!this.ouvert(s) || (this.enseignant && this.ferme(s) && !s.faitLe)) return '';
+    if (!s.faitLe) return this.ferme(s) ? 'Saisir l’appel' : 'Faire l’appel';
+    return this.enseignant && this.ferme(s) ? 'Voir l’appel' : 'Voir ou corriger';
   }
 
   ouvert(s: SeanceAppelDto): boolean {

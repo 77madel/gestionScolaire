@@ -17,7 +17,7 @@
             @if (local?.saisie?.version !== f.version) {
               <div class="d-flex flex-wrap gap-2 mt-2">
                 <button type="button" class="btn-pill btn-pill--contour" (click)="abandonner()">Reprendre l'appel enregistré</button>
-                <button type="button" class="btn-pill btn-pill--plein" [disabled]="motifExige && !motif.trim()" (click)="enregistrer(true)">Le remplacer par le mien</button>
+                @if (modifiable) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="motifExige && !motif.trim()" (click)="enregistrer(true)">Le remplacer par le mien</button> }
               </div>
             }
           </div>
@@ -25,12 +25,13 @@
           <div class="alert alert-warning">{{ local.aEnvoyer ? "Cet appel attend la connexion pour partir." : "Saisie pas encore enregistrée." }}
             <button type="button" class="btn btn-link p-0 align-baseline" (click)="abandonner()">L'abandonner</button></div>
         }
+        @if (f.modifiable && fermee) { <div class="alert alert-warning">L'appel est fermé depuis le {{ f.limite | date: "dd/MM/yyyy 'à' HH:mm" }}. Pour le saisir ou le corriger, adressez-vous à la scolarité.</div> }
         @if (!f.modifiable) { <div class="alert alert-warning">Cette année est clôturée : l'appel ne change plus.</div> }
 
         @if (!f.lignes.length) {
           <p class="text-muted mb-0">Aucun étudiant inscrit dans {{ f.seance.groupes.length > 1 ? 'ces groupes' : 'ce groupe' }}. La scolarité les place depuis l'écran Groupes.</p>
         } @else {
-          @if (f.modifiable && aRemplir) {
+          @if (modifiable && aRemplir) {
             <button type="button" class="btn-pill btn-pill--contour mb-2" (click)="completer()"><i-feather name="check" class="icon-16"></i-feather>
               {{ aRemplir === f.lignes.length ? 'Tous présents' : 'Les autres sont présents' }}</button>
           }
@@ -42,21 +43,21 @@
               </div>
               @if (l.statut === 'RETARD') {
                 <label class="d-flex align-items-center gap-2 mb-0">
-                  <input type="number" class="form-control form-control-sm" style="width: 5rem" min="1" [max]="dureeMax" [disabled]="!f.modifiable"
+                  <input type="number" class="form-control form-control-sm" style="width: 5rem" min="1" [max]="dureeMax" [disabled]="!modifiable"
                     [(ngModel)]="l.minutesRetard" (ngModelChange)="garder()" [attr.aria-label]="'Minutes de retard de ' + l.prenom + ' ' + l.nom"> min</label>
               }
               <div class="appel-ligne__statuts" role="group" [attr.aria-label]="l.prenom + ' ' + l.nom">
                 @for (s of statuts; track s.valeur) {
                   <button type="button" class="btn-statut {{ s.classe }}" [class.btn-statut--actif]="l.statut === s.valeur" [attr.aria-pressed]="l.statut === s.valeur"
-                    [disabled]="!f.modifiable" (click)="choisir(l, s.valeur)">{{ s.libelle }}</button>
+                    [disabled]="!modifiable" (click)="choisir(l, s.valeur)">{{ s.libelle }}</button>
                 }
               </div>
             </div>
           }
-          @if (f.modifiable) {
+          @if (modifiable) {
             <div class="appel-actions">
               @if (motifExige) {
-                <label class="form-label" for="motif">Le délai est passé depuis le {{ f.limite | date: "dd/MM/yyyy 'à' HH:mm" }}. Motif de cette saisie *</label>
+                <label class="form-label" for="motif">L'appel est fermé depuis le {{ f.limite | date: "dd/MM/yyyy 'à' HH:mm" }}. Motif de cette saisie *</label>
                 <input id="motif" class="form-control mb-2" maxlength="500" [(ngModel)]="motif" placeholder="Ex. feuille papier ressaisie">
               }
               <div class="d-flex flex-wrap align-items-center gap-2">

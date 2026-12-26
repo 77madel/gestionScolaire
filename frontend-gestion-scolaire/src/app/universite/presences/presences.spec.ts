@@ -90,6 +90,7 @@ describe('Appel de l’université', () => {
     service.enregistrer.and.returnValue(of(feuille({ version: 1 })));
     locaux.envoyer();
     expect(service.enregistrer.calls.mostRecent().args[1].motif).toBe('Appel saisi sans connexion le 05/01/2027 à 09:00, transmis ensuite.');
+    expect(service.enregistrer.calls.mostRecent().args[1].saisiLe).toBe('2027-01-05T09:00:00');
   });
 
   it('relit la dernière copie sans connexion, mais pas celle d’un autre compte', async () => {
@@ -121,6 +122,17 @@ describe('Appel de l’université', () => {
     expect(bouton().disabled).toBeFalse();
     c.feuille!.lignes[0].minutesRetard = 200;
     expect(c.retardsValides).toBeFalse();
+  });
+
+  it('se ferme à la fin du cours pour l’enseignant, pas pour le personnel', () => {
+    service.feuille.and.callFake(() => of(feuille({ limite: '2020-01-01T10:00:00' })));
+    const { c, fixture } = ecran();
+    const texte = () => (fixture.nativeElement as HTMLElement).textContent;
+    expect(c.modifiable).toBeFalse();
+    expect(texte()).toContain('adressez-vous à la scolarité');
+    expect(texte()).not.toContain('Enregistrer l\'appel');
+    (c as { personnel: boolean }).personnel = true;
+    expect([c.modifiable, c.motifExige]).toEqual([true, true]);
   });
 
   it('après une correction faite ailleurs, propose de choisir au lieu d’écraser', () => {

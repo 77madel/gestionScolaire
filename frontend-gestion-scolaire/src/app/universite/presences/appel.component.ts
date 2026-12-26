@@ -44,8 +44,21 @@ export class AppelComponent implements OnInit {
     return this.feuille?.seance.debut.slice(0, 10) ?? '';
   }
 
-  get motifExige(): boolean {
+  private get passee(): boolean {
     return !!this.feuille && maintenant() > this.feuille.limite;
+  }
+
+  /** Après le cours, l'enseignant ne peut plus rien changer. */
+  get fermee(): boolean {
+    return this.passee && !this.personnel;
+  }
+
+  get modifiable(): boolean {
+    return !!this.feuille?.modifiable && !this.fermee;
+  }
+
+  get motifExige(): boolean {
+    return this.passee && this.personnel;
   }
 
   get aRemplir(): number {

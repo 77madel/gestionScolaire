@@ -30,9 +30,9 @@
           </div>
           <button type="button" class="btn-pill btn-pill--contour" title="Feuille à signer, si vous ne pouvez pas faire l'appel ici" (click)="service.imprimer(s.seance.id, jour)">
             <i-feather name="printer" class="icon-16"></i-feather> Feuille papier</button>
-          @if (ouvert(s)) {
+          @if (action(s); as libelle) {
             <a class="btn-pill" [class.btn-pill--plein]="!s.faitLe" [class.btn-pill--contour]="s.faitLe" [routerLink]="['/ecole/appel', s.seance.id]">
-              <i-feather name="check-square" class="icon-16"></i-feather> {{ s.faitLe ? 'Voir ou corriger' : "Faire l'appel" }}</a>
+              <i-feather name="check-square" class="icon-16"></i-feather> {{ libelle }}</a>
           }
         </div>
       } @empty {

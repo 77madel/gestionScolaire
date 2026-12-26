@@ -57,6 +57,9 @@ public class AppelService {
     /** L'appel peut commencer un peu avant l'heure. */
     private static final int AVANCE_MINUTES = 15;
 
+    /** Temps laissé à un appareil pour retrouver la connexion et envoyer un appel saisi pendant le cours. */
+    private static final int ENVOI_HEURES = 48;
+
     private final SeanceRepository seanceRepository;
     private final AppelRepository appelRepository;
     private final PresenceRepository presenceRepository;
@@ -130,6 +133,10 @@ public class AppelService {
         }
         LocalDateTime limite = seance.getFin().plusHours(calcul.reglage().getDelaiHeures());
         String motif = AdmissionService.vide(dto.motif());
+        if (maintenant.isAfter(limite) && contexte.utilisateur().getRole() == Role.ENSEIGNANT && !saisiATemps(dto.saisiLe(), seance, limite, maintenant)) {
+            throw new RegleGestionException("L'appel est fermé depuis le " + limite.format(ControlePlanning.DATE) + " à " + limite.format(ControlePlanning.HEURE)
+                    + ". Demandez à la scolarité de le saisir ou de le corriger.");
+        }
         if (maintenant.isAfter(limite) && motif == null) {
             throw new RegleGestionException("L'appel est fermé depuis le " + limite.format(ControlePlanning.DATE) + " à " + limite.format(ControlePlanning.HEURE)
                     + " : indiquez le motif de cette saisie tardive.");
@@ -238,6 +245,11 @@ public class AppelService {
         return new FeuilleAppelDto(dto, ouverture(seance.getDebut()), seance.getFin().plusHours(calcul.reglage().getDelaiHeures()),
                 appel == null ? 0 : appel.getVersion(), appel == null ? null : appel.getFaitLe(), appel == null ? null : contexte.nomComplet(appel.getFaitParId()),
                 !anneeService.estCloturee(seance.getAnneeId()), lignes);
+    }
+
+    /** Un appel fait pendant le cours sans connexion arrive plus tard. L'heure est celle de l'appareil : l'historique garde le motif qui l'explique. */
+    private static boolean saisiATemps(LocalDateTime saisiLe, Seance seance, LocalDateTime limite, LocalDateTime maintenant) {
+        return saisiLe != null && !saisiLe.isBefore(ouverture(seance.getDebut())) && !saisiLe.isAfter(limite) && !maintenant.isAfter(limite.plusHours(ENVOI_HEURES));
     }
 
     private static Seance tenue(Seance seance) {

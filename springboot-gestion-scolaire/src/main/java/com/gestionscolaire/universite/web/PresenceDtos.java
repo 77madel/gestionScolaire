@@ -24,7 +24,7 @@ public final class PresenceDtos {
 
     // --- Appel ---
 
-    /** Séance du jour et son appel ; faitLe absent : l'appel n'est pas fait. L'appel se fait de ouverture à limite, puis avec un motif. */
+    /** Séance du jour et son appel ; faitLe absent : l'appel n'est pas fait. L'enseignant fait l'appel de ouverture à limite ; ensuite, le personnel seul, avec un motif. */
     public record SeanceAppelDto(SeanceDto seance, LocalDateTime ouverture, LocalDateTime limite, LocalDateTime faitLe,
                                  int etudiants, int absents, int retards) {
     }
@@ -42,15 +42,15 @@ public final class PresenceDtos {
     public record LigneSaisieDto(@NotNull UUID inscriptionId, @NotNull StatutPresence statut, @Min(1) @Max(480) Integer minutesRetard) {
     }
 
-    /** remplacer : écrase un appel modifié entre-temps. motif : exigé après la limite. */
-    public record AppelSaisieDto(int version, boolean remplacer, @Size(max = 500) String motif,
+    /** remplacer : écrase un appel modifié entre-temps. motif : exigé après la limite. saisiLe : heure de la saisie sur l'appareil, si l'appel a attendu la connexion. */
+    public record AppelSaisieDto(int version, boolean remplacer, @Size(max = 500) String motif, LocalDateTime saisiLe,
                                  @NotEmpty @Size(max = 2000) List<@NotNull @Valid LigneSaisieDto> lignes) {
     }
 
     // --- Assiduité ---
 
     /** Seuils en % des heures prévues d'un cours, absences non justifiées ; absents : pas d'exclusion au règlement. */
-    public record ReglagePresenceDto(@NotNull @Min(1) @Max(720) Integer delaiHeures, @Min(1) @Max(99) Integer seuilAlerte,
+    public record ReglagePresenceDto(@NotNull @Min(0) @Max(720) Integer delaiHeures, @Min(1) @Max(99) Integer seuilAlerte,
                                      @Min(2) @Max(100) Integer seuilExclusion) {
     }
 
