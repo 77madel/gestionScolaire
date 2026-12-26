@@ -326,11 +326,12 @@ BEGIN
     -- etat : A_SAISIR (aucune note), PARTIELLE (il en manque), COMPLETE. jours : ancienneté de l'épreuve.
     CREATE TEMP TABLE d_epreuve ON COMMIT DROP AS
     SELECT gen_random_uuid() AS id, m.*, c.ec, c.ue, 'EC-' || f.prefixe || c.semestre || '0' || c.rang AS code, CASE m.type WHEN 'EXAMEN' THEN x.debut + 2 * m.rang - 1 ELSE least(greatest(jour - m.jours, p.debut), p.fin) END AS date_epreuve
-    FROM (VALUES ('L-INFO', 1, 1, 1, 'DEVOIR', 'Devoir 1', 40, 20, 'PARTIELLE', 21), ('L-INFO', 1, 1, 2, 'TP', 'Travaux pratiques', 60, 20, 'A_SAISIR', 2), ('L-INFO', 1, 1, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
+    FROM (VALUES ('L-INFO', 1, 1, 1, 'DEVOIR', 'Devoir 1', 40, 20, 'PARTIELLE', 21), ('L-INFO', 1, 1, 2, 'TP', 'Travaux pratiques', 60, 20, 'COMPLETE', 3), ('L-INFO', 1, 1, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
                  ('L-INFO', 1, 2, 1, 'INTERROGATION', 'Interrogation 1', 50, 10, 'COMPLETE', 24), ('L-INFO', 1, 2, 2, 'DEVOIR', 'Devoir', 50, 20, 'COMPLETE', 10), ('L-INFO', 1, 2, 3, 'EXAMEN', 'Examen final', 100, 20, 'A_SAISIR', 0),
-                 ('L-INFO', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12),
+                 ('L-INFO', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12), ('L-INFO', 1, 5, 1, 'INTERROGATION', 'Interrogation orale', 100, 20, 'COMPLETE', 15), ('L-INFO', 1, 6, 1, 'INTERROGATION', 'Interrogation orale', 100, 20, 'COMPLETE', 15),
                  ('L-INFO', 1, 4, 1, 'DEVOIR', 'Devoir', 40, 20, 'COMPLETE', 22), ('L-INFO', 1, 4, 2, 'EXPOSE', 'Exposé', 60, 20, 'COMPLETE', 9),
                  ('L-INFO', 2, 1, 1, 'PROJET', 'Mini-projet', 100, 20, 'COMPLETE', 8), ('L-INFO', 2, 4, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 11),
+                 ('L-INFO', 2, 2, 1, 'TP', 'Travaux pratiques', 100, 20, 'COMPLETE', 13), ('L-INFO', 2, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 16), ('L-INFO', 2, 5, 1, 'PROJET', 'Site web', 100, 20, 'COMPLETE', 10), ('L-INFO', 2, 6, 1, 'TP', 'Travaux pratiques', 100, 20, 'COMPLETE', 10),
                  ('L-GEST', 1, 1, 1, 'DEVOIR', 'Devoir 1', 50, 20, 'COMPLETE', 23), ('L-GEST', 1, 1, 2, 'DEVOIR', 'Devoir 2', 50, 20, 'COMPLETE', 9),
                  ('L-GEST', 1, 2, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 14), ('L-GEST', 1, 3, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 13), ('L-GEST', 1, 4, 1, 'EXPOSE', 'Exposé', 100, 20, 'COMPLETE', 10),
                  ('L-GEST', 1, 5, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12), ('L-GEST', 1, 6, 1, 'DEVOIR', 'Devoir', 100, 20, 'COMPLETE', 12)
@@ -362,6 +363,32 @@ BEGIN
     INSERT INTO univ_correction_note (etablissement_id, evaluation_id, inscription_id, ancien_etat, ancienne_valeur, nouvel_etat, nouvelle_valeur, motif, statut, demandee_par_id, demandee_le)
     SELECT univ, v.id, e.inscription, n.etat, n.valeur, 'NOTE', least(n.valeur + 2, 20), 'Erreur d''addition sur la copie', 'DEMANDEE', scolarite, now()
     FROM d_epreuve v JOIN d_etudiant e ON e.num = 2 JOIN univ_note n ON n.evaluation_id = v.id AND n.inscription_id = e.inscription WHERE v.formation = 'L-INFO' AND v.niveau = 1 AND v.rang = 4 AND v.ordre = 1;
+
+    -- 12. Année précédente, entièrement notée et verrouillée --------------------------------------------------------
+    -- 24 et 44 repassent une matière, 43 en repasse trois et redouble ; les autres ont tout validé.
+    INSERT INTO univ_inscription_ue (etablissement_id, inscription_id, ue_id)
+    SELECT univ, i.id, c.ue FROM univ_inscription i JOIN d_etudiant e ON e.id = i.eleve_id JOIN d_cours c ON c.formation = e.formation AND c.semestre IN (1, 2)
+    WHERE i.annee_id = precedente AND (c.rang < 5 OR c.rang = CASE WHEN e.num % 4 = 0 THEN 6 ELSE 5 END);
+    CREATE TEMP TABLE d_echec ON COMMIT DROP AS
+    SELECT * FROM (VALUES (24, 1, 2, 13), (44, 2, 3, 8), (43, 1, 1, 7), (43, 1, 2, 9), (43, 2, 1, 6)) AS x (num, semestre, rang, rattrapage);
+    CREATE TEMP TABLE d_ancienne ON COMMIT DROP AS
+    SELECT gen_random_uuid() AS id, c.ec, c.ue, c.semestre, c.rang, 'EC-INF' || c.semestre || '0' || c.rang AS code, t.type, t.intitule, t.poids,
+           CASE t.type WHEN 'DEVOIR' THEN p.debut + 45 + c.rang WHEN 'EXAMEN' THEN p.debut + c.rang ELSE p.debut + 1 END AS date_epreuve
+    FROM d_cours c CROSS JOIN (VALUES ('DEVOIR', 'Devoir', 100, 'COURS'), ('EXAMEN', 'Examen final', 100, 'SESSION_NORMALE'), ('RATTRAPAGE', 'Rattrapage', NULL, 'RATTRAPAGE')) AS t (type, intitule, poids, periode)
+         JOIN univ_periode p ON p.annee_id = precedente AND p.semestre = c.semestre AND p.type = t.periode
+    WHERE c.formation = 'L-INFO' AND c.semestre <= 2 AND (t.type <> 'EXAMEN' OR c.rang <> 4)
+      AND (t.type <> 'RATTRAPAGE' OR EXISTS (SELECT 1 FROM d_echec x WHERE x.semestre = c.semestre AND x.rang = c.rang));
+    INSERT INTO univ_evaluation (id, etablissement_id, annee_id, ec_id, ec_code, type, intitule, date_epreuve, poids, bareme)
+    SELECT id, univ, precedente, ec, code, type, intitule, date_epreuve, poids, 20 FROM d_ancienne;
+    INSERT INTO univ_note (etablissement_id, evaluation_id, inscription_id, etat, valeur, version, saisie_le)
+    SELECT univ, a.id, i.id, 'NOTE', CASE WHEN a.type = 'RATTRAPAGE' THEN x.rattrapage WHEN x.num IS NOT NULL THEN CASE a.type WHEN 'DEVOIR' THEN 8 ELSE 6.5 END
+                                          ELSE 10 + (e.num * e.num * 5 + e.num * 3 + a.rang * 7 + a.semestre * 11 + length(a.type) * 5) % 15 / 2.0 END, 1, a.date_epreuve + time '18:00'
+    FROM d_ancienne a JOIN univ_inscription_ue u ON u.ue_id = a.ue JOIN univ_inscription i ON i.id = u.inscription_id AND i.annee_id = precedente JOIN d_etudiant e ON e.id = i.eleve_id
+         LEFT JOIN d_echec x ON x.num = e.num AND x.semestre = a.semestre AND x.rang = a.rang
+    WHERE a.type <> 'RATTRAPAGE' OR x.num IS NOT NULL;
+    INSERT INTO univ_controle_notes (etablissement_id, annee_id, ec_code, session, statut, transmis_le, verrouille_par_id, verrouille_le)
+    SELECT univ, precedente, code, CASE type WHEN 'RATTRAPAGE' THEN 2 ELSE 1 END, 'VERROUILLE', max(date_epreuve) + time '18:00', responsable, max(date_epreuve) + 1 + time '10:00'
+    FROM d_ancienne GROUP BY code, CASE type WHEN 'RATTRAPAGE' THEN 2 ELSE 1 END;
 END
 $demo$;
 
