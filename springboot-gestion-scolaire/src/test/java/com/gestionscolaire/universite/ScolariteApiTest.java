@@ -284,6 +284,8 @@ class ScolariteApiTest extends UniversiteTestBase {
         appeler(scolarite, post(API + "/candidatures/" + candidature + "/inscrire"), null).andExpect(status().isConflict());
 
         appeler(scolarite, get(API + url + "/certificat"), null).andExpect(status().isConflict());
+        versement(url, 15000, 409); // caisse fermée
+        ouvrirCaisse(scolarite, 0);
         versement(url, 15000, 201);
         appeler(scolarite, post(API + url + "/valider"), null).andExpect(status().isConflict());
         versement(url, 40000, 409);

@@ -1,58 +1,64 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { Observable, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
 import { aujourdHui } from '../bornes-dates';
 import { confirmer, demanderTexte, executer } from '../confirmation';
+import { CompteEtudiantComponent } from '../finances/compte-etudiant.component';
 import {
   InscriptionDto,
-  LIBELLES_MODE_VERSEMENT,
   LIBELLES_TYPE_INSCRIPTION,
-  ModeVersement,
   SITUATIONS,
   STATUTS_INSCRIPTION,
   UeSuivieDto,
-  VersementDto,
-  VersementSaisieDto,
 } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 
 /** Fiche d'inscription : frais, validation, UE suivies et groupes. */
 @Component({
   selector: 'app-inscription-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, CompteEtudiantComponent],
   templateUrl: './inscription-detail.component.html',
   styleUrls: ['../universite.scss'],
 })
 export class InscriptionDetailComponent implements OnInit {
   inscription: InscriptionDto | null = null;
   erreur = '';
-  versement: VersementSaisieDto | null = null;
   derogation: { motif: string; echeance: string } | null = null;
   readonly jour = aujourdHui();
   readonly statuts = STATUTS_INSCRIPTION;
   readonly situations = SITUATIONS;
   readonly types = LIBELLES_TYPE_INSCRIPTION;
-  readonly modes = LIBELLES_MODE_VERSEMENT;
-  readonly codesMode = Object.keys(LIBELLES_MODE_VERSEMENT) as ModeVersement[];
+
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(readonly scolarite: ScolariteService, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
-    this.scolarite.inscription(this.route.snapshot.paramMap.get('id') as string).subscribe({
-      next: (i) => (this.inscription = i),
-      error: (e: Error) => (this.erreur = e.message),
-    });
+    // D'une fiche à l'autre, Angular garde cet écran : un paiement ne doit pas aller à l'étudiant précédent.
+    this.route.paramMap
+      .pipe(
+        switchMap((p) => {
+          this.inscription = null;
+          this.erreur = '';
+          this.derogation = null;
+          return this.scolarite.inscription(p.get('id') as string).pipe(
+            catchError((e: Error) => {
+              this.erreur = e.message;
+              return EMPTY;
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((i) => (this.inscription = i));
   }
 
   get modifiable(): boolean {
     return this.scolarite.peutGerer && this.inscription?.statut !== 'ANNULEE';
-  }
-
-  get reste(): number {
-    return this.inscription ? this.inscription.montant - this.inscription.verse : 0;
   }
 
   get derogationValable(): boolean {
@@ -61,28 +67,10 @@ export class InscriptionDetailComponent implements OnInit {
 
   get peutValider(): boolean {
     const i = this.inscription;
-    return !!i && (i.verse >= i.minimum || this.derogationValable);
-  }
-
-  ouvrirVersement(): void {
-    this.derogation = null;
-    this.versement = { montant: this.reste, mode: 'ESPECES', reference: null };
-  }
-
-  enregistrerVersement(i: InscriptionDto): void {
-    if (this.versement) this.executer(this.scolarite.verser(i.id, this.versement));
-  }
-
-  annulerVersement(i: InscriptionDto, v: VersementDto): void {
-    this.executer(
-      demanderTexte(`Pourquoi annuler le versement ${v.numero} ?`, 'Annuler le versement', 500).pipe(
-        switchMap((motif) => this.scolarite.annulerVersement(i.id, v.id, motif))
-      )
-    );
+    return !!i && (i.compte.verse >= i.minimum || this.derogationValable);
   }
 
   ouvrirDerogation(): void {
-    this.versement = null;
     this.derogation = { motif: '', echeance: '' };
   }
 
@@ -113,7 +101,6 @@ export class InscriptionDetailComponent implements OnInit {
   private executer(action: Observable<InscriptionDto>): void {
     executer(action, (i) => {
       this.inscription = i;
-      this.versement = null;
       this.derogation = null;
     });
   }

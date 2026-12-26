@@ -99,7 +99,7 @@
                   <td><strong>{{ i.nom }}</strong> {{ i.prenom }}</td>
                   <td>{{ i.formationIntitule }}, année {{ i.niveau }}</td>
                   <td>{{ types[i.type] }}</td>
-                  <td class="text-nowrap">{{ i.verse | number }} / {{ i.montant | number }}</td>
+                  <td class="text-nowrap">{{ i.compte.verse | number }} / {{ i.compte.du | number }}@if (i.compte.retard) { <br><small class="text-danger">{{ i.compte.retard | number }} en retard</small> }</td>
                   <td><span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span>
                     @if (i.situation !== 'PRESENT') { <span [class]="situations[i.situation].badge">{{ situations[i.situation].libelle }}</span> }</td>
                   <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', i.id]">Ouvrir</a></td>

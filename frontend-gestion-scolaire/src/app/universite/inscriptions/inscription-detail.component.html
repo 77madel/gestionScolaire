@@ -48,74 +48,32 @@
         @if (i.motifAnnulation) { <p class="text-danger mb-0">Annulée : {{ i.motifAnnulation }}</p> }
       </div>
 
-      <div class="carte-arrondie mb-3">
-        <div class="carte-arrondie__entete flex-wrap">
-          <h6 class="mb-0">Frais</h6>
-          <div class="d-flex flex-wrap gap-2">
-            @if (modifiable && reste > 0) {
-              <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirVersement()">
-                <i-feather name="plus" class="icon-16"></i-feather> Versement</button>
-            }
-            @if (scolarite.estDirection && i.statut === 'EN_ATTENTE' && i.verse < i.minimum) {
+      @if (i.statut === 'EN_ATTENTE' || i.derogationMotif) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap">
+            <h6 class="mb-0">Versement avant validation : {{ i.minimum | number }} FCFA</h6>
+            @if (scolarite.estDirection && i.statut === 'EN_ATTENTE' && i.compte.verse < i.minimum && !derogation) {
               <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirDerogation()">Accorder une dérogation</button>
             }
           </div>
+          @if (i.derogationMotif) {
+            <p class="mb-2">Dérogation accordée par {{ i.derogationPar }} jusqu'au {{ i.derogationEcheance | date: 'dd/MM/yyyy' }} : {{ i.derogationMotif }}
+              @if (!derogationValable) { <strong>(échéance dépassée)</strong> }</p>
+          }
+          @if (derogation; as d) {
+            <form #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerDerogation(i)">
+              <div class="flex-grow-1"><label class="form-label mb-0" for="motif">Motif de la dérogation *</label>
+                <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" required maxlength="500"></div>
+              <div><label class="form-label mb-0" for="echeance">À régler avant le *</label>
+                <input id="echeance" name="echeance" type="date" class="form-control" [min]="jour" [max]="i.anneeFin" [(ngModel)]="d.echeance" required></div>
+              <button type="submit" class="btn btn-primary" [disabled]="fo.invalid">Accorder</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="derogation = null">Annuler</button>
+            </form>
+          }
         </div>
-        <p class="mb-2">Montant <strong>{{ i.montant | number }} FCFA</strong>, versé <strong>{{ i.verse | number }} FCFA</strong>, reste <strong>{{ reste | number }} FCFA</strong>.
-          Minimum avant validation : {{ i.minimum | number }} FCFA.</p>
-        @if (i.derogationMotif) {
-          <div class="alert alert-warning">Dérogation accordée par {{ i.derogationPar }} jusqu'au {{ i.derogationEcheance | date: 'dd/MM/yyyy' }} : {{ i.derogationMotif }}
-            @if (!derogationValable) { <strong>(échéance dépassée)</strong> }</div>
-        }
-        @if (versement; as v) {
-          <form #fv="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerVersement(i)">
-            <div><label class="form-label mb-0" for="montant">Montant (FCFA) *</label>
-              <input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="v.montant" required min="1" [max]="reste" step="1"></div>
-            <div><label class="form-label mb-0" for="mode">Moyen de paiement *</label>
-              <select id="mode" name="mode" class="form-select" [(ngModel)]="v.mode" required>
-                @for (m of codesMode; track m) { <option [value]="m">{{ modes[m] }}</option> }</select></div>
-            <div><label class="form-label mb-0" for="reference">Référence {{ v.mode === 'ESPECES' ? '' : '*' }}</label>
-              <input id="reference" name="reference" class="form-control" [(ngModel)]="v.reference" [required]="v.mode !== 'ESPECES'" maxlength="80"></div>
-            <button type="submit" class="btn btn-primary" [disabled]="fv.invalid">Enregistrer</button>
-            <button type="button" class="btn btn-outline-secondary" (click)="versement = null">Annuler</button>
-          </form>
-        }
-        @if (derogation; as d) {
-          <form #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerDerogation(i)">
-            <div class="flex-grow-1"><label class="form-label mb-0" for="motif">Motif de la dérogation *</label>
-              <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" required maxlength="500"></div>
-            <div><label class="form-label mb-0" for="echeance">À régler avant le *</label>
-              <input id="echeance" name="echeance" type="date" class="form-control" [min]="jour" [max]="i.anneeFin" [(ngModel)]="d.echeance" required></div>
-            <button type="submit" class="btn btn-primary" [disabled]="fo.invalid">Accorder</button>
-            <button type="button" class="btn btn-outline-secondary" (click)="derogation = null">Annuler</button>
-          </form>
-        }
-        <div class="table-responsive">
-          <table class="table table-universite align-middle mb-0">
-            <thead><tr><th>Reçu</th><th>Date</th><th>Montant</th><th>Moyen</th><th>Reçu par</th><th class="text-end">Actions</th></tr></thead>
-            <tbody>
-              @for (v of i.versements; track v.id) {
-                <tr [class.ligne-archivee]="v.motifAnnulation">
-                  <td>{{ v.numero }}</td><td>{{ v.date | date: 'dd/MM/yyyy' }}</td><td>{{ v.montant | number }} FCFA</td>
-                  <td>{{ modes[v.mode] }}@if (v.reference) {, {{ v.reference }}}</td><td>{{ v.recuPar }}</td>
-                  <td class="text-end text-nowrap">
-                    @if (v.motifAnnulation) { Annulé : {{ v.motifAnnulation }} } @else {
-                      <button type="button" class="btn-icone" title="Télécharger le reçu" (click)="scolarite.telechargerRecu(i.id, v.id, v.numero)">
-                        <i-feather name="download" class="icon-16"></i-feather></button>
-                      @if (scolarite.estDirection && i.statut !== 'ANNULEE') {
-                        <button type="button" class="btn-icone btn-icone--rouge" title="Annuler ce versement" (click)="annulerVersement(i, v)">
-                          <i-feather name="x" class="icon-16"></i-feather></button>
-                      }
-                    }
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-3">Aucun versement.</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
+      }
+
+      <app-compte-etudiant class="d-block mb-3" [inscription]="i" (modifiee)="inscription = $event"></app-compte-etudiant>
 
       <div class="row">
         @for (s of i.semestres; track s.numero) {

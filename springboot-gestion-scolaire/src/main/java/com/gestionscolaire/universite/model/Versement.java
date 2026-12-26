@@ -4,10 +4,11 @@ import com.gestionscolaire.model.EntiteEtablissement;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** Somme reçue pour une inscription ; une erreur s'annule, elle ne s'efface pas. */
+/** Opération sur le compte d'une inscription : elle s'ajoute et ne s'efface jamais (RG-FIN-04). */
 @Entity
 @Table(name = "univ_versement")
 @Getter
@@ -44,6 +45,33 @@ public class Versement extends EntiteEtablissement {
     @Column(name = "recu_par_id", updatable = false)
     private UUID recuParId;
 
-    @Column(name = "motif_annulation", length = 500)
-    private String motifAnnulation;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false, length = 15)
+    private TypeOperation type;
+
+    /** Jour du paiement, qui peut précéder celui de l'enregistrement pour un virement ou un paiement mobile. */
+    @Column(name = "date_operation", nullable = false, updatable = false)
+    private LocalDate dateOperation;
+
+    /** Versement annulé, ou opération qui a fourni l'avance. */
+    @Column(name = "origine_id", updatable = false)
+    private UUID origineId;
+
+    @Column(updatable = false, length = 500)
+    private String motif;
+
+    @Column(name = "caisse_id", updatable = false)
+    private UUID caisseId;
+
+    /** Ouvre la page de vérification du reçu. */
+    @Column(nullable = false, updatable = false, length = 14)
+    private String code;
+
+    /** Première impression du reçu ; les suivantes portent « duplicata ». */
+    @Column(name = "imprime_le")
+    private LocalDateTime imprimeLe;
+
+    public long getMontantSigne() {
+        return type.getSigne() * montant;
+    }
 }

@@ -92,6 +92,7 @@ class ReinscriptionEnLigneApiTest extends UniversiteTestBase {
         JsonNode detail = lire(scolarite, get(API + "/inscriptions/" + inscription));
         assertThat(detail.get("type").asText()).isEqualTo("PASSAGE");
         assertThat(detail.get("telephone").asText()).isEqualTo("76000001");
+        ouvrirCaisse(scolarite, 0);
         appeler(scolarite, post(API + "/inscriptions/" + inscription + "/versements"), Map.of("montant", 20000, "mode", "ESPECES"))
                 .andExpect(status().isCreated());
         appeler(scolarite, post(API + "/inscriptions/" + inscription + "/valider"), null).andExpect(status().isOk());

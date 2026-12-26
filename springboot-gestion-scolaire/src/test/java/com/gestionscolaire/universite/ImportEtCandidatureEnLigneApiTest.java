@@ -133,7 +133,7 @@ class ImportEtCandidatureEnLigneApiTest extends UniversiteTestBase {
         String lot = importer(direction, url + "&valider=true", nouveaux).get("importId").asText();
         JsonNode inscription = lire(direction, get(API + "/inscriptions?annee=" + annee)).get(0);
         assertThat(inscription.get("type").asText()).isEqualTo("REPRISE");
-        assertThat(inscription.get("montant").asLong()).isEqualTo(50000);
+        assertThat(inscription.at("/compte/frais").asLong()).isEqualTo(50000);
         String matricule = inscription.get("matricule").asText();
         assertThat(importer(direction, url, nouveaux).at("/lignes/0/motif").asText()).contains(matricule);
         assertThat(importer(direction, url, classeur(INSCRIPTIONS, new Object[]{matricule, "Sow", null, null, null, "LINFO", 2, "x"}))

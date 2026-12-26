@@ -93,6 +93,14 @@ export const APP_ROUTE: Route[] = [
                     import('./universite/universite.routes').then((m) => m.MES_EPREUVES_ROUTE),
             },
             {
+                path: 'espace-eleve/paiements',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_PAIEMENTS_ROUTE),
+            },
+            {
                 path: 'espace-eleve/absences',
                 canMatch: [universiteGuard],
                 canActivate: [RoleGuard],
@@ -460,6 +468,12 @@ export const APP_ROUTE: Route[] = [
         path: 'releve/:code',
         loadComponent: () =>
             import('./universite/releve-public/releve-public.component').then((m) => m.RelevePublicComponent),
+    },
+    {
+        // Vérification d'un reçu de paiement par son QR code.
+        path: 'recu/:code',
+        loadComponent: () =>
+            import('./universite/finances/recu-public.component').then((m) => m.RecuPublicComponent),
     },
     {
         // Vérification d'une attestation ou d'un diplôme par son QR code.

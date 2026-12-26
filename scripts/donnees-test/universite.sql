@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_document_officiel') IS NULL THEN
+    IF to_regclass('univ_reglage_finance') IS NULL THEN
         RAISE EXCEPTION 'Les tables de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -79,6 +79,9 @@ BEGIN
     VALUES (univ, 'Keïta', 'Oumar', 'responsable.demo', hache, 'RESPONSABLE_PEDAGOGIQUE', now()) RETURNING id INTO responsable;
     INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
     VALUES (univ, 'Coulibaly', 'Fanta', 'scolarite.demo', hache, 'SECRETARIAT', now()) RETURNING id INTO scolarite;
+    -- Une aide saisie, ou un paiement reçu, par la première direction se valide ou s'annule par la seconde.
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, mot_de_passe_hash, role, date_creation)
+    VALUES (univ, 'Konaté', 'Moussa', 'direction2.demo', hache, 'ADMINISTRATEUR', now());
     INSERT INTO univ_reglage_presence (etablissement_id, delai_heures, seuil_alerte, seuil_exclusion) VALUES (univ, 0, 10, 25);
 
     -- 4. Structure et maquettes -----------------------------------------------------------------------------------
@@ -192,11 +195,42 @@ BEGIN
     SELECT univ, e.inscription, c.ue FROM d_etudiant e JOIN d_cours c ON c.formation = e.formation AND c.semestre IN (2 * e.niveau - 1, 2 * e.niveau)
     WHERE c.rang < 5 OR c.rang = CASE WHEN e.num % 4 = 0 THEN 6 ELSE 5 END;
     -- 18 a une dérogation, 19 n'a versé qu'une partie du minimum, 20 n'a rien versé.
-    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, reference, date_versement, recu_par_id)
+    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, reference, date_versement, date_operation, recu_par_id)
     SELECT univ, inscription, 'V-' || extract(year FROM jour)::int || '-' || lpad(row_number() OVER (ORDER BY num)::text, 5, '0'),
            CASE WHEN num = 19 THEN 20000 WHEN num % 3 = 0 THEN 150000 WHEN num % 3 = 1 THEN 75000 ELSE 50000 END, CASE num % 2 WHEN 0 THEN 'ESPECES' ELSE 'MOBILE_MONEY' END,
-           CASE num % 2 WHEN 1 THEN 'OM-' || 1000 + num END, make_date(premiere, 10, 1) + time '09:30', scolarite
+           CASE num % 2 WHEN 1 THEN 'OM-' || 1000 + num END, make_date(premiere, 10, 1) + time '09:30', make_date(premiere, 10, 1), scolarite
     FROM d_etudiant WHERE niveau IS NOT NULL AND num NOT IN (18, 20);
+
+    -- Finances : 40 % en novembre, 30 % en janvier, 30 % en avril ; les étrangers ont leurs propres frais, le numéro 16 en est un.
+    INSERT INTO univ_reglage_finance (etablissement_id, statuts, caisse_exigee, relance_auto, relance_delai, relance_frequence, relance_objet, relance_texte,
+                                      journal, compte_etudiants, compte_especes, compte_mobile_money, compte_virement, compte_cheque)
+    VALUES (univ, E'Normal\nÉtranger', true, false, 7, 15, 'Frais de scolarité en retard',
+            E'Bonjour {prenom} {nom},\n\nVos frais de scolarité de l''année {annee} ont {retard} FCFA de retard depuis le {echeance}. Il vous reste {reste} FCFA à payer.\n\nMerci de passer à la scolarité.\n{universite}',
+            'ENC', '411', '571', '552', '521', '513');
+    INSERT INTO univ_tranche (etablissement_id, annee_id, echeance, part)
+    VALUES (univ, annee, make_date(premiere, 11, 15), 40), (univ, annee, make_date(premiere + 1, 1, 31), 30), (univ, annee, make_date(premiere + 1, 4, 30), 30);
+    INSERT INTO univ_tarif (etablissement_id, annee_id, formation_id, niveau, montant, minimum, statut)
+    SELECT univ, annee, formation_id, niveau, 250000, 50000, 'Étranger' FROM univ_tarif WHERE annee_id = annee AND statut = 'Normal';
+    UPDATE univ_inscription SET statut_tarif = 'Étranger', montant = 250000 WHERE id = (SELECT inscription FROM d_etudiant WHERE num = 16);
+    -- La caisse de la rentrée a été fermée avec 5 000 FCFA de moins.
+    INSERT INTO univ_caisse (etablissement_id, caissier_id, jour, fond, ouverte_le, fermee_le, fermee_par_id, attendu, compte, explication)
+    SELECT univ, scolarite, make_date(premiere, 10, 1), 10000, make_date(premiere, 10, 1) + time '08:00', make_date(premiere, 10, 1) + time '16:30', scolarite,
+           10000 + sum(montant), 5000 + sum(montant), 'Erreur de monnaie rendue'
+    FROM univ_versement WHERE etablissement_id = univ AND mode = 'ESPECES' RETURNING id INTO cible;
+    UPDATE univ_versement SET caisse_id = cible WHERE etablissement_id = univ AND mode = 'ESPECES';
+    -- La bourse du numéro 4 attend la direction ; la prise en charge du numéro 22 est validée. Leurs décisions n'ont pas de vrai fichier.
+    INSERT INTO univ_remise (etablissement_id, inscription_id, type, pourcentage, montant, organisme, motif, fichier, nom_fichier, statut, saisie_le, saisie_par_id, decidee_le, decidee_par_id)
+    SELECT univ, inscription, 'BOURSE', 50, 75000, 'CENOU', 'Liste des boursiers, décision n° 12', 'universite/remises/demonstration.pdf', 'decision-12.pdf', 'A_VALIDER', now(), scolarite, NULL::timestamp, NULL::uuid
+    FROM d_etudiant WHERE num = 4
+    UNION ALL
+    SELECT univ, inscription, 'PRISE_EN_CHARGE', NULL, 60000, 'Entreprise de démonstration', 'Convention d''entreprise', 'universite/remises/demonstration.pdf', 'convention.pdf', 'VALIDEE', now(), scolarite, now(), direction
+    FROM d_etudiant WHERE num = 22;
+    -- Relevé mobile : la référence du numéro 3 a un autre montant, celle du numéro 5 manque, et deux paiements n'ont pas de reçu.
+    INSERT INTO univ_paiement_mobile (etablissement_id, reference, montant, jour, telephone, matricule, importe_le)
+    SELECT univ, v.reference, CASE e.num WHEN 3 THEN 140000 ELSE v.montant END, v.date_operation, '70 00 00 ' || lpad(e.num::text, 2, '0'), e.matricule, now()
+    FROM univ_versement v JOIN d_etudiant e ON e.inscription = v.inscription_id WHERE v.mode = 'MOBILE_MONEY' AND e.num <> 5
+    UNION ALL SELECT univ, 'OM-2001', 60000, jour, '70 00 00 18', 'DEMO-0018', now()
+    UNION ALL SELECT univ, 'OM-2002', 25000, jour, '76 12 34 56', NULL, now();
 
     -- Réinscriptions autorisées ; 41 a déjà reçu son code : DEMO-CODE-TEST.
     INSERT INTO univ_reinscription (etablissement_id, annee_id, eleve_id, formation_id, niveau, decision, limite, code_empreinte)
@@ -425,8 +459,8 @@ BEGIN
     FROM d_diplome d JOIN d_formation f ON f.code = 'L-GEST';
     INSERT INTO univ_inscription_ue (etablissement_id, inscription_id, ue_id)
     SELECT univ, d.inscription, c.ue FROM d_diplome d JOIN d_cours c ON c.formation = 'L-GEST' AND c.semestre IN (5, 6) AND c.rang <= 5;
-    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, date_versement, recu_par_id)
-    SELECT univ, inscription, 'V-' || premiere - 1 || '-' || lpad((num - 45)::text, 5, '0'), CASE num WHEN 48 THEN 125000 ELSE 150000 END, 'ESPECES', make_date(premiere - 1, 10, 5) + time '09:30', scolarite FROM d_diplome;
+    INSERT INTO univ_versement (etablissement_id, inscription_id, numero, montant, mode, date_versement, date_operation, recu_par_id)
+    SELECT univ, inscription, 'V-' || premiere - 1 || '-' || lpad((num - 45)::text, 5, '0'), CASE num WHEN 48 THEN 125000 ELSE 150000 END, 'ESPECES', make_date(premiere - 1, 10, 5) + time '09:30', make_date(premiere - 1, 10, 5), scolarite FROM d_diplome;
     FOR sem IN 5..6 LOOP
         INSERT INTO univ_jury (etablissement_id, annee_id, formation_id, semestre, session, statut, president_id, ouvert_le)
         SELECT univ, precedente, id, sem, 1, 'SIGNE', responsable, make_date(premiere, CASE sem WHEN 5 THEN 2 ELSE 7 END, 16) + time '09:00' FROM d_formation WHERE code = 'L-GEST' RETURNING id INTO cible;

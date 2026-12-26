@@ -3,7 +3,6 @@ package com.gestionscolaire.universite.service;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.pdf.TextePdf;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
-import com.gestionscolaire.universite.web.ScolariteDto.VersementDto;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -18,7 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Certificat d'inscription et reçu de versement (EF-INS-09), établis à partir des données enregistrées. */
+/** Certificat d'inscription (EF-INS-09), établi à partir des données enregistrées. */
 final class DocumentInscriptionPdf {
 
     private static final float MARGE = 50f;
@@ -39,26 +38,6 @@ final class DocumentInscriptionPdf {
         lignes.put("Inscription validée le", i.valideeLe().format(DATE));
         return page(etablissement, "CERTIFICAT D'INSCRIPTION",
                 "L'université certifie que la personne ci-dessous est régulièrement inscrite.", lignes);
-    }
-
-    static byte[] recu(Etablissement etablissement, InscriptionDto i, VersementDto v) {
-        Map<String, String> lignes = new LinkedHashMap<>();
-        lignes.put("Reçu n°", v.numero());
-        lignes.put("Date", v.date().format(DATE));
-        lignes.put("Étudiant(e)", i.prenom() + " " + i.nom());
-        lignes.put("Matricule", i.matricule());
-        lignes.put("Formation", i.formationIntitule() + ", année " + i.niveau());
-        lignes.put("Année académique", i.annee());
-        lignes.put("Montant versé", montant(v.montant()));
-        lignes.put("Moyen de paiement", switch (v.mode()) {
-            case ESPECES -> "Espèces";
-            case MOBILE_MONEY -> "Mobile money";
-            case VIREMENT -> "Virement";
-            case CHEQUE -> "Chèque";
-        } + (v.reference() == null ? "" : ", référence " + v.reference()));
-        lignes.put("Frais de l'année", montant(i.montant()));
-        lignes.put("Reste à payer", montant(i.montant() - i.verse()));
-        return page(etablissement, "REÇU DE VERSEMENT", "Situation au " + LocalDate.now().format(DATE) + ".", lignes);
     }
 
     private static byte[] page(Etablissement etablissement, String titre, String introduction, Map<String, String> lignes) {
@@ -108,10 +87,6 @@ final class DocumentInscriptionPdf {
         }
         texte(cs, ligne.toString(), x, y, PDType1Font.HELVETICA, 11);
         return y;
-    }
-
-    private static String montant(long valeur) {
-        return String.format("%,d", valeur).replaceAll("[^0-9]", " ") + " FCFA";
     }
 
     private static void texte(PDPageContentStream cs, String contenu, float x, float y, PDType1Font police, float taille) throws IOException {

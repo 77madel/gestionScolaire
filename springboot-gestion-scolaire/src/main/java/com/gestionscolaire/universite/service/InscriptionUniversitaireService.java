@@ -20,31 +20,30 @@ import com.gestionscolaire.universite.model.Formation;
 import com.gestionscolaire.universite.model.InscriptionUe;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Maquette;
-import com.gestionscolaire.universite.model.ModeVersement;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutCandidature;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
+import com.gestionscolaire.universite.model.StatutRemise;
 import com.gestionscolaire.universite.model.Tarif;
 import com.gestionscolaire.universite.model.TypeInscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Ue;
-import com.gestionscolaire.universite.model.Versement;
 import com.gestionscolaire.universite.repository.CoordonneesRepository;
+import com.gestionscolaire.universite.repository.EcheancePersonnelleRepository;
 import com.gestionscolaire.universite.repository.InscriptionUeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
+import com.gestionscolaire.universite.repository.RemiseRepository;
 import com.gestionscolaire.universite.repository.TarifRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
-import com.gestionscolaire.universite.repository.VersementRepository;
+import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
 import com.gestionscolaire.universite.web.ScolariteDto.DerogationDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionResumeDto;
 import com.gestionscolaire.universite.web.ScolariteDto.ReinscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.SemestreSuiviDto;
 import com.gestionscolaire.universite.web.ScolariteDto.UeSuivieDto;
-import com.gestionscolaire.universite.web.ScolariteDto.VersementDto;
-import com.gestionscolaire.universite.web.ScolariteDto.VersementSaisieDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,7 +71,8 @@ public class InscriptionUniversitaireService {
 
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final InscriptionUeRepository inscriptionUeRepository;
-    private final VersementRepository versementRepository;
+    private final RemiseRepository remiseRepository;
+    private final EcheancePersonnelleRepository echeanceRepository;
     private final TarifRepository tarifRepository;
     private final CoordonneesRepository coordonneesRepository;
     private final MaquetteRepository maquetteRepository;
@@ -87,6 +87,9 @@ public class InscriptionUniversitaireService {
     private final SituationService situationService;
     private final SecurityService securityService;
     private final EffetsJury effetsJury;
+    private final CompteEtudiant compteEtudiant;
+    private final VueFinance vueFinance;
+    private final ReglageFinanceService reglageFinance;
     private final ContexteUniversite contexte;
 
     @Transactional(readOnly = true)
@@ -98,14 +101,12 @@ public class InscriptionUniversitaireService {
                 .collect(Collectors.toMap(Eleve::getId, Function.identity()));
         Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, String> formations = structureService.formations().stream().collect(Collectors.toMap(f -> f.id(), f -> f.intitule()));
-        Map<UUID, Long> verses = versementRepository.findByInscriptionIdInAndMotifAnnulationIsNull(
-                        inscriptions.stream().map(InscriptionUniversitaire::getId).toList()).stream()
-                .collect(Collectors.groupingBy(Versement::getInscriptionId, Collectors.summingLong(Versement::getMontant)));
+        Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(inscriptions);
         return inscriptions.stream().filter(i -> eleves.containsKey(i.getEleveId())).map(i -> {
             Eleve e = eleves.get(i.getEleveId());
             return new InscriptionResumeDto(i.getId(), i.getFormationId(), formations.get(i.getFormationId()), i.getNiveau(),
-                    e.getMatricule(), e.getNom(), e.getPrenom(), i.getType(), i.getStatut(), i.getMontant(),
-                    verses.getOrDefault(i.getId(), 0L), situations.get(e.getId()));
+                    e.getMatricule(), e.getNom(), e.getPrenom(), i.getType(), i.getStatut(), i.getStatutTarif(),
+                    etats.get(i.getId()).compte(), situations.get(e.getId()));
         }).sorted(Comparator.comparing(InscriptionResumeDto::nom, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(InscriptionResumeDto::prenom, String.CASE_INSENSITIVE_ORDER)).toList();
     }
@@ -269,9 +270,7 @@ public class InscriptionUniversitaireService {
             throw new RegleGestionException("L'étudiant " + eleve.getMatricule() + " est déjà inscrit dans cette formation pour "
                     + annee.getLibelle() + ".");
         }
-        Tarif tarif = tarifRepository.findByAnneeIdAndFormationIdAndNiveau(annee.getId(), formation.getId(), niveau)
-                .orElseThrow(() -> new RegleGestionException("Les frais de « " + formation.getIntitule() + " », année " + niveau
-                        + ", ne sont pas fixés pour " + annee.getLibelle() + "."));
+        Tarif tarif = tarif(annee, formation, niveau, Tarif.NORMAL);
         InscriptionUniversitaire inscription = inscriptionRepository.saveAndFlush(InscriptionUniversitaire.builder()
                 .anneeId(annee.getId()).formationId(formation.getId()).maquetteId(maquette.getId()).eleveId(eleve.getId())
                 .candidatureId(candidatureId).niveau(niveau).type(type).statut(StatutInscription.EN_ATTENTE)
@@ -292,38 +291,37 @@ public class InscriptionUniversitaireService {
 
     // --- Frais et validation ---
 
-    public InscriptionDto verser(UUID id, VersementSaisieDto dto) {
+    /**
+     * Change le statut qui fixe les frais (EF-FIN-01). Une inscription validée ne change qu'avec l'accord de la direction, et une
+     * remise déjà saisie doit d'abord être retirée : son montant dépend des frais.
+     */
+    public InscriptionDto changerStatutTarif(UUID id, String statut) {
         InscriptionUniversitaire inscription = active(id);
-        long reste = inscription.getMontant() - verse(id);
-        if (dto.montant() > reste) {
-            throw new RegleGestionException("Le versement dépasse le reste à payer (" + reste + " FCFA).");
+        String choisi = reglageFinance.reglage().listeStatuts().stream().filter(s -> s.equalsIgnoreCase(statut.trim())).findFirst()
+                .orElseThrow(() -> new RegleGestionException("Le statut « " + statut.trim() + " » n'est pas dans les réglages des finances."));
+        if (choisi.equals(inscription.getStatutTarif())) {
+            return toDto(inscription);
         }
-        String reference = AdmissionService.vide(dto.reference());
-        if (dto.mode() != ModeVersement.ESPECES && reference == null) {
-            throw new RegleGestionException("Indiquez la référence du paiement.");
+        if (inscription.getStatut() == StatutInscription.VALIDEE) {
+            contexte.exigerDirection("Changer les frais d'une inscription validée");
         }
-        Versement versement = versementRepository.saveAndFlush(Versement.builder().inscriptionId(id)
-                .numero(contexte.numeroSuivant("V", versementRepository::dernierNumero)).montant(dto.montant()).mode(dto.mode())
-                .reference(reference).dateVersement(LocalDateTime.now()).recuParId(contexte.utilisateurId()).build());
-        contexte.tracer("VERSEMENT", "Versement", versement.getId(), null, versement.getNumero() + " : " + dto.montant() + " FCFA");
-        return toDto(inscription);
+        if (remiseRepository.findByInscriptionIdInOrderBySaisieLe(List.of(id)).stream()
+                .anyMatch(r -> r.getStatut() == StatutRemise.A_VALIDER || r.getStatut() == StatutRemise.VALIDEE)) {
+            throw new RegleGestionException("Une bourse ou une remise est en cours : annulez-la avant de changer le statut.");
+        }
+        Tarif tarif = tarif(anneeService.annee(inscription.getAnneeId()), structureService.formation(inscription.getFormationId()), inscription.getNiveau(), choisi);
+        contexte.tracer("STATUT_FRAIS", "InscriptionUniversitaire", id, inscription.getStatutTarif() + " : " + inscription.getMontant() + " FCFA",
+                choisi + " : " + tarif.getMontant() + " FCFA");
+        inscription.setStatutTarif(choisi);
+        inscription.setMontant(tarif.getMontant());
+        inscription.setMinimum(tarif.getMinimum());
+        return toDto(inscriptionRepository.saveAndFlush(inscription));
     }
 
-    public InscriptionDto annulerVersement(UUID id, UUID versementId, String motif) {
-        InscriptionUniversitaire inscription = active(id);
-        Versement versement = versement(id, versementId);
-        if (versement.getMotifAnnulation() != null) {
-            throw new RegleGestionException("Ce versement est déjà annulé.");
-        }
-        if (inscription.getStatut() == StatutInscription.VALIDEE && !derogationValable(inscription)
-                && verse(id) - versement.getMontant() < inscription.getMinimum()) {
-            throw new RegleGestionException("Sans ce versement, l'inscription validée passe sous le minimum : "
-                    + "accordez d'abord une dérogation, ou annulez l'inscription.");
-        }
-        versement.setMotifAnnulation(motif.trim());
-        versementRepository.saveAndFlush(versement);
-        contexte.tracer("ANNULATION_VERSEMENT", "Versement", versementId, versement.getNumero() + " : " + versement.getMontant() + " FCFA", motif);
-        return toDto(inscription);
+    private Tarif tarif(AnneeScolaire annee, Formation formation, int niveau, String statut) {
+        return tarifRepository.findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(annee.getId(), formation.getId(), niveau, statut)
+                .orElseThrow(() -> new RegleGestionException("Les frais de « " + formation.getIntitule() + " », année " + niveau
+                        + (statut.equals(Tarif.NORMAL) ? "" : ", statut « " + statut + " »") + ", ne sont pas fixés pour " + annee.getLibelle() + "."));
     }
 
     public InscriptionDto accorderDerogation(UUID id, DerogationDto dto) {
@@ -344,9 +342,11 @@ public class InscriptionUniversitaireService {
             throw new RegleGestionException("Cette inscription est déjà validée.");
         }
         situationService.exigerPresent(eleveService.findById(inscription.getEleveId()));
-        long verse = verse(id);
-        if (verse < inscription.getMinimum() && !derogationValable(inscription)) {
-            throw new RegleGestionException("Il manque " + (inscription.getMinimum() - verse)
+        CompteDto compte = compteEtudiant.etat(inscription).compte();
+        long verse = compte.verse();
+        long minimum = minimum(inscription, compte);
+        if (verse < minimum && !derogationValable(inscription)) {
+            throw new RegleGestionException("Il manque " + (minimum - verse)
                     + " FCFA pour atteindre le minimum à verser, ou une dérogation de la direction.");
         }
         inscription.setStatut(StatutInscription.VALIDEE);
@@ -355,7 +355,7 @@ public class InscriptionUniversitaireService {
         Eleve eleve = eleveService.findById(inscription.getEleveId());
         eleve.setStatutDossier(StatutDossier.VALIDE);
         contexte.tracer("VALIDATION_INSCRIPTION", "InscriptionUniversitaire", id, null, eleve.getMatricule()
-                + (verse < inscription.getMinimum() ? " par dérogation" : " ; versé : " + verse + " FCFA"));
+                + (verse < minimum ? " par dérogation" : " ; versé : " + verse + " FCFA"));
         return toDto(inscriptionRepository.save(inscription));
     }
 
@@ -433,17 +433,6 @@ public class InscriptionUniversitaireService {
         return new Document("certificat-" + i.matricule() + ".pdf", DocumentInscriptionPdf.certificat(etablissement(), i));
     }
 
-    @Transactional(readOnly = true)
-    public Document recu(UUID id, UUID versementId) {
-        InscriptionDto i = detail(id);
-        VersementDto versement = i.versements().stream().filter(v -> v.id().equals(versementId)).findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("Versement", versementId));
-        if (versement.motifAnnulation() != null) {
-            throw new RegleGestionException("Ce versement est annulé.");
-        }
-        return new Document("recu-" + versement.numero() + ".pdf", DocumentInscriptionPdf.recu(etablissement(), i, versement));
-    }
-
     /** Liste nominative des inscriptions validées, sans les étudiants partis si l'année est en cours ; formation et niveau facultatifs. */
     @Transactional(readOnly = true)
     public Document listeNominative(UUID anneeId, UUID formationId, Integer niveau) {
@@ -463,17 +452,22 @@ public class InscriptionUniversitaireService {
 
     // --- Aides ---
 
-    private InscriptionUniversitaire inscription(UUID id) {
+    InscriptionUniversitaire inscription(UUID id) {
         InscriptionUniversitaire inscription = inscriptionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Inscription", id));
         securityService.verifierMemeEtablissement(inscription.getEtablissementId());
         return inscription;
     }
 
+    /** Verrouillée jusqu'à la fin de l'opération. Une dette se règle même après la clôture de l'année. */
+    InscriptionUniversitaire verrouillee(UUID id) {
+        inscription(id);
+        return inscriptionRepository.verrouiller(id).orElseThrow();
+    }
+
     /** Inscription modifiable, verrouillée jusqu'à la fin de l'opération. */
     private InscriptionUniversitaire active(UUID id) {
-        inscription(id);
-        InscriptionUniversitaire inscription = inscriptionRepository.verrouiller(id).orElseThrow();
+        InscriptionUniversitaire inscription = verrouillee(id);
         anneeService.nonCloturee(inscription.getAnneeId());
         if (inscription.getStatut() == StatutInscription.ANNULEE) {
             throw new RegleGestionException("Cette inscription est annulée.");
@@ -481,18 +475,23 @@ public class InscriptionUniversitaireService {
         return inscription;
     }
 
-    private Versement versement(UUID inscriptionId, UUID versementId) {
-        return versementRepository.findById(versementId).filter(v -> v.getInscriptionId().equals(inscriptionId))
-                .orElseThrow(() -> new ResourceNotFoundException("Versement", versementId));
-    }
-
     private static boolean derogationValable(InscriptionUniversitaire i) {
         return i.getDerogationEcheance() != null && !i.getDerogationEcheance().isBefore(LocalDate.now());
     }
 
-    private long verse(UUID inscriptionId) {
-        return versementRepository.findByInscriptionIdInAndMotifAnnulationIsNull(List.of(inscriptionId)).stream()
-                .mapToLong(Versement::getMontant).sum();
+    /** Une bourse peut faire descendre les frais sous le minimum fixé par la grille. */
+    static long minimum(InscriptionUniversitaire i, CompteDto compte) {
+        return Math.min(i.getMinimum(), compte.du());
+    }
+
+    static boolean sousLeMinimum(InscriptionUniversitaire i, CompteDto compte, long verse) {
+        return i.getStatut() == StatutInscription.VALIDEE && !derogationValable(i) && verse < minimum(i, compte);
+    }
+
+    /** Trop-perçu sur les autres inscriptions du même étudiant. */
+    private long avanceAilleurs(InscriptionUniversitaire i) {
+        List<InscriptionUniversitaire> autres = inscriptionRepository.findByEleveId(i.getEleveId()).stream().filter(a -> !a.getId().equals(i.getId())).toList();
+        return compteEtudiant.etats(autres).values().stream().mapToLong(e -> e.compte().avance()).sum();
     }
 
     private InscriptionDto toDto(InscriptionUniversitaire i) {
@@ -502,16 +501,15 @@ public class InscriptionUniversitaireService {
         Candidature candidature = i.getCandidatureId() == null ? null : admissionService.candidature(i.getCandidatureId());
         AnneeScolaire annee = anneeService.annee(i.getAnneeId());
         Optional<Coordonnees> coordonnees = coordonneesRepository.findById(e.getId());
+        CompteEtudiant.Etat etat = compteEtudiant.etat(i);
         return new InscriptionDto(i.getId(), annee.getLibelle(), annee.getDateFin(), i.getAnneeId(), i.getFormationId(),
                 formation.getIntitule(), i.getNiveau(), maquette.getPromotion(), e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(),
                 e.getDateNaissance(), coordonnees.map(Coordonnees::getTelephone).orElse(candidature == null ? null : candidature.getTelephone()),
                 coordonnees.isPresent() ? coordonnees.get().getEmail() : candidature == null ? null : candidature.getEmail(), i.getCandidatureId(), i.getType(), i.getStatut(),
-                i.getDateInscription(), i.getJustification(), i.getMontant(), i.getMinimum(), verse(i.getId()),
+                i.getDateInscription(), i.getJustification(), i.getStatutTarif(), i.getMontant(), minimum(i, etat.compte()), etat.compte().verse(), etat.compte(),
                 i.getDerogationMotif(), i.getDerogationEcheance(), contexte.nomComplet(i.getDerogationParId()),
                 contexte.nomComplet(i.getValideeParId()), i.getValideeLe(), i.getMotifAnnulation(),
-                versementRepository.findByInscriptionIdOrderByDateVersement(i.getId()).stream()
-                        .map(v -> new VersementDto(v.getId(), v.getNumero(), v.getMontant(), v.getMode(), v.getReference(),
-                                v.getDateVersement(), contexte.nomComplet(v.getRecuParId()), v.getMotifAnnulation())).toList(),
+                avanceAilleurs(i), echeanceRepository.existsByInscriptionId(i.getId()), etat.echeances(), vueFinance.operations(i.getId()), vueFinance.remises(i),
                 semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e));
     }
 }

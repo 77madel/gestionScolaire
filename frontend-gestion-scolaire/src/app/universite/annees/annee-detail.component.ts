@@ -8,6 +8,8 @@ import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { BornesAnnee, bornesAnnee } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
+import { STATUT_NORMAL } from '../finances/finances.model';
+import { FinancesService } from '../finances/finances.service';
 import {
   AnneeDetailDto,
   AnneeDto,
@@ -47,6 +49,10 @@ export class AnneeDetailComponent implements OnInit {
   detail: AnneeDetailDto | null = null;
   formations: FormationDto[] = [];
   autresAnnees: AnneeDto[] = [];
+  tarifs: TarifDto[] = [];
+  /** Statuts d'étudiants qui ont leurs propres frais, réglés par l'université. */
+  statuts = [STATUT_NORMAL];
+  statut = STATUT_NORMAL;
   lignesTarif: LigneTarif[] = [];
   erreur = '';
   erreurSaisie = '';
@@ -59,7 +65,7 @@ export class AnneeDetailComponent implements OnInit {
   readonly periodes = LIBELLES_PERIODE;
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(readonly scolarite: ScolariteService, private universite: UniversiteService, private route: ActivatedRoute, private router: Router) {}
+  constructor(readonly scolarite: ScolariteService, private universite: UniversiteService, private finances: FinancesService, private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
     this.route.paramMap
@@ -192,7 +198,7 @@ export class AnneeDetailComponent implements OnInit {
     this.fermer();
     this.saisieTarif = ligne.tarif
       ? { ...ligne.tarif }
-      : { formationId: ligne.formation.id as string, niveau: ligne.niveau, montant: 0, minimum: 0 };
+      : { formationId: ligne.formation.id as string, niveau: ligne.niveau, montant: 0, minimum: 0, statut: this.statut };
   }
 
   enregistrerTarif(): void {
@@ -201,16 +207,25 @@ export class AnneeDetailComponent implements OnInit {
     this.enregistrer(this.scolarite.enregistrerTarif(id, this.saisieTarif).pipe(switchMap(() => this.scolarite.annee(id))), () => this.chargerTarifs());
   }
 
+  afficherTarifs(): void {
+    this.fermer();
+    this.lignesTarif = this.formations.flatMap((formation) =>
+      niveauxDe(formation.nombreSemestres).map((niveau) => ({
+        formation, niveau, tarif: this.tarifs.find((t) => t.formationId === formation.id && t.niveau === niveau && t.statut === this.statut) ?? null,
+      }))
+    );
+  }
+
   private chargerTarifs(): void {
-    // Les frais ne sont pas communiqués aux enseignants.
+    // Les frais ne sont pas communiqués aux enseignants, ni les réglages à la pédagogie.
     const tarifs = this.detail && (this.scolarite.peutGerer || this.scolarite.peutDecider) ? this.scolarite.tarifs(this.detail.annee.id) : of([]);
-    tarifs.subscribe({
-      next: (liste) =>
-        (this.lignesTarif = this.formations.flatMap((formation) =>
-          niveauxDe(formation.nombreSemestres).map((niveau) => ({
-            formation, niveau, tarif: liste.find((t) => t.formationId === formation.id && t.niveau === niveau) ?? null,
-          }))
-        )),
+    const reglage = this.scolarite.peutGerer ? this.finances.reglage() : of(null);
+    forkJoin({ tarifs, reglage }).subscribe({
+      next: ({ tarifs: liste, reglage: r }) => {
+        this.tarifs = liste;
+        this.statuts = [...new Set([...(r?.statuts ?? [STATUT_NORMAL]), ...liste.map((t) => t.statut)])];
+        this.afficherTarifs();
+      },
       error: (e: Error) => (this.erreur = e.message),
     });
   }

@@ -147,7 +147,12 @@
       @if (scolarite.peutGerer || scolarite.peutDecider) {
         <div class="carte-arrondie">
           <div class="carte-arrondie__entete flex-wrap">
-            <h6 class="mb-0">Frais d'inscription</h6>
+            <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Frais d'inscription</h6>
+              @if (statuts.length > 1) {
+                <select class="form-select w-auto" [(ngModel)]="statut" (ngModelChange)="afficherTarifs()" aria-label="Statut de l'étudiant">
+                  @for (s of statuts; track s) { <option [value]="s">Statut {{ s }}</option> }
+                </select>
+              }</div>
             @if (scolarite.estDirection && d.annee.etat !== 'CLOTUREE' && autresAnnees.length) {
               <div class="d-flex gap-2">
                 <select class="form-select w-auto" [(ngModel)]="anneeSource" aria-label="Année à reprendre">
@@ -158,6 +163,7 @@
               </div>
             }
           </div>
+          <p class="text-muted">Changer un montant ne touche pas les inscriptions déjà faites.@if (scolarite.estDirection) { D'autres statuts (étranger, professionnel…) s'ajoutent dans les <a routerLink="/universite/reglages-finances">réglages des finances</a>.}</p>
           <div class="table-responsive">
             <table class="table table-universite align-middle mb-0">
               <thead><tr><th>Formation</th><th>Niveau</th><th>Montant de l'année</th><th>À verser avant validation</th><th class="text-end">Actions</th></tr></thead>

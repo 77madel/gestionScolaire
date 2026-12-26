@@ -266,7 +266,7 @@ public class ReinscriptionEnLigneService {
         AnneeScolaire annee = anneeService.annee(r.getAnneeId());
         Formation formation = structureService.formation(r.getFormationId());
         InscriptionDto inscription = r.getInscriptionId() == null ? null : inscriptionService.detail(r.getInscriptionId());
-        Optional<Tarif> tarif = tarifRepository.findByAnneeIdAndFormationIdAndNiveau(annee.getId(), formation.getId(), r.getNiveau());
+        Optional<Tarif> tarif = tarifRepository.findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(annee.getId(), formation.getId(), r.getNiveau(), Tarif.NORMAL);
         List<InscriptionUniversitaire> validees = inscriptionRepository.findByEleveId(eleve.getId()).stream()
                 .filter(i -> i.getStatut() == StatutInscription.VALIDEE).toList();
         boolean passage = Optional.ofNullable(dernieres(annee, validees).get(new Cle(eleve.getId(), formation.getId())))
@@ -276,7 +276,7 @@ public class ReinscriptionEnLigneService {
                 r.getConfirmeeLe() == null && !r.getLimite().isBefore(LocalDate.now()) && anneeService.estOuverte(annee.getId())
                         && situationService.situation(eleve) == Situation.PRESENT,
                 coordonnees(eleve), inscription == null ? null : inscription.statut(),
-                inscription == null ? tarif.map(Tarif::getMontant).orElse(0L) : inscription.montant(),
+                inscription == null ? tarif.map(Tarif::getMontant).orElse(0L) : inscription.compte().du(),
                 inscription == null ? tarif.map(Tarif::getMinimum).orElse(0L) : inscription.minimum(),
                 inscription == null ? 0 : inscription.verse());
     }
@@ -323,7 +323,7 @@ public class ReinscriptionEnLigneService {
     }
 
     private void verifierTarif(AnneeScolaire annee, Formation formation, int niveau) {
-        if (tarifRepository.findByAnneeIdAndFormationIdAndNiveau(annee.getId(), formation.getId(), niveau).isEmpty()) {
+        if (tarifRepository.findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(annee.getId(), formation.getId(), niveau, Tarif.NORMAL).isEmpty()) {
             throw new RegleGestionException("Les frais de « " + formation.getIntitule() + " », année " + niveau + ", ne sont pas fixés pour "
                     + annee.getLibelle() + ".");
         }

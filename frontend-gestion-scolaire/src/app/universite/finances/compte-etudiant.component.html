@@ -1,0 +1,146 @@
+@let i = inscription;
+@let c = inscription.compte;
+<div class="carte-arrondie">
+  <div class="carte-arrondie__entete flex-wrap">
+    <h6 class="mb-0">Frais et paiements</h6>
+    <div class="d-flex flex-wrap gap-2">
+      @if (modifiable) {
+        <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirVersement()"><i-feather name="plus" class="icon-16"></i-feather> Paiement</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRemise()">Bourse ou remise</button>
+        @if (c.du > 0) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirEcheancier()">Échéancier</button> }
+      }
+      @if (scolarite.peutGerer) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerReleve(i.id, i.matricule)"><i-feather name="download" class="icon-16"></i-feather> Relevé de compte</button>
+      }
+    </div>
+  </div>
+
+  <p class="mb-2">Frais <strong>{{ c.frais | number }} FCFA</strong>@if (c.remises) {, bourses et remises <strong>{{ c.remises | number }} FCFA</strong>, à payer <strong>{{ c.du | number }} FCFA</strong>}.
+    Versé <strong>{{ c.verse | number }} FCFA</strong>, reste <strong>{{ c.reste | number }} FCFA</strong>.
+    @if (c.avance) { Avance <strong>{{ c.avance | number }} FCFA</strong>. }
+    @if (c.retard) { <span class="badge-statut badge-statut--rouge">{{ c.retard | number }} FCFA en retard</span> }</p>
+  @if (montreStatut) {
+    <p class="d-flex align-items-center gap-2 mb-2"><label class="mb-0" for="statutTarif">Statut de l'étudiant</label>
+      @if (statutModifiable) {
+        <select #liste id="statutTarif" class="form-select w-auto" [value]="i.statutTarif" (change)="changerStatut(liste)">
+          @if (!statuts.includes(i.statutTarif)) { <option [value]="i.statutTarif" selected>{{ i.statutTarif }}</option> }
+          @for (s of statuts; track s) { <option [value]="s" [selected]="s === i.statutTarif">{{ s }}</option> }
+        </select>
+      } @else { <strong>{{ i.statutTarif }}</strong> }</p>
+  }
+  @if (modifiable && i.avanceAilleurs > 0 && c.reste > 0) {
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span>L'étudiant a {{ i.avanceAilleurs | number }} FCFA d'avance sur une autre inscription.</span>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reporterAvance()">Utiliser l'avance</button></div>
+  }
+
+  @switch (formulaire) {
+    @case ('versement') {
+      <form #fv="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerVersement()">
+        <div><label class="form-label mb-0" for="montant">Montant (FCFA) *</label>
+          <input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="versement.montant" required min="1" [max]="montantMax" step="1"></div>
+        <div><label class="form-label mb-0" for="mode">Moyen de paiement *</label>
+          <select id="mode" name="mode" class="form-select" [(ngModel)]="versement.mode" required>
+            @for (m of codesMode; track m) { <option [value]="m">{{ modes[m] }}</option> }</select></div>
+        @if (versement.mode !== 'ESPECES') {
+          <div><label class="form-label mb-0" for="reference">Référence *</label>
+            <input id="reference" name="reference" class="form-control" [(ngModel)]="versement.reference" required maxlength="80"></div>
+          <div><label class="form-label mb-0" for="date">Payé le *</label>
+            <input id="date" name="date" type="date" class="form-control" [(ngModel)]="versement.date" required [min]="dateMin" [max]="jour"></div>
+        }
+        @if (tropVerse > 0) {
+          <label class="d-block w-100"><input id="avance" name="avance" type="checkbox" class="form-check-input me-1" [(ngModel)]="versement.avance"> Garder {{ tropVerse | number }} FCFA en avance pour l'étudiant (il ne reste que {{ c.reste | number }} FCFA à payer)</label>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="fv.invalid || envoi || (tropVerse > 0 && !versement.avance)">Enregistrer</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button>
+      </form>
+    }
+    @case ('remise') {
+      <form #fr="ngForm" class="row align-items-end mb-3" (ngSubmit)="enregistrerRemise()">
+        <div class="col-md-3 col-6 mb-2"><label class="form-label mb-0" for="typeRemise">Type *</label>
+          <select id="typeRemise" name="typeRemise" class="form-select" [(ngModel)]="remise.type">
+            @for (t of codesRemise; track t) { <option [value]="t">{{ typesRemise[t] }}</option> }</select></div>
+        <div class="col-md-3 col-6 mb-2"><label class="form-label mb-0" for="calcul">Calcul *</label>
+          <select id="calcul" name="calcul" class="form-select" [(ngModel)]="remise.parPart">
+            <option [ngValue]="true">En % des frais</option><option [ngValue]="false">Montant fixe</option></select></div>
+        <div class="col-md-2 col-6 mb-2"><label class="form-label mb-0" for="valeur">{{ remise.parPart ? 'Part (%)' : 'Montant (FCFA)' }} *</label>
+          <input id="valeur" name="valeur" type="number" class="form-control" [(ngModel)]="remise.valeur" required min="1" [max]="remise.parPart ? 100 : c.frais" step="1"></div>
+        <div class="col-md-4 col-6 mb-2"><label class="form-label mb-0" for="organisme">Organisme {{ organismeExige ? '*' : '' }}</label>
+          <input id="organisme" name="organisme" class="form-control" [(ngModel)]="remise.organisme" [required]="organismeExige" maxlength="150" placeholder="Ex. CENOU, entreprise"></div>
+        <div class="col-md-6 mb-2"><label class="form-label mb-0" for="motifRemise">Motif *</label>
+          <input id="motifRemise" name="motifRemise" class="form-control" [(ngModel)]="remise.motif" required maxlength="500" placeholder="Ex. décision n° 12 du 3 octobre"></div>
+        <div class="col-md-6 mb-2"><label class="form-label mb-0" for="decision">Décision signée (PDF ou photo) *</label>
+          <input #champ id="decision" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="remise.decision = champ.files?.[0] ?? null"></div>
+        <div class="col-12"><p class="text-muted mb-2">Elle compte seulement après la validation d'une autre personne de la direction.</p>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || envoi || !remise.decision">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button></div>
+      </form>
+    }
+    @case ('echeancier') {
+      <form #fe="ngForm" class="mb-3" (ngSubmit)="enregistrerEcheancier()">
+        <p class="text-muted mb-2">Échéancier propre à cet étudiant. Le total doit faire {{ c.du | number }} FCFA.</p>
+        @for (e of echeances; track e; let n = $index) {
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <input type="date" class="form-control w-auto" [name]="'date' + n" [(ngModel)]="e.date" required [max]="i.anneeFin" [attr.aria-label]="'Date de l\'échéance ' + (n + 1)">
+            <input type="number" class="form-control w-auto" [name]="'part' + n" [(ngModel)]="e.montant" required min="1" [max]="montantMax" step="1" [attr.aria-label]="'Montant de l\'échéance ' + (n + 1)"> FCFA
+            @if (echeances.length > 1) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="echeances.splice(n, 1)"><i-feather name="x" class="icon-16"></i-feather></button> }
+          </div>
+        }
+        @if (echeances.length < 24) { <button type="button" class="btn btn-link p-0 mb-2" (click)="ajouterEcheance()">Ajouter une échéance</button> }
+        <p [class.text-danger]="totalEcheances !== c.du">Total : {{ totalEcheances | number }} FCFA</p>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="fe.invalid || envoi || totalEcheances !== c.du">Enregistrer</button>
+        @if (i.echeancierPersonnel) { <button type="button" class="btn btn-outline-secondary me-2" [disabled]="envoi" (click)="rendreEcheancier()">Revenir aux échéances de l'année</button> }
+        <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button>
+      </form>
+    }
+  }
+
+  <div class="row">
+    <div class="col-lg-6">
+      <h6 class="mt-2 mb-0">Échéances{{ i.echeancierPersonnel ? ' propres à cet étudiant' : '' }}</h6>
+      <ul class="liste-taches">
+        @for (e of i.echeances; track $index) {
+          <li><span>{{ e.date | date: 'dd/MM/yyyy' }} : {{ e.montant | number }} FCFA
+            @if (e.regle > 0 && e.regle < e.montant) { <br><small class="text-muted">{{ e.regle | number }} FCFA déjà réglés</small> }</span>
+            <span [class]="etat(e).badge">{{ etat(e).libelle }}</span></li>
+        } @empty { <li class="text-muted">Rien à payer.</li> }
+      </ul>
+    </div>
+    <div class="col-lg-6">
+      <h6 class="mt-2 mb-0">Bourses et remises</h6>
+      <ul class="liste-taches">
+        @for (r of i.remises; track r.id) {
+          <li><span>{{ typesRemise[r.type] }}@if (r.organisme) {, {{ r.organisme }}} : {{ r.montant | number }} FCFA@if (r.pourcentage) { ({{ r.pourcentage }} %)}<br>
+            <small class="text-muted">{{ r.motif }}@if (r.decisionMotif) {. {{ r.decisionMotif }}}</small></span>
+            <span [class]="statutsRemise[r.statut].badge">{{ statutsRemise[r.statut].libelle }}</span></li>
+        } @empty { <li class="text-muted">Aucune.</li> }
+      </ul>
+    </div>
+  </div>
+
+  <h6 class="mt-3">Opérations</h6>
+  <div class="table-responsive">
+    <table class="table table-universite align-middle mb-0">
+      <thead><tr><th>Numéro</th><th>Date</th><th>Montant</th><th>Moyen</th><th>Par</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        @for (v of i.versements; track v.id) {
+          <tr [class.ligne-archivee]="v.annulation">
+            <td class="text-nowrap">{{ v.numero }}</td><td>{{ v.dateOperation | date: 'dd/MM/yyyy' }}</td>
+            <td class="text-nowrap" [class.text-danger]="sortie(v.type)">{{ sortie(v.type) ? '-' : '' }}{{ v.montant | number }} FCFA</td>
+            <td>@if (v.type === 'ANNULATION') { Annulation : {{ v.motif }} } @else if (v.type === 'AVANCE_UTILISEE') { Avance reportée sur une autre inscription } @else { {{ modes[v.mode] }}@if (v.reference) {, {{ v.reference }}} }
+              @if (v.annulation) { <br><small>Annulé : {{ v.annulation }}</small> }</td>
+            <td>{{ v.par }}</td>
+            <td class="text-end text-nowrap">
+              @if (v.recu && scolarite.peutGerer) {
+                <button type="button" class="btn-icone" title="Télécharger le reçu" (click)="finances.telechargerRecu(i.id, v.id, v.numero)"><i-feather name="download" class="icon-16"></i-feather></button>
+              }
+              @if (v.type === 'VERSEMENT' && !v.annulation && scolarite.estDirection) {
+                <button type="button" class="btn-icone btn-icone--rouge" title="Annuler ce paiement" (click)="annulerVersement(v)"><i-feather name="x" class="icon-16"></i-feather></button>
+              }
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="6" class="text-center text-muted py-3">Aucun paiement.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>

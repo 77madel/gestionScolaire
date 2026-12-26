@@ -56,10 +56,15 @@ public class InscriptionUniversitaire extends EntiteEtablissement {
     @Column(updatable = false, length = 500)
     private String justification;
 
-    @Column(nullable = false, updatable = false)
+    /** Statut qui désigne la ligne de la grille, dont le montant et le minimum sont recopiés ici. */
+    @Column(name = "statut_tarif", nullable = false, length = 60)
+    @Builder.Default
+    private String statutTarif = Tarif.NORMAL;
+
+    @Column(nullable = false)
     private long montant;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private long minimum;
 
     @Column(name = "derogation_motif", length = 500)

@@ -42,7 +42,7 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
     @BeforeEach
     void preparer() throws Exception {
         for (String table : new String[]{"univ_document_officiel", "univ_quitus", "univ_semestre_reconnu", "univ_modele_document", "univ_reglage_diplome", "univ_releve", "univ_pv_ligne", "univ_pv", "univ_jury_decision", "univ_jury_point", "univ_jury_membre", "univ_jury",
-                "univ_examen_place", "univ_examen", "univ_correction_note", "univ_note", "univ_evaluation", "univ_controle_notes", "univ_reglage_evaluation", "univ_justificatif", "univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_versement", "univ_inscription",
+                "univ_examen_place", "univ_examen", "univ_correction_note", "univ_note", "univ_evaluation", "univ_controle_notes", "univ_reglage_evaluation", "univ_justificatif", "univ_seance", "univ_affectation", "univ_jour_ferie", "univ_indisponibilite", "univ_depart", "univ_groupe_membre", "univ_inscription_ue", "univ_relance", "univ_remise", "univ_echeance", "univ_paiement_mobile", "univ_versement", "univ_caisse", "univ_tranche", "univ_reglage_finance", "univ_inscription",
                 "univ_candidature_piece", "univ_candidature", "univ_campagne_piece", "univ_campagne", "univ_groupe",
                 "univ_tarif", "univ_periode", "univ_annee", "univ_ec", "univ_ue", "univ_maquette", "univ_formation"}) {
             jdbc.update("DELETE FROM " + table);
@@ -128,5 +128,10 @@ abstract class UniversiteTestBase extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(new LoginRequestDto(login, "Password123!"))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return "Bearer " + objectMapper.readTree(reponse).get("token").asText();
+    }
+
+    /** Les espèces ne sont reçues que dans une caisse ouverte. */
+    protected void ouvrirCaisse(String jeton, long fond) throws Exception {
+        appeler(jeton, post(API + "/finances/caisse"), Map.of("fond", fond)).andExpect(status().isCreated());
     }
 }

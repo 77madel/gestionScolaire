@@ -18,6 +18,7 @@ import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.ImportClasseurRepository;
 import com.gestionscolaire.universite.repository.InscriptionUeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
+import com.gestionscolaire.universite.repository.RemiseRepository;
 import com.gestionscolaire.universite.repository.VersementRepository;
 import com.gestionscolaire.universite.service.LecteurClasseur.Ligne;
 import com.gestionscolaire.universite.web.ImportDto.LigneDto;
@@ -86,6 +87,7 @@ public class ImportService {
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final InscriptionUeRepository inscriptionUeRepository;
     private final VersementRepository versementRepository;
+    private final RemiseRepository remiseRepository;
     private final GroupeMembreRepository membreRepository;
     private final AdmissionService admissionService;
     private final InscriptionUniversitaireService inscriptionService;
@@ -100,7 +102,7 @@ public class ImportService {
     @SuppressWarnings("java:S107") // injection : une dépendance par paramètre
     public ImportService(ImportClasseurRepository importRepository, CandidatureRepository candidatureRepository,
                          CandidaturePieceRepository depotRepository, InscriptionUniversitaireRepository inscriptionRepository,
-                         InscriptionUeRepository inscriptionUeRepository, VersementRepository versementRepository,
+                         InscriptionUeRepository inscriptionUeRepository, VersementRepository versementRepository, RemiseRepository remiseRepository,
                          GroupeMembreRepository membreRepository, AdmissionService admissionService,
                          InscriptionUniversitaireService inscriptionService, AnneeUniversitaireService anneeService,
                          StructureService structureService, SecurityService securityService, ContexteUniversite contexte,
@@ -111,6 +113,7 @@ public class ImportService {
         this.inscriptionRepository = inscriptionRepository;
         this.inscriptionUeRepository = inscriptionUeRepository;
         this.versementRepository = versementRepository;
+        this.remiseRepository = remiseRepository;
         this.membreRepository = membreRepository;
         this.admissionService = admissionService;
         this.inscriptionService = inscriptionService;
@@ -292,7 +295,7 @@ public class ImportService {
 
     private boolean aServi(InscriptionUniversitaire i) {
         return i.getStatut() != StatutInscription.EN_ATTENTE || i.getDerogationMotif() != null
-                || !versementRepository.findByInscriptionIdOrderByDateVersement(i.getId()).isEmpty()
+                || versementRepository.existsByInscriptionId(i.getId()) || remiseRepository.existsByInscriptionId(i.getId())
                 || !membreRepository.findByInscriptionId(i.getId()).isEmpty()
                 || i.isEleveCree() && inscriptionRepository.findByEleveId(i.getEleveId()).size() > 1;
     }

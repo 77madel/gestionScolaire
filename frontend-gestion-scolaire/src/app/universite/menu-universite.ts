@@ -12,7 +12,7 @@ function lien(path: string, title: string, icon: string): RouteInfo {
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
  * communs /ecole/** y restent tant que leur version universitaire n'existe pas ; ceux qui n'ont pas
  * de sens au supérieur (périodes, bulletins, examens nationaux, tuteurs...) n'y sont pas.
- * Les frais d'inscription se fixent dans l'année académique et se versent sur la fiche d'inscription.
+ * Les frais d'inscription se fixent dans l'année académique ; un paiement se saisit sur la fiche d'inscription.
  */
 export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('UNIVERSITÉ'),
@@ -47,6 +47,12 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/diplomes', 'Attestations et diplômes', 'file'),
   lien('/universite/regles-evaluation', "Règles d'évaluation", 'sliders'),
   titre('FINANCES'),
+  lien('/universite/finances', 'Paiements et impayés', 'dollar-sign'),
+  lien('/universite/caisse', 'Caisse', 'inbox'),
+  lien('/universite/remises', 'Bourses et remises', 'percent'),
+  lien('/universite/paiements-mobiles', 'Paiements mobiles', 'smartphone'),
+  lien('/universite/encaissements', 'Export comptable', 'book'),
+  lien('/universite/reglages-finances', 'Réglages des finances', 'sliders'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),
@@ -67,4 +73,5 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/espace-eleve/absences', 'Absences', 'calendar'),
   lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
+  lien('/espace-eleve/paiements', 'Paiements', 'dollar-sign'),
 ];

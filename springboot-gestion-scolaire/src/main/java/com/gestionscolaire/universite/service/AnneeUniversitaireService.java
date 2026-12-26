@@ -22,6 +22,7 @@ import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.PeriodeUniversitaireRepository;
+import com.gestionscolaire.universite.repository.ReglageFinanceRepository;
 import com.gestionscolaire.universite.repository.TarifRepository;
 import com.gestionscolaire.universite.web.ScolariteDto.AnneeDetailDto;
 import com.gestionscolaire.universite.web.ScolariteDto.AnneeDto;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -63,6 +65,7 @@ public class AnneeUniversitaireService {
     private final AnneeUniversitaireRepository etatRepository;
     private final PeriodeUniversitaireRepository periodeRepository;
     private final TarifRepository tarifRepository;
+    private final ReglageFinanceRepository reglageFinanceRepository;
     private final GroupeRepository groupeRepository;
     private final CampagneRepository campagneRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
@@ -119,7 +122,7 @@ public class AnneeUniversitaireService {
         if (etat(id) != EtatAnnee.PREPARATION || annee.getStatut() == StatutAnneeScolaire.ACTIVE) {
             throw new RegleGestionException("Seule une année en préparation, qui n'est pas l'année courante, peut être supprimée.");
         }
-        if (campagneRepository.existsByAnneeId(id) || !tarifRepository.findByAnneeId(id).isEmpty()
+        if (campagneRepository.existsByAnneeId(id) || !tarifRepository.findByAnneeIdAndRemplaceLeIsNull(id).isEmpty()
                 || !groupeRepository.findByAnneeIdOrderByFormationIdAscSemestreAscTypeAscCodeAsc(id).isEmpty()) {
             throw new RegleGestionException("L'année " + annee.getLibelle()
                     + " a déjà des tarifs, des groupes ou des campagnes : elle ne peut pas être supprimée.");
@@ -319,8 +322,8 @@ public class AnneeUniversitaireService {
         }
         Set<UUID> avecMaquette = maquetteRepository.findByEtablissementIdOrderByVersionDesc(etablissementId).stream()
                 .filter(m -> m.getStatut() == StatutMaquette.VALIDEE).map(m -> m.getFormationId()).collect(Collectors.toSet());
-        Map<UUID, Long> tarifs = tarifRepository.findByAnneeId(anneeId).stream()
-                .collect(Collectors.groupingBy(Tarif::getFormationId, Collectors.counting()));
+        Map<UUID, Long> tarifs = tarifRepository.findByAnneeIdAndRemplaceLeIsNull(anneeId).stream()
+                .filter(t -> t.getStatut().equals(Tarif.NORMAL)).collect(Collectors.groupingBy(Tarif::getFormationId, Collectors.counting()));
         for (Formation f : formations) {
             if (!avecMaquette.contains(f.getId())) {
                 avertissements.add("« " + f.getIntitule() + " » : aucune maquette validée (contenu et règles d'évaluation).");
@@ -338,8 +341,8 @@ public class AnneeUniversitaireService {
     @Transactional(readOnly = true)
     public List<TarifDto> tarifs(UUID anneeId) {
         annee(anneeId);
-        return tarifRepository.findByAnneeId(anneeId).stream()
-                .map(t -> new TarifDto(t.getFormationId(), t.getNiveau(), t.getMontant(), t.getMinimum())).toList();
+        return tarifRepository.findByAnneeIdAndRemplaceLeIsNull(anneeId).stream()
+                .map(t -> new TarifDto(t.getFormationId(), t.getNiveau(), t.getMontant(), t.getMinimum(), t.getStatut())).toList();
     }
 
     public TarifDto enregistrerTarif(UUID anneeId, TarifDto dto) {
@@ -349,13 +352,23 @@ public class AnneeUniversitaireService {
         if (dto.minimum() > dto.montant()) {
             throw new RegleGestionException("Le minimum à verser dépasse le montant des frais.");
         }
-        Tarif tarif = tarifRepository.findByAnneeIdAndFormationIdAndNiveau(anneeId, dto.formationId(), dto.niveau())
-                .orElseGet(() -> Tarif.builder().anneeId(anneeId).formationId(dto.formationId()).niveau(dto.niveau()).build());
-        String avant = tarif.getId() == null ? null : tarif.getMontant() + " (minimum " + tarif.getMinimum() + ")";
+        String statut = dto.statut() == null || dto.statut().isBlank() ? Tarif.NORMAL : dto.statut().trim();
+        if (!statut.equals(Tarif.NORMAL) && reglageFinanceRepository.findById(TenantContext.get()).filter(r -> r.listeStatuts().contains(statut)).isEmpty()) {
+            throw new RegleGestionException("Le statut « " + statut + " » n'est pas dans les réglages des finances.");
+        }
+        Tarif actuel = tarifRepository.findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(anneeId, dto.formationId(), dto.niveau(), statut).orElse(null);
+        String avant = actuel == null ? null : actuel.getMontant() + " (minimum " + actuel.getMinimum() + ")";
+        if (actuel != null && inscriptionRepository.existsByAnneeIdAndFormationIdAndNiveauAndStatutTarif(anneeId, dto.formationId(), dto.niveau(), statut)) {
+            // Cette ligne a servi à calculer des frais : elle reste telle quelle, et une nouvelle la remplace.
+            actuel.setRemplaceLe(LocalDateTime.now());
+            tarifRepository.saveAndFlush(actuel);
+            actuel = null;
+        }
+        Tarif tarif = actuel != null ? actuel : Tarif.builder().anneeId(anneeId).formationId(dto.formationId()).niveau(dto.niveau()).statut(statut).build();
         tarif.setMontant(dto.montant());
         tarif.setMinimum(dto.minimum());
         tarif = tarifRepository.save(tarif);
-        contexte.tracer("TARIF_INSCRIPTION", "Tarif", tarif.getId(), avant, formation.getCode() + " année " + dto.niveau()
+        contexte.tracer("TARIF_INSCRIPTION", "Tarif", tarif.getId(), avant, formation.getCode() + " année " + dto.niveau() + " " + statut
                 + " : " + dto.montant() + " (minimum " + dto.minimum() + ")");
         return dto;
     }
@@ -369,11 +382,11 @@ public class AnneeUniversitaireService {
         }
         Set<UUID> actives = formationRepository.findByEtablissementIdOrderByCode(TenantContext.get()).stream()
                 .filter(f -> !f.isArchivee()).map(Formation::getId).collect(Collectors.toSet());
-        for (Tarif t : tarifRepository.findByAnneeId(sourceId)) {
+        for (Tarif t : tarifRepository.findByAnneeIdAndRemplaceLeIsNull(sourceId)) {
             if (actives.contains(t.getFormationId())
-                    && tarifRepository.findByAnneeIdAndFormationIdAndNiveau(anneeId, t.getFormationId(), t.getNiveau()).isEmpty()) {
+                    && tarifRepository.findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(anneeId, t.getFormationId(), t.getNiveau(), t.getStatut()).isEmpty()) {
                 tarifRepository.save(Tarif.builder().anneeId(anneeId).formationId(t.getFormationId())
-                        .niveau(t.getNiveau()).montant(t.getMontant()).minimum(t.getMinimum()).build());
+                        .niveau(t.getNiveau()).statut(t.getStatut()).montant(t.getMontant()).minimum(t.getMinimum()).build());
             }
         }
         for (Groupe g : groupeRepository.findByAnneeIdOrderByFormationIdAscSemestreAscTypeAscCodeAsc(sourceId)) {

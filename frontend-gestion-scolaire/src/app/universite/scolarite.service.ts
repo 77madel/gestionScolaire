@@ -33,7 +33,6 @@ import {
   ReinscriptionDto,
   TarifDto,
   TypeGroupe,
-  VersementSaisieDto,
 } from './scolarite.model';
 import { telecharger } from './telechargement';
 
@@ -250,14 +249,6 @@ export class ScolariteService {
     return this.http.post<InscriptionDto>(`${this.base}/inscriptions`, saisie);
   }
 
-  verser(id: string, versement: VersementSaisieDto): Observable<InscriptionDto> {
-    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/versements`, versement);
-  }
-
-  annulerVersement(id: string, versementId: string, motif: string): Observable<InscriptionDto> {
-    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/versements/${versementId}/annuler`, { motif });
-  }
-
   accorderDerogation(id: string, motif: string, echeance: string): Observable<InscriptionDto> {
     return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/derogation`, { motif, echeance });
   }
@@ -276,10 +267,6 @@ export class ScolariteService {
 
   telechargerCertificat(i: InscriptionDto): void {
     this.telecharger(`inscriptions/${i.id}/certificat`, `certificat-${i.matricule}.pdf`);
-  }
-
-  telechargerRecu(inscriptionId: string, versementId: string, numero: string): void {
-    this.telecharger(`inscriptions/${inscriptionId}/versements/${versementId}/recu`, `recu-${numero}.pdf`);
   }
 
   telechargerListe(annee: AnneeDto, formation: string | null, niveau: number | null): void {

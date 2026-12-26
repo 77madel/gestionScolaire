@@ -16,7 +16,6 @@ import com.gestionscolaire.universite.model.Quitus;
 import com.gestionscolaire.universite.model.SemestreReconnu;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
-import com.gestionscolaire.universite.model.Versement;
 import com.gestionscolaire.universite.repository.DocumentOfficielRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.JuryRepository;
@@ -25,7 +24,6 @@ import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.ProcesVerbalRepository;
 import com.gestionscolaire.universite.repository.QuitusRepository;
 import com.gestionscolaire.universite.repository.SemestreReconnuRepository;
-import com.gestionscolaire.universite.repository.VersementRepository;
 import com.gestionscolaire.universite.web.DiplomeDtos.CandidatDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.DocumentCourtDto;
 import com.gestionscolaire.universite.web.DiplomeDtos.QuitusDto;
@@ -62,7 +60,7 @@ class DossierDiplome {
     private final JuryRepository juryRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final MaquetteRepository maquetteRepository;
-    private final VersementRepository versementRepository;
+    private final CompteEtudiant compteEtudiant;
     private final QuitusRepository quitusRepository;
     private final SemestreReconnuRepository reconnuRepository;
     private final DocumentOfficielRepository documentRepository;
@@ -93,8 +91,7 @@ class DossierDiplome {
                 .collect(Collectors.groupingBy(d -> d.getEleveId(), Collectors.mapping(d -> new DocumentCourtDto(d.getId(), d.getType(), d.getNumero()), Collectors.toList())));
         Map<UUID, List<InscriptionUniversitaire>> toutes = inscriptionRepository.findByEleveIdIn(ids).stream().filter(i -> i.getStatut() == StatutInscription.VALIDEE)
                 .collect(Collectors.groupingBy(InscriptionUniversitaire::getEleveId));
-        Map<UUID, Long> verses = versementRepository.findByInscriptionIdInAndMotifAnnulationIsNull(toutes.values().stream().flatMap(List::stream).map(InscriptionUniversitaire::getId).toList())
-                .stream().collect(Collectors.groupingBy(Versement::getInscriptionId, Collectors.summingLong(Versement::getMontant)));
+        Map<UUID, CompteEtudiant.Etat> comptes = compteEtudiant.etats(toutes.values().stream().flatMap(List::stream).toList());
         Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, Integer> requis = maquetteRepository.findAllById(inscriptions.stream().map(InscriptionUniversitaire::getMaquetteId).distinct().toList()).stream()
                 .collect(Collectors.toMap(m -> m.getId(), m -> m.getRegles().getCreditsParSemestre()));
@@ -121,9 +118,9 @@ class DossierDiplome {
                 bloquants.add("L'étudiant est suspendu.");
             }
             if (reglage.soldeExige()) {
-                long reste = parcours.stream().mapToLong(p -> Math.max(0, p.getMontant() - verses.getOrDefault(p.getId(), 0L))).sum();
+                long reste = parcours.stream().mapToLong(p -> comptes.get(p.getId()).compte().reste()).sum();
                 if (reste > 0) {
-                    bloquants.add("Il reste " + String.format("%,d", reste).replaceAll("[^0-9]", " ") + " FCFA à payer.");
+                    bloquants.add("Il reste " + VueFinance.montant(reste) + " à payer.");
                 }
             }
             accords.stream().filter(q -> q.donneLe() == null).forEach(q -> bloquants.add("Quitus à recevoir : " + q.service() + "."));

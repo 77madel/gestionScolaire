@@ -34,6 +34,13 @@ import { MesEpreuvesComponent } from './evaluations/mes-epreuves.component';
 import { JurysComponent } from './jurys/jurys.component';
 import { DiplomesComponent } from './diplomes/diplomes.component';
 import { DeliberationComponent } from './jurys/deliberation.component';
+import { SituationComponent } from './finances/situation.component';
+import { CaisseComponent } from './finances/caisse.component';
+import { RemisesComponent } from './finances/remises.component';
+import { MobilesComponent } from './finances/mobiles.component';
+import { EncaissementsComponent } from './finances/encaissements.component';
+import { ReglageFinancesComponent } from './finances/reglage-finances.component';
+import { MesPaiementsComponent } from './finances/mes-paiements.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 
@@ -64,6 +71,8 @@ export const NOTES_UNIVERSITE_ROUTE: Route[] = [
 
 export const MES_EPREUVES_ROUTE: Route[] = [{ path: '', component: MesEpreuvesComponent }];
 
+export const MES_PAIEMENTS_ROUTE: Route[] = [{ path: '', component: MesPaiementsComponent }];
+
 export const UNIVERSITE_ROUTE: Route[] = [
   { path: '', redirectTo: '/dashboard/main', pathMatch: 'full' },
   { path: 'structure', component: StructureComponent },
@@ -93,6 +102,12 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'jurys', component: JurysComponent },
   { path: 'jurys/:id', component: DeliberationComponent },
   { path: 'diplomes', component: DiplomesComponent },
+  { path: 'finances', component: SituationComponent },
+  { path: 'caisse', component: CaisseComponent },
+  { path: 'remises', component: RemisesComponent },
+  { path: 'paiements-mobiles', component: MobilesComponent },
+  { path: 'encaissements', component: EncaissementsComponent },
+  { path: 'reglages-finances', component: ReglageFinancesComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },
   { path: '**', component: Page404Component },
 ];

@@ -1,10 +1,13 @@
 package com.gestionscolaire.universite.web;
 
 import com.gestionscolaire.model.enums.Sexe;
+import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
+import com.gestionscolaire.universite.web.FinanceDtos.EcheanceDto;
+import com.gestionscolaire.universite.web.FinanceDtos.OperationDto;
+import com.gestionscolaire.universite.web.FinanceDtos.RemiseDto;
 import com.gestionscolaire.universite.model.EtatAnnee;
 import com.gestionscolaire.universite.model.EtatPiece;
 import com.gestionscolaire.universite.model.LienGarant;
-import com.gestionscolaire.universite.model.ModeVersement;
 import com.gestionscolaire.universite.model.StatutCandidature;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
@@ -70,7 +73,7 @@ public final class ScolariteDto {
 
     public record TarifDto(@NotNull UUID formationId, @NotNull @Min(1) @Max(6) Integer niveau,
                            @NotNull @Min(0) @Max(MONTANT_MAX) Long montant,
-                           @NotNull @Min(0) @Max(MONTANT_MAX) Long minimum) {
+                           @NotNull @Min(0) @Max(MONTANT_MAX) Long minimum, @Size(max = 60) String statut) {
     }
 
     public record RepriseDto(@NotNull UUID anneeSourceId) {
@@ -181,18 +184,13 @@ public final class ScolariteDto {
 
     public record InscriptionResumeDto(UUID id, UUID formationId, String formationIntitule, int niveau,
                                        String matricule, String nom, String prenom, TypeInscriptionUniversitaire type,
-                                       StatutInscription statut, long montant, long verse, Situation situation) {
+                                       StatutInscription statut, String statutTarif, CompteDto compte, Situation situation) {
+    }
+
+    public record StatutTarifDto(@NotBlank @Size(max = 60) String statut) {
     }
 
     public record DerogationDto(@NotBlank @Size(max = 500) String motif, @NotNull LocalDate echeance) {
-    }
-
-    public record VersementSaisieDto(@NotNull @Min(1) @Max(MONTANT_MAX) Long montant, @NotNull ModeVersement mode,
-                                     @Size(max = 80) String reference) {
-    }
-
-    public record VersementDto(UUID id, String numero, long montant, ModeVersement mode, String reference,
-                               LocalDateTime date, String recuPar, String motifAnnulation) {
     }
 
     public record UeSuivieDto(UUID ueId, String code, String intitule, int credits, boolean obligatoire,
@@ -210,10 +208,11 @@ public final class ScolariteDto {
                                  String formationIntitule, int niveau, String promotionMaquette, UUID eleveId, String matricule, String nom,
                                  String prenom, LocalDate dateNaissance, String telephone, String email,
                                  UUID candidatureId, TypeInscriptionUniversitaire type, StatutInscription statut,
-                                 LocalDate dateInscription, String justification, long montant, long minimum, long verse,
+                                 LocalDate dateInscription, String justification, String statutTarif, long montant, long minimum, long verse, CompteDto compte,
                                  String derogationMotif, LocalDate derogationEcheance, String derogationPar,
                                  String valideePar, LocalDateTime valideeLe, String motifAnnulation,
-                                 List<VersementDto> versements, List<SemestreSuiviDto> semestres,
+                                 long avanceAilleurs, boolean echeancierPersonnel, List<EcheanceDto> echeances, List<OperationDto> versements, List<RemiseDto> remises,
+                                 List<SemestreSuiviDto> semestres,
                                  List<GroupeDto> groupes, Situation situation) {
     }
 }

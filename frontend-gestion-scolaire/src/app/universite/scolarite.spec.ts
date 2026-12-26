@@ -7,6 +7,8 @@ import { CandidatureComponent } from './admissions/candidature.component';
 import { AnneeDetailComponent } from './annees/annee-detail.component';
 import { bornesAnnee, bornesCampagne, decaler } from './bornes-dates';
 import { InscriptionDetailComponent } from './inscriptions/inscription-detail.component';
+import { CompteDto } from './finances/finances.model';
+import { FinancesService } from './finances/finances.service';
 import { CandidatureEnLigneComponent } from './candidature-en-ligne/candidature-en-ligne.component';
 import { CartesComponent } from './cartes/cartes.component';
 import { DepartsComponent } from './departs/departs.component';
@@ -21,6 +23,12 @@ function route(valeurs: Record<string, string>) {
   const paramMap = convertToParamMap(valeurs);
   return { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } };
 }
+
+function compte(verse: number): CompteDto {
+  return { frais: 50000, remises: 0, du: 50000, verse, reste: 50000 - verse, avance: 0, retard: 0 };
+}
+
+const finances = { provide: FinancesService, useValue: { reglage: () => of({ statuts: ['Normal'] }) } };
 
 function bouton(fixture: ComponentFixture<unknown>, texte: string): HTMLButtonElement | undefined {
   return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent?.trim() === texte);
@@ -56,7 +64,7 @@ describe('Scolarité université', () => {
     TestBed.configureTestingModule({
       imports: [AnneeDetailComponent],
       providers: [
-        ...providersDeTest, route({ id: 'a1' }),
+        ...providersDeTest, route({ id: 'a1' }), finances,
         { provide: UniversiteService, useValue: { formations: () => of([]) } },
         { provide: ScolariteService, useValue: { annee: () => of(detail), annees: () => of([]), tarifs: () => of([]), estDirection: true, peutGerer: true, peutDecider: true } },
       ],
@@ -102,7 +110,7 @@ describe('Scolarité université', () => {
     function afficher(champs: Partial<InscriptionDto>) {
       const inscription = {
         id: 'i1', matricule: '2026-00001', nom: 'Diallo', prenom: 'Awa', type: 'ADMISSION', statut: 'EN_ATTENTE',
-        montant: 50000, minimum: 20000, verse: 0, versements: [], groupes: [], derogationEcheance: null,
+        compte: compte(0), minimum: 20000, statutTarif: 'Normal', avanceAilleurs: 0, echeancierPersonnel: false, echeances: [], remises: [], versements: [], groupes: [], derogationEcheance: null,
         semestres: [{ numero: 1, credits: 36, creditsAttendus: 30, ues: [
           { ueId: 'u1', code: 'UE1', intitule: 'Tronc', credits: 24, obligatoire: true, groupeOption: null, suivie: true },
           { ueId: 'u2', code: 'ANG', intitule: 'Anglais', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: true },
@@ -116,7 +124,7 @@ describe('Scolarité université', () => {
       service.choisirOptions.and.returnValue(of(inscription));
       TestBed.configureTestingModule({
         imports: [InscriptionDetailComponent],
-        providers: [...providersDeTest, route({ id: 'i1' }), { provide: ScolariteService, useValue: service }],
+        providers: [...providersDeTest, route({ id: 'i1' }), finances, { provide: ScolariteService, useValue: service }],
       });
       const fixture = TestBed.createComponent(InscriptionDetailComponent);
       fixture.detectChanges();
@@ -126,7 +134,7 @@ describe('Scolarité université', () => {
     it('se valide seulement après le versement minimal', () => {
       expect(bouton(afficher({}).fixture, 'Valider')?.disabled).toBeTrue();
       TestBed.resetTestingModule();
-      expect(bouton(afficher({ verse: 20000 }).fixture, 'Valider')?.disabled).toBeFalse();
+      expect(bouton(afficher({ compte: compte(20000) }).fixture, 'Valider')?.disabled).toBeFalse();
     });
 
     it('une dérogation échue ne suffit pas', () => {

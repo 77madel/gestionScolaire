@@ -1,4 +1,6 @@
 /** Miroir de com.gestionscolaire.universite.web.ScolariteDto (backend). Dates au format AAAA-MM-JJ, montants en FCFA. */
+import type { CompteDto, EcheanceDto, OperationDto, RemiseDto } from './finances/finances.model';
+
 export type EtatAnnee = 'PREPARATION' | 'OUVERTE' | 'CLOTUREE';
 export type TypePeriode = 'COURS' | 'SESSION_NORMALE' | 'RATTRAPAGE';
 export type TypeGroupe = 'CM' | 'TD' | 'TP';
@@ -7,7 +9,6 @@ export type EtatPiece = 'DEPOSEE' | 'CONFORME' | 'REJETEE';
 export type LienGarant = 'PERE' | 'MERE' | 'TUTEUR_LEGAL' | 'CONJOINT' | 'AUTRE';
 export type TypeInscription = 'ADMISSION' | 'PASSAGE' | 'REDOUBLEMENT' | 'EQUIVALENCE' | 'REPRISE';
 export type StatutInscription = 'EN_ATTENTE' | 'VALIDEE' | 'ANNULEE';
-export type ModeVersement = 'ESPECES' | 'MOBILE_MONEY' | 'VIREMENT' | 'CHEQUE';
 
 export interface AnneeSaisieDto {
   libelle: string;
@@ -49,6 +50,8 @@ export interface TarifDto {
   niveau: number;
   montant: number;
   minimum: number;
+  /** Statut de l'étudiant auquel ces frais s'appliquent. */
+  statut: string;
 }
 
 export interface GroupeDto {
@@ -228,23 +231,9 @@ export interface InscriptionResumeDto {
   prenom: string;
   type: TypeInscription;
   statut: StatutInscription;
-  montant: number;
-  verse: number;
+  statutTarif: string;
+  compte: CompteDto;
   situation: Situation;
-}
-
-export interface VersementSaisieDto {
-  montant: number;
-  mode: ModeVersement;
-  reference: string | null;
-}
-
-export interface VersementDto extends VersementSaisieDto {
-  id: string;
-  numero: string;
-  date: string;
-  recuPar: string | null;
-  motifAnnulation: string | null;
 }
 
 export interface UeSuivieDto {
@@ -283,7 +272,12 @@ export interface InscriptionDto extends InscriptionResumeDto {
   valideePar: string | null;
   valideeLe: string | null;
   motifAnnulation: string | null;
-  versements: VersementDto[];
+  /** Trop-perçu sur une autre inscription du même étudiant, à reporter ici. */
+  avanceAilleurs: number;
+  echeancierPersonnel: boolean;
+  echeances: EcheanceDto[];
+  versements: OperationDto[];
+  remises: RemiseDto[];
   semestres: SemestreSuiviDto[];
   groupes: GroupeDto[];
 }
@@ -343,13 +337,6 @@ export const SITUATIONS: Record<Situation, Etiquette> = {
   PRESENT: { libelle: 'Présent', badge: badge('vert') },
   SUSPENDU: { libelle: 'Suspendu', badge: badge('orange') },
   SORTI: { libelle: 'Sorti', badge: badge('rouge') },
-};
-
-export const LIBELLES_MODE_VERSEMENT: Record<ModeVersement, string> = {
-  ESPECES: 'Espèces',
-  MOBILE_MONEY: 'Mobile money',
-  VIREMENT: 'Virement',
-  CHEQUE: 'Chèque',
 };
 
 /** Années d'études d'une formation : 1, 2, 3... (deux semestres par année). */

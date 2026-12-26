@@ -27,6 +27,8 @@ public interface InscriptionUniversitaireRepository extends JpaRepository<Inscri
     List<InscriptionUniversitaire> findByAnneeIdAndFormationIdAndNiveauAndStatut(
             UUID anneeId, UUID formationId, int niveau, StatutInscription statut);
 
+    boolean existsByAnneeIdAndFormationIdAndNiveauAndStatutTarif(UUID anneeId, UUID formationId, int niveau, String statutTarif);
+
     boolean existsByCandidatureIdAndStatutNot(UUID candidatureId, StatutInscription statut);
 
     List<InscriptionUniversitaire> findByEtablissementIdAndStatut(UUID etablissementId, StatutInscription statut);

@@ -11,7 +11,7 @@ public interface TarifRepository extends JpaRepository<Tarif, UUID> {
 
     boolean existsByFormationId(UUID formationId);
 
-    List<Tarif> findByAnneeId(UUID anneeId);
+    List<Tarif> findByAnneeIdAndRemplaceLeIsNull(UUID anneeId);
 
-    Optional<Tarif> findByAnneeIdAndFormationIdAndNiveau(UUID anneeId, UUID formationId, int niveau);
+    Optional<Tarif> findByAnneeIdAndFormationIdAndNiveauAndStatutAndRemplaceLeIsNull(UUID anneeId, UUID formationId, int niveau, String statut);
 }

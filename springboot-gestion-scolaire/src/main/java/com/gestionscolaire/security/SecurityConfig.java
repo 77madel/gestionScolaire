@@ -93,7 +93,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -258,6 +258,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/mes-surveillances").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/examens/*/emargement").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers("/api/universite/examens/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Finances : la scolarité encaisse, saisit les aides et relance ; la direction valide les aides, annule et règle.
+                // PaiementService et RemiseService vérifient en plus que ce sont deux personnes différentes.
+                .requestMatchers("/api/universite/mes-paiements/**").hasRole("ELEVE")
+                .requestMatchers(HttpMethod.PUT, "/api/universite/finances/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/finances/remises/*/*").hasRole(ADMIN)
+                .requestMatchers("/api/universite/finances/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/evaluations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/reglage/exemple").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/evaluations/mes-cours").hasRole(ENSEIGNANT)

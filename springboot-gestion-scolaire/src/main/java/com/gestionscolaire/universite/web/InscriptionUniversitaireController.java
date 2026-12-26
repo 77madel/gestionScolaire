@@ -52,21 +52,9 @@ public class InscriptionUniversitaireController {
         return inscriptionService.reinscrire(dto);
     }
 
-    @PostMapping("/inscriptions/{id}/versements")
-    @ResponseStatus(HttpStatus.CREATED)
-    public InscriptionDto verser(@PathVariable UUID id, @Valid @RequestBody VersementSaisieDto dto) {
-        return inscriptionService.verser(id, dto);
-    }
-
-    @PostMapping("/inscriptions/{id}/versements/{versementId}/annuler")
-    public InscriptionDto annulerVersement(@PathVariable UUID id, @PathVariable UUID versementId, @Valid @RequestBody MotifDto dto) {
-        return inscriptionService.annulerVersement(id, versementId, dto.motif());
-    }
-
-    @GetMapping("/inscriptions/{id}/versements/{versementId}/recu")
-    public ResponseEntity<byte[]> recu(@PathVariable UUID id, @PathVariable UUID versementId) {
-        InscriptionUniversitaireService.Document document = inscriptionService.recu(id, versementId);
-        return Telechargement.reponse(document.nom(), MediaType.APPLICATION_PDF, document.contenu());
+    @PutMapping("/inscriptions/{id}/statut-frais")
+    public InscriptionDto changerStatutTarif(@PathVariable UUID id, @Valid @RequestBody StatutTarifDto dto) {
+        return inscriptionService.changerStatutTarif(id, dto.statut());
     }
 
     @PostMapping("/inscriptions/{id}/derogation")
