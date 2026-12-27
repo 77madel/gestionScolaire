@@ -13,7 +13,7 @@
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerModeleMobile()"><i-feather name="download" class="icon-16"></i-feather> Modèle Excel</button>
         <input #champ type="file" class="d-none" accept=".xlsx" (change)="importer(champ)" aria-label="Relevé Excel">
-        <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> Envoyer un relevé</button>
+        <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> Envoyer un relevé</button>
       </div>
       @if (rapport; as r) {
         <div class="alert mt-3 mb-0" [class.alert-success]="!r.rejets.length" [class.alert-warning]="r.rejets.length">{{ r.nouvelles }} nouvelle(s) ligne(s), {{ r.dejaConnues }} déjà connue(s).
@@ -27,7 +27,7 @@
           <option value="">Toutes les lignes</option>
           @for (e of codesEtat; track e) { <option [value]="e">{{ etats[e].libelle }} ({{ nombre(e) }})</option> }
         </select>
-        @if (reconnues.length) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="attribuerReconnus()">Encaisser les {{ reconnues.length }} reconnus</button> }
+        @if (reconnues.length) { <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="attribuerReconnus()">Encaisser les {{ reconnues.length }} reconnus</button> }
       </div>
       <div class="table-responsive">
         <table class="table table-universite align-middle mb-0">
@@ -44,9 +44,9 @@
                   @if (l.etat === 'ECARTE') { <br><small class="text-muted">{{ l.motifEcart }}</small> }</td>
                 <td class="text-end text-nowrap">
                   @if (l.etat === 'A_ATTRIBUER') {
-                    <button type="button" class="btn-pill btn-pill--contour me-1" [disabled]="envoi" (click)="attribuer(l)">Encaisser</button>
-                    <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="ecarter(l)">Écarter</button>
-                  } @else if (l.etat === 'ECARTE') { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reprendre(l)">Reprendre</button> }
+                    <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--contour me-1" [disabled]="envoi" (click)="attribuer(l)">Encaisser</button>
+                    <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="ecarter(l)">Écarter</button>
+                  } @else if (l.etat === 'ECARTE') { <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reprendre(l)">Reprendre</button> }
                 </td>
               </tr>
             } @empty { <tr><td colspan="6" class="text-center text-muted py-4">{{ !donnees ? 'Chargement…' : donnees.lignes.length ? 'Aucune ligne dans cet état.' : 'Aucun relevé envoyé.' }}</td></tr> }

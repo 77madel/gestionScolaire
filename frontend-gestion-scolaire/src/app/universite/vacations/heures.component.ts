@@ -68,13 +68,13 @@ export class HeuresUniversiteComponent {
   readonly codes = CODES_ETAPE;
 
   constructor(private service: VacationsService, private scolarite: ScolariteService) {
-    this.etape = scolarite.estDirection ? 'A_APPROUVER' : 'A_VALIDER';
+    this.etape = scolarite.peut('HEURES_APPROUVER') ? 'A_APPROUVER' : 'A_VALIDER';
   }
 
   /** Le responsable ou la direction valide ; la direction approuve, et peut revenir sur une approbation. */
   get peutAgir(): boolean {
     if (this.annee?.etat === 'CLOTUREE') return false;
-    return this.etape === 'A_VALIDER' ? this.scolarite.peutDecider : (this.etape === 'A_APPROUVER' || this.etape === 'APPROUVEE') && this.scolarite.estDirection;
+    return this.etape === 'A_VALIDER' ? this.scolarite.peut('HEURES_VALIDER') : (this.etape === 'A_APPROUVER' || this.etape === 'APPROUVEE') && this.scolarite.peut('HEURES_APPROUVER');
   }
 
   get aide(): string {

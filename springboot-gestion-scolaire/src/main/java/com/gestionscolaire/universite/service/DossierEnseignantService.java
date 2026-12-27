@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.enums.Role;
@@ -212,9 +213,9 @@ public class DossierEnseignantService {
         return e;
     }
 
-    /** Le responsable pédagogique suit les heures, sans voir les pièces, les contrats ni les montants. */
+    /** Sans ce droit, un responsable pédagogique par exemple, on suit les heures sans voir les pièces, les contrats ni les montants. */
     private boolean gereLesDossiers() {
-        return contexte.utilisateur().getRole() != Role.RESPONSABLE_PEDAGOGIQUE;
+        return contexte.utilisateur().getRole() == Role.ENSEIGNANT || contexte.peut(Droit.CONTRATS_GERER);
     }
 
     private static String decrire(DossierEnseignant d) {

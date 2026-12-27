@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
@@ -126,7 +127,7 @@ public class DepartService {
                 throw new RegleGestionException("Indiquez le motif de la sortie.");
             }
             if (dto.motif() == MotifDepart.EXCLUSION) {
-                contexte.exigerDirection("L'exclusion d'un étudiant");
+                contexte.exiger(Droit.DEPARTS_DECIDER, "L'exclusion d'un étudiant");
             }
         } else if (dto.motif() != null || dto.retourPrevu() == null || !dto.retourPrevu().isAfter(dto.dateEffet())
                 || dto.retourPrevu().isAfter(jour.plusYears(SUSPENSION_MAXIMALE_ANNEES))) {

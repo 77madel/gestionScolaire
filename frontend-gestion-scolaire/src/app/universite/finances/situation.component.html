@@ -36,7 +36,7 @@
           <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerSituation(annee, filtre === 'RETARD')">
             <i-feather name="download" class="icon-16"></i-feather> {{ filtre === 'RETARD' ? 'Excel des impayés' : 'Excel' }}</button>
           @if (choisies.length) {
-            <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi || choisies.length > relancesMax" (click)="relancer()">
+            <button *siDroit="'FRAIS_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="envoi || choisies.length > relancesMax" (click)="relancer()">
               <i-feather name="send" class="icon-16"></i-feather> Relancer {{ choisies.length }}</button>
             @if (choisies.length > relancesMax) { <small class="text-danger">{{ relancesMax }} au plus par envoi</small> }
           }

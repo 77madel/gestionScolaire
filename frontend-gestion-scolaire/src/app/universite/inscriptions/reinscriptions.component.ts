@@ -65,7 +65,7 @@ export class ReinscriptionsComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && this.annee?.etat === 'OUVERTE';
+    return this.scolarite.peut('INSCRIPTIONS_GERER') && this.annee?.etat === 'OUVERTE';
   }
 
   get formations(): { id: string; intitule: string }[] {

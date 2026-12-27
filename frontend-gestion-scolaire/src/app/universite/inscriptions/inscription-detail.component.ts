@@ -61,7 +61,7 @@ export class InscriptionDetailComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && this.inscription?.statut !== 'ANNULEE';
+    return this.scolarite.peut('INSCRIPTIONS_GERER') && this.inscription?.statut !== 'ANNULEE';
   }
 
   get derogationValable(): boolean {

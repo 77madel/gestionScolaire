@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
@@ -113,11 +114,10 @@ public class EvaluationUniversitaireService {
         Situation s = situation(cours);
         Repassage repassage = resultats.repassage(cours, s.etudiants());
         boolean ouverte = !anneeService.estCloturee(cours.annee().getId());
-        Utilisateur utilisateur = contexte.utilisateur();
         return new CoursDetailDto(presenter(s), cours.poidsControleContinu(), s.evaluations().stream().map(e -> presenter(s, e, repassage)).toList(),
                 session(s, 1, repassage), session(s, 2, repassage), dates(cours, TypePeriode.COURS), dates(cours, TypePeriode.SESSION_NORMALE),
                 dates(cours, TypePeriode.RATTRAPAGE), repassage.connus() ? (Integer) repassage.inscriptions().size() : null, ouverte,
-                ouverte && peutSaisir(), ouverte && (utilisateur.getRole() == Role.ADMINISTRATEUR || utilisateur.getRole() == Role.RESPONSABLE_PEDAGOGIQUE));
+                ouverte && peutSaisir(), ouverte && contexte.peut(Droit.NOTES_VERROUILLER));
     }
 
     // --- Épreuves (EF-EVA-01) ---
@@ -316,7 +316,7 @@ public class EvaluationUniversitaireService {
             throw new RegleGestionException("La saisie de ces notes est déjà ouverte.");
         }
         if (controle.getStatut() == StatutControle.VERROUILLE) {
-            contexte.exigerDirection("Rouvrir des notes verrouillées");
+            contexte.exiger(Droit.JURYS_ROUVRIR, "Rouvrir des notes verrouillées");
             effetsJury.exigerNotesLibres(cours.annee().getId(), cours.formation().getId(), cours.ue().getSemestre());
             if (session == 1 && !situation(cours).session(2).isEmpty()) {
                 throw new RegleGestionException("Le rattrapage de cet EC est déjà organisé : passez par une demande de correction.");

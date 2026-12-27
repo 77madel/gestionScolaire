@@ -89,7 +89,7 @@
                   <td><span [class]="etats[e].badge">{{ etats[e].libelle }}</span></td>
                   <td class="text-end text-nowrap">
                     @if (a.inscriptionId) { <a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', a.inscriptionId]">Ouvrir</a> }
-                    @if (scolarite.peutGerer && a.reinscriptionId && e !== 'A_DECIDER' && e !== 'INSCRIT') {
+                    @if (scolarite.peut('INSCRIPTIONS_GERER') && a.reinscriptionId && e !== 'A_DECIDER' && e !== 'INSCRIT') {
                       <button type="button" class="btn-icone" title="Donner un code" (click)="nouveauCode(a)">
                         <i-feather name="key" class="icon-16"></i-feather></button>
                       @if (!a.confirmee) {

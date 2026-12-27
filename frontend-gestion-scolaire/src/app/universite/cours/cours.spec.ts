@@ -1,5 +1,3 @@
-import { Role } from '../../core/models/api/enums';
-import { menuUniversite } from '../menu-universite';
 import { DepotDto, DevoirDto, cibleDe, depuisCible, etatDevoir, poids } from './cours.model';
 import { formulaire } from './cours.service';
 
@@ -32,11 +30,5 @@ describe('Supports de cours', () => {
     expect(corps.get('titre')).toBe('Chapitre 1');
     expect(corps.get('retardAccepte')).toBe('false');
     expect(corps.has('lien') || corps.has('groupeId') || corps.has('fichier')).toBeFalse();
-  });
-
-  it('ne montre pas le contenu des cours à la scolarité', () => {
-    const chemins = (role: Role) => menuUniversite(role).map((m) => m.path);
-    expect(chemins(Role.RESPONSABLE_PEDAGOGIQUE)).toContain('/universite/cours');
-    expect(chemins(Role.SECRETARIAT)).not.toContain('/universite/cours');
   });
 });

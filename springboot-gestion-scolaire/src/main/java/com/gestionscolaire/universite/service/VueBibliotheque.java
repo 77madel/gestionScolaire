@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.universite.model.Diffusion;
@@ -50,7 +51,7 @@ class VueBibliotheque {
     /** Personnes qui tiennent la bibliothèque. */
     boolean personnel() {
         Utilisateur u = contexte.utilisateur();
-        return u != null && (u.getRole() == Role.BIBLIOTHECAIRE || u.getRole() == Role.SECRETARIAT || u.getRole() == Role.ADMINISTRATEUR);
+        return u != null && u.getRole() == Role.BIBLIOTHECAIRE || contexte.peut(Droit.BIBLIOTHEQUE_GERER);
     }
 
     Diffusion diffusion(Ouvrage o) {

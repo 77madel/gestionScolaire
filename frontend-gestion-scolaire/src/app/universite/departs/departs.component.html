@@ -8,7 +8,7 @@
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
 
-    @if (scolarite.peutGerer) {
+    @if (scolarite.peut('DEPARTS_GERER')) {
       <div class="carte-arrondie mb-3">
         <h6 class="mb-1">Enregistrer un départ</h6>
         <p class="text-muted">Une sortie est définitive ; une suspension est provisoire. Les inscriptions et les versements restent au dossier.</p>
@@ -105,7 +105,7 @@
                     } @else { <span class="badge-statut badge-statut--gris">Sorti</span> }
                   </td>
                   <td class="text-end">
-                    @if (scolarite.estDirection && !d.dateRetour) {
+                    @if (scolarite.peut('DEPARTS_DECIDER') && !d.dateRetour) {
                       <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRetour(d)">Réintégrer</button>
                     }
                   </td>

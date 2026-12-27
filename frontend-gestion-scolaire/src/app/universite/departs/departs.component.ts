@@ -45,13 +45,13 @@ export class DepartsComponent implements OnInit {
     if (matricule) {
       this.recherche = matricule;
       this.matricule = matricule;
-      if (this.scolarite.peutGerer) this.chercher();
+      if (this.scolarite.peut('DEPARTS_GERER')) this.chercher();
     }
   }
 
   /** L'exclusion est réservée à la direction. */
   get motifsPossibles(): MotifDepart[] {
-    return (Object.keys(LIBELLES_MOTIF_DEPART) as MotifDepart[]).filter((m) => m !== 'EXCLUSION' || this.scolarite.estDirection);
+    return (Object.keys(LIBELLES_MOTIF_DEPART) as MotifDepart[]).filter((m) => m !== 'EXCLUSION' || this.scolarite.peut('DEPARTS_DECIDER'));
   }
 
   get lignes(): DepartDto[] {

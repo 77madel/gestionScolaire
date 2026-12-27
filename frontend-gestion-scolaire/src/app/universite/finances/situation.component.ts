@@ -10,6 +10,7 @@ import { confirmer, executer } from '../confirmation';
 import { AnneeDto, SITUATIONS } from '../scolarite.model';
 import { LigneSituationDto, SituationFinanciereDto } from './finances.model';
 import { FinancesService } from './finances.service';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 type Filtre = 'TOUS' | 'RETARD' | 'RESTE' | 'AVANCE';
 
@@ -19,7 +20,7 @@ const RELANCES_MAX = 200;
 /** Qui a payé, qui doit encore, et relances des retards (EF-FIN-11). */
 @Component({
   selector: 'app-situation-financiere',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './situation.component.html',
   styleUrls: ['../universite.scss'],
 })

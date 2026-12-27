@@ -13,6 +13,7 @@ import { BIBLIOTHEQUE_ROUTE } from './universite.routes';
 import { MENU_BIBLIOTHECAIRE } from './menu-universite';
 import { destinationParDefautPourRole } from '../core/utils/role-redirect.util';
 import { MaquetteDto, StatutMaquette, TableauBordUniversiteDto } from './universite.model';
+import { DroitsService } from './droits/droits.service';
 import { UniversiteService } from './universite.service';
 
 const REGLES: ReglesEvaluationDto = {
@@ -53,6 +54,7 @@ describe('Espace université', () => {
         providers: [
           { provide: AuthService, useValue: { sessionValue } },
           { provide: ProfilService, useValue: profil },
+          { provide: DroitsService, useValue: { charger: () => of(undefined) } },
         ],
       });
       const r = TestBed.runInInjectionContext(() => universiteGuard(ROUTE, [])) as boolean | Observable<boolean>;

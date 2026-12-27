@@ -15,7 +15,7 @@
           <span class="ms-auto d-flex flex-wrap gap-1">
             <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerEtat(e, false)">PDF</button>
             @if (e.statut === 'A_PAYER' && !paiement) { <button type="button" class="btn-pill btn-pill--plein" (click)="paiement = { payeLe: aujourdHui, mode: 'VIREMENT', reference: null }">Enregistrer le paiement</button> }
-            @if (e.statut !== 'ANNULE' && scolarite.estDirection) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler l'état</button> }
+            @if (e.statut !== 'ANNULE' && scolarite.peut('ETATS_ANNULER')) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler l'état</button> }
           </span>
         </div>
         <p class="mb-1">Montant brut : {{ e.brut | number }} FCFA@if (e.retenue) {, retenue de {{ e.tauxRetenue | number }} % : {{ e.retenue | number }} FCFA}. <strong>Net à payer : {{ e.net | number }} FCFA</strong></p>

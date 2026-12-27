@@ -23,13 +23,14 @@ import {
   sortie,
 } from './finances.model';
 import { FinancesService } from './finances.service';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 type Formulaire = 'versement' | 'remise' | 'echeancier' | '';
 
 /** Compte d'un étudiant : solde, échéancier, bourses et paiements (EF-FIN-02 à 08). */
 @Component({
   selector: 'app-compte-etudiant',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, FeatherModule],
   templateUrl: './compte-etudiant.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -58,16 +59,16 @@ export class CompteEtudiantComponent implements OnInit {
 
   ngOnInit(): void {
     // Sans cette liste, le statut reste affiché mais ne se change pas.
-    if (this.scolarite.peutGerer) this.finances.reglage().subscribe({ next: (r) => (this.statuts = r.statuts), error: () => (this.statuts = []) });
+    if (this.scolarite.peut('FINANCES_VOIR')) this.finances.reglage().subscribe({ next: (r) => (this.statuts = r.statuts), error: () => (this.statuts = []) });
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && this.inscription.statut !== 'ANNULEE';
+    return this.inscription.statut !== 'ANNULEE';
   }
 
   /** Une inscription validée ne change de statut que par la direction. */
   get statutModifiable(): boolean {
-    return this.modifiable && this.statuts.some((s) => s !== this.inscription.statutTarif) && (this.scolarite.estDirection || this.inscription.statut === 'EN_ATTENTE');
+    return this.modifiable && this.scolarite.peut('INSCRIPTIONS_GERER') && this.statuts.some((s) => s !== this.inscription.statutTarif) && (this.scolarite.peut('INSCRIPTIONS_DEROGER') || this.inscription.statut === 'EN_ATTENTE');
   }
 
   get montreStatut(): boolean {

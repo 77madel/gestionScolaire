@@ -56,7 +56,7 @@ export class CampagnesComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && !!this.annee && this.annee.etat !== 'CLOTUREE';
+    return this.scolarite.peut('ADMISSIONS_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE';
   }
 
   get niveaux(): number[] {

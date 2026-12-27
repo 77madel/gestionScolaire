@@ -9,11 +9,12 @@ import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { IndisponibiliteDto, JOURS_SEMAINE, JourFerieDto } from './planning.model';
 import { PlanningService } from './planning.service';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 /** Jours sans cours et indisponibilités des enseignants (EF-EDT-04). */
 @Component({
   selector: 'app-contraintes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, FormsModule, RouterLink, FeatherModule],
   templateUrl: './contraintes.component.html',
   styleUrls: ['../universite.scss'],
 })

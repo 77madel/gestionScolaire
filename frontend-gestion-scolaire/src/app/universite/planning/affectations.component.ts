@@ -11,6 +11,7 @@ import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
 import { AffectationCoursDto, AffectationSaisieDto, EcPlanningDto, SemestrePlanningDto, VolumeDto, nommerGroupes } from './planning.model';
 import { PlanningService } from './planning.service';
+import { DroitsService } from '../droits/droits.service';
 
 interface Ligne {
   ec: EcPlanningDto;
@@ -40,7 +41,7 @@ export class AffectationsComponent implements OnInit {
   groupeIds = new Set<string>();
   readonly nommer = nommerGroupes;
 
-  constructor(private service: PlanningService, private universite: UniversiteService, private route: ActivatedRoute) {}
+  constructor(private service: PlanningService, private universite: UniversiteService, private droits: DroitsService, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
     const adresse = this.route.snapshot.queryParamMap;
@@ -56,7 +57,7 @@ export class AffectationsComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return !!this.annee && this.annee.etat !== 'CLOTUREE';
+    return this.droits.peut('AFFECTATIONS_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE';
   }
 
   get semestres(): number[] {

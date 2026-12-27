@@ -17,6 +17,7 @@ import { NavigationSemaineComponent } from './navigation-semaine.component';
 import { Blocage, FiltrePlanning, IndisponibiliteDto, PlanningDto, RattrapageDto, STATUTS_SEANCE, SeanceDto, SemestrePlanningDto, groupesDe, heure, nommerGroupes } from './planning.model';
 import { PlanningService } from './planning.service';
 import { blocages, semaineInitiale } from './semaine';
+import { DroitsService } from '../droits/droits.service';
 
 type Vue = 'formation' | 'enseignant' | 'salle';
 
@@ -51,7 +52,7 @@ export class PlanningComponent implements OnInit {
   readonly groupes = groupesDe;
   readonly nommer = nommerGroupes;
 
-  constructor(private service: PlanningService, private universite: UniversiteService) {}
+  constructor(private service: PlanningService, private universite: UniversiteService, private droits: DroitsService) {}
 
   ngOnInit(): void {
     this.universite.formations().subscribe({
@@ -66,7 +67,7 @@ export class PlanningComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return !!this.annee && this.annee.etat !== 'CLOTUREE';
+    return this.droits.peut('PLANNING_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE';
   }
 
   get semestres(): number[] {

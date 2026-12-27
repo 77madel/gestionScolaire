@@ -3,7 +3,7 @@
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Candidatures</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item"><a routerLink="/universite/admissions">Admissions</a></li>
-    @if (scolarite.peutGerer) {
+    @if (scolarite.peut('ADMISSIONS_GERER')) {
       <li class="breadcrumb-item ms-auto d-flex flex-wrap gap-2">
         <button type="button" class="btn-pill btn-pill--contour" (click)="importOuvert = !importOuvert">
           <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>

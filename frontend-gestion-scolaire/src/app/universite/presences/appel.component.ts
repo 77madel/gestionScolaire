@@ -12,6 +12,7 @@ import { minutes } from '../planning/semaine';
 import { AppelsLocauxService, maintenant } from './appels-locaux.service';
 import { AppelLocal, AppelSaisieDto, FeuilleAppelDto, LigneAppelDto, STATUTS_PRESENCE, StatutPresence } from './presences.model';
 import { PresencesService } from './presences.service';
+import { DroitsService } from '../droits/droits.service';
 
 /** Appel d'une séance, sur téléphone ou ordinateur (EF-PRE-01 à 04). */
 @Component({
@@ -32,7 +33,7 @@ export class AppelComponent implements OnInit {
   readonly groupes = groupesDe;
   readonly personnel: boolean;
 
-  constructor(private locaux: AppelsLocauxService, private service: PresencesService, private route: ActivatedRoute, private router: Router, auth: AuthService) {
+  constructor(private locaux: AppelsLocauxService, private service: PresencesService, private route: ActivatedRoute, private router: Router, auth: AuthService, private droits: DroitsService) {
     this.personnel = auth.sessionValue?.role !== Role.ENSEIGNANT;
   }
 
@@ -54,7 +55,7 @@ export class AppelComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return !!this.feuille?.modifiable && !this.fermee;
+    return !!this.feuille?.modifiable && (this.personnel ? this.droits.peut('APPELS_CORRIGER') : !this.passee);
   }
 
   get motifExige(): boolean {

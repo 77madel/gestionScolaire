@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
@@ -25,6 +26,7 @@ class ContexteUniversite {
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journalAuditService;
     private final EntityManager entityManager;
+    private final DroitsCompte droitsCompte;
 
     Utilisateur utilisateur() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -46,6 +48,17 @@ class ContexteUniversite {
     void exigerDirection(String operation) {
         Utilisateur utilisateur = utilisateur();
         if (utilisateur == null || utilisateur.getRole() != Role.ADMINISTRATEUR) {
+            throw new RegleGestionException(operation + " est réservé à la direction.");
+        }
+    }
+
+    boolean peut(Droit droit) {
+        return droitsCompte.possede(utilisateur(), droit);
+    }
+
+    /** Comme exigerDirection, sauf si la direction a donné ce droit. */
+    void exiger(Droit droit, String operation) {
+        if (!peut(droit)) {
             throw new RegleGestionException(operation + " est réservé à la direction.");
         }
     }

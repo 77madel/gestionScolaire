@@ -19,6 +19,9 @@ import { AnneeDetailDto, AnneeDto, AttenduDto, CarteDto, DepartDto, EtudiantTrou
 import { ScolariteService } from './scolarite.service';
 import { UniversiteService } from './universite.service';
 
+/** Droits de départ de la scolarité, sans ceux de la direction. */
+const sansDirection = (droit: string) => !['INSCRIPTIONS_DEROGER', 'DEPARTS_DECIDER'].includes(droit);
+
 function route(valeurs: Record<string, string>) {
   const paramMap = convertToParamMap(valeurs);
   return { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } };
@@ -66,7 +69,7 @@ describe('Scolarité université', () => {
       providers: [
         ...providersDeTest, route({ id: 'a1' }), finances,
         { provide: UniversiteService, useValue: { formations: () => of([]) } },
-        { provide: ScolariteService, useValue: { annee: () => of(detail), annees: () => of([]), tarifs: () => of([]), estDirection: true, peutGerer: true, peutDecider: true } },
+        { provide: ScolariteService, useValue: { annee: () => of(detail), annees: () => of([]), tarifs: () => of([]), estDirection: true, personnel: true, peut: () => true } },
       ],
     });
     const fixture = TestBed.createComponent(AnneeDetailComponent);
@@ -77,7 +80,7 @@ describe('Scolarité université', () => {
 
   describe('nouvelle candidature', () => {
     function creer(doublons: unknown[]) {
-      const service = jasmine.createSpyObj('ScolariteService', ['doublons', 'creerCandidature'], { peutGerer: true, peutDecider: false });
+      const service = jasmine.createSpyObj('ScolariteService', ['doublons', 'creerCandidature'], { peut: (d: string) => d !== 'ADMISSIONS_DECIDER' });
       service.doublons.and.returnValue(of(doublons));
       service.creerCandidature.and.returnValue(of({ id: 'c1' }));
       TestBed.configureTestingModule({
@@ -119,7 +122,7 @@ describe('Scolarité université', () => {
         ] }],
         situation: 'PRESENT', ...champs,
       } as InscriptionDto;
-      const service = jasmine.createSpyObj('ScolariteService', ['inscription', 'choisirOptions'], { peutGerer: true, estDirection: false });
+      const service = jasmine.createSpyObj('ScolariteService', ['inscription', 'choisirOptions'], { peut: sansDirection, estDirection: false });
       service.inscription.and.returnValue(of(inscription));
       service.choisirOptions.and.returnValue(of(inscription));
       TestBed.configureTestingModule({
@@ -152,7 +155,7 @@ describe('Scolarité université', () => {
 
   describe('import d’un classeur', () => {
     function creer(rapport: Partial<RapportImportDto>) {
-      const service = jasmine.createSpyObj('ScolariteService', ['importer', 'imports'], { estDirection: false });
+      const service = jasmine.createSpyObj('ScolariteService', ['importer', 'imports'], { peut: sansDirection });
       service.imports.and.returnValue(of([]));
       service.importer.and.returnValue(of({ importId: null, acceptees: 0, rejetees: 0, lignes: [], ...rapport }));
       TestBed.configureTestingModule({ imports: [ImportClasseurComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
@@ -194,7 +197,7 @@ describe('Scolarité université', () => {
   it('une carte sans photo ne se choisit pas, et un QR code local est signalé', () => {
     const carte = (champs: Partial<CarteDto>) => ({ nom: 'Diallo', prenom: 'Awa', matricule: 'M1', formationId: 'f', suivi: 'A_IMPRIMER', photo: true, ...champs }) as CarteDto;
     const cartes = [carte({}), carte({ nom: 'Sow', photo: false }), carte({ nom: 'Keita', suivi: 'IMPRIMEE' })];
-    const service = { peutGerer: true, annees: () => of([]), cartes: () => of({ adresse: 'http://localhost:4200/#/carte/', photoExigee: true, cartes }) };
+    const service = { peut: () => true, annees: () => of([]), cartes: () => of({ adresse: 'http://localhost:4200/#/carte/', photoExigee: true, cartes }) };
     TestBed.configureTestingModule({ imports: [CartesComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
     const page = TestBed.createComponent(CartesComponent).componentInstance;
     page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2999-08-31' } as AnneeDto);
@@ -208,7 +211,7 @@ describe('Scolarité université', () => {
 
   it('un départ ne propose ni motif par défaut, ni exclusion à la scolarité', () => {
     const etudiant = { eleveId: 'e', nom: 'Diallo', prenom: 'Awa', matricule: 'M1', situation: 'PRESENT', dateMin: '2026-10-05' } as EtudiantTrouveDto;
-    const service = { peutGerer: true, estDirection: false, departs: () => of([]), chercherEtudiant: () => of(etudiant) };
+    const service = { peut: sansDirection, estDirection: false, departs: () => of([]), chercherEtudiant: () => of(etudiant) };
     const acces = { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ matricule: 'M1' }) } } };
     TestBed.configureTestingModule({ imports: [DepartsComponent], providers: [...providersDeTest, acces, { provide: ScolariteService, useValue: service }] });
     const fixture = TestBed.createComponent(DepartsComponent);
@@ -236,7 +239,7 @@ describe('Scolarité université', () => {
 
     it('la sélection ignore les inscrits et se vide quand le filtre change', () => {
       const liste = [attendu({}), attendu({ eleveId: 'e2', nom: 'Sow', inscriptionId: 'i' })];
-      const service = { peutGerer: true, annees: () => of([]), adressePublique: () => of({ identifiant: 'u' }), attendus: () => of(liste) };
+      const service = { peut: () => true, annees: () => of([]), adressePublique: () => of({ identifiant: 'u' }), attendus: () => of(liste) };
       TestBed.configureTestingModule({ imports: [ReinscriptionsComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
       const page = TestBed.createComponent(ReinscriptionsComponent).componentInstance;
       page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateDebut: '2026-10-01', dateFin: '2027-08-31' } as AnneeDto);

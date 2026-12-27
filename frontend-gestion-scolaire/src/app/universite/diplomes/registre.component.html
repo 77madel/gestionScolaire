@@ -40,12 +40,12 @@
             <td>{{ d.signataires.join(', ') }}</td>
             <td>@if (d.remisLe) { {{ d.remisLe | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ d.remisA }}</small> } @else if (d.etat === 'VALIDE') { <span class="text-muted">Pas encore remis</span> }</td>
             <td class="text-end text-nowrap">
-              @if (d.etat === 'VALIDE' && scolarite.peutGerer) {
+              @if (d.etat === 'VALIDE' && scolarite.peut('DIPLOMES_EDITER')) {
                 <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRemise(d)">{{ d.remisLe ? 'Corriger la remise' : 'Remettre' }}</button>
                 <button type="button" class="btn-icone" title="Imprimer" (click)="imprimer([d])"><i-feather name="printer" class="icon-16"></i-feather></button>
                 <button type="button" class="btn-icone" title="Cocher à partir de ce numéro" (click)="cocherDepuis(d)"><i-feather name="check-square" class="icon-16"></i-feather></button>
                 <button type="button" class="btn-icone" title="Faire un duplicata" (click)="dupliquer(d)"><i-feather name="copy" class="icon-16"></i-feather></button>
-                @if (scolarite.estDirection) { <button type="button" class="btn-icone btn-icone--rouge" title="Annuler" (click)="annuler(d)"><i-feather name="x-circle" class="icon-16"></i-feather></button> }
+                @if (scolarite.peut('DIPLOMES_ANNULER')) { <button type="button" class="btn-icone btn-icone--rouge" title="Annuler" (click)="annuler(d)"><i-feather name="x-circle" class="icon-16"></i-feather></button> }
               }
             </td>
           </tr>

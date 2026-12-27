@@ -31,7 +31,7 @@ describe('Finances université', () => {
       service.verser.and.returnValue(of(inscription));
       TestBed.configureTestingModule({
         imports: [CompteEtudiantComponent],
-        providers: [...providersDeTest, { provide: FinancesService, useValue: service }, { provide: ScolariteService, useValue: { peutGerer: true, estDirection: false } }],
+        providers: [...providersDeTest, { provide: FinancesService, useValue: service }, { provide: ScolariteService, useValue: { peut: (d: string) => !['PAIEMENTS_ANNULER', 'INSCRIPTIONS_DEROGER'].includes(d), estDirection: false } }],
       });
       const fixture = TestBed.createComponent(CompteEtudiantComponent);
       fixture.componentRef.setInput('inscription', inscription);
@@ -96,7 +96,7 @@ describe('Finances université', () => {
     const remise = (mienne: boolean) => ({ id: String(mienne), nom: 'Diallo', prenom: 'Awa', matricule: 'M', type: 'BOURSE', statut: 'A_VALIDER', montant: 1000, mienne }) as RemiseDto;
     TestBed.configureTestingModule({
       imports: [RemisesComponent],
-      providers: [...providersDeTest, { provide: FinancesService, useValue: {} }, { provide: ScolariteService, useValue: { estDirection: true, annees: () => of([]) } }],
+      providers: [...providersDeTest, { provide: FinancesService, useValue: {} }, { provide: ScolariteService, useValue: { estDirection: true, peut: () => true, annees: () => of([]) } }],
     });
     const fixture = TestBed.createComponent(RemisesComponent);
     fixture.componentInstance.remises = [remise(true), remise(false)];

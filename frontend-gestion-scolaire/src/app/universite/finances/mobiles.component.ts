@@ -7,11 +7,12 @@ import { Observable, finalize, switchMap } from 'rxjs';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { ETATS_RAPPROCHEMENT, EtatRapprochement, ImportMobileDto, PaiementMobileDto, RapprochementDto } from './finances.model';
 import { FinancesService } from './finances.service';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 /** Compare le relevé Orange Money, Moov ou Wave aux reçus de l'université (EF-FIN-10). */
 @Component({
   selector: 'app-paiements-mobiles',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
   templateUrl: './mobiles.component.html',
   styleUrls: ['../universite.scss'],
 })

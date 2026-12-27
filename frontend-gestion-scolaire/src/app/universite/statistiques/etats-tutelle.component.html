@@ -8,7 +8,7 @@
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <span class="text-muted">Composez les tableaux d'effectifs que demande le ministère, puis sortez-les en PDF ou en Excel.</span>
-      @if (scolarite.peutGerer && !saisie) { <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="nouveau()">Nouvel état</button> }
+      @if (scolarite.peut('ETATS_TUTELLE_GERER') && !saisie) { <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="nouveau()">Nouvel état</button> }
     </div>
 
     @if (saisie; as s) {
@@ -44,7 +44,7 @@
                 <td>{{ libelle(e.colonnes) }}</td>
                 <td>{{ unite(e.unite) }}</td>
                 <td class="text-end text-nowrap">
-                  @if (scolarite.peutGerer) {
+                  @if (scolarite.peut('ETATS_TUTELLE_GERER')) {
                     <button type="button" class="btn-pill btn-pill--contour me-2" (click)="modifier(e)">Modifier</button>
                     <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(e)">Supprimer</button>
                   }

@@ -9,11 +9,12 @@ import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
 import { EntrepriseDto, EntrepriseSaisie, PartieConvention, SIGNATURES, StageDto, StageSaisie, StagesDto, etatStage } from './stages.model';
 import { StagesService } from './stages.service';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 /** Entreprises d'accueil et conventions de stage (EF-STG-01). */
 @Component({
   selector: 'app-stages',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [SiDroitDirective, DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './stages.component.html',
   styleUrls: ['../universite.scss'],
 })

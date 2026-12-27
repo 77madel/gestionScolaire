@@ -54,11 +54,11 @@ export class CandidatureComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && (!this.candidature || this.candidature.statut === 'BROUILLON' || this.candidature.statut === 'SOUMISE');
+    return this.scolarite.peut('ADMISSIONS_GERER') && (!this.candidature || this.candidature.statut === 'BROUILLON' || this.candidature.statut === 'SOUMISE');
   }
 
   get peutDecider(): boolean {
-    return this.scolarite.peutDecider && !!this.candidature && this.candidature.statut !== 'BROUILLON' && !this.candidature.inscriptionId;
+    return this.scolarite.peut('ADMISSIONS_DECIDER') && !!this.candidature && this.candidature.statut !== 'BROUILLON' && !this.candidature.inscriptionId;
   }
 
   enregistrer(): void {

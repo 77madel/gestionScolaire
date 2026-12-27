@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.exception.RegleGestionException;
@@ -534,7 +535,7 @@ public class JuryService {
     /** Décision motivée de la direction. Le PV signé reste consultable ; le prochain le remplacera (EF-JUR-10). */
     public JuryDto rouvrir(UUID id, String motif) {
         Jury jury = jury(id);
-        contexte.exigerDirection("Rouvrir une délibération");
+        contexte.exiger(Droit.JURYS_ROUVRIR, "Rouvrir une délibération");
         contexte.verrouiller("jury" + id);
         exiger(jury, StatutJury.SIGNE, "Le procès-verbal n'est pas signé.");
         anneeService.nonCloturee(jury.getAnneeId());

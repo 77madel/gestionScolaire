@@ -1,5 +1,3 @@
-import { Role } from '../../core/models/api/enums';
-import { menuUniversite } from '../menu-universite';
 import { ChiffreDto, TableauDto, evolution, formater, longueurs, teinte } from './statistiques.model';
 
 describe('Statistiques de l’université', () => {
@@ -38,11 +36,5 @@ describe('Statistiques de l’université', () => {
     expect(teinte(null).fond).toBe('transparent');
     expect(teinte(10).fond).not.toBe(teinte(60).fond);
     expect(teinte(100).texte).toBe('#ffffff');
-  });
-
-  it('est dans le menu de tout le personnel de scolarité', () => {
-    for (const role of [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE]) {
-      expect(menuUniversite(role).map((m) => m.path)).toContain('/universite/statistiques');
-    }
   });
 });

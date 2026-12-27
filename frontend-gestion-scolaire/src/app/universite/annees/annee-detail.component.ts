@@ -88,7 +88,7 @@ export class AnneeDetailComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && this.detail?.annee.etat !== 'CLOTUREE';
+    return this.scolarite.peut('ANNEES_GERER') && this.detail?.annee.etat !== 'CLOTUREE';
   }
 
   get bornes(): BornesAnnee | null {
@@ -218,8 +218,8 @@ export class AnneeDetailComponent implements OnInit {
 
   private chargerTarifs(): void {
     // Les frais ne sont pas communiqués aux enseignants, ni les réglages à la pédagogie.
-    const tarifs = this.detail && (this.scolarite.peutGerer || this.scolarite.peutDecider) ? this.scolarite.tarifs(this.detail.annee.id) : of([]);
-    const reglage = this.scolarite.peutGerer ? this.finances.reglage() : of(null);
+    const tarifs = this.detail && this.scolarite.personnel ? this.scolarite.tarifs(this.detail.annee.id) : of([]);
+    const reglage = this.scolarite.peut('FINANCES_VOIR') ? this.finances.reglage() : of(null);
     forkJoin({ tarifs, reglage }).subscribe({
       next: ({ tarifs: liste, reglage: r }) => {
         this.tarifs = liste;

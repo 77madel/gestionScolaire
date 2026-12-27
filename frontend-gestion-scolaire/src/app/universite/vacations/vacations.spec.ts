@@ -1,5 +1,3 @@
-import { Role } from '../../core/models/api/enums';
-import { menuUniversite } from '../menu-universite';
 import { ContratDto, dureeSeance, etatContrat, manque } from './vacations.model';
 
 describe('Enseignants et vacations', () => {
@@ -18,12 +16,5 @@ describe('Enseignants et vacations', () => {
 
   it('nomme les pièces qui manquent', () => {
     expect(manque(['DIPLOME', 'CV'])).toBe('diplôme, CV');
-  });
-
-  it('ne montre pas les paiements au responsable pédagogique', () => {
-    const chemins = (role: Role) => menuUniversite(role).map((m) => m.path);
-    expect(chemins(Role.RESPONSABLE_PEDAGOGIQUE)).toContain('/universite/heures');
-    expect(chemins(Role.RESPONSABLE_PEDAGOGIQUE)).not.toContain('/universite/etats-vacation');
-    expect(chemins(Role.SECRETARIAT)).toContain('/universite/etats-vacation');
   });
 });

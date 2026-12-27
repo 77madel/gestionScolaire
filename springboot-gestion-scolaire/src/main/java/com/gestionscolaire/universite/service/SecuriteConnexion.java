@@ -58,6 +58,7 @@ public class SecuriteConnexion implements ExtensionSecurite {
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journal;
     private final RequeteEnCours requete;
+    private final DroitsCompte droitsCompte;
 
     @Value("${jwt.secret}")
     private String secret;
@@ -182,6 +183,12 @@ public class SecuriteConnexion implements ExtensionSecurite {
     public String adresseAJournaliser(Utilisateur auteur) {
         UUID etablissement = TenantContext.get() != null || auteur == null ? TenantContext.get() : auteur.getEtablissementId();
         return universite(etablissement) ? requete.adresse() : null;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Boolean> autorise(String login, String methode, String chemin) {
+        return universite(TenantContext.get()) ? droitsCompte.decider(login, methode, chemin) : Optional.empty();
     }
 
     /** Une fois par heure au plus pour la même page : le journal reste lisible. */

@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Enseignant;
@@ -115,8 +116,8 @@ class VueMemoire {
     DroitsMemoireDto droits(Memoire m) {
         Utilisateur utilisateur = contexte.utilisateur();
         Role role = utilisateur == null ? null : utilisateur.getRole();
-        boolean responsable = role == Role.ADMINISTRATEUR || role == Role.RESPONSABLE_PEDAGOGIQUE;
-        boolean service = responsable || role == Role.SECRETARIAT;
+        boolean responsable = contexte.peut(Droit.MEMOIRES_DECIDER);
+        boolean service = contexte.peut(Droit.SOUTENANCES_PLANIFIER);
         StatutMemoire statut = m.getStatut();
         Soutenance s = soutenanceRepository.findById(m.getId()).orElse(null);
         UUID enseignantId = role == Role.ENSEIGNANT ? enseignantId() : null;

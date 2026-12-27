@@ -12,7 +12,7 @@
         @if (m.ouverte; as d) {
           <div class="carte-arrondie__entete flex-wrap">
             <h6 class="mb-0">Ma caisse du {{ d.caisse.jour | date: 'dd/MM/yyyy' }} <span class="badge-statut badge-statut--vert">Ouverte</span></h6>
-            @if (!fermeture) { <button type="button" class="btn-pill btn-pill--plein" (click)="fermeture = { compte: null, explication: '' }"><i-feather name="lock" class="icon-16"></i-feather> Fermer la caisse</button> }
+            @if (!fermeture) { <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--plein" (click)="fermeture = { compte: null, explication: '' }"><i-feather name="lock" class="icon-16"></i-feather> Fermer la caisse</button> }
           </div>
           @if (d.caisse.jour !== jour) { <div class="alert alert-warning">Cette caisse n'a pas été fermée. Comptez-la et fermez-la avant de recevoir des espèces aujourd'hui.</div> }
           <p>Au départ {{ d.caisse.fond | number }} FCFA. Il doit y avoir <strong>{{ d.caisse.attendu | number }} FCFA</strong> en espèces.
@@ -36,7 +36,7 @@
         } @else {
           <h6>Ouvrir ma caisse</h6>
           <p class="text-muted">{{ m.exigee ? "Une caisse ouverte est nécessaire pour recevoir des espèces." : "La caisse est facultative dans cette université." }}</p>
-          <form #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3" (ngSubmit)="ouvrir()">
+          <form *siDroit="'PAIEMENTS_ENCAISSER'" #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3" (ngSubmit)="ouvrir()">
             <div><label class="form-label mb-0" for="fond">Espèces déjà dans la caisse (FCFA) *</label>
               <input id="fond" name="fond" type="number" class="form-control" [(ngModel)]="fond" required min="0" [max]="montantMax" step="1"></div>
             <button type="submit" class="btn btn-primary" [disabled]="fo.invalid || envoi">Ouvrir la caisse</button>

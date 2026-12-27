@@ -49,7 +49,7 @@
     <ul class="liste-taches">
       @for (l of lots; track l.id) {
         <li><span>{{ l.fichier }} : {{ l.lignes }} ligne(s), le {{ l.importeLe | date: "dd/MM/yyyy 'à' HH:mm" }}{{ l.importePar ? ' par ' + l.importePar : '' }}</span>
-          @if (scolarite.estDirection) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(l)">Annuler l'import</button> }
+          @if (scolarite.peut('INSCRIPTIONS_DEROGER')) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(l)">Annuler l'import</button> }
         </li>
       }
     </ul>

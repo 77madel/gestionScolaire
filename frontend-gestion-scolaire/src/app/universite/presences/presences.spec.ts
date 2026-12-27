@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { AuthService, Role } from '@core';
+import { DroitsService } from '../droits/droits.service';
 import { providersDeTest } from '../../../testing/providers-de-test';
 import { AppelComponent } from './appel.component';
 import { AppelsLocauxService } from './appels-locaux.service';
@@ -44,7 +45,7 @@ describe('Appel de l’université', () => {
       providers: [
         ...providersDeTest,
         { provide: PresencesService, useValue: service },
-        { provide: AuthService, useValue: { get sessionValue() { return { userId: compte, role: Role.ENSEIGNANT }; } } },
+        { provide: AuthService, useValue: { session$: of(null), get sessionValue() { return { userId: compte, role: Role.ENSEIGNANT }; } } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 's1' }), queryParamMap: convertToParamMap({}) } } },
       ],
     });
@@ -131,6 +132,7 @@ describe('Appel de l’université', () => {
     expect(c.modifiable).toBeFalse();
     expect(texte()).toContain('adressez-vous à la scolarité');
     expect(texte()).not.toContain('Enregistrer l\'appel');
+    spyOn(TestBed.inject(DroitsService), 'peut').and.returnValue(true);
     (c as { personnel: boolean }).personnel = true;
     expect([c.modifiable, c.motifExige]).toEqual([true, true]);
   });

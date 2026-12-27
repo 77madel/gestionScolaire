@@ -31,11 +31,11 @@
               <button type="button" class="btn-pill btn-pill--plein" (click)="scolarite.telechargerCertificat(i)">
                 <i-feather name="file-text" class="icon-16"></i-feather> Certificat</button>
             }
-            @if (scolarite.peutGerer && (i.statut !== 'ANNULEE' || i.situation !== 'PRESENT')) {
+            @if (scolarite.peut('DEPARTS_GERER') && (i.statut !== 'ANNULEE' || i.situation !== 'PRESENT')) {
               <a class="btn-pill btn-pill--contour" routerLink="/universite/departs" [queryParams]="{ matricule: i.matricule }">
                 <i-feather name="log-out" class="icon-16"></i-feather> {{ i.situation === 'PRESENT' ? 'Sortie ou suspension' : 'Voir le départ' }}</a>
             }
-            @if (scolarite.estDirection && i.statut !== 'ANNULEE') {
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER') && i.statut !== 'ANNULEE') {
               <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(i)">
                 <i-feather name="x" class="icon-16"></i-feather> Annuler l'inscription</button>
             }
@@ -45,7 +45,7 @@
           @if (i.candidatureId) { <a [routerLink]="['/universite/candidatures', i.candidatureId]">Voir la candidature</a> }</p>
         @if (nationalite === null) {
           <p class="mb-1">Nationalité : {{ i.nationalite ?? 'non renseignée' }}.
-            @if (scolarite.peutGerer) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="nationalite = i.nationalite ?? ''">Modifier</button> }</p>
+            @if (scolarite.peut('INSCRIPTIONS_GERER')) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="nationalite = i.nationalite ?? ''">Modifier</button> }</p>
         } @else {
           <form class="d-flex flex-wrap align-items-end gap-2 mb-2" (ngSubmit)="enregistrerNationalite(i)">
             <div><label class="form-label mb-0" for="nationalite">Nationalité</label>
@@ -63,7 +63,7 @@
         <div class="carte-arrondie mb-3">
           <div class="carte-arrondie__entete flex-wrap">
             <h6 class="mb-0">Versement avant validation : {{ i.minimum | number }} FCFA</h6>
-            @if (scolarite.estDirection && i.statut === 'EN_ATTENTE' && i.compte.verse < i.minimum && !derogation) {
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER') && i.statut === 'EN_ATTENTE' && i.compte.verse < i.minimum && !derogation) {
               <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirDerogation()">Accorder une dérogation</button>
             }
           </div>

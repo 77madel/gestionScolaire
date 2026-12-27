@@ -1,4 +1,5 @@
 import { Role } from '../core/models/api/enums';
+import type { Droit } from './droits/droits.model';
 import type { RouteInfo } from '../layout/sidebar/sidebar.metadata';
 
 function titre(title: string): RouteInfo {
@@ -10,9 +11,42 @@ function lien(path: string, title: string, icon: string): RouteInfo {
 }
 
 const COURS = '/universite/cours';
-const AVIS = '/universite/avis';
-const DIRECTION_SEULE = ['/universite/securite', '/universite/sessions', '/universite/journal'];
-const ETATS_VACATION = '/universite/etats-vacation';
+
+/** Droit sans lequel l'écran resterait vide. Les écrans absents d'ici s'ouvrent à tout le personnel. */
+const DROIT_DE: Record<string, Droit> = {
+  '/universite/statistiques': 'STATISTIQUES_VOIR',
+  '/universite/admissions': 'ADMISSIONS_VOIR',
+  '/universite/inscriptions': 'INSCRIPTIONS_VOIR',
+  '/universite/cartes': 'INSCRIPTIONS_VOIR',
+  '/universite/departs': 'INSCRIPTIONS_VOIR',
+  '/universite/demandes': 'DEMANDES_TRAITER',
+  '/universite/stages': 'STAGES_VOIR',
+  '/universite/memoires': 'MEMOIRES_VOIR',
+  '/universite/prets': 'BIBLIOTHEQUE_GERER',
+  '/universite/vacations': 'VACATIONS_VOIR',
+  '/universite/heures': 'VACATIONS_VOIR',
+  '/universite/avis': 'ENQUETES_GERER',
+  [COURS]: 'COURS_VOIR',
+  '/ecole/appel': 'PRESENCES_VOIR',
+  '/universite/assiduite': 'PRESENCES_VOIR',
+  '/universite/justificatifs': 'PRESENCES_VOIR',
+  '/ecole/evaluations': 'NOTES_VOIR',
+  '/universite/examens': 'EXAMENS_GERER',
+  '/universite/moyennes': 'NOTES_VOIR',
+  '/universite/corrections': 'NOTES_VOIR',
+  '/universite/jurys': 'JURYS_VOIR',
+  '/universite/diplomes': 'DIPLOMES_VOIR',
+  '/universite/finances': 'FINANCES_VOIR',
+  '/universite/caisse': 'FINANCES_VOIR',
+  '/universite/remises': 'FINANCES_VOIR',
+  '/universite/paiements-mobiles': 'FINANCES_VOIR',
+  '/universite/encaissements': 'FINANCES_VOIR',
+  '/universite/reglages-finances': 'FINANCES_VOIR',
+  '/universite/etats-vacation': 'ETATS_PAYER',
+  '/ecole/depenses': 'DEPENSES_GERER',
+  '/universite/journal': 'JOURNAL_VOIR',
+};
+const DIRECTION_SEULE = ['/universite/securite', '/universite/sessions', '/universite/droits', '/ecole/utilisateurs'];
 
 /**
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
@@ -48,7 +82,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/affectations', 'Affectations et volumes', 'link'),
   lien('/universite/vacations', 'Service et contrats', 'folder'),
   lien('/universite/heures', 'Contrôle des heures', 'check-circle'),
-  lien(AVIS, 'Avis des étudiants', 'thumbs-up'),
+  lien('/universite/avis', 'Avis des étudiants', 'thumbs-up'),
   lien('/ecole/salles', 'Salles', 'map-pin'),
   lien('/universite/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/universite/jours-feries', 'Jours fériés, indisponibilités', 'sun'),
@@ -70,20 +104,22 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/remises', 'Bourses et remises', 'percent'),
   lien('/universite/paiements-mobiles', 'Paiements mobiles', 'smartphone'),
   lien('/universite/encaissements', 'Export comptable', 'book'),
-  lien(ETATS_VACATION, 'États de vacation', 'credit-card'),
+  lien('/universite/etats-vacation', 'États de vacation', 'credit-card'),
   lien('/universite/reglages-finances', 'Réglages des finances', 'sliders'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),
+  lien('/universite/droits', 'Rôles et droits', 'key'),
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
   lien('/universite/securite', 'Sécurité', 'shield'),
   lien('/universite/sessions', 'Sessions ouvertes', 'monitor'),
   lien('/universite/journal', 'Journal des actions', 'list'),
 ];
 
-/** La scolarité ne suit ni le contenu des cours ni les avis des étudiants : c'est le responsable pédagogique, qui ne voit pas les paiements des enseignants. */
-export function menuUniversite(role: Role): RouteInfo[] {
-  return MENU_UNIVERSITE.filter((m) => (!DIRECTION_SEULE.includes(m.path) || role === Role.ADMINISTRATEUR) && ((m.path !== COURS && m.path !== AVIS) || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
+/** Menu d'un compte du personnel, selon ses droits ; un groupe sans écran n'est pas montré. */
+export function menuUniversite(role: Role, peut: (droit: Droit) => boolean): RouteInfo[] {
+  return MENU_UNIVERSITE.filter((m) => (role === Role.ADMINISTRATEUR || !DIRECTION_SEULE.includes(m.path)) && (!DROIT_DE[m.path] || peut(DROIT_DE[m.path])))
+    .filter((m, i, menu) => !m.groupTitle || (i + 1 < menu.length && !menu[i + 1].groupTitle));
 }
 
 /** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */

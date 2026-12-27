@@ -19,14 +19,14 @@
             <div class="text-muted">{{ c.campagne.formationIntitule }}, entrée en année {{ c.campagne.niveau }}. {{ c.enLigne ? 'Dossier déposé en ligne par le candidat.' : c.saisiePar ? 'Dossier saisi par ' + c.saisiePar + '.' : '' }}</div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            @if (c.statut === 'BROUILLON' && scolarite.peutGerer) {
+            @if (c.statut === 'BROUILLON' && scolarite.peut('ADMISSIONS_GERER')) {
               <button type="button" class="btn-pill btn-pill--plein" (click)="soumettre(c)" [disabled]="c.manques.length"
                       [title]="c.manques.length ? 'Complétez d\'abord le dossier' : ''">
                 <i-feather name="send" class="icon-16"></i-feather> Envoyer le dossier</button>
               <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(c)">
                 <i-feather name="trash-2" class="icon-16"></i-feather> Supprimer</button>
             }
-            @if (c.enLigne && scolarite.peutGerer) {
+            @if (c.enLigne && scolarite.peut('ADMISSIONS_GERER')) {
               <button type="button" class="btn-pill btn-pill--contour" (click)="nouveauCode(c)" title="Si le candidat a perdu son code d'accès">
                 <i-feather name="key" class="icon-16"></i-feather> Nouveau code</button>
             }
@@ -37,7 +37,7 @@
             }
             @if (c.inscriptionId) {
               <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/inscriptions', c.inscriptionId]">Voir l'inscription</a>
-            } @else if (c.statut === 'ADMISE' && scolarite.peutGerer) {
+            } @else if (c.statut === 'ADMISE' && scolarite.peut('INSCRIPTIONS_ADMIS')) {
               <button type="button" class="btn-pill btn-pill--plein" (click)="inscrire(c)">
                 <i-feather name="user-plus" class="icon-16"></i-feather> Inscrire</button>
             }

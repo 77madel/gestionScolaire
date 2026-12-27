@@ -9,11 +9,12 @@ import { executer } from '../confirmation';
 import { CaisseDetailDto, CaisseDto, LIBELLES_MODE, MONTANT_MAX, MaCaisseDto } from './finances.model';
 import { FinancesService } from './finances.service';
 import { LignesCaisseComponent } from './lignes-caisse.component';
+import { SiDroitDirective } from '../droits/si-droit.directive';
 
 /** Caisse du jour de chaque caissier, et historique des caisses (EF-FIN-09). */
 @Component({
   selector: 'app-caisse',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, LignesCaisseComponent],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, LignesCaisseComponent],
   templateUrl: './caisse.component.html',
   styleUrls: ['../universite.scss'],
 })

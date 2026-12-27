@@ -33,7 +33,7 @@ export class StatistiquesComponent implements OnInit {
 
   constructor(private service: StatistiquesService, private route: ActivatedRoute, private router: Router, readonly scolarite: ScolariteService) {
     // Le responsable pédagogique ne suit pas les paiements des étudiants.
-    this.domaines = DOMAINES.filter((d) => d.code !== 'FINANCES' || scolarite.peutGerer);
+    this.domaines = DOMAINES.filter((d) => d.code !== 'FINANCES' || scolarite.peut('FINANCES_VOIR'));
   }
 
   ngOnInit(): void {

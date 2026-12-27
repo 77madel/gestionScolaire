@@ -20,7 +20,7 @@
           <option [ngValue]="false">À examiner</option><option [ngValue]="true">Tous</option>
         </select>
         <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
-        @if (scolarite.peutGerer && !formulaire) {
+        @if (scolarite.peut('JUSTIFICATIFS_DECIDER') && !formulaire) {
           <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="formulaire = true"><i-feather name="plus" class="icon-16"></i-feather> Papier reçu au guichet</button>
         }
       </div>
@@ -39,7 +39,7 @@
                 <td><span [class]="statuts[j.statut].badge">{{ statuts[j.statut].libelle }}</span>
                   <br><small class="text-muted">@if (j.decideLe) { Le {{ j.decideLe | date: 'dd/MM/yyyy' }}{{ j.decidePar ? ' par ' + j.decidePar : '' }}@if (j.decisionMotif) {. {{ j.decisionMotif }}} } @else { Déposé le {{ j.deposeLe | date: 'dd/MM/yyyy' }} }</small></td>
                 <td class="text-end text-nowrap">
-                  @if (scolarite.peutGerer) {
+                  @if (scolarite.peut('JUSTIFICATIFS_DECIDER')) {
                     @if (j.statut !== 'ACCEPTE') { <button type="button" class="btn-pill btn-pill--contour me-1" (click)="accepter(j)">Accepter</button> }
                     @if (j.statut !== 'REFUSE') { <button type="button" class="btn-pill btn-pill--contour" (click)="refuser(j)">Refuser</button> }
                   }

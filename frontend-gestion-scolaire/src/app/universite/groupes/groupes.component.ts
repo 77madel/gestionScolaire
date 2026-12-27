@@ -44,7 +44,7 @@ export class GroupesComponent implements OnInit {
   }
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && !!this.annee && this.annee.etat !== 'CLOTUREE';
+    return this.scolarite.peut('GROUPES_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE';
   }
 
   get semestres(): number[] {

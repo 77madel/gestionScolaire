@@ -19,8 +19,10 @@ import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService, MonCompteService, ProfilService, Role } from '@core';
+import { Subscription, switchMap } from 'rxjs';
 import { SidebarService } from './sidebar.service';
 import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, menuUniversite } from '../../universite/menu-universite';
+import { DroitsService } from '../../universite/droits/droits.service';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
 const LIBELLES_ROLE: Record<Role, string> = {
@@ -285,6 +287,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   headerHeight = 60;
   currentRoute?: string;
   routerObj;
+  private droitsLus?: Subscription;
+
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -293,7 +297,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private router: Router,
     private sidebarService: SidebarService,
     private monCompteService: MonCompteService,
-    private profilService: ProfilService
+    private profilService: ProfilService,
+    private droits: DroitsService
   ) {
     this.routerObj = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
@@ -350,7 +355,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
         // Entrées liées à un module (DEF, BAC...) : ajoutées une fois le profil connu.
         this.profilService.charger().subscribe(() => {
           if (this.profilService.moduleActif('LMD')) {
-            this.sidebarItems = [...menuUniversite(role!), MENU_GUIDE];
+            // Refait quand la direction change les droits du compte.
+            this.droitsLus = this.droits.charger().pipe(switchMap(() => this.droits.lus$))
+              .subscribe(() => (this.sidebarItems = [...menuUniversite(role!, (d) => this.droits.peut(d)), MENU_GUIDE]));
             return;
           }
           const visible = (item: RouteInfo) =>
@@ -383,6 +390,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy() {
     this.routerObj.unsubscribe();
+    this.droitsLus?.unsubscribe();
     if (this.userImg) URL.revokeObjectURL(this.userImg);
   }
   initLeftSidebar() {

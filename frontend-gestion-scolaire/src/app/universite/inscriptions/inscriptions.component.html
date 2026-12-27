@@ -13,7 +13,7 @@
           <button type="button" class="btn-pill btn-pill--contour" (click)="exporter()" title="Étudiants présents dont l'inscription est validée, selon la formation et le niveau choisis">
             <i-feather name="download" class="icon-16"></i-feather> Liste nominative (Excel)</button>
         }
-        @if (scolarite.peutGerer && annee?.etat === 'OUVERTE') {
+        @if (scolarite.peut('INSCRIPTIONS_GERER') && annee?.etat === 'OUVERTE') {
           <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null; importOuvert = !importOuvert">
             <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>
           <a class="btn-pill btn-pill--contour" routerLink="/universite/inscriptions/en-ligne">
@@ -54,7 +54,7 @@
               </select></div>
             <div class="col-md-9 mb-3"><label class="form-label" for="justification">Décision qui l'autorise *</label>
               <input id="justification" name="justification" class="form-control" [(ngModel)]="r.justification" required maxlength="500" placeholder="Ex. PV du jury du 12 juillet"></div>
-            @if (scolarite.estDirection) {
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER')) {
               <div class="col-md-3 mb-3 d-flex align-items-end"><div class="form-check">
                 <input id="equivalence" name="equivalence" type="checkbox" class="form-check-input" [(ngModel)]="r.equivalence">
                 <label class="form-check-label" for="equivalence">C'est une équivalence</label></div></div>

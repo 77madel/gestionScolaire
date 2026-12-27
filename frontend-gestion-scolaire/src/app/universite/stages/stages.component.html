@@ -69,8 +69,8 @@
         <span class="ms-auto d-flex flex-wrap gap-2">
           <a routerLink="/universite/reglages-stages" class="btn-pill btn-pill--contour"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a>
           @if (onglet === 'STAGES') {
-            @if (annee && annee.etat !== 'CLOTUREE' && !stage) { <button type="button" class="btn-pill btn-pill--plein" (click)="saisir(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouveau stage</button> }
-          } @else if (!entreprise) { <button type="button" class="btn-pill btn-pill--plein" (click)="saisirEntreprise(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle entreprise</button> }
+            @if (annee && annee.etat !== 'CLOTUREE' && !stage) { <button *siDroit="'STAGES_GERER'" type="button" class="btn-pill btn-pill--plein" (click)="saisir(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouveau stage</button> }
+          } @else if (!entreprise) { <button *siDroit="'STAGES_GERER'" type="button" class="btn-pill btn-pill--plein" (click)="saisirEntreprise(null)"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle entreprise</button> }
         </span>
       </div>
 
@@ -97,8 +97,8 @@
                         @for (x of signatures; track x.partie) {
                           @if (s[x.champ]; as date) {
                             <span class="badge-statut badge-statut--vert">{{ x.libelle }}, le {{ date | date: 'dd/MM/yyyy' }}
-                              <button type="button" class="btn btn-link p-0 ms-1" [attr.aria-label]="'Retirer la signature : ' + x.libelle" [disabled]="envoi" (click)="signer(s, x.partie, null)">×</button></span>
-                          } @else { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi || !jour" (click)="signer(s, x.partie, jour)">{{ x.libelle }} a signé</button> }
+                              <button *siDroit="'STAGES_GERER'" type="button" class="btn btn-link p-0 ms-1" [attr.aria-label]="'Retirer la signature : ' + x.libelle" [disabled]="envoi" (click)="signer(s, x.partie, null)">×</button></span>
+                          } @else { <button *siDroit="'STAGES_GERER'" type="button" class="btn-pill btn-pill--contour" [disabled]="envoi || !jour" (click)="signer(s, x.partie, jour)">{{ x.libelle }} a signé</button> }
                         }
                         @if (!s.signee) { <label [for]="'jour' + s.id">le</label><input [id]="'jour' + s.id" type="date" class="form-control w-auto" [(ngModel)]="jour" [max]="aujourdhui"> }
                       </div>
@@ -107,10 +107,10 @@
                       <button type="button" class="btn-pill btn-pill--contour" (click)="service.convention(s, false, false)"><i-feather name="download" class="icon-16"></i-feather> {{ s.signee ? 'Convention' : 'Convention à signer' }}</button>
                       @if (s.nomFichier) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.convention(s, true, false)"><i-feather name="file-text" class="icon-16"></i-feather> Copie signée</button> }
                       @if (!s.annuleLe) {
-                        <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> {{ s.nomFichier ? 'Remplacer la copie signée' : 'Joindre la copie signée' }}</button>
+                        <button *siDroit="'STAGES_GERER'" type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> {{ s.nomFichier ? 'Remplacer la copie signée' : 'Joindre la copie signée' }}</button>
                         <input #champ type="file" hidden accept="application/pdf,image/jpeg,image/png" (change)="joindre(s, champ)">
-                        @if (estModifiable(s)) { <button type="button" class="btn-pill btn-pill--contour" (click)="saisir(s)"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button> }
-                        <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(s)">Annuler le stage</button>
+                        @if (estModifiable(s)) { <button *siDroit="'STAGES_GERER'" type="button" class="btn-pill btn-pill--contour" (click)="saisir(s)"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button> }
+                        <button *siDroit="'STAGES_GERER'" type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(s)">Annuler le stage</button>
                       }
                     </div>
                   </td></tr>
@@ -126,8 +126,8 @@
                 <tr [class.ligne-archivee]="e.archivee">
                   <td><strong>{{ e.nom }}</strong><br><small class="text-muted">{{ e.secteur ? e.secteur + ', ' : '' }}{{ e.adresse }}</small></td>
                   <td>{{ e.representant }}</td><td>{{ e.telephone }}@if (e.email) { <br>{{ e.email }} }</td><td>{{ e.stages }}</td>
-                  <td class="text-end text-nowrap"><button type="button" class="btn-icone" title="Modifier" (click)="saisirEntreprise(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
-                    <button type="button" class="btn-icone" [title]="e.archivee ? 'Réactiver' : 'Archiver'" (click)="archiver(e)"><i-feather [name]="e.archivee ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather></button></td>
+                  <td class="text-end text-nowrap"><button *siDroit="'STAGES_GERER'" type="button" class="btn-icone" title="Modifier" (click)="saisirEntreprise(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                    <button *siDroit="'STAGES_GERER'" type="button" class="btn-icone" [title]="e.archivee ? 'Réactiver' : 'Archiver'" (click)="archiver(e)"><i-feather [name]="e.archivee ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather></button></td>
                 </tr>
               } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ donnees ? 'Aucune entreprise.' : 'Chargement…' }}</td></tr> }
             </tbody>

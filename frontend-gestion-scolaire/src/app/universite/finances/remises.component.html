@@ -30,7 +30,7 @@
                 <td><span [class]="statuts[r.statut].badge">{{ statuts[r.statut].libelle }}</span><br>
                   <small class="text-muted">Saisie par {{ r.saisiePar }} le {{ r.saisieLe | date: 'dd/MM/yyyy' }}@if (r.decideeLe) {, décidée par {{ r.decideePar }} le {{ r.decideeLe | date: 'dd/MM/yyyy' }}}@if (r.decisionMotif) {. {{ r.decisionMotif }}}</small></td>
                 <td class="text-end text-nowrap">
-                  @if (scolarite.estDirection) {
+                  @if (scolarite.peut('AIDES_VALIDER')) {
                     @if (r.statut === 'A_VALIDER') {
                       @if (r.mienne) { <small class="text-muted d-block">À valider par une autre personne</small> }
                       @else { <button type="button" class="btn-pill btn-pill--plein me-1" (click)="valider(r)">Valider</button> }

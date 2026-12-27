@@ -67,7 +67,7 @@
                   @else if (!retardsValides) { Un retard se compte de 1 à {{ dureeMax }} minutes. }
                   @else { {{ compter('PRESENT') }} présents, {{ compter('ABSENT') }} absents, {{ compter('RETARD') }} retards, {{ compter('DISPENSE') }} dispensés. }
                 </span>
-                @if (personnel && f.version) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="effacer()">Effacer cet appel</button> }
+                @if (personnel && modifiable && f.version) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="effacer()">Effacer cet appel</button> }
               </div>
             </div>
           }

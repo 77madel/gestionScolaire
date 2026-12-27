@@ -109,7 +109,7 @@
                 <button type="button" class="btn btn-primary" (click)="verrouiller(s.numero)">Verrouiller les notes</button> }
               @if (d.peutVerrouiller && s.etat.statut === 'TRANSMIS') {
                 <button type="button" class="btn-pill btn-pill--contour" (click)="renvoyer(s.numero, false)">Renvoyer à l'enseignant</button> }
-              @if (d.modifiable && scolarite.estDirection && s.etat.statut === 'VERROUILLE' && (s.numero === 2 || !sessions[1].epreuves.length)) {
+              @if (d.modifiable && d.peutVerrouiller && scolarite.peut('JURYS_ROUVRIR') && s.etat.statut === 'VERROUILLE' && (s.numero === 2 || !sessions[1].epreuves.length)) {
                 <button type="button" class="btn-pill btn-pill--contour" (click)="renvoyer(s.numero, true)">Rouvrir la saisie</button> }
             </div>
           }

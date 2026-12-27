@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
@@ -140,7 +141,7 @@ public class HeureService {
                 throw new RegleGestionException("La séance du " + quand(s) + " est dans un état de vacation : annulez d'abord cet état.");
             }
             heureRepository.findById(s.getId()).ifPresent(h -> {
-                contexte.exigerDirection("Renvoyer une heure déjà validée");
+                contexte.exiger(Droit.HEURES_APPROUVER, "Renvoyer une heure déjà validée");
                 heureRepository.delete(h);
             });
             s.setStatut(StatutSeance.PLANIFIEE);

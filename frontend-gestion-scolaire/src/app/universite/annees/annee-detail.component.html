@@ -21,12 +21,12 @@
             <div class="text-muted">Du {{ d.annee.dateDebut | date: 'dd/MM/yyyy' }} au {{ d.annee.dateFin | date: 'dd/MM/yyyy' }}</div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            @if (scolarite.estDirection && d.annee.etat !== 'OUVERTE') {
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'OUVERTE') {
               <button type="button" class="btn-pill btn-pill--plein" (click)="changer(d.annee, 'ouvrir')" [disabled]="d.annee.etat === 'PREPARATION' && d.manques.length"
                       [title]="d.annee.etat === 'PREPARATION' && d.manques.length ? 'Voir les points signalés ci-dessous' : ''">
                 <i-feather name="unlock" class="icon-16"></i-feather> {{ d.annee.etat === 'CLOTUREE' ? "Rouvrir l'année" : "Ouvrir l'année" }}</button>
             }
-            @if (scolarite.estDirection && d.annee.etat === 'OUVERTE') {
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat === 'OUVERTE') {
               @if (!d.annee.courante) {
                 <button type="button" class="btn-pill btn-pill--contour" (click)="changer(d.annee, 'courante')">
                   <i-feather name="star" class="icon-16"></i-feather> Année courante</button>
@@ -144,7 +144,7 @@
         </div>
       </div>
 
-      @if (scolarite.peutGerer || scolarite.peutDecider) {
+      @if (scolarite.personnel) {
         <div class="carte-arrondie">
           <div class="carte-arrondie__entete flex-wrap">
             <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Frais d'inscription</h6>
@@ -153,7 +153,7 @@
                   @for (s of statuts; track s) { <option [value]="s">Statut {{ s }}</option> }
                 </select>
               }</div>
-            @if (scolarite.estDirection && d.annee.etat !== 'CLOTUREE' && autresAnnees.length) {
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'CLOTUREE' && autresAnnees.length) {
               <div class="d-flex gap-2">
                 <select class="form-select w-auto" [(ngModel)]="anneeSource" aria-label="Année à reprendre">
                   <option value="">Reprendre d'une autre année…</option>
@@ -192,7 +192,7 @@
                         <td colspan="2" class="text-muted">à fixer</td>
                       }
                       <td class="text-end">
-                        @if (scolarite.estDirection && d.annee.etat !== 'CLOTUREE') {
+                        @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'CLOTUREE') {
                           <button type="button" class="btn-icone" title="Fixer les frais" (click)="ouvrirTarif(l)">
                             <i-feather name="edit-2" class="icon-16"></i-feather></button>
                         }

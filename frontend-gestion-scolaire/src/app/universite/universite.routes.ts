@@ -77,6 +77,7 @@ import { EtatsVacationComponent } from './vacations/etats-vacation.component';
 import { HeuresUniversiteComponent } from './vacations/heures.component';
 import { MesHeuresComponent } from './vacations/mes-heures.component';
 import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
+import { DroitsComponent } from './droits/droits.component';
 import { JournalComponent } from './securite/journal.component';
 import { SecuriteComponent } from './securite/securite.component';
 import { SessionsComponent } from './securite/sessions.component';
@@ -200,6 +201,7 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'statistiques/etats', component: EtatsTutelleComponent },
   { path: 'statistiques/etats/:id', component: EtatTutelleDetailComponent },
   { path: 'securite', component: SecuriteComponent },
+  { path: 'droits', component: DroitsComponent },
   { path: 'sessions', component: SessionsComponent },
   { path: 'journal', component: JournalComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },

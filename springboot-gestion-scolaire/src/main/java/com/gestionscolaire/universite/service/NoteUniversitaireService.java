@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Utilisateur;
@@ -485,7 +486,7 @@ public class NoteUniversitaireService {
                 .stream().collect(Collectors.toMap(InscriptionUniversitaire::getId, Function.identity()));
         Map<UUID, Eleve> eleves = referentielNotes.eleves(inscriptions.values());
         Utilisateur utilisateur = contexte.utilisateur();
-        boolean decideur = utilisateur != null && (utilisateur.getRole() == Role.ADMINISTRATEUR || utilisateur.getRole() == Role.RESPONSABLE_PEDAGOGIQUE);
+        boolean decideur = contexte.peut(Droit.NOTES_VERROUILLER);
         return corrections.stream().map(c -> {
             EvaluationUniversitaire e = evaluations.get(c.getEvaluationId());
             Eleve eleve = eleves.get(inscriptions.get(c.getInscriptionId()).getEleveId());

@@ -5,11 +5,11 @@
     <h6 class="mb-0">Frais et paiements</h6>
     <div class="d-flex flex-wrap gap-2">
       @if (modifiable) {
-        <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirVersement()"><i-feather name="plus" class="icon-16"></i-feather> Paiement</button>
-        <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRemise()">Bourse ou remise</button>
-        @if (c.du > 0) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirEcheancier()">Échéancier</button> }
+        <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--plein" (click)="ouvrirVersement()"><i-feather name="plus" class="icon-16"></i-feather> Paiement</button>
+        <button *siDroit="'FRAIS_GERER'" type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRemise()">Bourse ou remise</button>
+        @if (c.du > 0) { <button *siDroit="'FRAIS_GERER'" type="button" class="btn-pill btn-pill--contour" (click)="ouvrirEcheancier()">Échéancier</button> }
       }
-      @if (scolarite.peutGerer) {
+      @if (scolarite.peut('FINANCES_VOIR')) {
         <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerReleve(i.id, i.matricule)"><i-feather name="download" class="icon-16"></i-feather> Relevé de compte</button>
       }
     </div>
@@ -31,7 +31,7 @@
   @if (modifiable && i.avanceAilleurs > 0 && c.reste > 0) {
     <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
       <span>L'étudiant a {{ i.avanceAilleurs | number }} FCFA d'avance sur une autre inscription.</span>
-      <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reporterAvance()">Utiliser l'avance</button></div>
+      <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reporterAvance()">Utiliser l'avance</button></div>
   }
 
   @switch (formulaire) {
@@ -131,10 +131,10 @@
               @if (v.annulation) { <br><small>Annulé : {{ v.annulation }}</small> }</td>
             <td>{{ v.par }}</td>
             <td class="text-end text-nowrap">
-              @if (v.recu && scolarite.peutGerer) {
+              @if (v.recu && scolarite.peut('FINANCES_VOIR')) {
                 <button type="button" class="btn-icone" title="Télécharger le reçu" (click)="finances.telechargerRecu(i.id, v.id, v.numero)"><i-feather name="download" class="icon-16"></i-feather></button>
               }
-              @if (v.type === 'VERSEMENT' && !v.annulation && scolarite.estDirection) {
+              @if (v.type === 'VERSEMENT' && !v.annulation && scolarite.peut('PAIEMENTS_ANNULER')) {
                 <button type="button" class="btn-icone btn-icone--rouge" title="Annuler ce paiement" (click)="annulerVersement(v)"><i-feather name="x" class="icon-16"></i-feather></button>
               }
             </td>

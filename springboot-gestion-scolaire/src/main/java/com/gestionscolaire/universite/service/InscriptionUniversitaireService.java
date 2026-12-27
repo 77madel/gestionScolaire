@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
@@ -184,7 +185,7 @@ public class InscriptionUniversitaireService {
                 throw new RegleGestionException("Cet étudiant n'a jamais suivi « " + formation.getIntitule()
                         + " » : il doit passer par une candidature.");
             }
-            contexte.exigerDirection("L'inscription d'un étudiant sans admission ni historique");
+            contexte.exiger(Droit.INSCRIPTIONS_DEROGER, "L'inscription d'un étudiant sans admission ni historique");
             type = TypeInscriptionUniversitaire.REPRISE;
             maquette = maquetteEnVigueur(formation);
         }
@@ -229,7 +230,7 @@ public class InscriptionUniversitaireService {
     }
 
     private InscriptionDto inscrireRepris(LigneInscription ligne) {
-        contexte.exigerDirection("L'inscription d'un étudiant sans matricule ni admission");
+        contexte.exiger(Droit.INSCRIPTIONS_DEROGER, "L'inscription d'un étudiant sans matricule ni admission");
         NouvelEtudiant n = ligne.etudiant();
         LocalDate jour = LocalDate.now();
         if (n.dateNaissance().isAfter(jour.minusYears(AdmissionService.AGE_MINIMAL)) || n.dateNaissance().isBefore(jour.minusYears(100))) {
@@ -266,7 +267,7 @@ public class InscriptionUniversitaireService {
             return TypeInscriptionUniversitaire.PASSAGE;
         }
         if (ecart > 0 && dto.equivalence()) {
-            contexte.exigerDirection("Un saut de niveau");
+            contexte.exiger(Droit.INSCRIPTIONS_DEROGER, "Un saut de niveau");
             return TypeInscriptionUniversitaire.EQUIVALENCE;
         }
         throw new RegleGestionException("La dernière inscription validée est en année " + derniere.getNiveau() + " : l'année "
@@ -314,7 +315,7 @@ public class InscriptionUniversitaireService {
             return toDto(inscription);
         }
         if (inscription.getStatut() == StatutInscription.VALIDEE) {
-            contexte.exigerDirection("Changer les frais d'une inscription validée");
+            contexte.exiger(Droit.INSCRIPTIONS_DEROGER, "Changer les frais d'une inscription validée");
         }
         if (remiseRepository.findByInscriptionIdInOrderBySaisieLe(List.of(id)).stream()
                 .anyMatch(r -> r.getStatut() == StatutRemise.A_VALIDER || r.getStatut() == StatutRemise.VALIDEE)) {

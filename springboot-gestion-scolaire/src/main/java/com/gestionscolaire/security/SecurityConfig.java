@@ -1,5 +1,9 @@
 package com.gestionscolaire.security;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +24,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Règles d'accès par rôle. Politique générale :
@@ -34,6 +39,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private static final String DROIT_REGLE = SecurityConfig.class.getName() + ".droitRegle";
+
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
@@ -75,6 +83,9 @@ public class SecurityConfig {
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler))
             .authorizeHttpRequests(auth -> auth
+                // Droits réglés par l'établissement (université) : ils passent avant toutes les règles ci-dessous, qui restent celles par défaut.
+                .requestMatchers(requete -> Boolean.TRUE.equals(droitRegle(requete))).authenticated()
+                .requestMatchers(requete -> Boolean.FALSE.equals(droitRegle(requete))).denyAll()
                 // --- Public ---
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
@@ -350,6 +361,18 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /** Null quand aucun droit réglé ne concerne la requête. Lu une fois par requête. */
+    private Boolean droitRegle(HttpServletRequest requete) {
+        Object connu = requete.getAttribute(DROIT_REGLE);
+        if (connu == null) {
+            Authentication connecte = SecurityContextHolder.getContext().getAuthentication();
+            ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+            connu = extension == null || connecte == null ? Optional.empty() : extension.autorise(connecte.getName(), requete.getMethod(), requete.getRequestURI());
+            requete.setAttribute(DROIT_REGLE, connu);
+        }
+        return (Boolean) ((Optional<?>) connu).orElse(null);
     }
 
     /**

@@ -1,8 +1,8 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.AxeEtat;
@@ -67,9 +67,8 @@ public class StatistiqueService {
     /** du, au : seulement pour les salles ; par défaut, les quatre dernières semaines. */
     @Transactional(readOnly = true)
     public StatistiqueDto domaine(DomaineStatistique domaine, UUID anneeId, LocalDate du, LocalDate au) {
-        Role role = contexte.utilisateur().getRole();
-        if (domaine == DomaineStatistique.FINANCES && role == Role.RESPONSABLE_PEDAGOGIQUE) {
-            throw new AccessDeniedException("Les finances sont réservées à la direction et à la scolarité.");
+        if (domaine == DomaineStatistique.FINANCES && !contexte.peut(Droit.FINANCES_VOIR)) {
+            throw new AccessDeniedException("Vos droits ne permettent pas de voir les finances.");
         }
         Annees annees = annees(anneeId);
         Resultat r = switch (domaine) {
@@ -77,7 +76,7 @@ public class StatistiqueService {
             case ADMISSIONS -> etudiants.admissions(annees);
             case REUSSITE -> etudiants.reussite(annees);
             case FINANCES -> finances.finances(annees);
-            case HEURES -> activite.enseignement(annees, role != Role.RESPONSABLE_PEDAGOGIQUE);
+            case HEURES -> activite.enseignement(annees, contexte.peut(Droit.ETATS_PAYER));
             case SALLES -> salles(annees.annee(), du, au);
         };
         return new StatistiqueDto(domaine.getLibelle(), null, annees.annee().libelle(), annees.precedente() == null ? null : annees.precedente().libelle(), r.chiffres(), r.tableaux());

@@ -24,6 +24,9 @@ public interface ExtensionSecurite {
     /** Le compte connecté a demandé une page que son rôle n'ouvre pas. */
     void accesRefuse(String methode, String chemin);
 
+    /** Droit du compte connecté sur une adresse ; vide si les règles habituelles de SecurityConfig décident. */
+    Optional<Boolean> autorise(String login, String methode, String chemin);
+
     /** Refuse, par une exception, un mot de passe trop faible pour ce compte. */
     void verifierMotDePasse(Utilisateur utilisateur, String motDePasse);
 

@@ -59,7 +59,7 @@
                     @if (g.effectif > g.capacite) { <span class="badge-statut badge-statut--rouge ms-1">Dépassé</span> }
                     @else if (g.effectif === g.capacite) { <span class="badge-statut badge-statut--orange ms-1">Complet</span> }</td>
                   <td class="text-end text-nowrap">
-                    @if (scolarite.peutGerer || scolarite.peutDecider) {
+                    @if (scolarite.personnel) {
                       <button type="button" class="btn-icone" title="Étudiants du groupe" (click)="ouvrir(g)">
                         <i-feather name="users" class="icon-16"></i-feather></button>
                     }

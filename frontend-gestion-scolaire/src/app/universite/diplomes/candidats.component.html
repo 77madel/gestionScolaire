@@ -22,11 +22,11 @@
         <label class="me-2"><input type="checkbox" class="form-check-input me-1" [checked]="tousCoches" (change)="cocherTout()"> Tout cocher</label>
         @if (choisis.length) {
           <span class="text-muted">{{ choisis.length }} {{ choisis.length > 1 ? 'étudiants cochés' : 'étudiant coché' }}</span>
-          @if (scolarite.peutGerer) {
+          @if (scolarite.peut('DIPLOMES_EDITER')) {
             @for (s of services; track s) { <button type="button" class="btn-pill btn-pill--contour" (click)="noterQuitus(choisis, s, true)">Quitus reçu : {{ s }}</button> }
           }
           @if (peutReconnaitre(choisis)) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirReconnaissance()">Reconnaître des semestres</button> }
-          @if (scolarite.peutGerer) {
+          @if (scolarite.peut('DIPLOMES_EDITER')) {
             <span class="d-flex flex-wrap align-items-center gap-2 ms-auto">
               <select class="form-select w-auto" [(ngModel)]="type" aria-label="Document à éditer">
                 @for (t of listeTypes; track t) { <option [value]="t" [disabled]="!d.modeles.includes(t)">{{ types[t] }}{{ d.modeles.includes(t) ? '' : ' (modèle à valider)' }}</option> }
@@ -72,7 +72,7 @@
         @if (c.bloquants.length) { <ul class="mb-0 mt-2">@for (b of c.bloquants; track b) { <li>{{ b }}</li> }</ul> }
         <div class="d-flex flex-wrap gap-3 mt-2">
           @for (q of c.quitus; track q.service) {
-            <label [title]="q.donneLe ? 'Noté par ' + q.par + ' le ' + (q.donneLe | date: 'dd/MM/yyyy') : ''"><input type="checkbox" class="form-check-input me-1" [checked]="q.donneLe" [disabled]="!scolarite.peutGerer" (click)="$event.preventDefault(); noterQuitus([c], q.service, !q.donneLe)"> Quitus {{ q.service }}</label>
+            <label [title]="q.donneLe ? 'Noté par ' + q.par + ' le ' + (q.donneLe | date: 'dd/MM/yyyy') : ''"><input type="checkbox" class="form-check-input me-1" [checked]="q.donneLe" [disabled]="!scolarite.peut('DIPLOMES_EDITER')" (click)="$event.preventDefault(); noterQuitus([c], q.service, !q.donneLe)"> Quitus {{ q.service }}</label>
           }
           @for (doc of c.documents; track doc.id) { <span class="badge-statut badge-statut--bleu">{{ types[doc.type] }} {{ doc.numero }}</span> }
         </div>
@@ -81,7 +81,7 @@
             <details class="mt-2"><summary class="small text-muted">{{ liste.length }} {{ liste.length > 1 ? 'semestres reconnus' : 'semestre reconnu' }}</summary>
               @for (s of liste; track s.semestre) {
                 <small class="text-muted d-block">Semestre {{ s.semestre }}, {{ s.source?.toLowerCase() }}@if (s.moyenne !== null) {, moyenne {{ s.moyenne | number: '1.2-2' }}}.
-                  @if (scolarite.peutDecider) { <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="retirer(c, s)">Retirer</button> }</small>
+                  @if (scolarite.peut('SEMESTRES_RECONNAITRE')) { <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="retirer(c, s)">Retirer</button> }</small>
               }</details>
           }
         }
@@ -98,7 +98,7 @@
         </form>
       } @else {
         <p class="mb-2" style="white-space: pre-line">{{ d.competences || 'Pas encore décrites. Le supplément au diplôme en a besoin.' }}</p>
-        @if (scolarite.peutDecider) { <button type="button" class="btn-pill btn-pill--contour" (click)="competences = d.competences ?? ''">{{ d.competences ? 'Modifier' : 'Décrire les compétences' }}</button> }
+        @if (scolarite.peut('SEMESTRES_RECONNAITRE')) { <button type="button" class="btn-pill btn-pill--contour" (click)="competences = d.competences ?? ''">{{ d.competences ? 'Modifier' : 'Décrire les compétences' }}</button> }
       }
     </div>
   } @else { <div class="carte-arrondie text-muted">Aucun étudiant n'est inscrit en dernière année de cette formation pour l'année choisie. Choisissez l'année où les étudiants ont fini.</div> }

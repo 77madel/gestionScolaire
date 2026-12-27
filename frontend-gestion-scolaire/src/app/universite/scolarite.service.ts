@@ -34,6 +34,8 @@ import {
   TarifDto,
   TypeGroupe,
 } from './scolarite.model';
+import { Droit } from './droits/droits.model';
+import { DroitsService } from './droits/droits.service';
 import { telecharger } from './telechargement';
 
 /** API des années, groupes, admissions et inscriptions de l'espace université. */
@@ -41,19 +43,25 @@ import { telecharger } from './telechargement';
 export class ScolariteService {
   private readonly base = `${environment.apiUrl}/universite`;
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(private http: HttpClient, private authService: AuthService, private droits: DroitsService) {}
 
-  // Mêmes droits que SecurityConfig côté serveur, pour ne montrer que les boutons utilisables.
+  // Mêmes droits que le serveur, pour ne montrer que les boutons utilisables. Les réglages restent à la direction.
   get estDirection(): boolean {
     return this.authService.sessionValue?.role === Role.ADMINISTRATEUR;
   }
 
-  get peutGerer(): boolean {
-    return this.estDirection || this.authService.sessionValue?.role === Role.SECRETARIAT;
+  peut(droit: Droit): boolean {
+    return this.droits.peut(droit);
+  }
+
+  /** Direction, scolarité ou responsable pédagogique. */
+  get personnel(): boolean {
+    const role = this.authService.sessionValue?.role;
+    return this.estDirection || role === Role.SECRETARIAT || role === Role.RESPONSABLE_PEDAGOGIQUE;
   }
 
   get tientBibliotheque(): boolean {
-    return this.peutGerer || this.estBibliothecaire;
+    return this.estBibliothecaire || this.peut('BIBLIOTHEQUE_GERER');
   }
 
   get peutReglerBibliotheque(): boolean {
@@ -62,10 +70,6 @@ export class ScolariteService {
 
   private get estBibliothecaire(): boolean {
     return this.authService.sessionValue?.role === Role.BIBLIOTHECAIRE;
-  }
-
-  get peutDecider(): boolean {
-    return this.estDirection || this.authService.sessionValue?.role === Role.RESPONSABLE_PEDAGOGIQUE;
   }
 
   // --- Années ---

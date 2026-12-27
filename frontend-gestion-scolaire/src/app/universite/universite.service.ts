@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AuthService, Role } from '@core';
 import { environment } from '../../environments/environment';
 import { ReglesEvaluationDto } from './evaluations/evaluations.model';
 import {
@@ -14,30 +13,26 @@ import {
   UeDto,
   UniteDto,
 } from './universite.model';
+import { DroitsService } from './droits/droits.service';
 
 /** API de l'espace université. Chaque modification d'une maquette renvoie la maquette recalculée. */
 @Injectable({ providedIn: 'root' })
 export class UniversiteService {
   private readonly base = `${environment.apiUrl}/universite`;
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(private http: HttpClient, private droits: DroitsService) {}
 
-  // Mêmes droits que SecurityConfig côté serveur, pour ne montrer que les boutons utilisables.
+  // Mêmes droits que le serveur, pour ne montrer que les boutons utilisables.
   get peutGererStructure(): boolean {
-    return this.aUnRole(Role.ADMINISTRATEUR, Role.SECRETARIAT);
+    return this.droits.peut('STRUCTURE_GERER');
   }
 
   get peutComposer(): boolean {
-    return this.aUnRole(Role.ADMINISTRATEUR, Role.RESPONSABLE_PEDAGOGIQUE);
+    return this.droits.peut('MAQUETTES_GERER');
   }
 
   get peutValider(): boolean {
-    return this.aUnRole(Role.ADMINISTRATEUR);
-  }
-
-  private aUnRole(...roles: Role[]): boolean {
-    const role = this.authService.sessionValue?.role;
-    return !!role && roles.includes(role);
+    return this.droits.peut('MAQUETTES_VALIDER');
   }
 
   tableauBord(): Observable<TableauBordUniversiteDto> {

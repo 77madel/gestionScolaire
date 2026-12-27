@@ -17,7 +17,7 @@
         </select>
         <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, matricule, grade" aria-label="Rechercher">
         <label class="mb-0"><input type="checkbox" class="form-check-input me-1" [(ngModel)]="aSuivre"> À compléter seulement</label>
-        @if (scolarite.peutGerer) { <a class="btn-pill btn-pill--contour ms-auto" routerLink="/universite/reglages-vacations">Règles et prix des heures</a> }
+        @if (scolarite.peut('ETATS_PAYER')) { <a class="btn-pill btn-pill--contour ms-auto" routerLink="/universite/reglages-vacations">Règles et prix des heures</a> }
       </div>
       <p class="text-muted">Pour ajouter un enseignant ou changer ses contacts, ouvrez la liste des <a routerLink="/ecole/enseignants">enseignants</a>.</p>
       <div class="table-responsive">

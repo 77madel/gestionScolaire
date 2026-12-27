@@ -47,7 +47,7 @@ export class CartesComponent {
   constructor(readonly scolarite: ScolariteService, private eleves: EleveService) {}
 
   get modifiable(): boolean {
-    return this.scolarite.peutGerer && !!this.annee && this.annee.etat !== 'CLOTUREE' && this.annee.dateFin >= aujourdHui();
+    return this.scolarite.peut('CARTES_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE' && this.annee.dateFin >= aujourdHui();
   }
 
   /** Tant que le site n'est pas en ligne, un téléphone ne peut pas ouvrir l'adresse du QR code. */

@@ -120,7 +120,7 @@ export class CandidatsComponent implements OnInit {
   }
 
   peutReconnaitre(candidats: CandidatDto[]): boolean {
-    return this.scolarite.peutDecider && candidats.some((c) => c.semestres.some((s) => s.reconnaissable));
+    return this.scolarite.peut('SEMESTRES_RECONNAITRE') && candidats.some((c) => c.semestres.some((s) => s.reconnaissable));
   }
 
   ouvrirReconnaissance(): void {
