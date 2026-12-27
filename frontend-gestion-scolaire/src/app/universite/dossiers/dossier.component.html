@@ -1,0 +1,186 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Dossier de l'étudiant</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/etudiants">Étudiants</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (dossier; as d) {
+      <div class="carte-arrondie mb-3 d-flex flex-wrap align-items-center gap-3">
+        @if (photo) { <img [src]="photo" alt="Photo de l'étudiant" class="rounded" style="width: 72px; height: 88px; object-fit: cover"> }
+        <div class="me-auto">
+          <h5 class="mb-1">{{ d.identite.prenom }} {{ d.identite.nom }}</h5>
+          <div>Matricule {{ d.matricule }}</div>
+          @if (d.anciensMatricules.length) { <small class="text-muted">Réuni avec {{ d.anciensMatricules.join(', ') }}</small> }
+        </div>
+        <span [class]="etiquette({ situation: d.situation, archive: !!d.archiveLe }).badge">{{ etiquette({ situation: d.situation, archive: !!d.archiveLe }).libelle }}</span>
+      </div>
+      @if (d.archiveLe) { <div class="alert alert-info">Ce dossier est archivé depuis le {{ d.archiveLe | date: 'dd/MM/yyyy' }}. Ses études, ses paiements et ses diplômes sont gardés ; ses coordonnées et ses pièces sont effacées.</div> }
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @for (o of onglets; track o.code) {
+          <button type="button" [class]="'btn-pill ' + (o.code === onglet ? 'btn-pill--plein' : 'btn-pill--contour')" [attr.aria-pressed]="o.code === onglet" (click)="ouvrir(o.code)">{{ o.libelle }}</button>
+        }
+      </div>
+
+      @switch (onglet) {
+        @case ('identite') {
+          <div class="carte-arrondie mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h6 class="mb-0 me-auto">Identité</h6>
+              @if (modifiable && !identite) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="modifierIdentite()"><i-feather name="edit-2" class="icon-16"></i-feather> Corriger</button> }</div>
+            @if (identite; as i) {
+              <form #f="ngForm" (ngSubmit)="enregistrerIdentite()">
+                <div class="row">
+                  <div class="col-md-4 mb-3"><label class="form-label" for="prenom">Prénom *</label><input id="prenom" name="prenom" class="form-control" [(ngModel)]="i.prenom" required maxlength="100" pattern=".*\S.*"></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="nom">Nom *</label><input id="nom" name="nom" class="form-control" [(ngModel)]="i.nom" required maxlength="100" pattern=".*\S.*"></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="sexe">Sexe *</label><select id="sexe" name="sexe" class="form-select" [(ngModel)]="i.sexe" required><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="dateNaissance">Date de naissance *</label><input id="dateNaissance" name="dateNaissance" type="date" class="form-control" [(ngModel)]="i.dateNaissance" required [min]="naissance.min" [max]="naissance.max"></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="lieuNaissance">Lieu de naissance</label><input id="lieuNaissance" name="lieuNaissance" class="form-control" [(ngModel)]="i.lieuNaissance" maxlength="100"></div>
+                  <div class="col-md-4 mb-3"><label class="form-label" for="piece">Pièce qui le prouve{{ d.pieceIdentite ? ' *' : '' }}</label>
+                    <select id="piece" name="piece" class="form-select" [(ngModel)]="i.pieceId" [required]="d.pieceIdentite"><option [ngValue]="null">{{ d.pieceIdentite ? 'Choisir' : 'Aucune' }}</option>@for (p of preuves; track p.id) { <option [ngValue]="p.id">{{ p.libelle }}</option> }</select>
+                    @if (!preuves.length) { <small class="text-muted">Aucune pièce au dossier : ajoutez-la d'abord dans « Pièces ».</small> }</div>
+                  <div class="col-12 mb-3"><label class="form-label" for="motif">Pourquoi ce changement *</label><input id="motif" name="motif" class="form-control" [(ngModel)]="i.motif" required maxlength="300" pattern=".*\S.*" placeholder="Exemple : erreur de saisie, jugement supplétif"></div>
+                </div>
+                <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+              </form>
+            } @else {
+              <ul class="liste-taches">
+                <li><span class="text-muted">Prénom et nom</span><span>{{ d.identite.prenom }} {{ d.identite.nom }}</span></li>
+                <li><span class="text-muted">Naissance</span><span class="text-end">{{ d.identite.dateNaissance ? (d.identite.dateNaissance | date: 'dd/MM/yyyy') : 'Non renseignée' }}{{ d.identite.lieuNaissance ? ', ' + d.identite.lieuNaissance : '' }}</span></li>
+                <li><span class="text-muted">Sexe</span><span>{{ d.identite.sexe === 'F' ? 'Féminin' : d.identite.sexe === 'M' ? 'Masculin' : 'Non renseigné' }}</span></li>
+              </ul>
+            }
+          </div>
+
+          <div class="carte-arrondie mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h6 class="mb-0 me-auto">Coordonnées</h6>
+              @if (modifiable && !contacts) { <button type="button" class="btn-pill btn-pill--contour" (click)="modifierContacts()"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button> }</div>
+            @if (contacts; as c) {
+              <form #g="ngForm" (ngSubmit)="enregistrerContacts()">
+                <div class="row">
+                  <div class="col-md-6 mb-3"><label class="form-label" for="telephone">Téléphone</label><input id="telephone" name="telephone" class="form-control" [(ngModel)]="c.telephone" maxlength="30"></div>
+                  <div class="col-md-6 mb-3"><label class="form-label" for="email">E-mail</label><input id="email" name="email" type="email" email class="form-control" [(ngModel)]="c.email" maxlength="150"></div>
+                  <div class="col-md-6 mb-3"><label class="form-label" for="adresse">Adresse</label><input id="adresse" name="adresse" class="form-control" [(ngModel)]="c.adresse" maxlength="255"></div>
+                  <div class="col-md-6 mb-3"><label class="form-label" for="nationalite">Nationalité</label><input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="c.nationalite" maxlength="60"></div>
+                </div>
+                <button type="submit" class="btn btn-primary me-2" [disabled]="g.invalid || envoi">Enregistrer</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+              </form>
+            } @else {
+              <ul class="liste-taches">
+                <li><span class="text-muted">Téléphone</span><span>{{ d.identite.telephone || 'Non renseigné' }}</span></li>
+                <li><span class="text-muted">E-mail</span><span class="text-break">{{ d.identite.email || 'Non renseigné' }}</span></li>
+                <li><span class="text-muted">Adresse</span><span class="text-end">{{ d.identite.adresse || 'Non renseignée' }}</span></li>
+                <li><span class="text-muted">Nationalité</span><span>{{ d.identite.nationalite || 'Non renseignée' }}</span></li>
+              </ul>
+            }
+          </div>
+
+          <div class="carte-arrondie mb-3">
+            <h6>Compte de l'étudiant</h6>
+            <p class="mb-2">@if (d.compte?.ouvert) {
+              Identifiant <strong>{{ d.compte!.login }}</strong>. {{ d.compte!.active ? "L'étudiant a choisi son mot de passe." : "L'étudiant n'a pas encore choisi son mot de passe." }}
+            } @else { L'étudiant n'a pas accès à son espace. }</p>
+            @if (email !== null) {
+              <form #h="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="ouvrirCompte()">
+                <div><label class="form-label" for="emailCompte">E-mail de l'étudiant</label><input id="emailCompte" name="emailCompte" type="email" email class="form-control" [(ngModel)]="email" required maxlength="150"></div>
+                <button type="submit" class="btn btn-primary" [disabled]="h.invalid || envoi">Envoyer le lien</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+              </form>
+            } @else if (modifiable && !(d.compte?.ouvert && d.compte?.active)) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="demanderCompte()">{{ d.compte?.ouvert ? 'Renvoyer le lien' : 'Ouvrir son compte' }}</button>
+            }
+          </div>
+
+          <div class="carte-arrondie">
+            <h6>Garants</h6>
+            <ul class="liste-taches">
+              @for (g of d.garants; track $index) {
+                <li><span>{{ g.nom }}@if (g.lien) { <small class="text-muted">({{ liens[g.lien] }})</small> }<br><small class="text-muted text-break">{{ g.telephone || 'Sans téléphone' }}{{ g.email ? ', ' + g.email : '' }}</small></span>
+                  <span>{{ g.compte ? 'A un compte' : 'Sans compte' }}</span></li>
+              } @empty { <li class="text-muted">Aucun garant.</li> }
+            </ul>
+          </div>
+        }
+        @case ('etudes') {
+          <div class="carte-arrondie mb-3">
+            <h6>Inscriptions</h6>
+            <ul class="liste-taches">
+              @for (i of d.inscriptions; track i.id) {
+                <li><span><a [routerLink]="['/universite/inscriptions', i.id]">{{ i.formation }}, année {{ i.niveau }}</a><br><small class="text-muted">{{ i.annee }}, inscrit le {{ i.date | date: 'dd/MM/yyyy' }}</small></span>
+                  <span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span></li>
+              } @empty { <li class="text-muted">Aucune inscription.</li> }
+            </ul>
+          </div>
+          <div class="carte-arrondie mb-3">
+            <h6>Avant l'université</h6>
+            <ul class="liste-taches">
+              @for (p of d.parcours; track $index) {
+                <li><span>{{ p.diplome || 'Diplôme non renseigné' }}{{ p.serie ? ', série ' + p.serie : '' }}{{ p.annee ? ', ' + p.annee : '' }}<br><small class="text-muted">{{ p.numero ? 'Numéro ' + p.numero : 'Sans numéro' }}{{ p.candidature ? ', candidature ' + p.candidature : '' }}</small></span><span>{{ p.mention }}</span></li>
+              } @empty { <li class="text-muted">Aucun diplôme enregistré.</li> }
+            </ul>
+          </div>
+          @if (d.departs) {
+            <div class="carte-arrondie">
+              <h6>Sorties et suspensions</h6>
+              <ul class="liste-taches">
+                @for (p of d.departs; track $index) {
+                  <li><span>{{ p.type === 'SORTIE' ? 'Sortie' : 'Suspension' }} : {{ motifs[p.motif].toLowerCase() }}@if (p.decision) { <br><small class="text-muted">{{ p.decision }}</small> }</span>
+                    <span class="text-end">Le {{ p.dateEffet | date: 'dd/MM/yyyy' }}@if (p.dateRetour) { <br><small class="text-muted">De retour le {{ p.dateRetour | date: 'dd/MM/yyyy' }}</small> } @else if (p.retourPrevu) { <br><small class="text-muted">Retour prévu le {{ p.retourPrevu | date: 'dd/MM/yyyy' }}</small> }</span></li>
+                } @empty { <li class="text-muted">Aucune.</li> }
+              </ul>
+            </div>
+          }
+        }
+        @case ('resultats') {
+          @if (resultats) {
+            <app-resultats-publies [resultats]="resultats"></app-resultats-publies>
+            @if (!resultats.length) { <div class="carte-arrondie text-muted">Aucun résultat publié par un jury.</div> }
+          }
+        }
+        @case ('paiements') {
+          @if (paiements) {
+            <app-comptes-etudiant [comptes]="paiements" (recu)="finances.telechargerRecu($event.inscriptionId, $event.operation.id, $event.operation.numero)"></app-comptes-etudiant>
+            @if (!paiements.length) { <div class="carte-arrondie text-muted">Aucun paiement.</div> }
+          }
+        }
+        @case ('documents') {
+          @if (documents) {
+            <div class="carte-arrondie">
+              <ul class="liste-taches">
+                @for (x of documents; track x.numero) {
+                  <li><span>{{ typesDocument[x.type] }} : {{ x.diplome }}<br><small class="text-muted">{{ x.numero }}, {{ x.annee }}</small></span>
+                    <span class="text-end">Édité le {{ x.emisLe | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ x.remisLe ? 'Remis le ' + (x.remisLe | date: 'dd/MM/yyyy') : 'Pas encore remis' }}</small></span></li>
+                } @empty { <li class="text-muted">Aucune attestation ni aucun diplôme.</li> }
+              </ul>
+            </div>
+          }
+        }
+        @case ('pieces') { <app-pieces-dossier [eleveId]="d.id" [modifiable]="modifiable"></app-pieces-dossier> }
+        @case ('sanctions') { <app-sanctions-dossier [eleveId]="d.id" [matricule]="d.matricule" [modifiable]="!d.archiveLe"></app-sanctions-dossier> }
+        @case ('historique') {
+          @if (historique) {
+            <div class="carte-arrondie">
+              <div class="table-responsive">
+                <table class="table table-universite align-middle mb-0">
+                  <thead><tr><th>Date</th><th>Changement</th><th>Avant</th><th>Après</th><th>Pourquoi</th></tr></thead>
+                  <tbody>
+                    @for (m of historique; track $index) {
+                      <tr>
+                        <td>{{ m.le | date: 'dd/MM/yyyy HH:mm' }}<br><small class="text-muted">{{ m.auteur }}</small></td>
+                        <td>{{ champs[m.champ] }}</td><td>{{ m.ancienne || 'Vide' }}</td><td>{{ m.nouvelle || 'Vide' }}</td>
+                        <td>{{ m.motif }}@if (m.piece) { <br><small class="text-muted">{{ m.piece }}{{ m.pieceId ? '' : ' (pièce retirée)' }}</small> }</td>
+                      </tr>
+                    } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun changement depuis l'ouverture du dossier.</td></tr> }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

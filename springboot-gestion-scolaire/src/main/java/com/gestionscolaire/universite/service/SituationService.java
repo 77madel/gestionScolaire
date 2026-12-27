@@ -6,6 +6,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.universite.model.Depart;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.TypeDepart;
+import com.gestionscolaire.universite.repository.ArchiveDossierRepository;
 import com.gestionscolaire.universite.repository.DepartRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
 class SituationService {
 
     private final DepartRepository departRepository;
+    private final ArchiveDossierRepository archiveRepository;
 
     Map<UUID, Situation> situations(Collection<Eleve> eleves) {
         Map<UUID, Depart> enCours = departRepository.findByEleveIdInAndDateRetourIsNull(eleves.stream().map(Eleve::getId).toList()).stream()
@@ -41,7 +43,14 @@ class SituationService {
                 .collect(Collectors.toMap(Eleve::getId, Function.identity(), (a, b) -> a));
     }
 
+    void exigerNonArchive(Eleve eleve) {
+        if (archiveRepository.existsById(eleve.getId())) {
+            throw new RegleGestionException("Le dossier " + eleve.getMatricule() + " est archivé : rouvrez-le d'abord.");
+        }
+    }
+
     void exigerPresent(Eleve eleve) {
+        exigerNonArchive(eleve);
         Situation situation = situation(eleve);
         if (situation != Situation.PRESENT) {
             throw new RegleGestionException("L'étudiant " + eleve.getMatricule()

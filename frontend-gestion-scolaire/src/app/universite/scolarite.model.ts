@@ -283,7 +283,7 @@ export interface InscriptionDto extends InscriptionResumeDto {
   nationalite: string | null;
 }
 
-type Etiquette = { libelle: string; badge: string };
+export type Etiquette = { libelle: string; badge: string };
 const badge = (couleur: string): string => `badge-statut badge-statut--${couleur}`;
 
 export const ETATS_ANNEE: Record<EtatAnnee, Etiquette> = {

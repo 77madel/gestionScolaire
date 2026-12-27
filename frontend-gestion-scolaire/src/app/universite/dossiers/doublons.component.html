@@ -1,0 +1,76 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Dossiers en double</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Étudiants</li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <ng-template #fiche let-d let-titre="titre">
+      <div class="mb-2"><small class="text-muted">{{ titre }}</small><br>
+        <a [routerLink]="['/universite/etudiants', d.id]">{{ d.nom }} {{ d.prenom }}</a>, {{ d.matricule }}<br>
+        <small class="text-muted">{{ d.dateNaissance ? 'Né(e) le ' + (d.dateNaissance | date: 'dd/MM/yyyy') : 'Date de naissance inconnue' }}{{ d.telephone ? ', ' + d.telephone : '' }}</small><br>
+        <small>{{ d.inscriptions.length ? d.inscriptions.join(' ; ') : 'Aucune inscription' }}. Payé : {{ d.verse | number }} FCFA. {{ d.compte ? 'A un compte.' : 'Sans compte.' }}</small></div>
+    </ng-template>
+
+    @if (donnees) {
+      <div class="carte-arrondie mb-3">
+        <h6>À décider</h6>
+        <ul class="liste-taches">
+          @for (f of aDecider; track f.id) {
+            <li class="flex-wrap">
+              <div>
+                @if (f.garde) { <ng-container *ngTemplateOutlet="fiche; context: { $implicit: f.garde, titre: 'Dossier gardé' }"></ng-container> } @else { <div>Dossier gardé : {{ f.gardeMatricule }}</div> }
+                @if (f.doublon) { <ng-container *ngTemplateOutlet="fiche; context: { $implicit: f.doublon, titre: 'Dossier en double' }"></ng-container> } @else { <div>Dossier en double : {{ f.doubleMatricule }}</div> }
+                <small class="text-muted">{{ f.motif }}. Signalé le {{ f.proposeeLe | date: 'dd/MM/yyyy' }}{{ f.proposeePar ? ' par ' + f.proposeePar : '' }}.</small>
+              </div>
+              @if (scolarite.peut('DOUBLONS_DECIDER')) {
+                <div><button type="button" class="btn-pill btn-pill--plein m-1" [disabled]="envoi" (click)="reunir(f)">Réunir</button><button type="button" class="btn-pill btn-pill--contour m-1" [disabled]="envoi" (click)="refuser(f)">Refuser</button></div>
+              } @else { <span class="badge-statut badge-statut--orange">Attend un responsable</span> }
+            </li>
+          } @empty { <li class="text-muted">Rien à décider.</li> }
+        </ul>
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <h6>Dossiers qui se ressemblent</h6>
+        <ul class="liste-taches">
+          @for (r of donnees.ressemblances; track $index) {
+            <li class="flex-wrap">
+              <div>
+                <ng-container *ngTemplateOutlet="fiche; context: { $implicit: r.premier, titre: 'Premier dossier' }"></ng-container>
+                <ng-container *ngTemplateOutlet="fiche; context: { $implicit: r.second, titre: 'Second dossier' }"></ng-container>
+                <small class="text-muted">{{ r.raisons.join(', ') }}</small>
+              </div>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="preparer(r, zone)">Signaler</button>
+            </li>
+          } @empty { <li class="text-muted">Aucune ressemblance trouvée.</li> }
+        </ul>
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+
+    <form #zone #m="ngForm" class="carte-arrondie mb-3" (ngSubmit)="signaler()">
+      <h6>Signaler deux dossiers en double</h6>
+      <div class="row align-items-end">
+        <div class="col-md-5 mb-3"><label class="form-label" for="garde">Matricule du dossier à garder *</label><input id="garde" name="garde" class="form-control" [(ngModel)]="saisie.gardeMatricule" required maxlength="20" pattern=".*\S.*"></div>
+        <div class="col-md-2 mb-3 text-center"><button type="button" class="btn-icone" title="Inverser les deux dossiers" (click)="inverser()"><i-feather name="repeat" class="icon-16"></i-feather></button></div>
+        <div class="col-md-5 mb-3"><label class="form-label" for="double">Matricule du dossier en double *</label><input id="double" name="double" class="form-control" [(ngModel)]="saisie.doubleMatricule" required maxlength="20" pattern=".*\S.*"></div>
+        <div class="col-12 mb-3"><label class="form-label" for="motif">Pourquoi c'est la même personne *</label><input id="motif" name="motif" class="form-control" [(ngModel)]="saisie.motif" required maxlength="500" pattern=".*\S.*"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="m.invalid || envoi">Signaler</button>
+    </form>
+
+    @if (decidees.length) {
+      <div class="carte-arrondie">
+        <h6>Déjà décidés</h6>
+        <ul class="liste-taches">
+          @for (f of decidees; track f.id) {
+            <li class="flex-wrap"><span>{{ f.doubleNom }} : {{ f.doubleMatricule }} et {{ f.gardeMatricule }}<br><small class="text-muted">Le {{ f.decideeLe | date: 'dd/MM/yyyy' }}{{ f.decideePar ? ' par ' + f.decideePar : '' }}@if (f.decisionMotif) {. {{ f.decisionMotif }}}</small></span>
+              <span><span [class]="statuts[f.statut].badge">{{ statuts[f.statut].libelle }}</span>
+                @if (f.statut === 'FAITE' && scolarite.peut('DOUBLONS_DECIDER')) { <button type="button" class="btn-pill btn-pill--contour ms-2" [disabled]="envoi" (click)="separer(f)">Séparer</button> }</span></li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>

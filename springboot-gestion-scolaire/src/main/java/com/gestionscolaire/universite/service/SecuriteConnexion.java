@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -50,6 +51,8 @@ public class SecuriteConnexion implements ExtensionSecurite {
 
     /** Un garant n'atteint rien d'autre : le reste du socle montrerait la fiche et les listes de l'établissement (EF-POR-03). */
     private static final List<String> ADRESSES_GARANT = List.of("/api/universite/garant/", "/api/mon-compte", "/api/auth/", "/api/public/", "/api/etablissement/profil", "/api/espace-eleve/notifications");
+    /** Une université change l'identité dans le dossier, qui en garde l'historique ; un étudiant ne se supprime pas, son dossier se réunit à un autre ou s'archive. */
+    private static final Pattern FICHE_ECOLE = Pattern.compile("/api/eleves/[^/]+(/restaurer)?/?");
     private static final int CODES_SECOURS = 8;
     private static final int LONGUEUR_MOT_DE_PASSE = 12;
     private static final int TAILLE_QR = 260;
@@ -197,6 +200,9 @@ public class SecuriteConnexion implements ExtensionSecurite {
     public Optional<Boolean> autorise(String login, String methode, String chemin) {
         if (!universite(TenantContext.get())) {
             return Optional.empty();
+        }
+        if (!"GET".equals(methode) && FICHE_ECOLE.matcher(chemin).matches()) {
+            return Optional.of(false);
         }
         return garantConnecte() && ADRESSES_GARANT.stream().noneMatch(chemin::startsWith) ? Optional.of(false) : droitsCompte.decider(login, methode, chemin);
     }

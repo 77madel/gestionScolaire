@@ -47,7 +47,7 @@ export class TableauDeBordUniversiteComponent implements OnInit {
         this.donnees = d;
         this.taches = this.aFaire(d);
         this.cartes = [
-          { titre: 'Étudiants actifs', valeur: d.etudiantsActifs, icone: 'users', couleur: '#2e7d32', fond: '#e6f4ea', lien: '/ecole/eleves' },
+          { titre: 'Étudiants actifs', valeur: d.etudiantsActifs, icone: 'users', couleur: '#2e7d32', fond: '#e6f4ea', lien: '/universite/etudiants' },
           { titre: 'Enseignants', valeur: d.enseignants, icone: 'user-check', couleur: '#b26a00', fond: '#fff4e5', lien: '/ecole/enseignants' },
           { titre: 'Facultés, instituts et écoles', valeur: d.facultes, icone: 'briefcase', couleur: '#6a1b9a', fond: '#f3e8fb', lien: '/universite/structure' },
           { titre: 'Départements', valeur: d.departements, icone: 'git-branch', couleur: '#00838f', fond: '#e0f5f7', lien: '/universite/structure' },

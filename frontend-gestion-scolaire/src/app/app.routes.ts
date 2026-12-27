@@ -312,6 +312,8 @@ export const APP_ROUTE: Route[] = [
                 loadChildren: () =>
                     import('./ecole/periodes/periodes.routes').then((m) => m.PERIODES_ROUTE),
             },
+            // L'université a son propre dossier de l'étudiant.
+            { path: 'ecole/eleves', canMatch: [universiteGuard], redirectTo: '/universite/etudiants' },
             {
                 path: 'ecole/eleves',
                 canActivate: [RoleGuard],

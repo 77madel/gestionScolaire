@@ -26,7 +26,7 @@ public class Coordonnees extends EntiteEtablissement {
     @Column(name = "eleve_id", updatable = false, nullable = false)
     private UUID eleveId;
 
-    @Column(nullable = false, length = 20)
+    @Column(length = 20)
     private String telephone;
 
     @Column(length = 150)

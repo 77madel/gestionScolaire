@@ -241,6 +241,7 @@ public class MessageService {
             case DEMANDE -> "Demande acceptée";
             case STAGE -> "Soutenance fixée";
             case BIBLIOTHEQUE -> "Livre à rendre bientôt";
+            case DOSSIER -> "Pièce à renouveler";
             case GARANT -> "Résultats publiés";
             case ANNONCE, RELANCE -> "Réunion de rentrée";
         };
@@ -258,6 +259,7 @@ public class MessageService {
             case DEMANDE -> "Attestation d'inscription. Votre document est prêt.";
             case STAGE -> "Votre soutenance est fixée au 15/06/2027 à 09:00, Amphi A.";
             case BIBLIOTHEQUE -> "« Introduction à l'algorithmique » est à rendre le 15/01/2027.";
+            case DOSSIER -> "Ta pièce « Carte d'identité » n'est valable que jusqu'au 15/01/2027. Apporte la nouvelle à la scolarité.";
             case GARANT -> "Les résultats de Moussa Diallo sont publiés : Licence en informatique, semestre 1.";
             case ANNONCE, RELANCE -> "La réunion de rentrée a lieu lundi 5 octobre à 9 h, dans l'amphi A.";
         };

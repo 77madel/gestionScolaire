@@ -78,6 +78,12 @@ import { HeuresUniversiteComponent } from './vacations/heures.component';
 import { MesHeuresComponent } from './vacations/mes-heures.component';
 import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
 import { DroitsComponent } from './droits/droits.component';
+import { ArchivesComponent } from './dossiers/archives.component';
+import { DossierComponent } from './dossiers/dossier.component';
+import { DossiersComponent } from './dossiers/dossiers.component';
+import { DoublonsComponent } from './dossiers/doublons.component';
+import { PiecesARenouvelerComponent } from './dossiers/pieces-a-renouveler.component';
+import { SanctionsComponent } from './dossiers/sanctions.component';
 import { EspaceGarantComponent } from './garants/espace-garant.component';
 import { GarantsComponent } from './garants/garants.component';
 import { MesGarantsComponent } from './garants/mes-garants.component';
@@ -171,6 +177,12 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'cartes', component: CartesComponent },
   { path: 'departs', component: DepartsComponent },
   { path: 'garants', component: GarantsComponent },
+  { path: 'etudiants', component: DossiersComponent },
+  { path: 'etudiants/:id', component: DossierComponent },
+  { path: 'pieces', component: PiecesARenouvelerComponent },
+  { path: 'sanctions', component: SanctionsComponent },
+  { path: 'doublons', component: DoublonsComponent },
+  { path: 'archives', component: ArchivesComponent },
   { path: 'demandes', component: DemandesComponent },
   { path: 'reglages-demandes', component: ReglageDemandesComponent },
   { path: 'stages', component: StagesComponent },

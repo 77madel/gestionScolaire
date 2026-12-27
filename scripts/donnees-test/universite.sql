@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_garant') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_archive_dossier') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -709,6 +709,26 @@ BEGIN
     SELECT univ, nom, 'Fanta', 'garant2.demo', 'garant2@exemple.test', '60000005', hache, true, 'PARENT', now() FROM d_etudiant WHERE num = 5 RETURNING id INTO compte;
     INSERT INTO univ_garant (etablissement_id, eleve_id, utilisateur_id, lien, resultats, paiements, absences, cree_le)
     SELECT univ, id, compte, 'MERE', false, false, false, now() FROM d_etudiant WHERE num = 5;
+    -- 24. Dossier de l'étudiant : pièces (sans vrai fichier) dont une expirée, sanctions, dossiers en double et anciens étudiants à archiver. ----
+    INSERT INTO univ_piece_etudiant (etablissement_id, eleve_id, libelle, fichier, nom_fichier, valable_jusqu_au, deposee_le, deposee_par_id, rappelee_le)
+    SELECT univ, e.id, x.libelle, 'demo/' || e.num || '-' || x.rang || '.pdf', x.nom, jour + x.jours, debut_an + time '09:00', scolarite, CASE WHEN x.jours < 0 THEN (jour + x.jours - 30) + time '07:20' END
+    FROM d_etudiant e JOIN (VALUES (1, 1, 'Carte d''identité', 'carte-identite.pdf', -8), (1, 2, 'Acte de naissance', 'acte-de-naissance.pdf', NULL), (2, 1, 'Carte d''identité', 'carte-identite.pdf', 20),
+         (3, 1, 'Carte de séjour', 'carte-de-sejour.pdf', 12), (4, 1, 'Carte d''identité', 'carte-identite.pdf', 900)) AS x (num, rang, libelle, nom, jours) USING (num);
+    INSERT INTO univ_modification_identite (etablissement_id, eleve_id, champ, ancienne, nouvelle, motif, piece_id, piece_libelle, auteur_id, modifie_le)
+    SELECT univ, e.id, 'LIEU_NAISSANCE', 'Kati', l.lieu_naissance, 'Erreur de saisie', p.id, p.libelle, scolarite, (jour - 6) + time '11:00'
+    FROM d_etudiant e JOIN eleve l ON l.id = e.id JOIN univ_piece_etudiant p ON p.eleve_id = e.id AND p.libelle = 'Acte de naissance' WHERE e.num = 1;
+    INSERT INTO univ_sanction (etablissement_id, eleve_id, type, instance, decidee_le, faits, decision, saisie_le, saisie_par_id, annulee_le, annulee_par_id, annulation_motif)
+    SELECT univ, e.id, x.type, x.instance, jour - x.jours, x.faits, x.decision, (jour - x.jours) + time '16:00', direction,
+           CASE WHEN x.annulation IS NOT NULL THEN (jour - 2) + time '10:00' END, CASE WHEN x.annulation IS NOT NULL THEN direction END, x.annulation
+    FROM d_etudiant e JOIN (VALUES (10, 'AVERTISSEMENT', 'Conseil de discipline', 9, 'Téléphone utilisé pendant un devoir surveillé.', 'Avertissement écrit.', NULL),
+         (15, 'BLAME', 'Direction', 14, 'Bruit répété pendant les cours.', 'Blâme inscrit au dossier.', 'L''étudiant n''était pas présent ce jour-là')) AS x (num, type, instance, jours, faits, decision, annulation) USING (num);
+    INSERT INTO eleve (etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
+    SELECT univ, 'DEMO-00' || x.numero, l.nom, l.prenom, l.date_naissance, l.lieu_naissance, l.sexe, 'Bamako', 'ACTIF', 'VALIDE', debut_an FROM d_etudiant e JOIN eleve l ON l.id = e.id JOIN (VALUES (3, 52), (6, 53)) AS x (num, numero) USING (num);
+    INSERT INTO univ_fusion (etablissement_id, garde_id, double_id, garde_matricule, double_matricule, double_nom, statut, motif, proposee_le, proposee_par_id)
+    SELECT univ, e.id, l.id, e.matricule, l.matricule, l.nom || ' ' || l.prenom, 'PROPOSEE', 'Même nom et même date de naissance', (jour - 1) + time '15:00', scolarite FROM d_etudiant e JOIN eleve l ON l.etablissement_id = univ AND l.matricule = 'DEMO-0053' WHERE e.num = 6;
+    INSERT INTO eleve (etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
+    VALUES (univ, 'DEMO-0054', 'Dembélé', 'Oumou', make_date(premiere - 34, 4, 12), 'Kayes', 'F', 'Bamako', 'ACTIF', 'VALIDE', make_date(premiere - 14, 10, 3)),
+           (univ, 'DEMO-0055', 'Maïga', 'Boubacar', make_date(premiere - 33, 9, 2), 'Mopti', 'M', 'Bamako', 'ACTIF', 'VALIDE', make_date(premiere - 13, 10, 2));
 END
 $demo$;
 
@@ -725,5 +745,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes, '
        || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle, '
        || (SELECT count(*) FROM univ_annonce WHERE etablissement_id = e.id) || ' annonces, ' || (SELECT count(*) FROM univ_message WHERE etablissement_id = e.id) || ' messages, '
-       || (SELECT count(*) FROM univ_garant WHERE etablissement_id = e.id) || ' garants.' AS resultat
+       || (SELECT count(*) FROM univ_garant WHERE etablissement_id = e.id) || ' garants, '
+       || (SELECT count(*) FROM univ_piece_etudiant WHERE etablissement_id = e.id) || ' pièces, ' || (SELECT count(*) FROM univ_sanction WHERE etablissement_id = e.id) || ' sanctions.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

@@ -297,6 +297,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/reglage-garants").hasRole(ADMIN)
                 .requestMatchers("/api/universite/garants/**").hasAnyRole(ADMIN, SECRETARIAT)
                 // Annonces et messages (EF-POR-04 à 08) : les modèles et la limite de SMS sont à la direction.
+                // Dossier de l'étudiant : sanctions, fusions et archivage à la direction, sauf droit donné.
+                .requestMatchers("/api/universite/sanctions/**", "/api/universite/archives/**", "/api/universite/reglage-dossiers").hasRole(ADMIN)
+                .requestMatchers("/api/universite/doublons/*/**").hasRole(ADMIN)
+                .requestMatchers("/api/universite/doublons").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers(HttpMethod.GET, "/api/universite/dossiers", "/api/universite/dossiers/*", "/api/universite/dossiers/*/resultats", "/api/universite/dossiers/*/documents")
+                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/dossiers/**", "/api/universite/pieces-etudiant/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/messagerie/**").hasRole(ADMIN)
                 .requestMatchers("/api/universite/messages/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/annonces/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)

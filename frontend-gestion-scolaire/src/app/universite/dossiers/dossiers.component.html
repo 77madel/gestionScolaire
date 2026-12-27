@@ -1,0 +1,57 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Étudiants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie mb-3">
+      <form class="d-flex flex-wrap align-items-center gap-2 mb-3" (ngSubmit)="chercher()">
+        <input name="recherche" class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, matricule, téléphone" aria-label="Rechercher un étudiant" maxlength="100">
+        <select name="etat" class="form-select w-auto" [(ngModel)]="etat" (ngModelChange)="chercher()" aria-label="Situation">
+          <option value="">Tous, sauf les archivés</option><option value="PRESENT">Présents</option><option value="SUSPENDU">Suspendus</option><option value="SORTI">Sortis</option><option value="ARCHIVE">Archivés</option>
+        </select>
+        <button type="submit" class="btn-pill btn-pill--plein"><i-feather name="search" class="icon-16"></i-feather> Chercher</button>
+        @if (liste) { <span class="text-muted ms-auto">{{ liste.total }} {{ liste.total > 1 ? 'étudiants' : 'étudiant' }}</span> }
+      </form>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Étudiant</th><th>Date de naissance</th><th>Dernière inscription</th><th>Situation</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (d of liste?.dossiers; track d.id) {
+              <tr>
+                <td>{{ d.nom }} {{ d.prenom }}<br><small class="text-muted">{{ d.matricule }}</small></td>
+                <td>{{ d.dateNaissance ? (d.dateNaissance | date: 'dd/MM/yyyy') : 'Non renseignée' }}</td>
+                <td>@if (d.formation) { {{ d.formation }}<br><small class="text-muted">Année {{ d.niveau }}, {{ d.annee }}</small> } @else { Aucune }</td>
+                <td><span [class]="etiquette(d).badge">{{ etiquette(d).libelle }}</span></td>
+                <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/etudiants', d.id]">Ouvrir le dossier</a></td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">@if (liste) { Aucun étudiant trouvé. } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+      @if (liste && liste.pages > 1) {
+        <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+          <button type="button" class="btn-icone" title="Page précédente" [disabled]="page === 0" (click)="aller(-1)"><i-feather name="chevron-left" class="icon-16"></i-feather></button>
+          <span>Page {{ page + 1 }} sur {{ liste.pages }}</span>
+          <button type="button" class="btn-icone" title="Page suivante" [disabled]="page + 1 >= liste.pages" (click)="aller(1)"><i-feather name="chevron-right" class="icon-16"></i-feather></button>
+        </div>
+      }
+    </div>
+
+    @if (reglage; as r) {
+      <form #f="ngForm" class="carte-arrondie" (ngSubmit)="regler()">
+        <h6>Règles des dossiers</h6>
+        <p><label><input type="checkbox" class="form-check-input me-1" name="pieceIdentite" [(ngModel)]="r.pieceIdentite"> Demander une pièce pour changer le nom, la date de naissance ou le sexe d'un étudiant</label></p>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label" for="alerte">Prévenir avant qu'une pièce expire (jours)</label>
+            <input id="alerte" name="alerte" type="number" class="form-control" [(ngModel)]="r.alerteJours" required min="1" max="180" step="1"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="conservation">Garder un dossier complet après la dernière activité (années)</label>
+            <input id="conservation" name="conservation" type="number" class="form-control" [(ngModel)]="r.conservationAnnees" required min="1" max="50" step="1">
+            <small class="text-muted">Ensuite, le dossier est proposé dans « Archivage ». Rien n'est archivé tout seul.</small></div>
+        </div>
+        <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
+      </form>
+    }
+  </div>
+</section>

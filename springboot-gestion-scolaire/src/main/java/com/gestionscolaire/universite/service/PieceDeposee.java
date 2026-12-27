@@ -4,11 +4,15 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.fichier.SignatureFichier;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -18,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Contrôle et range un document envoyé : PDF ou photo de 5 Mo au plus, ou manuscrit. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class PieceDeposee {
@@ -36,6 +41,20 @@ class PieceDeposee {
     /** Chemin du fichier rangé. */
     String ranger(String dossier, MultipartFile fichier) {
         return ranger(dossier, fichier, 5, EXTENSIONS.keySet(), "PDF, JPEG ou PNG uniquement");
+    }
+
+    /** Le fichier disparaît seulement si la transaction en cours est bien enregistrée. */
+    void effacer(String chemin) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    Files.deleteIfExists(storageService.resoudre(chemin));
+                } catch (IOException e) {
+                    log.warn("Fichier non effacé : {}", chemin, e);
+                }
+            }
+        });
     }
 
     /** Un manuscrit ou un livre numérique : PDF seulement, plus lourd qu'une pièce de dossier. */

@@ -1,0 +1,42 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Archivage</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Étudiants</li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as d) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h6 class="mb-0 me-auto">Dossiers à archiver</h6>
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="!choix.size || envoi" (click)="archiver()">Archiver{{ choix.size ? ' (' + choix.size + ')' : '' }}</button>
+        </div>
+        <p class="text-muted">Sans activité depuis plus de {{ d.conservationAnnees }} {{ d.conservationAnnees > 1 ? 'ans' : 'an' }}. Cette durée se règle sur la page « Étudiants ».</p>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>@if (d.echus.length) { <input type="checkbox" class="case-ligne" [checked]="tous" (change)="toutBasculer()" aria-label="Tout choisir"> }</th><th>Étudiant</th><th>Dernière activité</th></tr></thead>
+            <tbody>
+              @for (e of d.echus; track e.eleveId) {
+                <tr>
+                  <td><input type="checkbox" class="case-ligne" [checked]="choix.has(e.eleveId)" (change)="basculer(e.eleveId)" [attr.aria-label]="'Choisir ' + e.nom + ' ' + e.prenom"></td>
+                  <td><a [routerLink]="['/universite/etudiants', e.eleveId]">{{ e.nom }} {{ e.prenom }}</a><br><small class="text-muted">{{ e.matricule }}</small></td>
+                  <td>{{ e.derniereActivite | date: 'dd/MM/yyyy' }}</td>
+                </tr>
+              } @empty { <tr><td colspan="3" class="text-center text-muted py-4">Aucun dossier à archiver.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="carte-arrondie">
+        <h6>Dossiers archivés</h6>
+        <ul class="liste-taches">
+          @for (a of d.archives; track a.eleveId) {
+            <li><span><a [routerLink]="['/universite/etudiants', a.eleveId]">{{ a.nom }} {{ a.prenom }}</a><br><small class="text-muted">{{ a.matricule }}, archivé le {{ a.archiveLe | date: 'dd/MM/yyyy' }}{{ a.archivePar ? ' par ' + a.archivePar : '' }}</small></span>
+              <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="rouvrir(a.eleveId, a.prenom + ' ' + a.nom)">Rouvrir</button></li>
+          } @empty { <li class="text-muted">Aucun dossier archivé.</li> }
+        </ul>
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

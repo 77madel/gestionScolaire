@@ -37,7 +37,8 @@ public enum Droit {
     MAQUETTES_GERER("Maquettes LMD", "Composer les maquettes", Defaut.PEDAGOGIE, "POST|PUT|DELETE /api/universite/maquettes/**"),
 
     INSCRIPTIONS_VOIR("Inscriptions", "Voir les inscriptions", Defaut.LES_DEUX,
-            "GET /api/universite/inscriptions/**", "GET /api/universite/reinscriptions/**", "GET /api/universite/imports/**"),
+            "GET /api/universite/inscriptions/**", "GET /api/universite/reinscriptions/**", "GET /api/universite/imports/**",
+            "GET /api/universite/dossiers", "GET /api/universite/dossiers/*"),
     CARTES_VOIR("Inscriptions", "Voir les cartes d'étudiant", Defaut.LES_DEUX, "GET /api/universite/cartes/**"),
     DEPARTS_VOIR("Inscriptions", "Voir les sorties et les suspensions", Defaut.LES_DEUX, "GET /api/universite/departs/**"),
     INSCRIPTIONS_DEROGER("Inscriptions", "Accorder une dérogation, annuler une inscription ou un import", Defaut.PERSONNE,
@@ -53,7 +54,7 @@ public enum Droit {
     PAIEMENTS_ANNULER("Frais et paiements", "Annuler un paiement", Defaut.PERSONNE, List.of(INSCRIPTIONS_VOIR),
             "POST /api/universite/inscriptions/*/versements/*/annuler"),
     MOBILES_RAPPROCHER("Frais et paiements", "Rapprocher les paiements mobiles", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "GET|POST /api/universite/finances/mobiles/**"),
-    FINANCES_VOIR("Frais et paiements", "Voir les paiements, les impayés et les caisses", Defaut.SCOLARITE, "GET /api/universite/finances/**"),
+    FINANCES_VOIR("Frais et paiements", "Voir les paiements, les impayés et les caisses", Defaut.SCOLARITE, "GET /api/universite/finances/**", "GET /api/universite/dossiers/*/paiements"),
     PAIEMENTS_ENCAISSER("Frais et paiements", "Encaisser et tenir une caisse", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR, FINANCES_VOIR),
             "POST /api/universite/inscriptions/*/versements", "POST /api/universite/inscriptions/*/avance", "POST /api/universite/finances/caisse",
             "POST /api/universite/finances/caisses/*/fermer"),
@@ -71,7 +72,14 @@ public enum Droit {
     DEPARTS_DECIDER("Inscriptions", "Exclure ou réintégrer un étudiant", Defaut.PERSONNE, List.of(DEPARTS_VOIR), "POST /api/universite/departs/*/retour"),
     DEPARTS_GERER("Inscriptions", "Enregistrer une sortie ou une suspension", Defaut.SCOLARITE, List.of(DEPARTS_VOIR), "POST /api/universite/departs"),
     ETUDIANTS_MODIFIER("Inscriptions", "Modifier la fiche d'un étudiant", Defaut.SCOLARITE,
+            "GET|POST|PUT /api/universite/dossiers/{id}/{partie:pieces|identite|contacts|compte|historique}/**", "GET|PUT|DELETE /api/universite/pieces-etudiant/**",
             "POST|PUT|DELETE /api/eleves/**", "POST|PUT|DELETE /api/tuteurs/**", "POST|DELETE /api/pieces-justificatives/**", "GET /api/eleves/supprimes"),
+
+    SANCTIONS_GERER("Inscriptions", "Lire et saisir les sanctions disciplinaires", Defaut.PERSONNE, List.of(INSCRIPTIONS_VOIR), "GET|POST /api/universite/sanctions/**"),
+    DOUBLONS_SIGNALER("Inscriptions", "Signaler deux dossiers en double", Defaut.SCOLARITE, "GET /api/universite/doublons", "POST /api/universite/doublons"),
+    DOUBLONS_DECIDER("Inscriptions", "Réunir ou séparer deux dossiers en double", Defaut.PERSONNE, List.of(DOUBLONS_SIGNALER),
+            "POST /api/universite/doublons/*/valider", "POST /api/universite/doublons/*/refuser", "POST /api/universite/doublons/*/separer"),
+    DOSSIERS_ARCHIVER("Inscriptions", "Archiver les dossiers arrivés à l'échéance", Defaut.PERSONNE, "GET|POST|DELETE /api/universite/archives/**"),
 
     DEMANDES_TRAITER("Demandes et réclamations", "Répondre aux demandes de son service", Defaut.LES_DEUX,
             "GET /api/universite/demandes", "POST|GET /api/universite/demandes/*/*"),
@@ -123,11 +131,11 @@ public enum Droit {
             "POST|PUT|DELETE /api/universite/evaluations/{partie:cours|epreuves}/**"),
 
     JURYS_ROUVRIR("Jurys et diplômes", "Rouvrir un jury ou des notes verrouillées", Defaut.PERSONNE, "POST /api/universite/jurys/*/rouvrir"),
-    JURYS_VOIR("Jurys et diplômes", "Voir les jurys et éditer les relevés", Defaut.LES_DEUX, "GET /api/universite/jurys", "POST /api/universite/releves"),
+    JURYS_VOIR("Jurys et diplômes", "Voir les jurys et éditer les relevés", Defaut.LES_DEUX, "GET /api/universite/jurys", "POST /api/universite/releves", "GET /api/universite/dossiers/*/resultats"),
     JURYS_CONSTITUER("Jurys et diplômes", "Constituer les jurys et publier les résultats", Defaut.PEDAGOGIE, List.of(JURYS_VOIR),
             "PUT /api/universite/jurys", "POST /api/universite/jurys/*/publier"),
     DIPLOMES_VOIR("Jurys et diplômes", "Voir les diplômés et le registre", Defaut.LES_DEUX,
-            "GET /api/universite/diplomes/{partie:parametres|candidats|registre}/**", "GET /api/universite/diplomes/modeles/fonds/**"),
+            "GET /api/universite/diplomes/{partie:parametres|candidats|registre}/**", "GET /api/universite/diplomes/modeles/fonds/**", "GET /api/universite/dossiers/*/documents"),
     DIPLOMES_ANNULER("Jurys et diplômes", "Annuler un document officiel", Defaut.PERSONNE, List.of(DIPLOMES_VOIR), "POST /api/universite/diplomes/documents/*/annuler"),
     DIPLOMES_EDITER("Jurys et diplômes", "Éditer et remettre attestations et diplômes", Defaut.SCOLARITE, List.of(DIPLOMES_VOIR),
             "POST /api/universite/diplomes/documents/**", "PUT /api/universite/diplomes/quitus"),
@@ -146,7 +154,7 @@ public enum Droit {
     public static final Set<Role> BASES = Set.of(Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE);
 
     /** Portent sur toute l'université : un compte limité à une faculté, un département ou une formation ne les a jamais. */
-    public static final Set<Droit> TOUTE_UNIVERSITE = Collections.unmodifiableSet(EnumSet.of(STRUCTURE_GERER, ANNEES_OUVRIR, ANNEES_GERER, MOBILES_RAPPROCHER, DEPENSES_GERER, BIBLIOTHEQUE_GERER,
+    public static final Set<Droit> TOUTE_UNIVERSITE = Collections.unmodifiableSet(EnumSet.of(STRUCTURE_GERER, ANNEES_OUVRIR, ANNEES_GERER, DOUBLONS_DECIDER, DOUBLONS_SIGNALER, DOSSIERS_ARCHIVER, MOBILES_RAPPROCHER, DEPENSES_GERER, BIBLIOTHEQUE_GERER,
             ENSEIGNANTS_GERER, CONTRATS_GERER, ETATS_ANNULER, ETATS_PAYER, SALLES_GERER, FERIES_GERER, ETATS_TUTELLE_GERER, JOURNAL_VOIR, VITRINE_GERER));
 
     private final String module;

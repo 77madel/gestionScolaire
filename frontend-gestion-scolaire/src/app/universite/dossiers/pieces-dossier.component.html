@@ -1,0 +1,39 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (modifiable) {
+  <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="deposer(f, champ)">
+    <h6>Ajouter une pièce</h6>
+    <div class="row">
+      <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Pièce *</label><input id="libelle" name="libelle" class="form-control" [(ngModel)]="libelle" required maxlength="100" pattern=".*\S.*" placeholder="Exemple : carte d'identité">
+        @if (remplace) { <small class="text-muted">Elle remplacera la pièce du même nom, qui restera au dossier.</small> }</div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="jusquAu">Valable jusqu'au</label><input id="jusquAu" name="jusquAu" type="date" class="form-control" [(ngModel)]="jusquAu"><small class="text-muted">Laissez vide si elle n'expire pas.</small></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="fichier">Fichier (PDF ou photo) *</label><input #champ id="fichier" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="fichier = champ.files?.[0] ?? null"></div>
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !fichier || envoi">Ajouter</button>
+  </form>
+}
+<div class="carte-arrondie">
+  <div class="table-responsive">
+    <table class="table table-universite align-middle mb-0">
+      <thead><tr><th>Pièce</th><th>Valable jusqu'au</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        @for (p of pieces; track p.id) {
+          <tr [class.ligne-archivee]="p.etat === 'REMPLACEE'">
+            <td>{{ p.libelle }}<br><small class="text-muted">{{ p.candidature ? "Déposée à l'admission" : 'Ajoutée' }} le {{ p.deposeeLe | date: 'dd/MM/yyyy' }}{{ p.deposeePar && !p.candidature ? ' par ' + p.deposeePar : '' }}</small></td>
+            <td>@if (modifiee === p.id) {
+                <div class="d-flex flex-wrap gap-2"><input type="date" class="form-control w-auto" [(ngModel)]="nouvelleDate" aria-label="Valable jusqu'au">
+                  <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="enregistrerDate()">Enregistrer</button><button type="button" class="btn-pill btn-pill--contour" (click)="modifiee = ''">Annuler</button></div>
+              } @else { {{ p.valableJusquAu | date: 'dd/MM/yyyy' }} }</td>
+            <td><span [class]="etats[p.etat].badge">{{ etats[p.etat].libelle }}</span></td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn-icone" title="Télécharger" (click)="service.telechargerPiece(eleveId, p.id, p.nomFichier)"><i-feather name="download" class="icon-16"></i-feather></button>
+              @if (modifiable && !p.candidature) {
+                @if (p.etat !== 'REMPLACEE') { <button type="button" class="btn-icone" title="Changer la date" (click)="modifier(p)"><i-feather name="calendar" class="icon-16"></i-feather></button> }
+                <button type="button" class="btn-icone" title="Retirer" [disabled]="envoi" (click)="retirer(p)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+              }
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="4" class="text-center text-muted py-4">@if (pieces) { Aucune pièce. } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>

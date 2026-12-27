@@ -393,7 +393,11 @@ public class DiplomeService {
 
     @Transactional(readOnly = true)
     public List<MonDocumentDto> miens() {
-        return documentRepository.findByEleveIdInAndEtat(List.of(justificatifService.etudiantConnecte().getId()), EtatDocument.VALIDE).stream()
+        return documentsDe(justificatifService.etudiantConnecte().getId());
+    }
+
+    List<MonDocumentDto> documentsDe(UUID eleveId) {
+        return documentRepository.findByEleveIdInAndEtat(List.of(eleveId), EtatDocument.VALIDE).stream()
                 .sorted(Comparator.comparing(DocumentOfficiel::getEmisLe).reversed()).map(d -> {
                     ContenuDocument c = lire(d);
                     return new MonDocumentDto(d.getType(), d.getNumero(), c.diplome(), c.annee(), d.getEmisLe(), d.getRemisLe());

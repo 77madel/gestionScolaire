@@ -33,15 +33,10 @@ import com.gestionscolaire.universite.web.ScolariteDto.DoublonDto;
 import com.gestionscolaire.universite.web.ScolariteDto.PieceDemandeeDto;
 import com.gestionscolaire.universite.web.ScolariteDto.PieceDeposeeDto;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -56,7 +51,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Campagnes, candidatures saisies au guichet, pièces et décisions (EF-ADM-01 à 07 et 10). */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -271,7 +265,7 @@ public class AdmissionService {
         CandidaturePiece depot = depotRepository.findByCandidatureIdAndPieceId(id, pieceId)
                 .orElseGet(() -> CandidaturePiece.builder().candidatureId(id).pieceId(pieceId).build());
         if (depot.getFichier() != null) {
-            supprimerApresValidation(depot.getFichier());
+            pieceDeposee.effacer(depot.getFichier());
         }
         depot.setFichier(chemin);
         depot.setNomFichier(PieceDeposee.nomAffichable(fichier.getOriginalFilename(), piece.getIntitule()));
@@ -280,20 +274,6 @@ public class AdmissionService {
         depotRepository.save(depot);
         contexte.tracer("DEPOT_PIECE", "Candidature", id, null, piece.getIntitule());
         return toDto(candidature);
-    }
-
-    /** Le fichier remplacé disparaît seulement si le remplacement est bien enregistré. */
-    private void supprimerApresValidation(String chemin) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    Files.deleteIfExists(storageService.resoudre(chemin));
-                } catch (IOException e) {
-                    log.warn("Pièce remplacée non effacée : {}", chemin, e);
-                }
-            }
-        });
     }
 
     public CandidatureDto controlerPiece(UUID id, UUID pieceId, ControlePieceDto dto) {

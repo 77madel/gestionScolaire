@@ -147,6 +147,7 @@ public class DepartService {
             throw new RegleGestionException("La date de retour se place entre le " + depart.getDateEffet().format(DATE) + " et aujourd'hui.");
         }
         Eleve eleve = eleveService.findById(depart.getEleveId());
+        situationService.exigerNonArchive(eleve);
         depart.setDateRetour(dto.date());
         depart.setRetourDecision(dto.decision().trim());
         depart.setRetourParId(contexte.utilisateurId());
