@@ -4,7 +4,7 @@ import { Role } from '../../core/models/api/enums';
 import { AuthService } from '../../core/service/auth.service';
 import { of } from 'rxjs';
 import { providersDeTest } from '../../../testing/providers-de-test';
-import { menuUniversite } from '../menu-universite';
+import { MENU_UNIVERSITE, menuUniversite } from '../menu-universite';
 import { DroitsComponent } from './droits.component';
 import { Droit, DroitDto, DroitsDto, basculer } from './droits.model';
 import { DroitsService } from './droits.service';
@@ -39,7 +39,12 @@ describe('Droits réglables', () => {
     expect(chemins).not.toContain('/universite/etats-vacation');
     expect(chemins).not.toContain('/universite/droits');
     expect(menu.map((m) => m.title)).not.toContain('STAGES ET MÉMOIRES');
-    expect(menuUniversite(Role.SECRETARIAT, () => true).map((m) => m.path)).not.toContain('/ecole/utilisateurs');
+    expect(menu.map((m) => m.title)).toEqual(['UNIVERSITÉ', 'Tableau de bord', 'FINANCES', 'Paiements et impayés', 'Caisse', 'Bourses et remises', 'Paiements mobiles', 'Export comptable']);
+    const tous = menuUniversite(Role.SECRETARIAT, () => true).map((m) => m.path);
+    expect(tous).not.toContain('/ecole/utilisateurs');
+    expect(MENU_UNIVERSITE.map((m) => m.path).filter((p) => p && !tous.includes(p))).withContext('réservés à la direction').toEqual([
+      '/universite/regles-evaluation', '/universite/reglages-finances', '/ecole/utilisateurs', '/universite/droits', '/universite/securite', '/universite/sessions',
+    ]);
     expect(menuUniversite(Role.ADMINISTRATEUR, () => true).map((m) => m.path)).toContain('/universite/droits');
   });
 

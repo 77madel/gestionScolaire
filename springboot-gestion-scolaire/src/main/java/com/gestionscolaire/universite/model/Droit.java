@@ -35,9 +35,10 @@ public enum Droit {
             "POST /api/universite/maquettes/*/regles"),
     MAQUETTES_GERER("Maquettes LMD", "Composer les maquettes", Defaut.PEDAGOGIE, "POST|PUT|DELETE /api/universite/maquettes/**"),
 
-    INSCRIPTIONS_VOIR("Inscriptions", "Voir les inscriptions, les cartes et les sorties", Defaut.LES_DEUX,
-            "GET /api/universite/inscriptions/**", "GET /api/universite/reinscriptions/**", "GET /api/universite/departs/**",
-            "GET /api/universite/cartes/**", "GET /api/universite/imports/**"),
+    INSCRIPTIONS_VOIR("Inscriptions", "Voir les inscriptions", Defaut.LES_DEUX,
+            "GET /api/universite/inscriptions/**", "GET /api/universite/reinscriptions/**", "GET /api/universite/imports/**"),
+    CARTES_VOIR("Inscriptions", "Voir les cartes d'étudiant", Defaut.LES_DEUX, "GET /api/universite/cartes/**"),
+    DEPARTS_VOIR("Inscriptions", "Voir les sorties et les suspensions", Defaut.LES_DEUX, "GET /api/universite/departs/**"),
     INSCRIPTIONS_DEROGER("Inscriptions", "Accorder une dérogation, annuler une inscription ou un import", Defaut.PERSONNE,
             "POST /api/universite/inscriptions/*/derogation", "POST /api/universite/inscriptions/*/annuler", "POST /api/universite/imports/*/annuler"),
 
@@ -63,9 +64,9 @@ public enum Droit {
 
     INSCRIPTIONS_GERER("Inscriptions", "Inscrire et valider les inscriptions", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR),
             "POST|PUT /api/universite/inscriptions/**", "POST|DELETE /api/universite/reinscriptions/**", "POST /api/universite/imports/inscriptions"),
-    CARTES_GERER("Inscriptions", "Imprimer les cartes d'étudiant", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "POST /api/universite/cartes/**"),
-    DEPARTS_DECIDER("Inscriptions", "Exclure ou réintégrer un étudiant", Defaut.PERSONNE, List.of(INSCRIPTIONS_VOIR), "POST /api/universite/departs/*/retour"),
-    DEPARTS_GERER("Inscriptions", "Enregistrer une sortie ou une suspension", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "POST /api/universite/departs"),
+    CARTES_GERER("Inscriptions", "Imprimer les cartes d'étudiant", Defaut.SCOLARITE, List.of(CARTES_VOIR), "POST /api/universite/cartes/**"),
+    DEPARTS_DECIDER("Inscriptions", "Exclure ou réintégrer un étudiant", Defaut.PERSONNE, List.of(DEPARTS_VOIR), "POST /api/universite/departs/*/retour"),
+    DEPARTS_GERER("Inscriptions", "Enregistrer une sortie ou une suspension", Defaut.SCOLARITE, List.of(DEPARTS_VOIR), "POST /api/universite/departs"),
     ETUDIANTS_MODIFIER("Inscriptions", "Modifier la fiche d'un étudiant", Defaut.SCOLARITE,
             "POST|PUT|DELETE /api/eleves/**", "POST|PUT|DELETE /api/tuteurs/**", "POST|DELETE /api/pieces-justificatives/**", "GET /api/eleves/supprimes"),
 
@@ -132,7 +133,8 @@ public enum Droit {
 
     STATISTIQUES_VOIR("Pilotage", "Voir les statistiques", Defaut.LES_DEUX, "GET /api/universite/statistiques/**"),
     ETATS_TUTELLE_GERER("Pilotage", "Composer les états de la tutelle", Defaut.SCOLARITE, List.of(STATISTIQUES_VOIR), "POST|PUT|DELETE /api/universite/statistiques/etats/**"),
-    JOURNAL_VOIR("Pilotage", "Lire le journal des actions", Defaut.PERSONNE, "GET /api/universite/securite/journal/**");
+    JOURNAL_VOIR("Pilotage", "Lire le journal des actions", Defaut.PERSONNE, "GET /api/universite/securite/journal/**"),
+    VITRINE_GERER("Pilotage", "Modifier le site vitrine", Defaut.SCOLARITE, "POST|PUT|DELETE /api/vitrine/**", "PUT /api/etablissement/*/vitrine");
 
     /** Rôles de base, dont une université règle les droits. */
     public static final Set<Role> BASES = Set.of(Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE);

@@ -122,7 +122,7 @@ describe('Espace université', () => {
     });
   });
 
-  it('le tableau de bord liste ce qui reste à faire', () => {
+  function tableauDeBord(role: Role): HTMLElement {
     const donnees: TableauBordUniversiteDto = {
       universite: 'Université C', anneeAcademique: '2026-2027', etudiantsActifs: 1200, enseignants: 80, facultes: 2,
       departements: 5, formations: 1, maquettesValidees: 0, maquettesBrouillon: 0,
@@ -131,14 +131,25 @@ describe('Espace université', () => {
     };
     TestBed.configureTestingModule({
       imports: [TableauDeBordUniversiteComponent],
-      providers: [...providersDeTest, { provide: UniversiteService, useValue: { tableauBord: () => of(donnees) } }],
+      providers: [...providersDeTest, { provide: UniversiteService, useValue: { tableauBord: () => of(donnees) } }, { provide: AuthService, useValue: session(role) }],
     });
     const fixture = TestBed.createComponent(TableauDeBordUniversiteComponent);
     fixture.detectChanges();
-    const texte = (fixture.nativeElement as HTMLElement).textContent;
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('le tableau de bord liste ce qui reste à faire', () => {
+    const texte = tableauDeBord(Role.ADMINISTRATEUR).textContent;
     expect(texte).toContain('1200');
     expect(texte).toContain('4 carte(s) d\'étudiant à imprimer');
     expect(texte).toContain("Licence en informatique n'a pas encore de maquette validée");
+  });
+
+  it('sans droit, le tableau de bord ne mène à aucun écran', () => {
+    const page = tableauDeBord(Role.SECRETARIAT);
+    expect(page.textContent).toContain('1200');
+    expect(page.textContent).toContain('Rien en attente');
+    expect(page.querySelectorAll('.section-body a').length).toBe(0);
   });
 
   describe('maquette', () => {

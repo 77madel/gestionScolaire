@@ -9,6 +9,8 @@ export type Droit =
   | 'MAQUETTES_VALIDER'
   | 'MAQUETTES_GERER'
   | 'INSCRIPTIONS_VOIR'
+  | 'CARTES_VOIR'
+  | 'DEPARTS_VOIR'
   | 'INSCRIPTIONS_DEROGER'
   | 'ADMISSIONS_VOIR'
   | 'ADMISSIONS_DECIDER'
@@ -60,7 +62,8 @@ export type Droit =
   | 'SEMESTRES_RECONNAITRE'
   | 'STATISTIQUES_VOIR'
   | 'ETATS_TUTELLE_GERER'
-  | 'JOURNAL_VOIR';
+  | 'JOURNAL_VOIR'
+  | 'VITRINE_GERER';
 
 export interface DroitDto {
   code: Droit;

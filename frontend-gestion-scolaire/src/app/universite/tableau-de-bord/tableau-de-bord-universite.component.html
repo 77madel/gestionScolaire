@@ -17,7 +17,12 @@
       <div class="row">
         @for (carte of cartes; track carte.titre) {
           <div class="col-xl-4 col-md-6 mb-3">
-            <a class="kpi-carte text-decoration-none" [routerLink]="carte.lien">
+            @if (ouvert(carte.lien)) {
+              <a class="kpi-carte text-decoration-none" [routerLink]="carte.lien"><ng-container [ngTemplateOutlet]="contenu"></ng-container></a>
+            } @else {
+              <div class="kpi-carte"><ng-container [ngTemplateOutlet]="contenu"></ng-container></div>
+            }
+            <ng-template #contenu>
               <div class="kpi-carte__icone" [style.background]="carte.fond" [style.color]="carte.couleur">
                 <i-feather [name]="carte.icone" class="icon-22"></i-feather>
               </div>
@@ -25,7 +30,7 @@
                 <div class="kpi-carte__valeur">{{ carte.valeur }}</div>
                 <div class="kpi-carte__titre">{{ carte.titre }}</div>
               </div>
-            </a>
+            </ng-template>
           </div>
         }
       </div>
@@ -35,40 +40,10 @@
           <div class="carte-arrondie h-100">
             <h6 class="mb-3">À faire</h6>
             <ul class="liste-taches">
-              @if (!donnees.facultes) {
-                <li><span>Créer la première faculté, institut ou école</span>
-                  <a routerLink="/universite/structure" class="btn-pill btn-pill--contour">Commencer</a></li>
-              } @else if (!donnees.formations) {
-                <li><span>Créer la première formation</span>
-                  <a routerLink="/universite/formations" class="btn-pill btn-pill--contour">Continuer</a></li>
-              }
-              @if (!donnees.anneeAcademique) {
-                <li><span>Ouvrir une année académique</span>
-                  <a routerLink="/universite/annees" class="btn-pill btn-pill--contour">Ouvrir</a></li>
-              }
-              @if (donnees.candidaturesAExaminer) {
-                <li><span><strong>{{ donnees.candidaturesAExaminer }}</strong> candidature(s) à examiner</span>
-                  <a routerLink="/universite/admissions" class="btn-pill btn-pill--contour">Voir</a></li>
-              }
-              @if (donnees.inscriptionsEnAttente) {
-                <li><span><strong>{{ donnees.inscriptionsEnAttente }}</strong> inscription(s) à valider</span>
-                  <a routerLink="/universite/inscriptions" class="btn-pill btn-pill--contour">Voir</a></li>
-              }
-              @if (donnees.cartesAImprimer) {
-                <li><span><strong>{{ donnees.cartesAImprimer }}</strong> carte(s) d'étudiant à imprimer</span>
-                  <a routerLink="/universite/cartes" class="btn-pill btn-pill--contour">Voir</a></li>
-              }
-              @for (m of donnees.maquettesAValider; track m.id) {
-                <li><span>Maquette à valider : <strong>{{ m.formationIntitule }}</strong>, version {{ m.version }} ({{ m.promotion }})</span>
-                  <a [routerLink]="['/universite/maquettes', m.id]" class="btn-pill btn-pill--contour">Voir</a></li>
-              }
-              @for (f of formationsSansMaquette; track f.id) {
-                <li><span><strong>{{ f.intitule }}</strong> n'a pas encore de maquette validée</span>
-                  <a routerLink="/universite/maquettes" [queryParams]="{ formation: f.id }" class="btn-pill btn-pill--contour">Maquettes</a></li>
-              }
-              @if (donnees.formations && donnees.anneeAcademique && !donnees.maquettesAValider.length && !donnees.formationsSansMaquetteValidee.length && !donnees.candidaturesAExaminer && !donnees.inscriptionsEnAttente && !donnees.cartesAImprimer) {
-                <li class="text-muted">Rien en attente.</li>
-              }
+              @for (t of taches; track $index) {
+                <li><span>@if (t.debut) { <strong>{{ t.debut }}</strong> } {{ t.texte }}</span>
+                  <a [routerLink]="t.lien" [queryParams]="t.filtre" class="btn-pill btn-pill--contour">{{ t.bouton }}</a></li>
+              } @empty { <li class="text-muted">Rien en attente.</li> }
             </ul>
           </div>
         </div>

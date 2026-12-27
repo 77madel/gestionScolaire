@@ -12,41 +12,53 @@ function lien(path: string, title: string, icon: string): RouteInfo {
 
 const COURS = '/universite/cours';
 
-/** Droit sans lequel l'écran resterait vide. Les écrans absents d'ici s'ouvrent à tout le personnel. */
-const DROIT_DE: Record<string, Droit> = {
-  '/universite/statistiques': 'STATISTIQUES_VOIR',
-  '/universite/admissions': 'ADMISSIONS_VOIR',
-  '/universite/inscriptions': 'INSCRIPTIONS_VOIR',
-  '/universite/cartes': 'INSCRIPTIONS_VOIR',
-  '/universite/departs': 'INSCRIPTIONS_VOIR',
-  '/universite/demandes': 'DEMANDES_TRAITER',
-  '/universite/stages': 'STAGES_VOIR',
-  '/universite/memoires': 'MEMOIRES_VOIR',
-  '/universite/prets': 'BIBLIOTHEQUE_GERER',
-  '/universite/vacations': 'VACATIONS_VOIR',
-  '/universite/heures': 'VACATIONS_VOIR',
-  '/universite/avis': 'ENQUETES_GERER',
-  [COURS]: 'COURS_VOIR',
-  '/ecole/appel': 'PRESENCES_VOIR',
-  '/universite/assiduite': 'PRESENCES_VOIR',
-  '/universite/justificatifs': 'PRESENCES_VOIR',
-  '/ecole/evaluations': 'NOTES_VOIR',
-  '/universite/examens': 'EXAMENS_GERER',
-  '/universite/moyennes': 'NOTES_VOIR',
-  '/universite/corrections': 'NOTES_VOIR',
-  '/universite/jurys': 'JURYS_VOIR',
-  '/universite/diplomes': 'DIPLOMES_VOIR',
-  '/universite/finances': 'FINANCES_VOIR',
-  '/universite/caisse': 'FINANCES_VOIR',
-  '/universite/remises': 'FINANCES_VOIR',
-  '/universite/paiements-mobiles': 'FINANCES_VOIR',
-  '/universite/encaissements': 'FINANCES_VOIR',
-  '/universite/reglages-finances': 'FINANCES_VOIR',
-  '/universite/etats-vacation': 'ETATS_PAYER',
-  '/ecole/depenses': 'DEPENSES_GERER',
-  '/universite/journal': 'JOURNAL_VOIR',
+/** Droits dont un seul suffit pour voir l'onglet. Un onglet absent d'ici n'est montré qu'à la direction. */
+const DROITS_DE: Record<string, Droit[]> = {
+  '/universite/statistiques': ['STATISTIQUES_VOIR'],
+  '/universite/structure': ['STRUCTURE_GERER'],
+  '/universite/formations': ['STRUCTURE_GERER', 'MAQUETTES_GERER', 'MAQUETTES_VALIDER'],
+  '/universite/maquettes': ['MAQUETTES_GERER', 'MAQUETTES_VALIDER'],
+  '/universite/annees': ['ANNEES_GERER', 'ANNEES_OUVRIR'],
+  '/universite/admissions': ['ADMISSIONS_VOIR'],
+  '/universite/inscriptions': ['INSCRIPTIONS_VOIR'],
+  '/ecole/eleves': ['INSCRIPTIONS_VOIR', 'ETUDIANTS_MODIFIER'],
+  '/universite/groupes': ['GROUPES_GERER'],
+  '/universite/cartes': ['CARTES_VOIR'],
+  '/universite/departs': ['DEPARTS_VOIR'],
+  '/universite/demandes': ['DEMANDES_TRAITER'],
+  '/universite/stages': ['STAGES_VOIR'],
+  '/universite/memoires': ['MEMOIRES_VOIR'],
+  '/universite/bibliotheque': ['BIBLIOTHEQUE_GERER'],
+  '/universite/prets': ['BIBLIOTHEQUE_GERER'],
+  '/ecole/enseignants': ['ENSEIGNANTS_GERER', 'CONTRATS_GERER'],
+  '/universite/affectations': ['AFFECTATIONS_GERER'],
+  '/universite/vacations': ['VACATIONS_VOIR'],
+  '/universite/heures': ['VACATIONS_VOIR'],
+  '/universite/avis': ['ENQUETES_GERER'],
+  '/ecole/salles': ['SALLES_GERER'],
+  '/universite/emploi-du-temps': ['PLANNING_GERER'],
+  '/universite/jours-feries': ['PLANNING_GERER'],
+  [COURS]: ['COURS_VOIR'],
+  '/ecole/appel': ['PRESENCES_VOIR'],
+  '/universite/assiduite': ['PRESENCES_VOIR'],
+  '/universite/justificatifs': ['PRESENCES_VOIR'],
+  '/ecole/evaluations': ['NOTES_VOIR'],
+  '/universite/examens': ['EXAMENS_GERER'],
+  '/universite/moyennes': ['NOTES_VOIR'],
+  '/universite/corrections': ['NOTES_VOIR'],
+  '/universite/jurys': ['JURYS_VOIR'],
+  '/universite/diplomes': ['DIPLOMES_VOIR'],
+  '/universite/finances': ['FINANCES_VOIR'],
+  '/universite/caisse': ['FINANCES_VOIR'],
+  '/universite/remises': ['FINANCES_VOIR'],
+  '/universite/paiements-mobiles': ['FINANCES_VOIR'],
+  '/universite/encaissements': ['FINANCES_VOIR'],
+  '/universite/etats-vacation': ['ETATS_PAYER'],
+  '/ecole/depenses': ['DEPENSES_GERER'],
+  '/ecole/vitrine': ['VITRINE_GERER'],
+  '/universite/journal': ['JOURNAL_VOIR'],
 };
-const DIRECTION_SEULE = ['/universite/securite', '/universite/sessions', '/universite/droits', '/ecole/utilisateurs'];
+const ACCUEIL = '/dashboard/main';
 
 /**
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
@@ -56,7 +68,7 @@ const DIRECTION_SEULE = ['/universite/securite', '/universite/sessions', '/unive
  */
 export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('UNIVERSITÉ'),
-  lien('/dashboard/main', 'Tableau de bord', 'monitor'),
+  lien(ACCUEIL, 'Tableau de bord', 'monitor'),
   lien('/universite/statistiques', 'Statistiques', 'bar-chart'),
   titre('STRUCTURE ACADÉMIQUE'),
   lien('/universite/structure', 'Facultés et départements', 'briefcase'),
@@ -116,9 +128,14 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/journal', 'Journal des actions', 'list'),
 ];
 
+/** L'onglet est-il ouvert à ce compte ? La direction les a tous. */
+export function ongletOuvert(chemin: string, role: Role | undefined, peut: (droit: Droit) => boolean): boolean {
+  return role === Role.ADMINISTRATEUR || chemin === ACCUEIL || !!DROITS_DE[chemin]?.some(peut);
+}
+
 /** Menu d'un compte du personnel, selon ses droits ; un groupe sans écran n'est pas montré. */
 export function menuUniversite(role: Role, peut: (droit: Droit) => boolean): RouteInfo[] {
-  return MENU_UNIVERSITE.filter((m) => (role === Role.ADMINISTRATEUR || !DIRECTION_SEULE.includes(m.path)) && (!DROIT_DE[m.path] || peut(DROIT_DE[m.path])))
+  return MENU_UNIVERSITE.filter((m) => m.groupTitle || ongletOuvert(m.path, role, peut))
     .filter((m, i, menu) => !m.groupTitle || (i + 1 < menu.length && !menu[i + 1].groupTitle));
 }
 
