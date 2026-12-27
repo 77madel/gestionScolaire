@@ -265,6 +265,10 @@ export class ScolariteService {
     return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/derogation`, { motif, echeance });
   }
 
+  changerNationalite(id: string, nationalite: string): Observable<InscriptionDto> {
+    return this.http.put<InscriptionDto>(`${this.base}/inscriptions/${id}/nationalite`, { nationalite });
+  }
+
   validerInscription(id: string): Observable<InscriptionDto> {
     return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/valider`, null);
   }

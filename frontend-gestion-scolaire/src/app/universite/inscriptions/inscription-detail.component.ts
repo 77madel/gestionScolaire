@@ -28,6 +28,8 @@ export class InscriptionDetailComponent implements OnInit {
   inscription: InscriptionDto | null = null;
   erreur = '';
   derogation: { motif: string; echeance: string } | null = null;
+  /** Null quand on ne la modifie pas. */
+  nationalite: string | null = null;
   readonly jour = aujourdHui();
   readonly statuts = STATUTS_INSCRIPTION;
   readonly situations = SITUATIONS;
@@ -45,6 +47,7 @@ export class InscriptionDetailComponent implements OnInit {
           this.inscription = null;
           this.erreur = '';
           this.derogation = null;
+          this.nationalite = null;
           return this.scolarite.inscription(p.get('id') as string).pipe(
             catchError((e: Error) => {
               this.erreur = e.message;
@@ -76,6 +79,13 @@ export class InscriptionDetailComponent implements OnInit {
 
   enregistrerDerogation(i: InscriptionDto): void {
     if (this.derogation) this.executer(this.scolarite.accorderDerogation(i.id, this.derogation.motif, this.derogation.echeance));
+  }
+
+  enregistrerNationalite(i: InscriptionDto): void {
+    executer(this.scolarite.changerNationalite(i.id, this.nationalite!), (modifiee) => {
+      this.inscription = modifiee;
+      this.nationalite = null;
+    });
   }
 
   valider(i: InscriptionDto): void {

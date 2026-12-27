@@ -22,6 +22,7 @@ const ETATS_VACATION = '/universite/etats-vacation';
 export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('UNIVERSITÉ'),
   lien('/dashboard/main', 'Tableau de bord', 'monitor'),
+  lien('/universite/statistiques', 'Statistiques', 'bar-chart'),
   titre('STRUCTURE ACADÉMIQUE'),
   lien('/universite/structure', 'Facultés et départements', 'briefcase'),
   lien('/universite/formations', 'Formations', 'award'),

@@ -194,7 +194,7 @@ final class DocumentFinance {
         };
     }
 
-    private static String remise(TypeRemise type) {
+    static String remise(TypeRemise type) {
         return switch (type) {
             case BOURSE -> "Bourse";
             case EXONERATION -> "Exonération";

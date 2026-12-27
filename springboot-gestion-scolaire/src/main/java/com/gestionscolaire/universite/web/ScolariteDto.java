@@ -213,6 +213,9 @@ public final class ScolariteDto {
                                  String valideePar, LocalDateTime valideeLe, String motifAnnulation,
                                  long avanceAilleurs, boolean echeancierPersonnel, List<EcheanceDto> echeances, List<OperationDto> versements, List<RemiseDto> remises,
                                  List<SemestreSuiviDto> semestres,
-                                 List<GroupeDto> groupes, Situation situation) {
+                                 List<GroupeDto> groupes, Situation situation, String nationalite) {
+    }
+
+    public record NationaliteDto(@Size(max = 60) String nationalite) {
     }
 }

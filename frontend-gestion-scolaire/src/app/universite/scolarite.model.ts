@@ -280,6 +280,7 @@ export interface InscriptionDto extends InscriptionResumeDto {
   remises: RemiseDto[];
   semestres: SemestreSuiviDto[];
   groupes: GroupeDto[];
+  nationalite: string | null;
 }
 
 type Etiquette = { libelle: string; badge: string };

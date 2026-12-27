@@ -88,6 +88,7 @@ public class InscriptionUniversitaireService {
     private final SecurityService securityService;
     private final EffetsJury effetsJury;
     private final CompteEtudiant compteEtudiant;
+    private final Nationalites nationalites;
     private final VueFinance vueFinance;
     private final ReglageFinanceService reglageFinance;
     private final ContexteUniversite contexte;
@@ -109,6 +110,15 @@ public class InscriptionUniversitaireService {
                     etats.get(i.getId()).compte(), situations.get(e.getId()));
         }).sorted(Comparator.comparing(InscriptionResumeDto::nom, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(InscriptionResumeDto::prenom, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    /** Elle suit l'étudiant d'une année à l'autre ; vide, celle de sa candidature revient. */
+    public InscriptionDto changerNationalite(UUID id, String nationalite) {
+        InscriptionUniversitaire i = inscription(id);
+        String avant = nationalites.de(List.of(i.getEleveId())).get(i.getEleveId());
+        nationalites.enregistrer(i.getEleveId(), nationalite);
+        contexte.tracer("MODIFICATION_NATIONALITE", "Eleve", i.getEleveId(), avant, AdmissionService.vide(nationalite));
+        return toDto(i);
     }
 
     @Transactional(readOnly = true)
@@ -182,7 +192,7 @@ public class InscriptionUniversitaireService {
     }
 
     /** Identité d'un étudiant repris d'un classeur, sans candidature. */
-    record NouvelEtudiant(String nom, String prenom, LocalDate dateNaissance, String lieuNaissance, Sexe sexe, String adresse) {
+    record NouvelEtudiant(String nom, String prenom, LocalDate dateNaissance, String lieuNaissance, Sexe sexe, String adresse, String nationalite) {
     }
 
     /** etudiant : null si le matricule désigne un étudiant connu ; nom et prénom servent alors à vérifier le matricule. */
@@ -235,6 +245,7 @@ public class InscriptionUniversitaireService {
         Eleve eleve = eleveService.create(Eleve.builder().nom(n.nom()).prenom(n.prenom()).dateNaissance(n.dateNaissance())
                 .lieuNaissance(n.lieuNaissance()).sexe(n.sexe()).adresse(n.adresse()).statutScolarite(StatutScolarite.ACTIF)
                 .statutDossier(StatutDossier.EN_ATTENTE).dateInscriptionInitiale(jour).build());
+        nationalites.enregistrer(eleve.getId(), n.nationalite());
         return creer(annee, formation, ligne.niveau(), eleve, null, TypeInscriptionUniversitaire.REPRISE, ligne.justification(),
                 maquetteEnVigueur(formation));
     }
@@ -510,6 +521,6 @@ public class InscriptionUniversitaireService {
                 i.getDerogationMotif(), i.getDerogationEcheance(), contexte.nomComplet(i.getDerogationParId()),
                 contexte.nomComplet(i.getValideeParId()), i.getValideeLe(), i.getMotifAnnulation(),
                 avanceAilleurs(i), echeanceRepository.existsByInscriptionId(i.getId()), etat.echeances(), vueFinance.operations(i.getId()), vueFinance.remises(i),
-                semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e));
+                semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e), nationalites.de(List.of(e.getId())).get(e.getId()));
     }
 }

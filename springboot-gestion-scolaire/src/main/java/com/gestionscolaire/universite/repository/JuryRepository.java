@@ -1,6 +1,7 @@
 package com.gestionscolaire.universite.repository;
 
 import com.gestionscolaire.universite.model.Jury;
+import com.gestionscolaire.universite.model.StatutJury;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -13,6 +14,8 @@ public interface JuryRepository extends JpaRepository<Jury, UUID> {
     Optional<Jury> findByAnneeIdAndFormationIdAndSemestreAndSession(UUID anneeId, UUID formationId, int semestre, int session);
 
     List<Jury> findByAnneeIdAndFormationIdAndSemestreOrderBySessionAsc(UUID anneeId, UUID formationId, int semestre);
+
+    List<Jury> findByAnneeIdAndStatut(UUID anneeId, StatutJury statut);
 
     List<Jury> findByFormationId(UUID formationId);
 

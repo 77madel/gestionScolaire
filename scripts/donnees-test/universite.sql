@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_enquete') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_modele_etat') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -670,6 +670,14 @@ BEGIN
     INSERT INTO univ_enquete_commentaire (etablissement_id, enquete_id, ec_code, enseignant_id, texte)
     SELECT univ, a.enquete_id, a.code, a.enseignant, x.texte FROM (SELECT DISTINCT enquete_id, code, enseignant, prof FROM d_avis WHERE enquete = 1) a
          JOIN (VALUES (1, 'Les exemples au tableau aident beaucoup.'), (1, 'Il faudrait plus d''exercices corrigés.'), (2, 'Le cours va un peu vite.')) AS x (prof, texte) USING (prof);
+    -- 21. Statistiques : nationalités (deux étudiants ne l'ont pas encore), heures d'ouverture et états de la tutelle. ----
+    INSERT INTO univ_etat_civil (eleve_id, etablissement_id, nationalite)
+    SELECT id, univ, CASE num % 11 WHEN 3 THEN 'Sénégalaise' WHEN 7 THEN 'Burkinabè' ELSE 'Malienne' END FROM d_etudiant WHERE num NOT IN (12, 34);
+    INSERT INTO univ_reglage_statistique (etablissement_id, ouverture, fermeture, creneau, jours) VALUES (univ, '08:00', '18:00', 120, '1,2,3,4,5,6');
+    INSERT INTO univ_modele_etat (etablissement_id, titre, entete, lignes, sous_lignes, colonnes, unite_id) VALUES
+        (univ, 'Étudiants par formation et par sexe', E'Ministère de l''enseignement supérieur\nService des statistiques', 'FORMATION', 'ANNEE_ETUDES', 'SEXE', NULL),
+        (univ, 'Étudiants par nationalité et par âge', NULL, 'NATIONALITE', NULL, 'AGE', NULL),
+        (univ, 'Étudiants de sciences et techniques', NULL, 'DEPARTEMENT', 'FORMATION', 'TYPE_INSCRIPTION', (SELECT id FROM univ_unite WHERE etablissement_id = univ AND code = 'FST'));
 END
 $demo$;
 
@@ -683,5 +691,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_devoir WHERE etablissement_id = e.id) || ' devoirs, '
        || (SELECT count(*) FROM univ_contrat WHERE etablissement_id = e.id) || ' contrats, ' || (SELECT count(*) FROM univ_heure_validee WHERE etablissement_id = e.id) || ' heures contrôlées, '
        || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation, '
-       || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes.' AS resultat
+       || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes, '
+       || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

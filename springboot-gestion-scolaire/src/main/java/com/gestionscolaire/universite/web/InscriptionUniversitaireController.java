@@ -57,6 +57,11 @@ public class InscriptionUniversitaireController {
         return inscriptionService.changerStatutTarif(id, dto.statut());
     }
 
+    @PutMapping("/inscriptions/{id}/nationalite")
+    public InscriptionDto changerNationalite(@PathVariable UUID id, @Valid @RequestBody NationaliteDto dto) {
+        return inscriptionService.changerNationalite(id, dto.nationalite());
+    }
+
     @PostMapping("/inscriptions/{id}/derogation")
     public InscriptionDto accorderDerogation(@PathVariable UUID id, @Valid @RequestBody DerogationDto dto) {
         return inscriptionService.accorderDerogation(id, dto);

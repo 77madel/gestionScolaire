@@ -62,6 +62,7 @@ public class ImportService {
     private static final String NAISSANCE = "Date de naissance";
     private static final String LIEU = "Lieu de naissance";
     private static final String SEXE = "Sexe";
+    private static final String NATIONALITE = "Nationalité";
     private static final String ADRESSE = "Adresse";
     private static final String TELEPHONE = "Téléphone";
     private static final String NUMERO_DIPLOME = "Numéro du diplôme";
@@ -70,10 +71,10 @@ public class ImportService {
     private static final String NIVEAU = "Année d'études";
     private static final String JUSTIFICATION = "Décision";
 
-    private static final List<String> COLONNES_CANDIDATS = List.of(NOM, PRENOM, NAISSANCE, LIEU, SEXE, "Nationalité", TELEPHONE,
+    private static final List<String> COLONNES_CANDIDATS = List.of(NOM, PRENOM, NAISSANCE, LIEU, SEXE, NATIONALITE, TELEPHONE,
             "E-mail", ADRESSE, "Diplôme", "Série", "Année du diplôme", "Mention", "Moyenne", NUMERO_DIPLOME,
             "Garant", "Lien du garant", "Téléphone du garant");
-    private static final List<String> COLONNES_INSCRIPTIONS = List.of(MATRICULE, NOM, PRENOM, NAISSANCE, LIEU, SEXE, ADRESSE,
+    private static final List<String> COLONNES_INSCRIPTIONS = List.of(MATRICULE, NOM, PRENOM, NAISSANCE, LIEU, SEXE, NATIONALITE, ADRESSE,
             FORMATION, NIVEAU, JUSTIFICATION);
 
     /** Titres de colonnes à montrer quand un champ de CandidatureSaisieDto est refusé. */
@@ -311,7 +312,7 @@ public class ImportService {
 
     private static CandidatureSaisieDto candidat(Ligne l) {
         return new CandidatureSaisieDto(l.obligatoire(NOM), l.obligatoire(PRENOM), l.date(NAISSANCE), l.texte(LIEU), sexe(l),
-                l.texte("Nationalité"), l.texte(TELEPHONE), l.texte("E-mail"), l.texte(ADRESSE), l.texte("Garant"), lien(l),
+                l.texte(NATIONALITE), l.texte(TELEPHONE), l.texte("E-mail"), l.texte(ADRESSE), l.texte("Garant"), lien(l),
                 l.texte("Téléphone du garant"), l.texte("Diplôme"), l.texte(NUMERO_DIPLOME), l.texte("Série"),
                 l.entier("Année du diplôme"), l.texte("Mention"), l.nombre("Moyenne"), null);
     }
@@ -321,9 +322,10 @@ public class ImportService {
         l.obligatoire(SEXE);
         String lieu = l.texte(LIEU);
         String adresse = l.texte(ADRESSE);
+        String nationalite = l.texte(NATIONALITE);
         return new InscriptionUniversitaireService.NouvelEtudiant(court(l.obligatoire(NOM), 100, NOM),
                 court(l.obligatoire(PRENOM), 100, PRENOM), l.date(NAISSANCE), lieu == null ? null : court(lieu, 100, LIEU), sexe(l),
-                adresse == null ? null : court(adresse, 255, ADRESSE));
+                adresse == null ? null : court(adresse, 255, ADRESSE), nationalite == null ? null : court(nationalite, 60, NATIONALITE));
     }
 
     private static Sexe sexe(Ligne l) {

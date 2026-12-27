@@ -280,6 +280,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/enquetes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/universite/enquetes/commentaires/*").hasRole(ADMIN)
                 .requestMatchers("/api/universite/enquetes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Statistiques : StatistiqueService réserve en plus les finances à la direction et à la scolarité.
+                .requestMatchers(HttpMethod.PUT, "/api/universite/statistiques/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/universite/statistiques/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/statistiques/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/mes-heures/**").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/vacations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/vacations/taux", "/api/universite/vacations/heures/approuver", "/api/universite/vacations/etats/*/annuler").hasRole(ADMIN)

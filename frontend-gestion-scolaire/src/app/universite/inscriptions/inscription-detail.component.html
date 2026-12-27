@@ -43,6 +43,17 @@
         </div>
         <p class="mb-1">{{ types[i.type] }} du {{ i.dateInscription | date: 'dd/MM/yyyy' }}, né(e) le {{ i.dateNaissance | date: 'dd/MM/yyyy' }}@if (i.telephone) {, téléphone {{ i.telephone }}}. Maquette de la promotion {{ i.promotionMaquette }}.
           @if (i.candidatureId) { <a [routerLink]="['/universite/candidatures', i.candidatureId]">Voir la candidature</a> }</p>
+        @if (nationalite === null) {
+          <p class="mb-1">Nationalité : {{ i.nationalite ?? 'non renseignée' }}.
+            @if (scolarite.peutGerer) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="nationalite = i.nationalite ?? ''">Modifier</button> }</p>
+        } @else {
+          <form class="d-flex flex-wrap align-items-end gap-2 mb-2" (ngSubmit)="enregistrerNationalite(i)">
+            <div><label class="form-label mb-0" for="nationalite">Nationalité</label>
+              <input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="nationalite" maxlength="60" placeholder="Malienne"></div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="nationalite = null">Annuler</button>
+          </form>
+        }
         @if (i.justification) { <p class="mb-1">Décision : {{ i.justification }}</p> }
         @if (i.valideeLe) { <p class="text-muted mb-1">Validée par {{ i.valideePar }} le {{ i.valideeLe | date: 'dd/MM/yyyy' }}.</p> }
         @if (i.motifAnnulation) { <p class="text-danger mb-0">Annulée : {{ i.motifAnnulation }}</p> }

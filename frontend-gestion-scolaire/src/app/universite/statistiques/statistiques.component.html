@@ -1,0 +1,51 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Statistiques</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/statistiques/etats">États de la tutelle</a></li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      @if (annee && domaine === 'SALLES') {
+        <label class="mb-0" for="du">Du</label>
+        <input id="du" type="date" class="form-control w-auto" [(ngModel)]="du" (ngModelChange)="charger()" [min]="annee.dateDebut" [max]="au">
+        <label class="mb-0" for="au">au</label>
+        <input id="au" type="date" class="form-control w-auto" [(ngModel)]="au" (ngModelChange)="charger()" [min]="du" [max]="annee.dateFin">
+        <a routerLink="/universite/statistiques/reglage">Heures d'ouverture</a>
+      }
+      @if (statistique) {
+        <div class="d-flex gap-2 ms-auto">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter(false)">PDF</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter(true)">Excel</button>
+        </div>
+      }
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Domaine">
+      @for (d of domaines; track d.code) {
+        <button type="button" class="btn-pill" [class.btn-pill--plein]="d.code === domaine" [class.btn-pill--contour]="d.code !== domaine" [attr.aria-pressed]="d.code === domaine" (click)="choisir(d.code)">{{ d.libelle }}</button>
+      }
+    </div>
+
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (statistique; as s) {
+      <div class="row">
+        @for (c of s.chiffres; track c.titre) {
+          <div class="col-md-6 col-xl mb-3">
+            <div class="carte-arrondie h-100">
+              <div class="text-muted">{{ c.titre }}</div>
+              <div class="h4 mb-1">{{ formater(c.valeur, c.format) }}</div>
+              @if (comparaison(c); as texte) { <div class="mb-1">{{ texte }}</div> }
+              <small class="text-muted">{{ c.definition }}</small>
+            </div>
+          </div>
+        }
+      </div>
+      @for (t of s.tableaux; track t.titre) { <app-tableau-statistique class="d-block mb-3" [tableau]="t"></app-tableau-statistique> }
+    } @else if (annee && !erreur) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    }
+  </div>
+</section>

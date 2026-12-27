@@ -1,6 +1,10 @@
 import { Route } from '@angular/router';
 import { Page404Component } from '../authentication/page404/page404.component';
 import { TableauDeBordUniversiteComponent } from './tableau-de-bord/tableau-de-bord-universite.component';
+import { EtatTutelleDetailComponent } from './statistiques/etat-tutelle-detail.component';
+import { EtatsTutelleComponent } from './statistiques/etats-tutelle.component';
+import { ReglageStatistiquesComponent } from './statistiques/reglage-statistiques.component';
+import { StatistiquesComponent } from './statistiques/statistiques.component';
 import { StructureComponent } from './structure/structure.component';
 import { FormationsComponent } from './formations/formations.component';
 import { AnneesComponent } from './annees/annees.component';
@@ -188,6 +192,10 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'paiements-mobiles', component: MobilesComponent },
   { path: 'encaissements', component: EncaissementsComponent },
   { path: 'reglages-finances', component: ReglageFinancesComponent },
+  { path: 'statistiques', component: StatistiquesComponent },
+  { path: 'statistiques/reglage', component: ReglageStatistiquesComponent },
+  { path: 'statistiques/etats', component: EtatsTutelleComponent },
+  { path: 'statistiques/etats/:id', component: EtatTutelleDetailComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },
   { path: '**', component: Page404Component },
 ];
