@@ -44,6 +44,7 @@ import com.gestionscolaire.universite.web.DemandeDtos.ResultatContestableDto;
 import com.gestionscolaire.universite.web.JuryDtos.EntetePvDto;
 import com.gestionscolaire.universite.web.JuryDtos.LignePvDto;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationDto;
+import java.util.HashSet;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -218,7 +219,7 @@ public class DemandeService {
     /** Ce que la personne connectée peut traiter d'abord. Un enseignant ne voit que les contestations de ses étudiants. */
     @Transactional(readOnly = true)
     public List<DemandeDto> lister() {
-        List<DemandeEtudiant> toutes = demandeRepository.findByEtablissementIdOrderByDeposeeLeDesc(TenantContext.get());
+        List<DemandeEtudiant> toutes = visibles(demandeRepository.findByEtablissementIdOrderByDeposeeLeDesc(TenantContext.get()));
         if (referentielNotes.estEnseignant()) {
             UUID utilisateurId = contexte.utilisateurId();
             Map<String, ReferentielNotes.Cours> cours = new HashMap<>();
@@ -226,6 +227,13 @@ public class DemandeService {
         }
         return presenter(toutes, true).stream().sorted(Comparator.comparing((DemandeDto d) -> !d.aTraiter()).thenComparing(d -> !d.statut().estOuverte())
                 .thenComparing(d -> d.statut().estOuverte() ? d.echeance() : LocalDate.MIN)).toList();
+    }
+
+    /** Une demande sur une formation va à cette formation, les autres à celles de l'étudiant. */
+    private List<DemandeEtudiant> visibles(List<DemandeEtudiant> demandes) {
+        Perimetre perimetre = contexte.perimetre();
+        Set<DemandeEtudiant> siennes = new HashSet<>(perimetre.parEtudiant(demandes.stream().filter(d -> d.getFormationId() == null).toList(), DemandeEtudiant::getEleveId));
+        return demandes.stream().filter(d -> d.getFormationId() == null ? siennes.contains(d) : perimetre.contient(d.getFormationId())).toList();
     }
 
     public DemandeDto prendreEnCharge(UUID id) {

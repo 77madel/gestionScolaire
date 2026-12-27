@@ -39,7 +39,7 @@ export class TableauDeBordUniversiteComponent implements OnInit {
   erreur = '';
   readonly diplomes = LIBELLES_DIPLOME;
 
-  constructor(readonly universite: UniversiteService, private droits: DroitsService, private auth: AuthService) {}
+  constructor(readonly universite: UniversiteService, readonly droits: DroitsService, private auth: AuthService) {}
 
   ngOnInit(): void {
     this.universite.tableauBord().subscribe({

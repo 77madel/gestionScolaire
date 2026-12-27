@@ -5,17 +5,22 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Formation;
+import com.gestionscolaire.universite.model.LimiteCompte;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.TypeUnite;
 import com.gestionscolaire.universite.model.Unite;
 import com.gestionscolaire.universite.repository.CampagneRepository;
 import com.gestionscolaire.universite.repository.FormationRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
+import com.gestionscolaire.universite.repository.LimiteCompteRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
 import com.gestionscolaire.universite.repository.TarifRepository;
 import com.gestionscolaire.universite.repository.UniteRepository;
 import com.gestionscolaire.universite.web.UniversiteDto.FormationDto;
 import com.gestionscolaire.universite.web.UniversiteDto.UniteDto;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +38,7 @@ public class StructureService {
 
     private final UniteRepository uniteRepository;
     private final FormationRepository formationRepository;
+    private final LimiteCompteRepository limiteRepository;
     private final MaquetteRepository maquetteRepository;
     private final TarifRepository tarifRepository;
     private final GroupeRepository groupeRepository;
@@ -94,8 +100,36 @@ public class StructureService {
             throw new RegleGestionException("« " + unite.getIntitule()
                     + " » contient des départements ou des formations : archivez-la au lieu de la supprimer.");
         }
+        exigerSansCompte(limiteRepository.existsByUniteId(id), unite.getIntitule());
         uniteRepository.delete(unite);
         contexte.tracer("SUPPRESSION_UNITE", "Unite", id, decrire(unite), null);
+    }
+
+    /** Pour les écrans : les formations du compte. Les services, eux, ont besoin de toutes. */
+    @Transactional(readOnly = true)
+    public List<FormationDto> formationsVisibles() {
+        return contexte.perimetre().parFormation(formations(), FormationDto::id);
+    }
+
+    /** Les unités du compte, celles qui les contiennent, et celles de ses formations. */
+    @Transactional(readOnly = true)
+    public List<UniteDto> unitesVisibles() {
+        List<UniteDto> toutes = unites();
+        if (!contexte.perimetre().limite()) {
+            return toutes;
+        }
+        Set<UUID> visibles = formationsVisibles().stream().map(FormationDto::uniteId).collect(Collectors.toCollection(HashSet::new));
+        List<UUID> limites = limiteRepository.findByUtilisateurId(contexte.utilisateurId()).stream().map(LimiteCompte::getUniteId).filter(Objects::nonNull).toList();
+        visibles.addAll(limites);
+        toutes.stream().filter(u -> limites.contains(u.parentId())).map(UniteDto::id).forEach(visibles::add);
+        toutes.stream().filter(u -> visibles.contains(u.id())).map(UniteDto::parentId).filter(Objects::nonNull).toList().forEach(visibles::add);
+        return toutes.stream().filter(u -> visibles.contains(u.id())).toList();
+    }
+
+    private void exigerSansCompte(boolean limite, String intitule) {
+        if (limite) {
+            throw new RegleGestionException("Un compte est limité à « " + intitule + " » : changez d'abord son périmètre dans Rôles et droits.");
+        }
     }
 
     // --- Formations ---
@@ -165,6 +199,7 @@ public class StructureService {
             throw new RegleGestionException("« " + formation.getIntitule()
                     + " » est déjà utilisée (maquette, frais, groupe ou campagne) : archivez-la au lieu de la supprimer.");
         }
+        exigerSansCompte(limiteRepository.existsByFormationId(id), formation.getIntitule());
         formationRepository.delete(formation);
         contexte.tracer("SUPPRESSION_FORMATION", "Formation", id, decrire(formation), null);
     }
@@ -196,7 +231,7 @@ public class StructureService {
         return formation;
     }
 
-    private Unite unite(UUID id) {
+    Unite unite(UUID id) {
         Unite unite = uniteRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Unité", id));
         securityService.verifierMemeEtablissement(unite.getEtablissementId());
         return unite;

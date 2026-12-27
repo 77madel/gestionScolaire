@@ -97,7 +97,8 @@ public class ReinscriptionEnLigneService {
         Map<Cle, InscriptionUniversitaire> inscrits = inscrits(anneeId);
         Map<UUID, String> libelles = new HashMap<>();
         Map<UUID, Formation> formations = new HashMap<>();
-        return dernieres.entrySet().stream().filter(e -> eleves.containsKey(e.getKey().eleveId())).map(e -> {
+        Perimetre perimetre = contexte.perimetre();
+        return dernieres.entrySet().stream().filter(e -> eleves.containsKey(e.getKey().eleveId()) && perimetre.contient(e.getKey().formationId())).map(e -> {
             InscriptionUniversitaire derniere = e.getValue();
             Eleve eleve = eleves.get(derniere.getEleveId());
             Formation formation = formations.computeIfAbsent(derniere.getFormationId(), structureService::formation);

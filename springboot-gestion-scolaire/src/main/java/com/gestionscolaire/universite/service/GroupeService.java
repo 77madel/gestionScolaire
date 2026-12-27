@@ -65,7 +65,7 @@ public class GroupeService {
     @Transactional(readOnly = true)
     public List<GroupeDto> lister(UUID anneeId) {
         anneeService.annee(anneeId);
-        List<Groupe> groupes = groupeRepository.findByAnneeIdOrderByFormationIdAscSemestreAscTypeAscCodeAsc(anneeId);
+        List<Groupe> groupes = contexte.perimetre().parFormation(groupeRepository.findByAnneeIdOrderByFormationIdAscSemestreAscTypeAscCodeAsc(anneeId), Groupe::getFormationId);
         Map<UUID, Long> effectifs = effectifs(groupes);
         return groupes.stream().map(g -> toDto(g, effectifs.getOrDefault(g.getId(), 0L))).toList();
     }

@@ -9,9 +9,11 @@ import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.universite.model.DroitTemporaire;
+import com.gestionscolaire.universite.model.LimiteCompte;
 import com.gestionscolaire.universite.model.RoleCompte;
 import com.gestionscolaire.universite.model.RoleUniversite;
 import com.gestionscolaire.universite.repository.DroitTemporaireRepository;
+import com.gestionscolaire.universite.repository.LimiteCompteRepository;
 import com.gestionscolaire.universite.repository.RoleCompteRepository;
 import com.gestionscolaire.universite.repository.RoleUniversiteRepository;
 import com.gestionscolaire.universite.web.DroitsDtos.*;
@@ -32,6 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.gestionscolaire.universite.web.DroitsDtos.PerimetreDto;
 
 /** La direction compose les rôles de la scolarité et des responsables pédagogiques, et donne des droits temporaires (EF-SEC-05). */
 @Service
@@ -45,6 +48,8 @@ public class DroitsService {
     private final RoleUniversiteRepository roleRepository;
     private final RoleCompteRepository roleCompteRepository;
     private final DroitTemporaireRepository temporaireRepository;
+    private final LimiteCompteRepository limiteRepository;
+    private final StructureService structureService;
     private final UtilisateurRepository utilisateurRepository;
     private final SecurityService securityService;
     private final DroitsCompte droitsCompte;
@@ -64,16 +69,19 @@ public class DroitsService {
         List<RoleUniversite> roles = roleRepository.findByEtablissementIdOrderByNom(etablissement);
         Map<UUID, Role> bases = roles.stream().filter(r -> r.getNom() != null).collect(Collectors.toMap(RoleUniversite::getId, RoleUniversite::getBase));
         Map<UUID, UUID> attributions = roleCompteRepository.findByEtablissementId(etablissement).stream().collect(Collectors.toMap(RoleCompte::getUtilisateurId, RoleCompte::getRoleId));
+        Map<UUID, List<LimiteCompte>> limites = limiteRepository.findByEtablissementId(etablissement).stream().collect(Collectors.groupingBy(LimiteCompte::getUtilisateurId));
         List<CompteDroitsDto> presentes = comptes.stream().map(u -> {
             UUID role = attributions.get(u.getId());
-            return new CompteDroitsDto(u.getId(), nom(u), u.getLogin(), u.getRole(), role != null && bases.get(role) == u.getRole() ? role : null);
+            List<LimiteCompte> siennes = limites.getOrDefault(u.getId(), List.of());
+            return new CompteDroitsDto(u.getId(), nom(u), u.getLogin(), u.getRole(), role != null && bases.get(role) == u.getRole() ? role : null,
+                    siennes.stream().map(LimiteCompte::getUniteId).filter(Objects::nonNull).toList(), siennes.stream().map(LimiteCompte::getFormationId).filter(Objects::nonNull).toList());
         }).toList();
         return new DroitsDto(modules(), roles(roles, presentes), presentes, temporaires(etablissement));
     }
 
     private static List<ModuleDroitsDto> modules() {
         return Arrays.stream(Droit.values()).map(Droit::getModule).distinct().map(m -> new ModuleDroitsDto(m, Arrays.stream(Droit.values()).filter(d -> d.getModule().equals(m))
-                .map(d -> new DroitDto(d, d.getLibelle(), d.getSuppose())).toList())).toList();
+                .map(d -> new DroitDto(d, d.getLibelle(), d.getSuppose(), Droit.TOUTE_UNIVERSITE.contains(d))).toList())).toList();
     }
 
     private static List<RoleDto> roles(List<RoleUniversite> roles, List<CompteDroitsDto> comptes) {
@@ -163,6 +171,35 @@ public class DroitsService {
         return vue();
     }
 
+    /** Remplace le périmètre du compte. Une unité comprend ses départements et leurs formations. */
+    public DroitsDto limiter(UUID utilisateurId, PerimetreDto dto) {
+        contexte.verrouiller("ROLES");
+        Utilisateur u = compte(utilisateurId);
+        List<LimiteCompte> actuelles = limiteRepository.findByUtilisateurId(utilisateurId);
+        String avant = decrire(actuelles);
+        List<LimiteCompte> nouvelles = new ArrayList<>();
+        dto.unites().forEach(id -> nouvelles.add(LimiteCompte.builder().utilisateurId(utilisateurId).uniteId(structureService.unite(id).getId()).build()));
+        dto.formations().forEach(id -> nouvelles.add(LimiteCompte.builder().utilisateurId(utilisateurId).formationId(structureService.formation(id).getId()).build()));
+        limiteRepository.deleteAllInBatch(actuelles);
+        limiteRepository.saveAllAndFlush(nouvelles);
+        contexte.tracer("PERIMETRE_COMPTE", "Utilisateur", utilisateurId, u.getLogin() + " : " + avant, u.getLogin() + " : " + decrire(nouvelles));
+        return vue();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> monPerimetre() {
+        return contexte.perimetre().limite() ? intitules(limiteRepository.findByUtilisateurId(contexte.utilisateurId())) : List.of();
+    }
+
+    private List<String> intitules(List<LimiteCompte> limites) {
+        return limites.stream().map(l -> l.getUniteId() == null ? structureService.formation(l.getFormationId()).getIntitule() : structureService.unite(l.getUniteId()).getIntitule())
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    private String decrire(List<LimiteCompte> limites) {
+        return limites.isEmpty() ? "toute l'université" : String.join(" ; ", intitules(limites));
+    }
+
     // --- Droits temporaires ---
 
     /** Un droit déjà donné change de date et de motif. */
@@ -176,6 +213,9 @@ public class DroitsService {
         DroitTemporaire t = temporaireRepository.findByUtilisateurIdAndDroit(u.getId(), dto.droit()).orElse(null);
         String avant = t == null ? null : decrire(u, t);
         if (t == null) {
+            if (Droit.TOUTE_UNIVERSITE.contains(dto.droit()) && limiteRepository.existsByUtilisateurId(u.getId())) {
+                throw new RegleGestionException("Ce droit porte sur toute l'université, et " + nom(u) + " n'en voit qu'une partie.");
+            }
             if (droitsCompte.de(u).contains(dto.droit())) {
                 throw new RegleGestionException(nom(u) + " a déjà ce droit.");
             }

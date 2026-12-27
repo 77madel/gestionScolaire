@@ -70,7 +70,7 @@ public class DepartService {
 
     @Transactional(readOnly = true)
     public List<DepartDto> lister() {
-        List<Depart> departs = departRepository.findByEtablissementIdOrderByDateEffetDescSaisiLeDesc(TenantContext.get());
+        List<Depart> departs = contexte.perimetre().parEtudiant(departRepository.findByEtablissementIdOrderByDateEffetDescSaisiLeDesc(TenantContext.get()), Depart::getEleveId);
         Map<UUID, Eleve> eleves = eleveRepository.findAllById(departs.stream().map(Depart::getEleveId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Eleve::getId, Function.identity()));
         return departs.stream().filter(d -> eleves.containsKey(d.getEleveId())).map(d -> toDto(d, eleves.get(d.getEleveId()))).toList();
@@ -80,6 +80,7 @@ public class DepartService {
     public EtudiantTrouveDto chercher(String matricule) {
         Eleve eleve = eleveRepository.findByMatricule(matricule.trim()).filter(e -> e.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new RegleGestionException("Aucun étudiant ne porte le matricule " + matricule.trim() + "."));
+        contexte.exigerVisible(eleve);
         Optional<InscriptionUniversitaire> derniere = derniereInscription(eleve.getId());
         return new EtudiantTrouveDto(eleve.getId(), eleve.getMatricule(), eleve.getNom(), eleve.getPrenom(), situationService.situation(eleve),
                 derniere.map(i -> structureService.formation(i.getFormationId()).getIntitule()).orElse(null),

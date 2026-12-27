@@ -119,7 +119,7 @@ public class EnqueteService {
     @Transactional(readOnly = true)
     public List<EnqueteDto> lister(UUID anneeId) {
         anneeService.annee(anneeId);
-        return enqueteRepository.findByAnneeIdOrderByDebutDesc(anneeId).stream().map(this::toDto).toList();
+        return contexte.perimetre().parFormation(enqueteRepository.findByAnneeIdOrderByDebutDesc(anneeId), Enquete::getFormationId).stream().map(this::toDto).toList();
     }
 
     public EnqueteDto creer(EnqueteSaisieDto dto) {

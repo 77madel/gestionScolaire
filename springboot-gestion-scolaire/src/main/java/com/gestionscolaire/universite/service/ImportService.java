@@ -3,6 +3,7 @@ package com.gestionscolaire.universite.service;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.enums.Sexe;
+import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.universite.model.Campagne;
 import com.gestionscolaire.universite.model.Candidature;
@@ -98,6 +99,7 @@ public class ImportService {
     private final ContexteUniversite contexte;
     private final EntityManager entityManager;
     private final Validator validator;
+    private final EleveRepository eleveRepository;
     private final TransactionTemplate transaction;
 
     @SuppressWarnings("java:S107") // injection : une dépendance par paramètre
@@ -107,7 +109,7 @@ public class ImportService {
                          GroupeMembreRepository membreRepository, AdmissionService admissionService,
                          InscriptionUniversitaireService inscriptionService, AnneeUniversitaireService anneeService,
                          StructureService structureService, SecurityService securityService, ContexteUniversite contexte,
-                         EntityManager entityManager, Validator validator, PlatformTransactionManager transactionManager) {
+                         EntityManager entityManager, Validator validator, EleveRepository eleveRepository, PlatformTransactionManager transactionManager) {
         this.importRepository = importRepository;
         this.candidatureRepository = candidatureRepository;
         this.depotRepository = depotRepository;
@@ -124,6 +126,7 @@ public class ImportService {
         this.contexte = contexte;
         this.entityManager = entityManager;
         this.validator = validator;
+        this.eleveRepository = eleveRepository;
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
@@ -159,7 +162,8 @@ public class ImportService {
     public RapportDto inscriptions(UUID anneeId, MultipartFile fichier, boolean valider) {
         anneeService.ouverte(anneeId);
         List<Ligne> lignes = LecteurClasseur.lire(fichier, List.of(MATRICULE, NOM, PRENOM, NAISSANCE, SEXE, FORMATION, NIVEAU, JUSTIFICATION));
-        Map<String, UUID> formations = structureService.formations().stream().filter(f -> !f.archivee())
+        Perimetre perimetre = contexte.perimetre();
+        Map<String, UUID> formations = structureService.formations().stream().filter(f -> !f.archivee() && perimetre.contient(f.id()))
                 .collect(Collectors.toMap(f -> f.code().toLowerCase(), f -> f.id()));
         ImportClasseur lot = ImportClasseur.builder().type(TypeImport.INSCRIPTIONS).anneeId(anneeId).build();
         Map<String, Integer> vues = new HashMap<>();
@@ -170,6 +174,9 @@ public class ImportService {
                 throw new RegleGestionException("Aucune formation ouverte ne porte le code « " + code + " ».");
             }
             String matricule = ligne.texte(MATRICULE);
+            if (matricule != null) {
+                eleveRepository.findByMatricule(matricule.trim()).ifPresent(contexte::exigerVisible);
+            }
             InscriptionUniversitaireService.NouvelEtudiant etudiant = matricule == null ? etudiant(ligne) : null;
             Reperes reperes = etudiant == null ? Reperes.de("matricule:" + LecteurClasseur.cle(matricule) + formationId)
                     : Reperes.de("identite:" + LecteurClasseur.cle(etudiant.nom() + "|" + etudiant.prenom()) + etudiant.dateNaissance());
@@ -244,8 +251,9 @@ public class ImportService {
     @Transactional(readOnly = true)
     public List<LotDto> lotsDInscriptions(UUID anneeId) {
         anneeService.annee(anneeId);
+        Perimetre perimetre = contexte.perimetre();
         return importRepository.findByAnneeIdAndTypeOrderByImporteLeDesc(anneeId, TypeImport.INSCRIPTIONS).stream()
-                .map(this::toDto).toList();
+                .filter(l -> !perimetre.limite() || !perimetre.inscriptions(inscriptionRepository.findByImportId(l.getId())).isEmpty()).map(this::toDto).toList();
     }
 
     /** Retire tout ce que l'import a créé, ou rien si un seul dossier a déjà servi. */
@@ -254,6 +262,12 @@ public class ImportService {
         ImportClasseur lot = importRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Import", id));
         securityService.verifierMemeEtablissement(lot.getEtablissementId());
         anneeService.nonCloturee(lot.getAnneeId());
+        if (lot.getType() == TypeImport.INSCRIPTIONS) {
+            List<InscriptionUniversitaire> importees = inscriptionRepository.findByImportId(id);
+            if (contexte.perimetre().inscriptions(importees).size() < importees.size()) {
+                throw new RegleGestionException("Cet import a aussi inscrit des étudiants hors de votre périmètre : seule la direction peut l'annuler.");
+            }
+        }
         if (lot.getType() == TypeImport.CANDIDATS) {
             annulerCandidats(id);
         } else {

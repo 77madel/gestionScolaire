@@ -39,6 +39,7 @@ class ClassementEtudiants {
     private final AnneeUniversitaireService anneeService;
     private final Nationalites nationalites;
     private final VueFinance vue;
+    private final PerimetreCompte perimetre;
 
     record Inscrit(InscriptionUniversitaire inscription, Eleve eleve, FormationDto formation, Map<AxeEtat, String> valeurs) {
 
@@ -51,7 +52,7 @@ class ClassementEtudiants {
     List<Inscrit> inscrits(UUID anneeId) {
         AnneeScolaire annee = anneeService.annee(anneeId);
         LocalDate reference = LocalDate.of(annee.getDateDebut().getYear(), 12, 31);
-        List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.VALIDEE);
+        List<InscriptionUniversitaire> inscriptions = perimetre.courant().inscriptions(inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.VALIDEE));
         Map<UUID, Eleve> eleves = vue.eleves(inscriptions);
         Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, String> nations = nationalites.de(eleves.keySet());

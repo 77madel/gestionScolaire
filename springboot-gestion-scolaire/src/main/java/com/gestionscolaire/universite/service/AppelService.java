@@ -83,7 +83,7 @@ public class AppelService {
         Utilisateur utilisateur = contexte.utilisateur();
         List<Seance> seances = (utilisateur.getRole() == Role.ENSEIGNANT
                 ? seanceRepository.findByEnseignantIdAndDebutBetweenOrderByDebutAsc(enseignant(utilisateur), debut, fin)
-                : seanceRepository.findByEtablissementIdAndDebutBetweenOrderByDebutAsc(TenantContext.get(), debut, fin))
+                : contexte.perimetre().seances(seanceRepository.findByEtablissementIdAndDebutBetweenOrderByDebutAsc(TenantContext.get(), debut, fin)))
                 .stream().filter(s -> s.isPubliee() && s.isOccupe()).toList();
         Map<UUID, Appel> appels = appelRepository.findAllById(seances.stream().map(Seance::getId).toList()).stream()
                 .collect(Collectors.toMap(Appel::getSeanceId, Function.identity()));

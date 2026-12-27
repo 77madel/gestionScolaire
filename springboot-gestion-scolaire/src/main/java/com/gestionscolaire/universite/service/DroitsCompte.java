@@ -39,6 +39,7 @@ class DroitsCompte {
     private final RoleUniversiteRepository roleRepository;
     private final RoleCompteRepository roleCompteRepository;
     private final DroitTemporaireRepository temporaireRepository;
+    private final PerimetreCompte perimetreCompte;
 
     /** Vide si l'adresse ne dépend d'aucun droit réglable. */
     static Optional<Droit> pour(String methode, String chemin) {
@@ -73,12 +74,16 @@ class DroitsCompte {
         Optional<RoleUniversite> role = role(utilisateur);
         List<Droit> temporaires = temporaireRepository.findByUtilisateurIdAndJusquAuGreaterThanEqual(utilisateur.getId(), LocalDate.now()).stream()
                 .map(DroitTemporaire::getDroit).toList();
-        if (role.isEmpty() && temporaires.isEmpty()) {
+        boolean limite = perimetreCompte.limite(utilisateur);
+        if (role.isEmpty() && temporaires.isEmpty() && !limite) {
             return Optional.empty();
         }
         Set<Droit> droits = EnumSet.noneOf(Droit.class);
         droits.addAll(role.map(RoleUniversite::droits).orElseGet(() -> Droit.parDefaut(utilisateur.getRole())));
         droits.addAll(Droit.completer(temporaires));
+        if (limite) {
+            droits.removeAll(Droit.TOUTE_UNIVERSITE);
+        }
         return Optional.of(droits);
     }
 

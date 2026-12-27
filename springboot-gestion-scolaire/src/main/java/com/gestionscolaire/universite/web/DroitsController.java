@@ -6,11 +6,13 @@ import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.universite.service.DroitsService;
 import com.gestionscolaire.universite.web.DroitsDtos.*;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
 import java.util.UUID;
+import com.gestionscolaire.universite.web.DroitsDtos.PerimetreDto;
 
 /** Rôles et droits : la direction les règle, chacun lit les siens pour que l'écran ne montre que ce qui lui est ouvert (EF-SEC-05). */
 @RestController
@@ -24,6 +26,12 @@ public class DroitsController {
     @GetMapping("/mes-droits")
     public Set<Droit> mesDroits() {
         return droits.mesDroits();
+    }
+
+    /** Unités et formations auxquelles le compte connecté est limité ; vide s'il voit toute l'université. */
+    @GetMapping("/mon-perimetre")
+    public List<String> monPerimetre() {
+        return droits.monPerimetre();
     }
 
     @GetMapping("/securite/droits")
@@ -44,6 +52,11 @@ public class DroitsController {
     @PutMapping("/securite/droits/comptes/{utilisateurId}")
     public DroitsDto attribuer(@PathVariable UUID utilisateurId, @Valid @RequestBody AttributionDto dto) {
         return droits.attribuer(utilisateurId, dto.roleId());
+    }
+
+    @PutMapping("/securite/droits/comptes/{utilisateurId}/perimetre")
+    public DroitsDto limiter(@PathVariable UUID utilisateurId, @Valid @RequestBody PerimetreDto dto) {
+        return droits.limiter(utilisateurId, dto);
     }
 
     @PostMapping("/securite/droits/temporaires")

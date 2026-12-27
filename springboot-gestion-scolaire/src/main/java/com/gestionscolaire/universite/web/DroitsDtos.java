@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Rôles, droits et droits temporaires d'une université échangés avec l'application. */
@@ -16,8 +17,8 @@ public final class DroitsDtos {
     private DroitsDtos() {
     }
 
-    /** suppose : droits ajoutés en même temps, sans lesquels celui-ci ne sert à rien. */
-    public record DroitDto(Droit code, String libelle, List<Droit> suppose) {
+    /** toutUniversite : sans effet pour un compte limité à une partie de l'université. suppose : droits ajoutés en même temps, sans lesquels celui-ci ne sert à rien. */
+    public record DroitDto(Droit code, String libelle, List<Droit> suppose, boolean toutUniversite) {
     }
 
     public record ModuleDroitsDto(String nom, List<DroitDto> droits) {
@@ -31,11 +32,15 @@ public final class DroitsDtos {
     public record RoleSaisieDto(UUID id, @NotNull Role base, @Size(max = 60, message = "Le nom du rôle a au plus 60 caractères.") String nom, @NotNull List<@NotNull Droit> droits) {
     }
 
-    /** roleId : null quand le compte a les droits de son rôle de base. */
-    public record CompteDroitsDto(UUID id, String nom, String login, Role base, UUID roleId) {
+    /** roleId : null quand le compte a les droits de son rôle de base ; unites et formations vides quand il voit toute l'université. */
+    public record CompteDroitsDto(UUID id, String nom, String login, Role base, UUID roleId, List<UUID> unites, List<UUID> formations) {
     }
 
     public record AttributionDto(UUID roleId) {
+    }
+
+    /** Tout vide : le compte voit toute l'université. */
+    public record PerimetreDto(@NotNull @Size(max = 200) Set<@NotNull UUID> unites, @NotNull @Size(max = 500) Set<@NotNull UUID> formations) {
     }
 
     /** enCours : false une fois la date passée ; le droit ne sert plus. */

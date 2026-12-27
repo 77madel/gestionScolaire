@@ -2,6 +2,7 @@ package com.gestionscolaire.service.impl;
 
 import org.springframework.data.domain.Pageable;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.exception.RegleGestionException;
@@ -18,6 +19,7 @@ import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.ExtensionSecurite;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
@@ -31,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -49,6 +52,7 @@ public class EleveServiceImpl implements EleveService {
     private final UtilisateurRepository utilisateurRepository;
     private final EtablissementRepository etablissementRepository;
     private final UtilisateurService utilisateurService;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @Override
     public Eleve create(Eleve eleve) {
@@ -164,19 +168,25 @@ public class EleveServiceImpl implements EleveService {
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> rechercherParNom(String motCle, Pageable pageable) {
-        return eleveRepository.rechercherParNom(TenantContext.get(), motCle, pageable);
+        return visibles(null, motCle, pageable).orElseGet(() -> eleveRepository.rechercherParNom(TenantContext.get(), motCle, pageable));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> findAll(Pageable pageable) {
-        return eleveRepository.findByEtablissementId(TenantContext.get(), pageable);
+        return visibles(null, null, pageable).orElseGet(() -> eleveRepository.findByEtablissementId(TenantContext.get(), pageable));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> findByStatutScolarite(StatutScolarite statut, Pageable pageable) {
-        return eleveRepository.findByEtablissementIdAndStatutScolarite(TenantContext.get(), statut, pageable);
+        return visibles(statut, null, pageable).orElseGet(() -> eleveRepository.findByEtablissementIdAndStatutScolarite(TenantContext.get(), statut, pageable));
+    }
+
+    /** Vide pour un compte qui voit tous les élèves de l'établissement. */
+    private Optional<Page<Eleve>> visibles(StatutScolarite statut, String motCle, Pageable pageable) {
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        return extension == null ? Optional.empty() : extension.etudiantsVisibles(statut, motCle, pageable);
     }
 
     @Override

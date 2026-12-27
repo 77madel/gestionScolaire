@@ -11,7 +11,7 @@
     <div class="carte-arrondie mb-3">
       <h6 class="mb-1">Jours fériés et congés</h6>
       <p class="text-muted">Aucune séance ne peut être placée ces jours-là. Les séances déjà placées sont signalées « À déplacer ».</p>
-      <form *siDroit="'PLANNING_GERER'" #f="ngForm" class="row align-items-end" (ngSubmit)="ajouterFerie()">
+      <form *siDroit="'FERIES_GERER'" #f="ngForm" class="row align-items-end" (ngSubmit)="ajouterFerie()">
         <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Nom *</label>
           <input id="libelle" name="libelle" class="form-control" [(ngModel)]="ferie.libelle" required maxlength="100" placeholder="Ex. Fête de l'indépendance"></div>
         <div class="col-md-3 mb-3"><label class="form-label" for="debut">Du *</label>
@@ -27,7 +27,7 @@
             @for (j of joursFeries; track j.id) {
               <tr><td>{{ j.libelle }}</td>
                 <td>{{ j.debut | date: 'dd/MM/yyyy' }}@if (j.fin !== j.debut) { au {{ j.fin | date: 'dd/MM/yyyy' }} }</td>
-                <td class="text-end"><button *siDroit="'PLANNING_GERER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer('jours-feries', j.id)">
+                <td class="text-end"><button *siDroit="'FERIES_GERER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer('jours-feries', j.id)">
                   <i-feather name="trash-2" class="icon-16"></i-feather></button></td></tr>
             } @empty { <tr><td colspan="3" class="text-center text-muted py-4">Aucun jour férié saisi.</td></tr> }
           </tbody>

@@ -213,7 +213,7 @@ public class MemoireService {
         if (anneeId == null) {
             throw new RegleGestionException("Choisissez une année.");
         }
-        return vue.presenter(memoireRepository.parAnnee(anneeService.annee(anneeId).getId()));
+        return vue.presenter(contexte.perimetre().parInscription(memoireRepository.parAnnee(anneeService.annee(anneeId).getId()), Memoire::getInscriptionId));
     }
 
     @Transactional(readOnly = true)

@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, distinctUntilChanged, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, forkJoin, map, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from '../../core/service/auth.service';
 import { Role } from '../../core/models/api/enums';
 import { environment } from '../../../environments/environment';
-import { Droit, DroitTemporaireSaisieDto, DroitsDto, RoleSaisieDto } from './droits.model';
+import { Droit, DroitTemporaireSaisieDto, DroitsDto, PerimetreDto, RoleSaisieDto } from './droits.model';
 
 const FRAICHEUR_MS = 60_000;
 
@@ -19,6 +19,8 @@ export class DroitsService {
   private readonly droits = signal<ReadonlySet<Droit> | null>(null);
   /** Droits lus, ou null tant qu'ils ne le sont pas et pour la direction, qui les a tous. */
   readonly lus$ = toObservable(this.droits);
+  /** Facultés, départements et formations auxquels le compte est limité ; vide s'il voit toute l'université. */
+  readonly perimetre = signal<string[]>([]);
   private chargement$: Observable<void> | null = null;
   private lusLe = 0;
 
@@ -27,6 +29,7 @@ export class DroitsService {
       this.chargement$ = null;
       this.lusLe = 0;
       this.droits.set(null);
+      this.perimetre.set([]);
     });
   }
 
@@ -40,8 +43,11 @@ export class DroitsService {
     if (role !== Role.SECRETARIAT && role !== Role.RESPONSABLE_PEDAGOGIQUE) return of(undefined);
     if (!this.chargement$ || Date.now() - this.lusLe > FRAICHEUR_MS) {
       this.lusLe = Date.now();
-      this.chargement$ = this.http.get<Droit[]>(`${this.base}/mes-droits`).pipe(
-        tap((d) => this.droits.set(new Set(d))),
+      this.chargement$ = forkJoin([this.http.get<Droit[]>(`${this.base}/mes-droits`), this.http.get<string[]>(`${this.base}/mon-perimetre`)]).pipe(
+        tap(([droits, perimetre]) => {
+          this.perimetre.set(perimetre);
+          this.droits.set(new Set(droits));
+        }),
         map(() => undefined),
         catchError(() => {
           this.lusLe = 0;
@@ -70,6 +76,10 @@ export class DroitsService {
 
   attribuer(utilisateurId: string, roleId: string | null): Observable<DroitsDto> {
     return this.http.put<DroitsDto>(`${this.base}/securite/droits/comptes/${utilisateurId}`, { roleId });
+  }
+
+  limiter(utilisateurId: string, perimetre: PerimetreDto): Observable<DroitsDto> {
+    return this.http.put<DroitsDto>(`${this.base}/securite/droits/comptes/${utilisateurId}/perimetre`, perimetre);
   }
 
   donner(saisie: DroitTemporaireSaisieDto): Observable<DroitsDto> {

@@ -61,7 +61,7 @@ public class MaquetteService {
     public List<MaquetteResumeDto> lister() {
         Map<UUID, Formation> formations = formationRepository.findByEtablissementIdOrderByCode(TenantContext.get())
                 .stream().collect(Collectors.toMap(Formation::getId, Function.identity()));
-        return maquetteRepository.findByEtablissementIdOrderByVersionDesc(TenantContext.get()).stream()
+        return contexte.perimetre().parFormation(maquetteRepository.findByEtablissementIdOrderByVersionDesc(TenantContext.get()), Maquette::getFormationId).stream()
                 .map(m -> resume(m, formations.get(m.getFormationId()))).toList();
     }
 

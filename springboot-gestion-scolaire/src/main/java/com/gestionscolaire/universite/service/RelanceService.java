@@ -56,7 +56,7 @@ public class RelanceService {
     @Transactional(readOnly = true)
     public SituationFinanciereDto situation(UUID anneeId) {
         anneeService.annee(anneeId);
-        List<InscriptionUniversitaire> inscriptions = actives(anneeId);
+        List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(actives(anneeId));
         Map<UUID, Eleve> eleves = vue.eleves(inscriptions);
         Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(inscriptions);

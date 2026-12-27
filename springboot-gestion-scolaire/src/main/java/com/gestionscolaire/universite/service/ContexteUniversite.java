@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Utilisateur;
@@ -14,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.time.Year;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -27,6 +29,7 @@ class ContexteUniversite {
     private final JournalAuditService journalAuditService;
     private final EntityManager entityManager;
     private final DroitsCompte droitsCompte;
+    private final PerimetreCompte perimetreCompte;
 
     Utilisateur utilisateur() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -54,6 +57,18 @@ class ContexteUniversite {
 
     boolean peut(Droit droit) {
         return droitsCompte.possede(utilisateur(), droit);
+    }
+
+    /** Ce que le compte connecté voit : à appliquer à toute liste qui mêle plusieurs formations. */
+    Perimetre perimetre() {
+        return perimetreCompte.courant();
+    }
+
+    /** À appeler après avoir cherché un étudiant par son matricule : les identifiants, eux, sont contrôlés avant. */
+    void exigerVisible(Eleve eleve) {
+        if (perimetre().parEtudiant(List.of(eleve), Eleve::getId).isEmpty()) {
+            throw new RegleGestionException("L'étudiant " + eleve.getMatricule() + " n'est pas dans votre périmètre : voyez avec la direction.");
+        }
     }
 
     /** Comme exigerDirection, sauf si la direction a donné ce droit. */

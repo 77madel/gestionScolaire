@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -51,10 +52,11 @@ public enum Droit {
 
     PAIEMENTS_ANNULER("Frais et paiements", "Annuler un paiement", Defaut.PERSONNE, List.of(INSCRIPTIONS_VOIR),
             "POST /api/universite/inscriptions/*/versements/*/annuler"),
+    MOBILES_RAPPROCHER("Frais et paiements", "Rapprocher les paiements mobiles", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "GET|POST /api/universite/finances/mobiles/**"),
     FINANCES_VOIR("Frais et paiements", "Voir les paiements, les impayés et les caisses", Defaut.SCOLARITE, "GET /api/universite/finances/**"),
     PAIEMENTS_ENCAISSER("Frais et paiements", "Encaisser et tenir une caisse", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR, FINANCES_VOIR),
             "POST /api/universite/inscriptions/*/versements", "POST /api/universite/inscriptions/*/avance", "POST /api/universite/finances/caisse",
-            "POST /api/universite/finances/caisses/*/fermer", "POST /api/universite/finances/mobiles/**"),
+            "POST /api/universite/finances/caisses/*/fermer"),
     AIDES_VALIDER("Frais et paiements", "Valider ou refuser une bourse ou une remise", Defaut.PERSONNE, List.of(FINANCES_VOIR),
             "POST /api/universite/finances/remises/*/*"),
     FRAIS_GERER("Frais et paiements", "Saisir les aides et les échéanciers, relancer", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR, FINANCES_VOIR),
@@ -102,8 +104,8 @@ public enum Droit {
     SALLES_GERER("Emploi du temps", "Créer et modifier les salles", Defaut.PEDAGOGIE, "POST|PUT|DELETE /api/salles/**"),
     AFFECTATIONS_GERER("Emploi du temps", "Affecter les enseignants aux cours", Defaut.LES_DEUX, "POST|DELETE /api/universite/planning/affectations/**"),
     PLANNING_GERER("Emploi du temps", "Planifier et publier les séances", Defaut.LES_DEUX,
-            "POST|PUT /api/universite/planning/seances/**", "POST /api/universite/planning/publier", "POST|DELETE /api/universite/planning/jours-feries/**",
-            "POST|DELETE /api/universite/planning/indisponibilites/**"),
+            "POST|PUT /api/universite/planning/seances/**", "POST /api/universite/planning/publier", "POST|DELETE /api/universite/planning/indisponibilites/**"),
+    FERIES_GERER("Emploi du temps", "Saisir les jours fériés", Defaut.LES_DEUX, "POST|DELETE /api/universite/planning/jours-feries/**"),
     COURS_VOIR("Emploi du temps", "Lire les cours et les cahiers de textes", Defaut.PEDAGOGIE, "GET /api/universite/cours", "GET /api/universite/cours/reglage", "GET /api/universite/cours/*/*/**"),
 
     PRESENCES_VOIR("Présences", "Voir les appels et l'assiduité", Defaut.LES_DEUX, "GET /api/universite/presences/**"),
@@ -138,6 +140,10 @@ public enum Droit {
 
     /** Rôles de base, dont une université règle les droits. */
     public static final Set<Role> BASES = Set.of(Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE);
+
+    /** Portent sur toute l'université : un compte limité à une faculté, un département ou une formation ne les a jamais. */
+    public static final Set<Droit> TOUTE_UNIVERSITE = Collections.unmodifiableSet(EnumSet.of(STRUCTURE_GERER, ANNEES_OUVRIR, ANNEES_GERER, MOBILES_RAPPROCHER, DEPENSES_GERER, BIBLIOTHEQUE_GERER,
+            ENSEIGNANTS_GERER, CONTRATS_GERER, ETATS_ANNULER, ETATS_PAYER, SALLES_GERER, FERIES_GERER, ETATS_TUTELLE_GERER, JOURNAL_VOIR, VITRINE_GERER));
 
     private final String module;
     private final String libelle;

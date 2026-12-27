@@ -88,7 +88,7 @@ public class AdmissionService {
     @Transactional(readOnly = true)
     public List<CampagneDto> campagnes(UUID anneeId) {
         anneeService.annee(anneeId);
-        return campagneRepository.findByAnneeIdOrderByDebutDesc(anneeId).stream().map(this::toDto).toList();
+        return contexte.perimetre().parFormation(campagneRepository.findByAnneeIdOrderByDebutDesc(anneeId), Campagne::getFormationId).stream().map(this::toDto).toList();
     }
 
     public CampagneDto creerCampagne(CampagneSaisieDto dto) {
@@ -550,9 +550,13 @@ public class AdmissionService {
     }
 
     private UUID etudiantExistant(String matricule) {
-        return matricule == null ? null : eleveRepository.findByMatricule(matricule)
-                .filter(e -> e.getEtablissementId().equals(TenantContext.get())).map(Eleve::getId)
+        if (matricule == null) {
+            return null;
+        }
+        Eleve eleve = eleveRepository.findByMatricule(matricule).filter(e -> e.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new RegleGestionException("Aucun étudiant ne porte le matricule " + matricule + "."));
+        contexte.exigerVisible(eleve);
+        return eleve.getId();
     }
 
     private boolean estInscrit(Candidature c) {

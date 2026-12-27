@@ -55,7 +55,7 @@ public class JustificatifService {
     /** Ceux qui attendent une décision d'abord, puis les plus récents. */
     @Transactional(readOnly = true)
     public List<JustificatifDto> lister() {
-        return presenter(justificatifRepository.findByEtablissementIdOrderByDeposeLeDesc(TenantContext.get())).stream()
+        return presenter(contexte.perimetre().parEtudiant(justificatifRepository.findByEtablissementIdOrderByDeposeLeDesc(TenantContext.get()), Justificatif::getEleveId)).stream()
                 .sorted(Comparator.comparing(j -> j.statut() != StatutJustificatif.DEPOSE)).toList();
     }
 
@@ -81,6 +81,7 @@ public class JustificatifService {
     public JustificatifDto enregistrer(String matricule, LocalDate debut, LocalDate fin, String motif, MultipartFile fichier) {
         Eleve eleve = eleveRepository.findByMatricule(matricule.trim()).filter(e -> e.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new RegleGestionException("Aucun étudiant ne porte le matricule " + matricule.trim() + "."));
+        contexte.exigerVisible(eleve);
         return presenter(List.of(creer(eleve, debut, fin, motif, fichier))).get(0);
     }
 

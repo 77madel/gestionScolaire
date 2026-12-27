@@ -22,6 +22,7 @@ import com.gestionscolaire.universite.web.FinanceDtos.LigneSituationDto;
 import com.gestionscolaire.universite.web.StatistiqueDtos.ChiffreDto;
 import com.gestionscolaire.universite.web.StatistiqueDtos.LigneDto;
 import com.gestionscolaire.universite.web.StatistiqueDtos.TableauDto;
+import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -59,6 +60,7 @@ class StatistiquesFinances {
     private final VersementRepository versementRepository;
     private final RemiseRepository remiseRepository;
     private final CaisseRepository caisseRepository;
+    private final PerimetreCompte perimetre;
 
     Resultat finances(Annees annees) {
         List<LigneSituationDto> lignes = relanceService.situation(annees.annee().id()).lignes();
@@ -71,8 +73,12 @@ class StatistiquesFinances {
                 chiffre("En retard", total.retard(), passe == null ? null : passe.retard(), "Part du reste à payer dont l'échéance est passée."),
                 new ChiffreDto("Taux de recouvrement", FormatStatistique.TAUX, part(total.du() - total.reste(), total.du()), passe == null ? null : part(passe.du() - passe.reste(), passe.du()),
                         "Part de l'attendu déjà payée. Un trop-perçu ne compte pas."));
-        return new Resultat(chiffres, List.of(parFormation(lignes, total), remises(annees.annee().id()), parMois(annees.annee().id()), parMoyen(annees.annee().id()),
-                rapprochement(annees.annee().id(), total)));
+        List<TableauDto> tableaux = new ArrayList<>(List.of(parFormation(lignes, total), remises(annees.annee().id()), parMois(annees.annee().id()), parMoyen(annees.annee().id())));
+        // Une caisse mêle l'argent de toutes les facultés.
+        if (!perimetre.limite()) {
+            tableaux.add(rapprochement(annees.annee().id(), total));
+        }
+        return new Resultat(chiffres, tableaux);
     }
 
     private static ChiffreDto chiffre(String titre, long valeur, Long passe, String definition) {
@@ -92,7 +98,7 @@ class StatistiquesFinances {
 
     private TableauDto remises(UUID anneeId) {
         Set<UUID> annulees = inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.ANNULEE).stream().map(InscriptionUniversitaire::getId).collect(Collectors.toSet());
-        Map<TypeRemise, List<Remise>> parType = remiseRepository.parAnnee(anneeId).stream().filter(r -> r.getStatut() == StatutRemise.VALIDEE && !annulees.contains(r.getInscriptionId()))
+        Map<TypeRemise, List<Remise>> parType = perimetre.courant().parInscription(remiseRepository.parAnnee(anneeId), Remise::getInscriptionId).stream().filter(r -> r.getStatut() == StatutRemise.VALIDEE && !annulees.contains(r.getInscriptionId()))
                 .collect(Collectors.groupingBy(Remise::getType, TreeMap::new, Collectors.toList()));
         List<Remise> toutes = parType.values().stream().flatMap(List::stream).toList();
         return new TableauDto("Bourses et remises accordées", "Seules les décisions validées comptent.", List.of(texte("Type"), nombre("Nombre"), montant("Montant")),
@@ -106,7 +112,7 @@ class StatistiquesFinances {
     // --- Recettes ---
 
     private List<Versement> operations(UUID anneeId) {
-        return versementRepository.findByInscriptionIdIn(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId).stream().map(InscriptionUniversitaire::getId).toList());
+        return versementRepository.findByInscriptionIdIn(perimetre.courant().inscriptions(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId)).stream().map(InscriptionUniversitaire::getId).toList());
     }
 
     /** Un report d'avance déplace de l'argent déjà reçu : ce n'est pas une recette. */

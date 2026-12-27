@@ -181,7 +181,8 @@ public class AnneeUniversitaireService {
     @Transactional(readOnly = true)
     public AnneeDetailDto detail(UUID id) {
         AnneeScolaire annee = annee(id);
-        return new AnneeDetailDto(toDto(annee, etat(id)), calendriers(id), manques(id), avertissements(id));
+        List<CalendrierDto> visibles = calendriers(id).stream().filter(c -> c.formationId() == null || contexte.perimetre().contient(c.formationId())).toList();
+        return new AnneeDetailDto(toDto(annee, etat(id)), visibles, manques(id), avertissements(id));
     }
 
     // --- Calendrier ---
@@ -341,7 +342,7 @@ public class AnneeUniversitaireService {
     @Transactional(readOnly = true)
     public List<TarifDto> tarifs(UUID anneeId) {
         annee(anneeId);
-        return tarifRepository.findByAnneeIdAndRemplaceLeIsNull(anneeId).stream()
+        return contexte.perimetre().parFormation(tarifRepository.findByAnneeIdAndRemplaceLeIsNull(anneeId), Tarif::getFormationId).stream()
                 .map(t -> new TarifDto(t.getFormationId(), t.getNiveau(), t.getMontant(), t.getMinimum(), t.getStatut())).toList();
     }
 

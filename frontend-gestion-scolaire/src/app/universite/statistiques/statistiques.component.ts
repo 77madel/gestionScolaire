@@ -6,6 +6,7 @@ import { Subject, catchError, of, switchMap } from 'rxjs';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
+import { DroitsService } from '../droits/droits.service';
 import { ScolariteService } from '../scolarite.service';
 import { ChiffreDto, DOMAINES, DomaineStatistique, StatistiqueDto, evolution, formater } from './statistiques.model';
 import { StatistiquesService } from './statistiques.service';
@@ -31,9 +32,11 @@ export class StatistiquesComponent implements OnInit {
   private readonly demandes = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private service: StatistiquesService, private route: ActivatedRoute, private router: Router, readonly scolarite: ScolariteService) {
+  constructor(private service: StatistiquesService, private route: ActivatedRoute, private router: Router, readonly scolarite: ScolariteService, droits: DroitsService) {
     // Le responsable pédagogique ne suit pas les paiements des étudiants.
-    this.domaines = DOMAINES.filter((d) => d.code !== 'FINANCES' || scolarite.peut('FINANCES_VOIR'));
+    // Les heures et les salles portent sur toute l'université : un compte limité ne les a pas.
+    const limite = droits.perimetre().length > 0;
+    this.domaines = DOMAINES.filter((d) => (d.code !== 'FINANCES' || scolarite.peut('FINANCES_VOIR')) && !(limite && (d.code === 'HEURES' || d.code === 'SALLES')));
   }
 
   ngOnInit(): void {

@@ -187,7 +187,7 @@ public class HeureService {
     }
 
     private List<Seance> terminees(UUID anneeId, UUID enseignantId) {
-        return seanceRepository.findByAnneeIdAndPublieeTrueAndOccupeTrueAndFinLessThanEqualOrderByDebutAsc(anneeId, LocalDateTime.now()).stream()
+        return contexte.perimetre().seances(seanceRepository.findByAnneeIdAndPublieeTrueAndOccupeTrueAndFinLessThanEqualOrderByDebutAsc(anneeId, LocalDateTime.now())).stream()
                 .filter(s -> enseignantId == null || s.getEnseignantId().equals(enseignantId)).toList();
     }
 

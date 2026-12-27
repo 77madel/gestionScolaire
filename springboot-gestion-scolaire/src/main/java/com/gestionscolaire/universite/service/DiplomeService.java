@@ -324,7 +324,8 @@ public class DiplomeService {
     /** Documents d'un type édités dans une année civile, dans l'ordre des numéros. */
     @Transactional(readOnly = true)
     public RegistreDto registre(TypeDocument type, int annee) {
-        List<DocumentOfficiel> documents = documentRepository.findByEtablissementIdAndNumeroStartingWithOrderByNumero(TenantContext.get(), type.getPrefixe() + "-" + annee + "-");
+        List<DocumentOfficiel> documents = contexte.perimetre().parFormation(documentRepository.findByEtablissementIdAndNumeroStartingWithOrderByNumero(TenantContext.get(),
+                type.getPrefixe() + "-" + annee + "-"), DocumentOfficiel::getFormationId);
         return new RegistreDto(documentRepository.annees(TenantContext.get(), type), presenter(documents));
     }
 

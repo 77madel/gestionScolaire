@@ -33,11 +33,12 @@
             <fieldset class="mb-3">
               <legend class="h6 mb-1">{{ m.nom }}</legend>
               @for (d of m.droits; track d.code) {
-                <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [name]="d.code" [ngModel]="choix.has(d.code)" (ngModelChange)="basculer(d)"> {{ d.libelle }}</label>
+                <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [name]="d.code" [ngModel]="choix.has(d.code)" (ngModelChange)="basculer(d)"> {{ d.libelle }}{{ d.toutUniversite ? ' *' : '' }}</label>
               }
             </fieldset>
           }
         </div>
+        <p class="text-muted">* Porte sur toute l'université : sans effet pour un compte limité à une faculté, un département ou une formation.</p>
         <div class="d-flex flex-wrap gap-2">
           <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi || (!modifie && !nouveau && f.pristine)">Enregistrer</button>
           @if (r.id) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="supprimer(r)">{{ r.nom === null ? 'Rendre les droits de départ' : 'Supprimer ce rôle' }}</button> }
@@ -46,9 +47,10 @@
 
       <div class="carte-arrondie mb-4">
         <h6>Comptes</h6>
+        <p class="text-muted">Par défaut, un compte voit toute l'université. Vous pouvez le limiter à des facultés, des départements ou des formations : il ne verra que leurs étudiants, leurs notes et leurs paiements.</p>
         <div class="table-responsive">
           <table class="table table-universite align-middle mb-0">
-            <thead><tr><th>Nom</th><th class="d-none d-md-table-cell">Type de compte</th><th>Rôle</th></tr></thead>
+            <thead><tr><th>Nom</th><th class="d-none d-md-table-cell">Type de compte</th><th>Rôle</th><th>Périmètre</th></tr></thead>
             <tbody>
               @for (c of vue!.comptes; track c) {
                 <tr>
@@ -60,8 +62,23 @@
                       @for (x of rolesDe(c); track x.id) { <option [value]="x.id">{{ x.nom }}</option> }
                     </select>
                   </td>
+                  <td>{{ perimetre(c) }}<br><button type="button" class="btn btn-link p-0" [attr.aria-label]="'Changer le périmètre de ' + c.nom" (click)="ouvrirPerimetre(c)">Changer</button></td>
                 </tr>
-              } @empty { <tr><td colspan="3" class="text-center text-muted py-4">Aucun compte de scolarité ni de responsable pédagogique.</td></tr> }
+                @if (limite?.id === c.id) {
+                  <tr>
+                    <td colspan="4">
+                      <form (ngSubmit)="limiter()">
+                        <p class="mb-2">Cochez ce que {{ c.nom }} peut voir. Une faculté comprend ses départements et leurs formations. Sans rien cocher, le compte voit toute l'université.</p>
+                        @for (u of sousUnites(null); track u.id) { <ng-container [ngTemplateOutlet]="unite" [ngTemplateOutletContext]="{ $implicit: u, inclus: false }"></ng-container> }
+                        <div class="mt-3">
+                          <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer le périmètre</button>
+                          <button type="button" class="btn btn-outline-secondary" (click)="limite = null">Annuler</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+              } @empty { <tr><td colspan="4" class="text-center text-muted py-4">Aucun compte de scolarité ni de responsable pédagogique.</td></tr> }
             </tbody>
           </table>
         </div>
@@ -119,3 +136,15 @@
     }
   </div>
 </section>
+
+<ng-template #unite let-u let-inclus="inclus">
+  <ng-container [ngTemplateOutlet]="ligne" [ngTemplateOutletContext]="{ $implicit: u, inclus }"></ng-container>
+  <div class="ps-4">
+    @for (d of sousUnites(u.id); track d.id) { <ng-container [ngTemplateOutlet]="unite" [ngTemplateOutletContext]="{ $implicit: d, inclus: inclus || coches.has(u.id) }"></ng-container> }
+    @for (f of formationsDe(u.id); track f.id) { <ng-container [ngTemplateOutlet]="ligne" [ngTemplateOutletContext]="{ $implicit: f, inclus: inclus || coches.has(u.id) }"></ng-container> }
+  </div>
+</ng-template>
+
+<ng-template #ligne let-x let-inclus="inclus">
+  <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [checked]="inclus || coches.has(x.id)" [disabled]="inclus" (change)="cocher(x.id)"> {{ x.intitule }}</label>
+</ng-template>

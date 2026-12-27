@@ -70,6 +70,9 @@ public class StatistiqueService {
         if (domaine == DomaineStatistique.FINANCES && !contexte.peut(Droit.FINANCES_VOIR)) {
             throw new AccessDeniedException("Vos droits ne permettent pas de voir les finances.");
         }
+        if ((domaine == DomaineStatistique.HEURES || domaine == DomaineStatistique.SALLES) && contexte.perimetre().limite()) {
+            throw new RegleGestionException("Ces chiffres portent sur toute l'université : votre compte n'en voit qu'une partie.");
+        }
         Annees annees = annees(anneeId);
         Resultat r = switch (domaine) {
             case EFFECTIFS -> etudiants.effectifs(annees);

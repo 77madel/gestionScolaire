@@ -1,9 +1,11 @@
 package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.pdf.QrCodeGenerator;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
@@ -21,6 +23,8 @@ import com.gestionscolaire.universite.repository.ReglageSecuriteRepository;
 import com.gestionscolaire.universite.repository.SessionOuverteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -59,6 +63,7 @@ public class SecuriteConnexion implements ExtensionSecurite {
     private final JournalAuditService journal;
     private final RequeteEnCours requete;
     private final DroitsCompte droitsCompte;
+    private final PerimetreCompte perimetreCompte;
 
     @Value("${jwt.secret}")
     private String secret;
@@ -189,6 +194,12 @@ public class SecuriteConnexion implements ExtensionSecurite {
     @Transactional(readOnly = true)
     public Optional<Boolean> autorise(String login, String methode, String chemin) {
         return universite(TenantContext.get()) ? droitsCompte.decider(login, methode, chemin) : Optional.empty();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Page<Eleve>> etudiantsVisibles(StatutScolarite statut, String motCle, Pageable pageable) {
+        return perimetreCompte.etudiants(statut, motCle, pageable);
     }
 
     /** Une fois par heure au plus pour la même page : le journal reste lisible. */

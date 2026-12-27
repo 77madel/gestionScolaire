@@ -40,6 +40,7 @@ public class ExportComptableService {
     private static final List<String> COLONNES = List.of("Journal", "Date", "Pièce", "Compte", "Libellé", "Débit", "Crédit");
 
     private final VersementRepository versementRepository;
+    private final PerimetreCompte perimetre;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final ReglageFinanceService reglageService;
     private final VueFinance vue;
@@ -61,8 +62,8 @@ public class ExportComptableService {
     /** Argent reçu ou annulé pendant la période, au jour de l'enregistrement. Un report d'avance n'est pas un encaissement. */
     private List<Versement> operations(LocalDate debut, LocalDate fin) {
         CaisseService.verifierPeriode(debut, fin);
-        return versementRepository.findByEtablissementIdAndDateVersementBetweenOrderByDateVersementAscNumeroAsc(TenantContext.get(), debut.atStartOfDay(), fin.atTime(LocalTime.MAX)).stream()
-                .filter(o -> o.getType() == TypeOperation.VERSEMENT || o.getType() == TypeOperation.ANNULATION).toList();
+        return perimetre.courant().parInscription(versementRepository.findByEtablissementIdAndDateVersementBetweenOrderByDateVersementAscNumeroAsc(TenantContext.get(), debut.atStartOfDay(),
+                fin.atTime(LocalTime.MAX)).stream().filter(o -> o.getType() == TypeOperation.VERSEMENT || o.getType() == TypeOperation.ANNULATION).toList(), Versement::getInscriptionId);
     }
 
     private List<Ecriture> ecritures(List<Versement> operations) {

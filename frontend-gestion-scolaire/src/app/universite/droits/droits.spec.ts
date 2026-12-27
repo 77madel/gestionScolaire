@@ -8,9 +8,10 @@ import { MENU_UNIVERSITE, menuUniversite } from '../menu-universite';
 import { DroitsComponent } from './droits.component';
 import { Droit, DroitDto, DroitsDto, basculer } from './droits.model';
 import { DroitsService } from './droits.service';
+import { UniversiteService } from '../universite.service';
 
-const VOIR: DroitDto = { code: 'FINANCES_VOIR', libelle: 'Voir les paiements', suppose: [] };
-const ENCAISSER: DroitDto = { code: 'PAIEMENTS_ENCAISSER', libelle: 'Encaisser', suppose: ['FINANCES_VOIR'] };
+const VOIR: DroitDto = { code: 'FINANCES_VOIR', libelle: 'Voir les paiements', suppose: [], toutUniversite: false };
+const ENCAISSER: DroitDto = { code: 'PAIEMENTS_ENCAISSER', libelle: 'Encaisser', suppose: ['FINANCES_VOIR'], toutUniversite: false };
 
 function vue(): DroitsDto {
   return {
@@ -20,10 +21,15 @@ function vue(): DroitsDto {
       { id: null, base: Role.RESPONSABLE_PEDAGOGIQUE, nom: null, droits: [], comptes: 0 },
       { id: 'r1', base: Role.SECRETARIAT, nom: 'Caissier', droits: ['FINANCES_VOIR', 'PAIEMENTS_ENCAISSER'], comptes: 0 },
     ],
-    comptes: [{ id: 'u1', nom: 'Awa Diarra', login: 'awa', base: Role.SECRETARIAT, roleId: null }],
+    comptes: [{ id: 'u1', nom: 'Awa Diarra', login: 'awa', base: Role.SECRETARIAT, roleId: null, unites: [], formations: [] }],
     temporaires: [],
   };
 }
+
+const STRUCTURE = {
+  unites: () => of([{ id: 'fac', parentId: null, intitule: 'Droit' }, { id: 'dep', parentId: 'fac', intitule: 'Droit public' }]),
+  formations: () => of([{ id: 'for', uniteId: 'dep', intitule: 'Licence' }]),
+};
 
 describe('Droits réglables', () => {
   it('coche ce que le droit suppose et décoche ce qui en dépend', () => {
@@ -39,7 +45,7 @@ describe('Droits réglables', () => {
     expect(chemins).not.toContain('/universite/etats-vacation');
     expect(chemins).not.toContain('/universite/droits');
     expect(menu.map((m) => m.title)).not.toContain('STAGES ET MÉMOIRES');
-    expect(menu.map((m) => m.title)).toEqual(['UNIVERSITÉ', 'Tableau de bord', 'FINANCES', 'Paiements et impayés', 'Caisse', 'Bourses et remises', 'Paiements mobiles', 'Export comptable']);
+    expect(menu.map((m) => m.title)).toEqual(['UNIVERSITÉ', 'Tableau de bord', 'FINANCES', 'Paiements et impayés', 'Caisse', 'Bourses et remises', 'Export comptable']);
     const tous = menuUniversite(Role.SECRETARIAT, () => true).map((m) => m.path);
     expect(tous).not.toContain('/ecole/utilisateurs');
     expect(MENU_UNIVERSITE.map((m) => m.path).filter((p) => p && !tous.includes(p))).withContext('réservés à la direction').toEqual([
@@ -56,6 +62,8 @@ describe('Droits réglables', () => {
     service.charger().subscribe();
     service.charger().subscribe();
     http.expectOne((r) => r.url.endsWith('/universite/mes-droits')).flush(['FINANCES_VOIR']);
+    http.expectOne((r) => r.url.endsWith('/universite/mon-perimetre')).flush(['Droit']);
+    expect(service.perimetre()).toEqual(['Droit']);
     expect(service.peut('FINANCES_VOIR')).toBeTrue();
     expect(service.peut('PAIEMENTS_ENCAISSER')).toBeFalse();
     session.role = Role.ADMINISTRATEUR;
@@ -65,7 +73,7 @@ describe('Droits réglables', () => {
   });
 
   it('un nouveau rôle part des droits du rôle de base', () => {
-    TestBed.configureTestingModule({ imports: [DroitsComponent], providers: [...providersDeTest, { provide: DroitsService, useValue: { vue: () => of(vue()) } }] });
+    TestBed.configureTestingModule({ imports: [DroitsComponent], providers: [...providersDeTest, { provide: DroitsService, useValue: { vue: () => of(vue()) } }, { provide: UniversiteService, useValue: STRUCTURE }] });
     const fixture = TestBed.createComponent(DroitsComponent);
     fixture.detectChanges();
     const composant = fixture.componentInstance;
@@ -77,5 +85,25 @@ describe('Droits réglables', () => {
     composant.choisir(composant.vue!.roles[2]);
     expect(composant.nouveau).toBeFalse();
     expect(composant.modifie).toBeFalse();
+  });
+
+  it("limite un compte à une faculté, sans répéter ce qu'elle contient", () => {
+    const limiter = jasmine.createSpy('limiter').and.returnValue(of(vue()));
+    TestBed.configureTestingModule({ imports: [DroitsComponent], providers: [...providersDeTest, { provide: DroitsService, useValue: { vue: () => of(vue()), limiter } }, { provide: UniversiteService, useValue: STRUCTURE }] });
+    const fixture = TestBed.createComponent(DroitsComponent);
+    fixture.detectChanges();
+    const composant = fixture.componentInstance;
+    const compte = composant.vue!.comptes[0];
+    expect(composant.perimetre(compte)).toBe("Toute l'université");
+    expect(composant.perimetre({ ...compte, unites: ['fac'], formations: ['for'] })).toBe('Droit, Licence');
+    composant.ouvrirPerimetre(compte);
+    composant.cocher('for');
+    composant.cocher('fac');
+    fixture.detectChanges();
+    const cases = [...fixture.nativeElement.querySelectorAll('td form input')] as HTMLInputElement[];
+    expect(cases.map((c) => [c.checked, c.disabled])).toEqual([[true, false], [true, true], [true, true]]);
+    composant.limiter();
+    expect(limiter).toHaveBeenCalledOnceWith('u1', { unites: ['fac'], formations: [] });
+    expect(composant.limite).toBeNull();
   });
 });

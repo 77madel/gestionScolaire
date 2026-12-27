@@ -97,7 +97,7 @@ public class InscriptionUniversitaireService {
     @Transactional(readOnly = true)
     public List<InscriptionResumeDto> lister(UUID anneeId) {
         anneeService.annee(anneeId);
-        List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId);
+        List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId));
         Map<UUID, Eleve> eleves = eleveRepository.findAllById(inscriptions.stream()
                         .map(InscriptionUniversitaire::getEleveId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Eleve::getId, Function.identity()));
@@ -168,6 +168,7 @@ public class InscriptionUniversitaireService {
         Eleve eleve = eleveRepository.findByMatricule(dto.matricule().trim())
                 .filter(e -> e.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new RegleGestionException("Aucun étudiant ne porte le matricule " + dto.matricule().trim() + "."));
+        contexte.exigerVisible(eleve);
         List<InscriptionUniversitaire> validees = inscriptionRepository.findByEleveId(eleve.getId()).stream()
                 .filter(i -> i.getStatut() == StatutInscription.VALIDEE).toList();
         Optional<InscriptionUniversitaire> derniere = validees.stream()

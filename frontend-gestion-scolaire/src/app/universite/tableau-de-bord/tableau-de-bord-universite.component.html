@@ -14,6 +14,7 @@
     } @else if (!donnees) {
       <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
     } @else {
+      @if (droits.perimetre().length) { <p class="text-muted">Votre compte est limité à : <strong>{{ droits.perimetre().join(', ') }}</strong>.</p> }
       <div class="row">
         @for (carte of cartes; track carte.titre) {
           <div class="col-xl-4 col-md-6 mb-3">

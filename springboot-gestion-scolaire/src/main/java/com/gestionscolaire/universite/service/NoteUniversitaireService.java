@@ -426,7 +426,7 @@ public class NoteUniversitaireService {
     /** Demandes en attente, puis les dernières décidées. */
     @Transactional(readOnly = true)
     public List<CorrectionDto> corrections() {
-        List<CorrectionNote> toutes = correctionRepository.findByEtablissementIdOrderByDemandeeLeDesc(TenantContext.get());
+        List<CorrectionNote> toutes = contexte.perimetre().parInscription(correctionRepository.findByEtablissementIdOrderByDemandeeLeDesc(TenantContext.get()), CorrectionNote::getInscriptionId);
         List<CorrectionNote> liste = new ArrayList<>(toutes.stream().filter(c -> c.getStatut() == StatutCorrection.DEMANDEE).toList());
         liste.addAll(toutes.stream().filter(c -> c.getStatut() != StatutCorrection.DEMANDEE).limit(DECIDEES_AFFICHEES).toList());
         return presenter(liste);

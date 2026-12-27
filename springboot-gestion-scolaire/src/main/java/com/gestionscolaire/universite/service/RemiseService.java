@@ -46,7 +46,7 @@ public class RemiseService {
     @Transactional(readOnly = true)
     public List<RemiseDto> lister(UUID anneeId) {
         anneeService.annee(anneeId);
-        return vue.remises(remiseRepository.parAnnee(anneeId));
+        return vue.remises(contexte.perimetre().parInscription(remiseRepository.parAnnee(anneeId), Remise::getInscriptionId));
     }
 
     /** Une part des frais ou un montant fixe, jamais les deux. */

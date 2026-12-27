@@ -17,6 +17,7 @@ export type Droit =
   | 'INSCRIPTIONS_ADMIS'
   | 'ADMISSIONS_GERER'
   | 'PAIEMENTS_ANNULER'
+  | 'MOBILES_RAPPROCHER'
   | 'FINANCES_VOIR'
   | 'PAIEMENTS_ENCAISSER'
   | 'AIDES_VALIDER'
@@ -45,6 +46,7 @@ export type Droit =
   | 'SALLES_GERER'
   | 'AFFECTATIONS_GERER'
   | 'PLANNING_GERER'
+  | 'FERIES_GERER'
   | 'COURS_VOIR'
   | 'PRESENCES_VOIR'
   | 'APPELS_CORRIGER'
@@ -70,6 +72,8 @@ export interface DroitDto {
   libelle: string;
   /** Droits donnés en même temps, sans lesquels celui-ci ne sert à rien. */
   suppose: Droit[];
+  /** Sans effet pour un compte limité à une partie de l'université. */
+  toutUniversite: boolean;
 }
 
 export interface ModuleDroitsDto {
@@ -95,7 +99,12 @@ export interface CompteDroitsDto {
   login: string;
   base: Role;
   roleId: string | null;
+  /** Unités et formations auxquelles le compte est limité ; vides quand il voit toute l'université. */
+  unites: string[];
+  formations: string[];
 }
+
+export type PerimetreDto = Pick<CompteDroitsDto, 'unites' | 'formations'>;
 
 export interface DroitTemporaireDto {
   id: string;

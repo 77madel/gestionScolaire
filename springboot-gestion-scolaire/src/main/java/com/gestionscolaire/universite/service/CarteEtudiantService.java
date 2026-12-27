@@ -83,7 +83,7 @@ public class CarteEtudiantService {
 
     private List<CarteDto> cartes(UUID anneeId) {
         AnneeScolaire annee = anneeService.annee(anneeId);
-        List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.VALIDEE);
+        List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(inscriptionRepository.findByAnneeIdAndStatut(anneeId, StatutInscription.VALIDEE));
         Map<UUID, Eleve> eleves = situationService.presents(eleveRepository.findAllById(
                 inscriptions.stream().map(InscriptionUniversitaire::getEleveId).distinct().toList()));
         Map<UUID, FormationDto> formations = structureService.formations().stream().collect(Collectors.toMap(FormationDto::id, Function.identity()));

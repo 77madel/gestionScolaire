@@ -33,6 +33,9 @@ public interface CandidatureRepository extends JpaRepository<Candidature, UUID> 
 
     long countByCampagneIdAndStatut(UUID campagneId, StatutCandidature statut);
 
+    @Query("SELECT COUNT(x) FROM Candidature x JOIN Campagne c ON c.id = x.campagneId WHERE c.formationId IN :formations AND x.statut = :statut")
+    long compter(Collection<UUID> formations, StatutCandidature statut);
+
     long countByEtablissementIdAndStatut(UUID etablissementId, StatutCandidature statut);
 
     @Query("SELECT MAX(c.numero) FROM Candidature c WHERE c.etablissementId = :etablissementId AND c.numero LIKE CONCAT(:prefixe, '%')")

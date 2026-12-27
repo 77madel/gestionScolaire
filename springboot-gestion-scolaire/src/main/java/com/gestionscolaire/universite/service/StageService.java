@@ -77,7 +77,7 @@ public class StageService {
     @Transactional(readOnly = true)
     public StagesDto lister(UUID anneeId) {
         anneeService.annee(anneeId);
-        return new StagesDto(presenter(stageRepository.parAnnee(anneeId)),
+        return new StagesDto(presenter(contexte.perimetre().parInscription(stageRepository.parAnnee(anneeId), Stage::getInscriptionId)),
                 entrepriseRepository.findByEtablissementIdOrderByNom(TenantContext.get()).stream().map(this::toDto).toList(), encadreurs(anneeId));
     }
 
@@ -133,6 +133,7 @@ public class StageService {
         String matricule = dto.matricule().trim();
         Eleve eleve = eleveRepository.findByMatricule(matricule).filter(e -> e.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new RegleGestionException("Aucun étudiant ne porte le matricule " + matricule + "."));
+        contexte.exigerVisible(eleve);
         situationService.exigerPresent(eleve);
         InscriptionUniversitaire inscription = inscriptionRepository.findByEleveId(eleve.getId()).stream()
                 .filter(i -> i.getAnneeId().equals(annee.getId()) && i.getStatut() == StatutInscription.VALIDEE).findFirst()

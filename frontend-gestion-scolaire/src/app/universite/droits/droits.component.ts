@@ -1,20 +1,22 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Role } from '../../core/models/api/enums';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { nomRole } from '../securite/securite.model';
+import { FormationDto, UniteDto } from '../universite.model';
+import { UniversiteService } from '../universite.service';
 import { CompteDroitsDto, Droit, DroitDto, DroitTemporaireDto, DroitTemporaireSaisieDto, DroitsDto, RoleDto, basculer } from './droits.model';
 import { DroitsService } from './droits.service';
 
 /** Ce que la scolarité et les responsables pédagogiques peuvent voir et faire. */
 @Component({
   selector: 'app-droits',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './droits.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -27,13 +29,25 @@ export class DroitsComponent implements OnInit {
   role: RoleDto | null = null;
   choix: ReadonlySet<Droit> = new Set();
   temporaire: DroitTemporaireSaisieDto | null = null;
+  unites: UniteDto[] = [];
+  formations: FormationDto[] = [];
+  /** Compte dont on choisit le périmètre, et ce qui est coché. */
+  limite: CompteDroitsDto | null = null;
+  coches = new Set<string>();
   envoi = false;
   erreur = '';
 
-  constructor(private service: DroitsService) {}
+  constructor(private service: DroitsService, private universite: UniversiteService) {}
 
   ngOnInit(): void {
-    this.service.vue().subscribe({ next: (v) => this.montrer(v, v.roles[0]), error: (e: Error) => (this.erreur = e.message) });
+    forkJoin([this.service.vue(), this.universite.unites(), this.universite.formations()]).subscribe({
+      next: ([vue, unites, formations]) => {
+        this.unites = unites;
+        this.formations = formations;
+        this.montrer(vue);
+      },
+      error: (e: Error) => (this.erreur = e.message),
+    });
   }
 
   get tous(): DroitDto[] {
@@ -92,6 +106,42 @@ export class DroitsComponent implements OnInit {
 
   attribuer(compte: CompteDroitsDto, roleId: string): void {
     executer(this.service.attribuer(compte.id, roleId || null), (v) => this.garder(v), () => (this.vue = { ...this.vue!, comptes: this.vue!.comptes.map((c) => ({ ...c })) }));
+  }
+
+  // --- Périmètre ---
+
+  perimetre(compte: CompteDroitsDto): string {
+    const noms = [...this.unites.filter((u) => compte.unites.includes(u.id!)), ...this.formations.filter((f) => compte.formations.includes(f.id!))].map((x) => x.intitule);
+    return noms.join(', ') || "Toute l'université";
+  }
+
+  /** Ce que contient une unité, ou les facultés quand elle est absente. */
+  sousUnites(parentId: string | null): UniteDto[] {
+    return this.unites.filter((u) => u.parentId === parentId);
+  }
+
+  formationsDe(uniteId: string): FormationDto[] {
+    return this.formations.filter((f) => f.uniteId === uniteId);
+  }
+
+  ouvrirPerimetre(compte: CompteDroitsDto): void {
+    this.limite = compte;
+    this.coches = new Set([...compte.unites, ...compte.formations]);
+  }
+
+  cocher(id: string): void {
+    if (!this.coches.delete(id)) this.coches.add(id);
+  }
+
+  limiter(): void {
+    const contenu = (id: string | null | undefined): boolean => !!id && (this.coches.has(id) || contenu(this.unites.find((u) => u.id === id)?.parentId));
+    this.executer(this.service.limiter(this.limite!.id, {
+      unites: this.unites.filter((u) => this.coches.has(u.id!) && !contenu(u.parentId)).map((u) => u.id!),
+      formations: this.formations.filter((f) => this.coches.has(f.id!) && !contenu(f.uniteId)).map((f) => f.id!),
+    }), (v) => {
+      this.garder(v);
+      this.limite = null;
+    });
   }
 
   donner(): void {

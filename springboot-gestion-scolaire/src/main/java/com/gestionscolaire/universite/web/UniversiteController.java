@@ -38,7 +38,7 @@ public class UniversiteController {
 
     @GetMapping("/unites")
     public List<UniteDto> unites() {
-        return structureService.unites();
+        return structureService.unitesVisibles();
     }
 
     @PostMapping("/unites")
@@ -70,7 +70,7 @@ public class UniversiteController {
 
     @GetMapping("/formations")
     public List<FormationDto> formations() {
-        return structureService.formations();
+        return structureService.formationsVisibles();
     }
 
     @PostMapping("/formations")

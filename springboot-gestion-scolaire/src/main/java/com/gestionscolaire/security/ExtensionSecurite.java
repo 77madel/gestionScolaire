@@ -1,8 +1,12 @@
 package com.gestionscolaire.security;
 
+import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Utilisateur;
 
 import java.util.Optional;
+import com.gestionscolaire.model.enums.StatutScolarite;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * Contrôles de sécurité propres à un type d'établissement, ajoutés à ceux du socle. Chaque méthode ne fait rien
@@ -26,6 +30,9 @@ public interface ExtensionSecurite {
 
     /** Droit du compte connecté sur une adresse ; vide si les règles habituelles de SecurityConfig décident. */
     Optional<Boolean> autorise(String login, String methode, String chemin);
+
+    /** Étudiants que voit un compte limité à une partie de l'établissement ; vide s'il les voit tous. statut et motCle : null pour ne pas filtrer. */
+    Optional<Page<Eleve>> etudiantsVisibles(StatutScolarite statut, String motCle, Pageable pageable);
 
     /** Refuse, par une exception, un mot de passe trop faible pour ce compte. */
     void verifierMotDePasse(Utilisateur utilisateur, String motDePasse);

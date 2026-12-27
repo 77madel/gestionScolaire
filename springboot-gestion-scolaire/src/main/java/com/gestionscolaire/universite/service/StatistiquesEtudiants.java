@@ -68,6 +68,7 @@ class StatistiquesEtudiants {
     private final JuryRepository juryRepository;
     private final JuryDecisionRepository decisionRepository;
     private final DepartRepository departRepository;
+    private final PerimetreCompte perimetre;
 
     record Resultat(List<ChiffreDto> chiffres, List<TableauDto> tableaux) {
     }
@@ -194,7 +195,7 @@ class StatistiquesEtudiants {
     }
 
     private Map<Niveau, Admission> admissions(AnneeDto annee) {
-        List<Campagne> campagnes = campagneRepository.findByAnneeIdOrderByDebutDesc(annee.id());
+        List<Campagne> campagnes = perimetre.courant().parFormation(campagneRepository.findByAnneeIdOrderByDebutDesc(annee.id()), Campagne::getFormationId);
         Map<UUID, List<Candidature>> candidatures = candidatureRepository.findByCampagneIdIn(campagnes.stream().map(Campagne::getId).toList()).stream()
                 .filter(c -> c.getStatut() != StatutCandidature.BROUILLON).collect(Collectors.groupingBy(Candidature::getCampagneId));
         Set<UUID> inscrites = inscriptionRepository.findByAnneeIdAndStatut(annee.id(), StatutInscription.VALIDEE).stream().map(InscriptionUniversitaire::getCandidatureId)
@@ -228,7 +229,7 @@ class StatistiquesEtudiants {
     }
 
     private Map<StatutInscription, Long> parStatut(AnneeDto annee) {
-        return inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(annee.id()).stream().collect(Collectors.groupingBy(InscriptionUniversitaire::getStatut, Collectors.counting()));
+        return perimetre.courant().inscriptions(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(annee.id())).stream().collect(Collectors.groupingBy(InscriptionUniversitaire::getStatut, Collectors.counting()));
     }
 
     // --- Réussite, redoublement, abandon ---
@@ -310,7 +311,7 @@ class StatistiquesEtudiants {
     /** Dernière décision signée de chaque étudiant inscrit, par formation et semestre. */
     private Map<Semestre, List<DecisionJury>> decisions(AnneeDto annee) {
         Set<UUID> inscrits = inscriptionRepository.findByAnneeIdAndStatut(annee.id(), StatutInscription.VALIDEE).stream().map(InscriptionUniversitaire::getId).collect(Collectors.toSet());
-        Map<UUID, Jury> jurys = juryRepository.findByAnneeIdAndStatut(annee.id(), StatutJury.SIGNE).stream().collect(Collectors.toMap(Jury::getId, Function.identity()));
+        Map<UUID, Jury> jurys = perimetre.courant().parFormation(juryRepository.findByAnneeIdAndStatut(annee.id(), StatutJury.SIGNE), Jury::getFormationId).stream().collect(Collectors.toMap(Jury::getId, Function.identity()));
         Map<UUID, String> formations = classement.intitules();
         Map<Semestre, Map<UUID, DecisionJury>> dernieres = new HashMap<>();
         decisionRepository.findByJuryIdIn(jurys.keySet()).stream().filter(d -> inscrits.contains(d.getInscriptionId()) && d.getDecision() != null)
