@@ -96,8 +96,13 @@ public final class PlanningDtos {
     public record AffectationCoursDto(UUID id, UUID enseignantId, String enseignant, UUID ecId, UUID groupeId) {
     }
 
+    /** derogation : motif, demandé quand la charge maximale est dépassée. */
     public record AffectationCoursSaisieDto(@NotNull UUID enseignantId, @NotNull UUID ecId,
-                                            @NotEmpty @Size(max = 100) List<@NotNull UUID> groupeIds) {
+                                            @NotEmpty @Size(max = 100) List<@NotNull UUID> groupeIds, @Size(max = 500) String derogation) {
+    }
+
+    /** Heures de service de l'année, avant et après une affectation ; maximum : absent s'il n'est pas fixé. */
+    public record ChargeEnseignantDto(double avant, double apres, Integer maximum) {
     }
 
     /** Heures d'un EC pour un groupe : prévues par la maquette, planifiées (faites comprises), faites, et passées sans être déclarées faites. */

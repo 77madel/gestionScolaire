@@ -19,6 +19,7 @@ import com.gestionscolaire.universite.model.StatutSeance;
 import com.gestionscolaire.universite.repository.AffectationCoursRepository;
 import com.gestionscolaire.universite.repository.AppelRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
+import com.gestionscolaire.universite.repository.HeureValideeRepository;
 import com.gestionscolaire.universite.repository.SeanceGroupeRepository;
 import com.gestionscolaire.universite.repository.SeanceRepository;
 import com.gestionscolaire.universite.service.ControlePlanning.Cible;
@@ -62,6 +63,7 @@ public class PlanningService {
     private static final int DUREE_MAX_MINUTES = 8 * 60;
     private static final int JOURS_AFFICHES_MAX = 370;
 
+    private final HeureValideeRepository heureValideeRepository;
     private final SeanceRepository seanceRepository;
     private final SeanceGroupeRepository seanceGroupeRepository;
     private final GroupeRepository groupeRepository;
@@ -255,6 +257,12 @@ public class PlanningService {
         }
         if (faite && seance.getFin().isAfter(LocalDateTime.now())) {
             throw new RegleGestionException("Cette séance n'est pas encore terminée.");
+        }
+        if (!faite) {
+            contexte.verrouiller(EtatVacationService.VERROU);
+            if (heureValideeRepository.existsById(id)) {
+                throw new RegleGestionException("Cette heure est déjà validée : demandez à la direction ou au responsable de la renvoyer.");
+            }
         }
         StatutSeance statut = faite ? StatutSeance.FAITE : StatutSeance.PLANIFIEE;
         if (seance.getStatut() != statut) {

@@ -3,13 +3,13 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, of, switchMap } from 'rxjs';
 import { ChoixAnneeComponent } from '../choix-annee.component';
-import { confirmer, executer } from '../confirmation';
+import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto, GroupeDto, TypeGroupe } from '../scolarite.model';
 import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
-import { AffectationCoursDto, EcPlanningDto, SemestrePlanningDto, VolumeDto, nommerGroupes } from './planning.model';
+import { AffectationCoursDto, AffectationSaisieDto, EcPlanningDto, SemestrePlanningDto, VolumeDto, nommerGroupes } from './planning.model';
 import { PlanningService } from './planning.service';
 
 interface Ligne {
@@ -96,7 +96,16 @@ export class AffectationsComponent implements OnInit {
   }
 
   affecter(): void {
-    executer(this.service.affecter(this.enseignantId, this.ecId, [...this.groupeIds]), () => this.charger());
+    const affectation: AffectationSaisieDto = { enseignantId: this.enseignantId, ecId: this.ecId, groupeIds: [...this.groupeIds], derogation: null };
+    const enregistrer = this.service.charge(affectation).pipe(
+      switchMap((c) =>
+        c.maximum !== null && c.apres > c.maximum && c.apres > c.avant
+          ? demanderTexte(`Ce service passerait à ${c.apres.toLocaleString('fr-FR')} h, pour une charge maximale de ${c.maximum} h. Pourquoi la dépasser ?`, 'Affecter quand même', 500)
+          : of(null)
+      ),
+      switchMap((derogation) => this.service.affecter({ ...affectation, derogation }))
+    );
+    executer(enregistrer, () => this.charger());
   }
 
   retirer(affectation: AffectationCoursDto): void {

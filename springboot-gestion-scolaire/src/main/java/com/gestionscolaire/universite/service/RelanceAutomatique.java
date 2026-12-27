@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Chaque matin : relance des impayés dans les universités qui l'ont choisi (EF-FIN-11), remontée des demandes sans réponse (EF-REC-03), rappels de la bibliothèque (EF-BIB-04). */
+/** Chaque matin : relance des impayés dans les universités qui l'ont choisi (EF-FIN-11), remontée des demandes sans réponse (EF-REC-03), rappels de la bibliothèque (EF-BIB-04), fins de contrat (EF-ENS-08). */
 @Component
 @RequiredArgsConstructor
 public class RelanceAutomatique {
@@ -14,6 +14,7 @@ public class RelanceAutomatique {
     private final DemandeService demandeService;
     private final PretService pretService;
     private final AnnonceCours annonceCours;
+    private final ContratService contratService;
 
     @Scheduled(cron = "0 0 8 * * *")
     public void relancer() {
@@ -28,6 +29,11 @@ public class RelanceAutomatique {
     @Scheduled(cron = "0 0 7 * * *")
     public void rappelerLesLivres() {
         parUniversite.executer("rappels de la bibliothèque", pretService::rappeler);
+    }
+
+    @Scheduled(cron = "0 15 7 * * *")
+    public void signalerLesContrats() {
+        parUniversite.executer("fins de contrat", contratService::signalerFins);
     }
 
     @Scheduled(cron = "0 5 * * * *")

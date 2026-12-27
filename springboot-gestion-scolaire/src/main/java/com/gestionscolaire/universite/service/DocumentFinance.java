@@ -184,7 +184,7 @@ final class DocumentFinance {
         };
     }
 
-    private static String mode(ModeVersement mode) {
+    static String mode(ModeVersement mode) {
         return switch (mode) {
             case ESPECES -> "Espèces";
             case MOBILE_MONEY -> "Mobile money";

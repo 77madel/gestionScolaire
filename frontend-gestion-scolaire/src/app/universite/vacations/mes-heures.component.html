@@ -1,0 +1,48 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Mes heures</h5></li></ul>
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+      @if (fiche && annee) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerService(fiche.enseignant, annee.id, true)">Fiche de service</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerHeures(fiche.enseignant, annee.id, true)">État des heures</button>
+      }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (fiche; as f) {
+      @if (f.enseignant.manquantes?.length) { <div class="alert alert-warning">Il manque dans votre dossier : {{ manque(f.enseignant.manquantes!) }}. Apportez ces pièces à la scolarité.</div> }
+
+      <div class="carte-arrondie mb-3">
+        <h6>Mes séances passées</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          @for (c of codes; track c) {
+            <button type="button" class="btn-pill" [class.btn-pill--plein]="c === etape" [class.btn-pill--contour]="c !== etape" (click)="choisir(c)">{{ etapes[c].libelle }} ({{ seances?.nombres?.[c] ?? 0 }})</button>
+          }
+        </div>
+        @if (peutAgir && seances?.heures?.length) {
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            @if (etape === 'NON_DECLAREE') { <button type="button" class="btn btn-primary" [disabled]="!choix.size || envoi" (click)="declarer(true)">Déclarer faites</button> }
+            @else { <button type="button" class="btn btn-light" [disabled]="!choix.size || envoi" (click)="declarer(false)">Ces séances n'ont pas eu lieu</button> }
+            <span class="text-muted">{{ choix.size }} séance(s)</span>
+          </div>
+        }
+        @if (seances) { <app-lignes-heures [heures]="seances.heures" [mien]="true" [choix]="peutAgir ? choix : null" (choisi)="choix = $event"></app-lignes-heures> }
+      </div>
+
+      <div class="carte-arrondie mb-3"><h6>Mon service de l'année</h6><app-lignes-service [fiche]="f"></app-lignes-service></div>
+
+      <div class="carte-arrondie mb-3">
+        <h6>Mes contrats</h6>
+        @for (c of f.contrats; track c.id) {
+          <div class="d-flex flex-wrap align-items-center gap-2 border-top py-2">
+            <span><strong>{{ c.numero }}</strong>&ngsp;<span [class]="etat(c).badge">{{ etat(c).libelle }}</span><br>{{ c.objet }}<br>
+              <small class="text-muted">Du {{ c.debut | date: 'dd/MM/yyyy' }} {{ c.fin ? 'au ' + (c.fin | date: 'dd/MM/yyyy') : 'sans date de fin' }}{{ c.heures ? ', ' + (c.heuresPayees | number) + ' h mises en paiement sur ' + c.heures : '' }}</small></span>
+            <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="service.telechargerContrat(c, true)">PDF</button>
+          </div>
+        } @empty { <p class="text-muted mb-0">Aucun contrat.</p> }
+      </div>
+
+      <div class="carte-arrondie"><h6>Mes paiements</h6><app-liste-etats [etats]="f.etats ?? []" [mien]="true"></app-liste-etats></div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

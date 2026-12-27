@@ -47,6 +47,7 @@ class ReferentielPlanning {
     private final EnseignantRepository enseignantRepository;
     private final SalleRepository salleRepository;
     private final SecurityService securityService;
+    private final ContexteUniversite contexte;
 
     Ec ec(UUID id) {
         Ec ec = ecRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("EC", id));
@@ -61,6 +62,12 @@ class ReferentielPlanning {
             throw new RegleGestionException(nom(enseignant) + " n'est plus en activité.");
         }
         return enseignant;
+    }
+
+    /** Fiche de l'enseignant connecté. */
+    Enseignant moi() {
+        return enseignantRepository.findByUtilisateurId(contexte.utilisateurId())
+                .orElseThrow(() -> new RegleGestionException("Ce compte n'est rattaché à aucune fiche d'enseignant. Demandez à la direction de faire le lien."));
     }
 
     Salle salle(UUID id) {

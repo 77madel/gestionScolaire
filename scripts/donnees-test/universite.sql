@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_support') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_etat_vacation') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -619,6 +619,36 @@ BEGIN
          JOIN (VALUES (1, 'Premier devoir : exercices du chapitre 1', 'Faites les exercices 1 à 6. Rendez un seul fichier, en PDF ou en photo lisible.', 6, 5, true),
                       (1, 'Fiche de lecture', 'Une page sur la lecture conseillée.', 12, -3, false),
                       (2, 'Problème à rédiger', 'Rédigez la solution complète du problème vu en cours.', 4, 8, false)) AS x (rang, titre, consigne, age, reste, retard) ON x.rang = s.rang;
+    -- 19. Service des enseignants : règles, prix, contrats, heures contrôlées et états de vacation. ----------------
+    -- Les heures et les prix sont des exemples. Les pièces manquent toutes : ce sont des fichiers.
+    INSERT INTO univ_reglage_vacation (etablissement_id, poids_cm, poids_td, poids_tp, alerte_jours) VALUES (univ, 150, 100, 100, 30);
+    INSERT INTO univ_regle_service (etablissement_id, statut, heures_dues, heures_max, contrat_exige, retenue, pieces)
+    VALUES (univ, 'PERMANENT', 150, 300, false, 0, 'IDENTITE,DIPLOME'), (univ, 'VACATAIRE', 0, 200, true, 5, 'IDENTITE,DIPLOME'), (univ, 'MISSIONNAIRE', 0, 100, true, 0, 'IDENTITE,DIPLOME,AUTORISATION');
+    INSERT INTO univ_taux_vacation (etablissement_id, grade, type, montant, depuis)
+    VALUES (univ, NULL, NULL, 5000, debut_an), (univ, 'Assistant', NULL, 6000, debut_an), (univ, 'Assistant', 'CM', 7500, debut_an), (univ, 'Assistant', 'CM', 8000, jour - 10), (univ, 'Maître de conférences', NULL, 10000, debut_an);
+    INSERT INTO univ_dossier_enseignant (enseignant_id, etablissement_id, statut, grade, diplome, organisme, adresse, paiement, heures_dues)
+    SELECT t.id, univ, x.statut, x.grade, x.diplome, x.organisme, 'Bamako', x.paiement, x.dues
+    FROM (VALUES (1, 'PERMANENT', 'Assistant', 'Master en informatique', NULL, 'Mobile money 75 00 00 01', 40), (2, 'PERMANENT', 'Maître de conférences', 'Doctorat en mathématiques', NULL, NULL, NULL),
+                 (3, 'VACATAIRE', NULL, 'Diplôme d''ingénieur', 'Entreprise de télécommunications', 'Mobile money 75 00 00 03', NULL), (4, 'VACATAIRE', 'Assistant', 'Master de lettres', NULL, 'Mobile money 75 00 00 04', NULL),
+                 (5, 'VACATAIRE', 'Assistant', 'Master de comptabilité', 'Cabinet comptable', 'Mobile money 75 00 00 05', NULL), (6, 'MISSIONNAIRE', 'Maître de conférences', 'Doctorat d''économie', 'Université partenaire', NULL, NULL))
+         AS x (num, statut, grade, diplome, organisme, paiement, dues) JOIN d_enseignant t USING (num);
+    INSERT INTO univ_contrat (etablissement_id, enseignant_id, numero, objet, debut, fin, heures, cree_le)
+    SELECT univ, t.id, 'CTR-' || extract(year FROM jour)::int || '-0000' || x.rang, x.objet, debut_an, least(x.fin, fin_an), x.heures, debut_an
+    FROM (VALUES (1, 3, 'Cours et travaux dirigés de réseaux', fin_an, 120), (2, 4, 'Cours de communication', jour + 20, 100), (3, 5, 'Cours de comptabilité', fin_an, 100)) AS x (rang, num, objet, fin, heures) JOIN d_enseignant t USING (num);
+    INSERT INTO univ_heure_validee (seance_id, etablissement_id, annee_id, enseignant_id, validee_le, validee_par_id, approuvee_le, approuvee_par_id)
+    SELECT id, univ, annee, enseignant, fin + interval '1 day', responsable, CASE WHEN debut < jour - 10 THEN fin + interval '2 days' END, CASE WHEN debut < jour - 10 THEN direction END
+    FROM d_seance WHERE appel AND NOT reportee AND debut < jour - 5;
+    INSERT INTO univ_etat_vacation (etablissement_id, annee_id, enseignant_id, numero, jusqu_au, statut, brut, taux_retenue, retenue, cree_le, cree_par_id, paye_le, paye_par_id, mode, reference)
+    SELECT univ, annee, s.enseignant, 'VAC-' || extract(year FROM jour)::int || CASE s.prof WHEN 3 THEN '-00001' ELSE '-00002' END, jour - 11, CASE s.prof WHEN 3 THEN 'PAYE' ELSE 'A_PAYER' END,
+           sum(p.montant), 5, round(sum(p.montant) * 0.05), jour - 6 + time '10:00', scolarite, CASE s.prof WHEN 3 THEN jour - 4 END, CASE s.prof WHEN 3 THEN direction END,
+           CASE s.prof WHEN 3 THEN 'MOBILE_MONEY' END, CASE s.prof WHEN 3 THEN 'DEMO-PAIEMENT-1' END
+    FROM d_seance s JOIN univ_heure_validee h ON h.seance_id = s.id AND h.approuvee_le IS NOT NULL CROSS JOIN LATERAL (SELECT 2 * CASE WHEN s.prof = 3 THEN 5000 WHEN left(s.code, 2) = 'CM' THEN 7500 ELSE 6000 END AS montant) p
+    WHERE s.prof IN (3, 5) AND s.debut < jour - 10 GROUP BY s.enseignant, s.prof;
+    INSERT INTO univ_etat_ligne (etablissement_id, etat_id, seance_id, contrat_id, service, payees, taux, montant, active)
+    SELECT univ, v.id, s.id, c.id, 0, 120, p.taux, 2 * p.taux, true
+    FROM univ_etat_vacation v JOIN d_seance s ON s.enseignant = v.enseignant_id JOIN univ_heure_validee h ON h.seance_id = s.id AND h.approuvee_le IS NOT NULL JOIN univ_contrat c ON c.enseignant_id = v.enseignant_id
+         CROSS JOIN LATERAL (SELECT CASE WHEN s.prof = 3 THEN 5000 WHEN left(s.code, 2) = 'CM' THEN 7500 ELSE 6000 END AS taux) p
+    WHERE v.etablissement_id = univ AND s.debut < jour - 10;
 END
 $demo$;
 
@@ -629,5 +659,7 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_stage WHERE etablissement_id = e.id) || ' stages, '
        || (SELECT count(*) FROM univ_ouvrage WHERE etablissement_id = e.id) || ' ouvrages, '
        || (SELECT count(*) FROM univ_support WHERE etablissement_id = e.id) || ' documents de cours, ' || (SELECT count(*) FROM univ_cahier_texte WHERE etablissement_id = e.id) || ' pages de cahier de textes, '
-       || (SELECT count(*) FROM univ_devoir WHERE etablissement_id = e.id) || ' devoirs.' AS resultat
+       || (SELECT count(*) FROM univ_devoir WHERE etablissement_id = e.id) || ' devoirs, '
+       || (SELECT count(*) FROM univ_contrat WHERE etablissement_id = e.id) || ' contrats, ' || (SELECT count(*) FROM univ_heure_validee WHERE etablissement_id = e.id) || ' heures contrôlées, '
+       || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

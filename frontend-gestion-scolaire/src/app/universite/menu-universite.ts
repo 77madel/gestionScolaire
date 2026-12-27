@@ -10,6 +10,7 @@ function lien(path: string, title: string, icon: string): RouteInfo {
 }
 
 const COURS = '/universite/cours';
+const ETATS_VACATION = '/universite/etats-vacation';
 
 /**
  * Menu du personnel d'une université, à la place de assets/data/routes.json (écoles). Les écrans
@@ -42,6 +43,8 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('ENSEIGNEMENT'),
   lien('/ecole/enseignants', 'Enseignants', 'user-check'),
   lien('/universite/affectations', 'Affectations et volumes', 'link'),
+  lien('/universite/vacations', 'Service et contrats', 'folder'),
+  lien('/universite/heures', 'Contrôle des heures', 'check-circle'),
   lien('/ecole/salles', 'Salles', 'map-pin'),
   lien('/universite/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/universite/jours-feries', 'Jours fériés, indisponibilités', 'sun'),
@@ -63,6 +66,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/remises', 'Bourses et remises', 'percent'),
   lien('/universite/paiements-mobiles', 'Paiements mobiles', 'smartphone'),
   lien('/universite/encaissements', 'Export comptable', 'book'),
+  lien(ETATS_VACATION, 'États de vacation', 'credit-card'),
   lien('/universite/reglages-finances', 'Réglages des finances', 'sliders'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
   titre('ADMINISTRATION'),
@@ -70,9 +74,9 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
 ];
 
-/** La scolarité ne suit pas le contenu des cours : c'est le responsable pédagogique. */
+/** La scolarité ne suit pas le contenu des cours : c'est le responsable pédagogique, qui ne voit pas les paiements des enseignants. */
 export function menuUniversite(role: Role): RouteInfo[] {
-  return MENU_UNIVERSITE.filter((m) => m.path !== COURS || role !== Role.SECRETARIAT);
+  return MENU_UNIVERSITE.filter((m) => (m.path !== COURS || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
 }
 
 /** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */
@@ -81,6 +85,7 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien('/espace-enseignant/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien(COURS, 'Mes cours', 'folder'),
   lien('/ecole/appel', 'Appel', 'check-square'),
+  lien('/espace-enseignant/heures', 'Mes heures', 'check-circle'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
   lien('/universite/jurys', 'Jurys', 'award'),
   lien('/universite/memoires', 'Mémoires et soutenances', 'book-open'),

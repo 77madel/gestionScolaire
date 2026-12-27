@@ -1,0 +1,62 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">État {{ detail?.etat?.numero }}</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/etats-vacation">États de vacation</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as d) {
+      @let e = d.etat;
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h6 class="mb-0"><a [routerLink]="['/universite/vacations/enseignants', e.enseignantId]">{{ e.enseignant }}</a></h6>
+          <span [class]="statuts[e.statut].badge">{{ statuts[e.statut].libelle }}</span>
+          <span class="ms-auto d-flex flex-wrap gap-1">
+            <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerEtat(e, false)">PDF</button>
+            @if (e.statut === 'A_PAYER' && !paiement) { <button type="button" class="btn-pill btn-pill--plein" (click)="paiement = { payeLe: aujourdHui, mode: 'VIREMENT', reference: null }">Enregistrer le paiement</button> }
+            @if (e.statut !== 'ANNULE' && scolarite.estDirection) { <button type="button" class="btn-pill btn-pill--contour" (click)="annuler()">Annuler l'état</button> }
+          </span>
+        </div>
+        <p class="mb-1">Montant brut : {{ e.brut | number }} FCFA@if (e.retenue) {, retenue de {{ e.tauxRetenue | number }} % : {{ e.retenue | number }} FCFA}. <strong>Net à payer : {{ e.net | number }} FCFA</strong></p>
+        <p class="text-muted mb-0">Heures jusqu'au {{ e.jusquAu | date: 'dd/MM/yyyy' }}. Établi le {{ e.creeLe | date: 'dd/MM/yyyy' }}{{ e.creePar ? ' par ' + e.creePar : '' }}.
+          @if (e.payeLe) { Payé le {{ e.payeLe | date: 'dd/MM/yyyy' }}, {{ modes[e.mode!] }}{{ e.reference ? ' ' + e.reference : '' }}{{ e.payePar ? ', enregistré par ' + e.payePar : '' }}. }
+          @if (e.motif) { Annulé : {{ e.motif }} }</p>
+        @if (paiement; as p) {
+          <form #fp="ngForm" id="form-paiement" class="row mt-3" (ngSubmit)="payer()">
+            <div class="col-md-3 mb-2"><label class="form-label mb-0" for="payeLe">Payé le *</label>
+              <input id="payeLe" name="payeLe" type="date" class="form-control" [(ngModel)]="p.payeLe" required [max]="aujourdHui"></div>
+            <div class="col-md-3 mb-2"><label class="form-label mb-0" for="mode">Moyen *</label>
+              <select id="mode" name="mode" class="form-select" [(ngModel)]="p.mode" required>@for (m of codesMode; track m) { <option [value]="m">{{ modes[m] }}</option> }</select></div>
+            <div class="col-md-6 mb-2"><label class="form-label mb-0" for="reference">Référence{{ p.mode === 'ESPECES' ? '' : ' *' }}</label>
+              <input id="reference" name="reference" class="form-control" [(ngModel)]="p.reference" [required]="p.mode !== 'ESPECES'" maxlength="100"></div>
+            <div class="col-12"><p class="text-muted small mb-2">La personne qui a établi l'état ne peut pas enregistrer son paiement.</p>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="fp.invalid || envoi">Enregistrer</button>
+              <button type="button" class="btn btn-light" (click)="paiement = null">Fermer</button></div>
+          </form>
+        }
+      </div>
+
+      <div class="carte-arrondie">
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Séance</th><th>Cours</th><th>Contrat</th><th>Dans le service dû</th><th>À payer</th><th>Prix de l'heure</th><th>Montant</th></tr></thead>
+            <tbody>
+              @for (l of d.lignes; track l.debut) {
+                <tr>
+                  <td class="text-nowrap">{{ l.debut | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ l.debut | date: 'HH:mm' }} à {{ l.fin | date: 'HH:mm' }}</small></td>
+                  <td>{{ l.ecIntitule }}<br><small class="text-muted">{{ nommer(l.type, l.groupes) }}</small></td>
+                  <td>{{ l.contrat ?? '' }}</td>
+                  <td class="text-nowrap">{{ l.service ? (l.service / 60 | number: '1.0-2') + ' h' : '' }}</td>
+                  <td class="text-nowrap">{{ l.payees / 60 | number: '1.0-2' }} h</td>
+                  <td class="text-nowrap">{{ l.payees ? (l.taux | number) : '' }}</td>
+                  <td class="text-nowrap">{{ l.payees ? (l.montant | number) + ' FCFA' : '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+</section>

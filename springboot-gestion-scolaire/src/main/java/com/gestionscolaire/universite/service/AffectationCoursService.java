@@ -23,6 +23,7 @@ import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.StatutSeance;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.repository.AffectationCoursRepository;
+import com.gestionscolaire.universite.repository.DossierEnseignantRepository;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.GroupeRepository;
 import com.gestionscolaire.universite.repository.IndisponibiliteRepository;
@@ -34,6 +35,7 @@ import com.gestionscolaire.universite.repository.SeanceRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
 import com.gestionscolaire.universite.web.PlanningDtos.AffectationCoursDto;
 import com.gestionscolaire.universite.web.PlanningDtos.AffectationCoursSaisieDto;
+import com.gestionscolaire.universite.web.PlanningDtos.ChargeEnseignantDto;
 import com.gestionscolaire.universite.web.PlanningDtos.EcPlanningDto;
 import com.gestionscolaire.universite.web.PlanningDtos.EnseignantPlanningDto;
 import com.gestionscolaire.universite.web.PlanningDtos.IndisponibiliteDto;
@@ -82,6 +84,9 @@ public class AffectationCoursService {
     private final StructureService structureService;
     private final AnneeUniversitaireService anneeService;
     private final ReferentielPlanning referentiel;
+    private final ServiceEnseignants service;
+    private final ReglageVacationService reglages;
+    private final DossierEnseignantRepository dossierRepository;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -158,6 +163,14 @@ public class AffectationCoursService {
 
     /** Une affectation déjà faite n'est pas répétée. */
     public void affecter(AffectationCoursSaisieDto dto) {
+        contexte.verrouiller("AFFECTATION");
+        ChargeEnseignantDto charge = charge(dto);
+        boolean depassee = charge.apres() > charge.avant() && charge.maximum() != null && charge.apres() > charge.maximum();
+        String derogation = AdmissionService.vide(dto.derogation());
+        if (depassee && derogation == null) {
+            throw new RegleGestionException("Cette affectation porte le service à " + DocumentVacation.heures(charge.apres()) + ", pour une charge maximale de " + charge.maximum()
+                    + " h. Indiquez un motif pour la dépasser.");
+        }
         Enseignant enseignant = referentiel.enseignantActif(dto.enseignantId());
         Ec ec = referentiel.ec(dto.ecId());
         List<Groupe> groupes = referentiel.groupes(dto.groupeIds(), ec);
@@ -167,10 +180,21 @@ public class AffectationCoursService {
         for (Groupe g : groupes) {
             if (!dejaFaits.contains(g.getId())) {
                 AffectationCours a = affectationRepository.save(AffectationCours.builder().enseignantId(enseignant.getId())
-                        .ecId(ec.getId()).groupeId(g.getId()).build());
-                contexte.tracer("AFFECTATION_ENSEIGNANT", "AffectationCours", a.getId(), null, decrire(enseignant, ec, g));
+                        .ecId(ec.getId()).groupeId(g.getId()).derogation(depassee ? derogation : null).build());
+                contexte.tracer("AFFECTATION_ENSEIGNANT", "AffectationCours", a.getId(), null, decrire(enseignant, ec, g) + (depassee ? " ; dépassement : " + derogation : ""));
             }
         }
+    }
+
+    /** Charge de l'enseignant s'il prend aussi ces groupes (EF-ENS-03). */
+    @Transactional(readOnly = true)
+    public ChargeEnseignantDto charge(AffectationCoursSaisieDto dto) {
+        Enseignant enseignant = referentiel.enseignantActif(dto.enseignantId());
+        Ec ec = referentiel.ec(dto.ecId());
+        List<Groupe> groupes = referentiel.groupes(dto.groupeIds(), ec);
+        int avant = service.service(service.lignes(groupes.get(0).getAnneeId()).getOrDefault(enseignant.getId(), List.of()), ServiceEnseignants.Ligne::prevues);
+        Integer maximum = dossierRepository.findById(enseignant.getId()).map(d -> ReglageVacationService.heuresMax(d, reglages.regles().get(d.getStatut()))).orElse(null);
+        return new ChargeEnseignantDto(ServiceEnseignants.heures(avant), ServiceEnseignants.heures(avant + service.ajout(enseignant.getId(), ec, groupes)), maximum);
     }
 
     public void retirer(UUID id) {

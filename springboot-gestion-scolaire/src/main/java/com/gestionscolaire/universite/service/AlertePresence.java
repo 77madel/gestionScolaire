@@ -28,8 +28,16 @@ class AlertePresence {
     }
 
     void prevenir(Role role, String titre, String message, String lien) {
+        prevenir(role, TypeNotificationInterne.ABSENCE, titre, message, lien);
+    }
+
+    void prevenirPourInfo(Role role, String titre, String message, String lien) {
+        prevenir(role, TypeNotificationInterne.INFO, titre, message, lien);
+    }
+
+    private void prevenir(Role role, TypeNotificationInterne type, String titre, String message, String lien) {
         utilisateurRepository.findByRoleAndEtablissementId(role, TenantContext.get()).stream().filter(u -> Boolean.TRUE.equals(u.getStatutActif()))
-                .forEach(u -> creer(u, titre, message, lien));
+                .forEach(u -> creer(u, type, titre, message, lien));
     }
 
     private void creer(Utilisateur destinataire, String titre, String message, String lien) {

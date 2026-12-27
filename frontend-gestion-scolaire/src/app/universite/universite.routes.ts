@@ -61,6 +61,13 @@ import { DevoirDetailComponent } from './cours/devoir-detail.component';
 import { EspaceCoursComponent } from './cours/espace-cours.component';
 import { ListeCoursComponent } from './cours/liste-cours.component';
 import { ReglageCoursComponent } from './cours/reglage-cours.component';
+import { EnseignantUniversiteDetailComponent } from './vacations/enseignant-detail.component';
+import { EnseignantsUniversiteComponent } from './vacations/enseignants.component';
+import { EtatVacationDetailComponent } from './vacations/etat-detail.component';
+import { EtatsVacationComponent } from './vacations/etats-vacation.component';
+import { HeuresUniversiteComponent } from './vacations/heures.component';
+import { MesHeuresComponent } from './vacations/mes-heures.component';
+import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
 
 /** /dashboard d'une université : mêmes adresses que l'école, pour que tous les liens « accueil » y mènent. */
 export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
@@ -71,6 +78,8 @@ export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
 
 /** Tableau de bord de l'enseignant d'une université, à l'adresse de celui de l'école. */
 export const ACCUEIL_ENSEIGNANT_ROUTE: Route[] = [{ path: '', component: AccueilEnseignantComponent }];
+
+export const MES_HEURES_ROUTE: Route[] = [{ path: '', component: MesHeuresComponent }];
 
 /** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
 export const MON_PLANNING_ROUTE: Route[] = [{ path: '', component: MonPlanningComponent }];
@@ -148,6 +157,12 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'ma-bibliotheque', component: MaBibliothequeComponent },
   { path: 'emploi-du-temps', component: PlanningComponent },
   { path: 'affectations', component: AffectationsComponent },
+  { path: 'vacations', component: EnseignantsUniversiteComponent },
+  { path: 'vacations/enseignants/:id', component: EnseignantUniversiteDetailComponent },
+  { path: 'heures', component: HeuresUniversiteComponent },
+  { path: 'etats-vacation', component: EtatsVacationComponent },
+  { path: 'etats-vacation/:id', component: EtatVacationDetailComponent },
+  { path: 'reglages-vacations', component: ReglageVacationsComponent },
   { path: 'jours-feries', component: ContraintesComponent },
   { path: 'assiduite', component: AssiduiteComponent },
   { path: 'justificatifs', component: JustificatifsComponent },

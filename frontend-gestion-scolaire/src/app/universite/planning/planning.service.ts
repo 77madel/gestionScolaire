@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { telecharger } from '../telechargement';
 import {
+  AffectationSaisieDto,
+  ChargeEnseignantDto,
   FiltrePlanning,
   IndisponibiliteDto,
   JourFerieDto,
@@ -63,8 +65,13 @@ export class PlanningService {
     return this.http.post<{ seances: number }>(`${this.base}/publier`, { anneeId, formationId, semestre });
   }
 
-  affecter(enseignantId: string, ecId: string, groupeIds: string[]): Observable<void> {
-    return this.http.post<void>(`${this.base}/affectations`, { enseignantId, ecId, groupeIds });
+  affecter(affectation: AffectationSaisieDto): Observable<void> {
+    return this.http.post<void>(`${this.base}/affectations`, affectation);
+  }
+
+  /** Service de l'enseignant avec cette affectation, sans l'enregistrer. */
+  charge(affectation: AffectationSaisieDto): Observable<ChargeEnseignantDto> {
+    return this.http.post<ChargeEnseignantDto>(`${this.base}/affectations/charge`, affectation);
   }
 
   retirerAffectation(id: string): Observable<void> {

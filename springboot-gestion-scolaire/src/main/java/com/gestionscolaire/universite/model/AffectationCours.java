@@ -29,4 +29,8 @@ public class AffectationCours extends EntiteEtablissement {
 
     @Column(name = "groupe_id", nullable = false, updatable = false)
     private UUID groupeId;
+
+    /** Motif, quand la charge maximale de l'enseignant est dépassée. */
+    @Column(length = 500, updatable = false)
+    private String derogation;
 }

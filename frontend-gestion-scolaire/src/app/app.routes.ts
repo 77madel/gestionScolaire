@@ -60,6 +60,14 @@ export const APP_ROUTE: Route[] = [
                     import('./universite/universite.routes').then((m) => m.ACCUEIL_ENSEIGNANT_ROUTE),
             },
             {
+                path: 'espace-enseignant/heures',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_HEURES_ROUTE),
+            },
+            {
                 path: 'espace-enseignant/emploi-du-temps',
                 canMatch: [universiteGuard],
                 canActivate: [RoleGuard],

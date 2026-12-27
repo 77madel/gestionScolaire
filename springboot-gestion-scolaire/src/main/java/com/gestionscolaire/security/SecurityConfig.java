@@ -275,6 +275,13 @@ public class SecurityConfig {
                 // Cours : l'enseignant les tient, le responsable et la direction les lisent. EspaceCours limite chacun, étudiant compris, à ses cours.
                 .requestMatchers("/api/universite/mes-cours/**").hasRole("ELEVE")
                 .requestMatchers("/api/universite/mon-accueil").hasRole(ENSEIGNANT)
+                .requestMatchers("/api/universite/mes-heures/**").hasRole(ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/vacations/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/vacations/taux", "/api/universite/vacations/heures/approuver", "/api/universite/vacations/etats/*/annuler").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/universite/vacations/taux/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/universite/vacations/heures/valider", "/api/universite/vacations/heures/renvoyer").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.GET, "/api/universite/vacations/enseignants/**", "/api/universite/vacations/heures").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/universite/vacations/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/cours/reglage").hasRole(ADMIN)
                 .requestMatchers("/api/universite/cours/miens").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/cours/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)

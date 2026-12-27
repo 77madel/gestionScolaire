@@ -6,6 +6,7 @@ import com.gestionscolaire.universite.service.AffectationCoursService;
 import com.gestionscolaire.universite.service.PlanningService;
 import com.gestionscolaire.universite.service.PlanningService.Document;
 import com.gestionscolaire.universite.web.PlanningDtos.AffectationCoursSaisieDto;
+import com.gestionscolaire.universite.web.PlanningDtos.ChargeEnseignantDto;
 import com.gestionscolaire.universite.web.PlanningDtos.FaiteDto;
 import com.gestionscolaire.universite.web.PlanningDtos.FiltrePlanningDto;
 import com.gestionscolaire.universite.web.PlanningDtos.IndisponibiliteDto;
@@ -119,6 +120,12 @@ public class PlanningController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void affecter(@Valid @RequestBody AffectationCoursSaisieDto dto) {
         affectations.affecter(dto);
+    }
+
+    /** Charge de l'enseignant avant et après, sans rien enregistrer. */
+    @PostMapping("/affectations/charge")
+    public ChargeEnseignantDto charge(@Valid @RequestBody AffectationCoursSaisieDto dto) {
+        return affectations.charge(dto);
     }
 
     @DeleteMapping("/affectations/{id}")

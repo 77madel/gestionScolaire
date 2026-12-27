@@ -158,6 +158,21 @@ export function heure(instant: string): string {
 }
 
 /** « TD A, B », mais « TD1, TD2 » quand le nom du groupe dit déjà son type. */
+export interface AffectationSaisieDto {
+  enseignantId: string;
+  ecId: string;
+  groupeIds: string[];
+  /** Motif, demandé quand la charge maximale est dépassée. */
+  derogation: string | null;
+}
+
+/** Heures de service de l'année ; maximum absent s'il n'est pas fixé. */
+export interface ChargeEnseignantDto {
+  avant: number;
+  apres: number;
+  maximum: number | null;
+}
+
 export function nommerGroupes(type: TypeGroupe, codes: string[]): string {
   return (codes.every((c) => c.toUpperCase().startsWith(type)) ? '' : `${type} `) + codes.join(', ');
 }
