@@ -86,6 +86,10 @@ abstract class PlanningTestBase extends UniversiteTestBase {
         jdbc.update("DELETE FROM notification_interne WHERE etablissement_id = ?", UNIVERSITE);
         jdbc.update("DELETE FROM enseignant WHERE etablissement_id = ?", UNIVERSITE);
         jdbc.update("UPDATE eleve SET utilisateur_id = NULL WHERE etablissement_id = ?", UNIVERSITE);
+        for (String table : new String[]{"refresh_token", "token_reinitialisation_mot_de_passe", "univ_session"}) {
+            jdbc.update("DELETE FROM " + table + " WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE role = 'PARENT' AND etablissement_id = ?)", UNIVERSITE);
+        }
+        jdbc.update("DELETE FROM utilisateur WHERE role = 'PARENT' AND etablissement_id = ?", UNIVERSITE);
         for (UUID compte : List.of(compteAwa, compteKeita)) {
             jdbc.update("DELETE FROM refresh_token WHERE utilisateur_id = ?", compte);
             jdbc.update("DELETE FROM utilisateur WHERE id = ?", compte);
@@ -117,6 +121,17 @@ abstract class PlanningTestBase extends UniversiteTestBase {
             appeler(scolarite, post(API + "/groupes/" + g + "/membres"), Map.of("inscriptionId", inscription)).andExpect(status().isOk());
         }
         return inscription;
+    }
+
+    /** Compte garant de l'étudiant, que celui-ci autorise à voir ces parties de son dossier. Rend le lien garant. */
+    protected UUID garant(String login, UUID inscription, boolean resultats, boolean paiements, boolean absences) {
+        UUID compte = UUID.randomUUID();
+        jdbc.update("INSERT INTO utilisateur (id, etablissement_id, nom, prenom, login, email, mot_de_passe_hash, role, statut_actif, date_creation) VALUES (?, ?, 'Diallo', 'Sekou', ?, ?, ?, 'PARENT', true, now())",
+                compte, UNIVERSITE, login, login + "@test.ml", MOT_DE_PASSE);
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO univ_garant (id, etablissement_id, eleve_id, utilisateur_id, lien, resultats, paiements, absences, cree_le) "
+                + "SELECT ?, ?, eleve_id, ?, 'PERE', ?, ?, ?, now() FROM univ_inscription WHERE id = ?", id, UNIVERSITE, compte, resultats, paiements, absences, inscription);
+        return id;
     }
 
     protected UUID groupe(String type, String code, int capacite) throws Exception {

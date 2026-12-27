@@ -48,6 +48,8 @@ import java.util.stream.Stream;
 @Transactional
 public class SecuriteConnexion implements ExtensionSecurite {
 
+    /** Un garant n'atteint rien d'autre : le reste du socle montrerait la fiche et les listes de l'établissement (EF-POR-03). */
+    private static final List<String> ADRESSES_GARANT = List.of("/api/universite/garant/", "/api/mon-compte", "/api/auth/", "/api/public/", "/api/etablissement/profil", "/api/espace-eleve/notifications");
     private static final int CODES_SECOURS = 8;
     private static final int LONGUEUR_MOT_DE_PASSE = 12;
     private static final int TAILLE_QR = 260;
@@ -193,7 +195,14 @@ public class SecuriteConnexion implements ExtensionSecurite {
     @Override
     @Transactional(readOnly = true)
     public Optional<Boolean> autorise(String login, String methode, String chemin) {
-        return universite(TenantContext.get()) ? droitsCompte.decider(login, methode, chemin) : Optional.empty();
+        if (!universite(TenantContext.get())) {
+            return Optional.empty();
+        }
+        return garantConnecte() && ADRESSES_GARANT.stream().noneMatch(chemin::startsWith) ? Optional.of(false) : droitsCompte.decider(login, methode, chemin);
+    }
+
+    private static boolean garantConnecte() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + Role.PARENT));
     }
 
     @Override

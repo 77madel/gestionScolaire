@@ -12,6 +12,7 @@ export type TypeMessage =
   | 'DEMANDE'
   | 'STAGE'
   | 'BIBLIOTHEQUE'
+  | 'GARANT'
   | 'ANNONCE';
 
 export const TYPES_MESSAGE: Record<TypeMessage, string> = {
@@ -26,6 +27,7 @@ export const TYPES_MESSAGE: Record<TypeMessage, string> = {
   DEMANDE: 'Demande',
   STAGE: 'Stage ou mémoire',
   BIBLIOTHEQUE: 'Bibliothèque',
+  GARANT: 'Avis au garant',
   ANNONCE: 'Annonce',
 };
 

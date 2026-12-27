@@ -1,10 +1,11 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { aujourdHui } from '../bornes-dates';
 import { ExamensService } from '../examens/examens.service';
-import { DECISIONS, MonResultatDto, UES_JUGEES, nomSession } from '../jurys/jurys.model';
+import { MonResultatDto } from '../jurys/jurys.model';
+import { ResultatsPubliesComponent } from '../jurys/resultats-publies.component';
 import { JurysService } from '../jurys/jurys.service';
 import { MonDocumentDto, TYPES_DOCUMENT } from '../diplomes/diplomes.model';
 import { DiplomesService } from '../diplomes/diplomes.service';
@@ -14,7 +15,7 @@ import { EvaluationsService } from './evaluations.service';
 /** Épreuves et résultats de l'étudiant connecté. Aucune note avant la publication du procès-verbal (RG-EVA-11). */
 @Component({
   selector: 'app-mes-epreuves',
-  imports: [DatePipe, DecimalPipe, RouterLink, FeatherModule],
+  imports: [DatePipe, RouterLink, FeatherModule, ResultatsPubliesComponent],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et résultats</h5></li></ul>
@@ -31,20 +32,7 @@ import { EvaluationsService } from './evaluations.service';
             </ul>
           </div>
         }
-        @for (r of resultats; track $index) {
-          <div class="carte-arrondie mb-3">
-            <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Semestre {{ r.semestre }}, {{ nomSession(r.session).toLowerCase() }} <small class="text-muted">{{ r.annee }}</small></h6>
-              <span [class]="decisions[r.decision].badge + ' ms-auto'">{{ decisions[r.decision].libelle }}</span></div>
-            <p class="my-2">Moyenne <strong>{{ r.resultat.moyenne | number: '1.2-2' }}</strong>, {{ r.resultat.creditsAcquis }} crédits sur {{ r.resultat.credits }}.</p>
-            <ul class="liste-taches">
-              @for (ue of r.resultat.ues; track ue.ueId) {
-                <li><span><strong>{{ ue.intitule }}</strong>&ngsp;<small class="text-muted">{{ ue.code }}, {{ ue.credits }} crédits, {{ jugees[ue.etat] }}</small>
-                  @for (ec of ue.ecs; track ec.ecId) { <br><small>{{ ec.intitule }} : {{ ec.moyenne | number: '1.2-2' }}</small> }</span>
-                  <strong>{{ ue.moyenne | number: '1.2-2' }}</strong></li>
-              }
-            </ul>
-          </div>
-        }
+        <app-resultats-publies [resultats]="resultats ?? []"></app-resultats-publies>
         @if (resultats?.length) { <p><a routerLink="/espace-eleve/demandes" [queryParams]="{ contester: 1 }">Contester une note</a></p> }
         @if (resultats?.length === 0) { <div class="alert alert-info">Tes résultats seront affichés ici après la décision du jury.</div> }
         @for (bloc of blocs; track bloc.titre) {
@@ -72,9 +60,6 @@ export class MesEpreuvesComponent implements OnInit {
   documents: MonDocumentDto[] = [];
   readonly types = TYPES_EPREUVE;
   readonly typesDocument = TYPES_DOCUMENT;
-  readonly decisions = DECISIONS;
-  readonly jugees = UES_JUGEES;
-  readonly nomSession = nomSession;
 
   constructor(private service: EvaluationsService, readonly examens: ExamensService, private jurys: JurysService, private diplomes: DiplomesService) {}
 

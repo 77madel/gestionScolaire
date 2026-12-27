@@ -78,6 +78,9 @@ import { HeuresUniversiteComponent } from './vacations/heures.component';
 import { MesHeuresComponent } from './vacations/mes-heures.component';
 import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
 import { DroitsComponent } from './droits/droits.component';
+import { EspaceGarantComponent } from './garants/espace-garant.component';
+import { GarantsComponent } from './garants/garants.component';
+import { MesGarantsComponent } from './garants/mes-garants.component';
 import { AnnoncesComponent } from './messages/annonces.component';
 import { EnvoisComponent } from './messages/envois.component';
 import { ReglageMessagesComponent } from './messages/reglage-messages.component';
@@ -97,6 +100,11 @@ export const ACCUEIL_ENSEIGNANT_ROUTE: Route[] = [{ path: '', component: Accueil
 
 export const MES_HEURES_ROUTE: Route[] = [{ path: '', component: MesHeuresComponent }];
 export const AVIS_RECUS_ROUTE: Route[] = [{ path: '', component: AvisRecusComponent }];
+export const ESPACE_GARANT_ROUTE: Route[] = [
+  { path: 'dossier', component: EspaceGarantComponent },
+  { path: '**', redirectTo: 'dossier' },
+];
+export const MES_GARANTS_ROUTE: Route[] = [{ path: '', component: MesGarantsComponent }];
 export const MES_AVIS_ROUTE: Route[] = [{ path: '', component: MesAvisComponent }];
 
 /** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
@@ -162,6 +170,7 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'inscriptions/:id', component: InscriptionDetailComponent },
   { path: 'cartes', component: CartesComponent },
   { path: 'departs', component: DepartsComponent },
+  { path: 'garants', component: GarantsComponent },
   { path: 'demandes', component: DemandesComponent },
   { path: 'reglages-demandes', component: ReglageDemandesComponent },
   { path: 'stages', component: StagesComponent },

@@ -1,6 +1,5 @@
 package com.gestionscolaire.universite.service;
 
-import com.gestionscolaire.universite.model.Droit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.exception.RegleGestionException;
@@ -15,6 +14,7 @@ import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.DecisionJury;
 import com.gestionscolaire.universite.model.DocumentOfficiel;
+import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.universite.model.EtatDocument;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Jury;
@@ -23,6 +23,7 @@ import com.gestionscolaire.universite.model.JuryMembre;
 import com.gestionscolaire.universite.model.JuryPoint;
 import com.gestionscolaire.universite.model.LigneProcesVerbal;
 import com.gestionscolaire.universite.model.Maquette;
+import com.gestionscolaire.universite.model.PartGarant;
 import com.gestionscolaire.universite.model.ProcesVerbal;
 import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutControle;
@@ -118,6 +119,7 @@ public class JuryService {
     private final SecurityService securityService;
     private final AlertePresence alerte;
     private final Messagerie messagerie;
+    private final AlerteGarants alerteGarants;
     private final ContexteUniversite contexte;
     private final ObjectMapper json;
 
@@ -527,8 +529,11 @@ public class JuryService {
             return;
         }
         Jury jury = juryRepository.findById(pv.getJuryId()).orElseThrow();
-        messagerie.etudiants(eleveRepository.findAllById(ligneRepository.findByPvId(pv.getId()).stream().map(LigneProcesVerbal::getEleveId).toList()), new Messagerie.Avis(TypeMessage.RESULTATS,
+        List<Eleve> eleves = eleveRepository.findAllById(ligneRepository.findByPvId(pv.getId()).stream().map(LigneProcesVerbal::getEleveId).toList());
+        messagerie.etudiants(eleves, new Messagerie.Avis(TypeMessage.RESULTATS,
                 TypeNotificationInterne.NOTE, "Résultats publiés", majuscule(nommer(jury)) + " : tes résultats sont disponibles.", "/espace-eleve/bulletins"));
+        alerteGarants.prevenir(eleves, PartGarant.RESULTATS, TypeNotificationInterne.NOTE, "Résultats publiés",
+                e -> "Les résultats de " + AlerteGarants.nom(e) + " sont publiés : " + nommer(jury) + ".");
         pv.setPrevenus(true);
         pvRepository.saveAndFlush(pv);
     }
@@ -591,8 +596,12 @@ public class JuryService {
     /** Résultats publiés de l'étudiant connecté, du plus récent au plus ancien. */
     @Transactional(readOnly = true)
     public List<MonResultatDto> mesResultats() {
+        return resultatsPublies(justificatifService.etudiantConnecte().getId());
+    }
+
+    List<MonResultatDto> resultatsPublies(UUID eleveId) {
         List<MonResultatDto> miens = new ArrayList<>();
-        for (LigneProcesVerbal l : ligneRepository.enVigueur(List.of(justificatifService.etudiantConnecte().getId()))) {
+        for (LigneProcesVerbal l : ligneRepository.enVigueur(List.of(eleveId))) {
             ProcesVerbal pv = pvRepository.findById(l.getPvId()).orElseThrow();
             if (pv.estPublie()) {
                 EntetePvDto entete = lire(pv.getEntete(), EntetePvDto.class);

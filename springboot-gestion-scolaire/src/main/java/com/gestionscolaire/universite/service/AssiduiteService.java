@@ -109,7 +109,12 @@ public class AssiduiteService {
     /** Absences de l'étudiant connecté, pour sa dernière année d'inscription. */
     @Transactional(readOnly = true)
     public MesAbsencesDto miennes() {
-        Eleve eleve = justificatifService.etudiantConnecte();
+        MesAbsencesDto a = absences(justificatifService.etudiantConnecte());
+        return new MesAbsencesDto(a.reglage(), a.cours(), a.absences(), justificatifService.miens());
+    }
+
+    /** Sans ses justificatifs. */
+    MesAbsencesDto absences(Eleve eleve) {
         List<InscriptionUniversitaire> validees = inscriptionRepository.findByEleveId(eleve.getId()).stream()
                 .filter(i -> i.getStatut() == StatutInscription.VALIDEE).toList();
         UUID derniere = validees.stream().max(Comparator.comparing(i -> anneeService.annee(i.getAnneeId()).getDateDebut()))
@@ -122,7 +127,7 @@ public class AssiduiteService {
                 .sorted(Comparator.comparing((Ligne l) -> l.seance().getDebut()).reversed())
                 .map(l -> new AbsenceDto(l.seance().getId(), ecs.get(l.seance().getEcId()), l.seance().getDebut(), l.seance().getFin(),
                         l.presence().getStatut(), l.presence().getMinutesRetard(), l.justifiee())).toList();
-        return new MesAbsencesDto(reglage(), cours, absences, justificatifService.miens());
+        return new MesAbsencesDto(reglage(), cours, absences, List.of());
     }
 
     private static String decrire(ReglagePresence r) {

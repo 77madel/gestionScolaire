@@ -114,7 +114,11 @@ class JuryApiTest extends PlanningTestBase {
     @Test
     void lesResultatsNeSortentQuApresPublication() throws Exception {
         String awa = jetonDe("awa.planning");
+        String resultats = API + "/garant/etudiants/" + garant("pere.awa", inscriptionAwa, true, false, false) + "/resultats";
+        garant("mere.awa", inscriptionAwa, false, true, true);
+        String pere = jetonDe("pere.awa");
         String id = signe("12", "4");
+        assertThat(lire(pere, get(resultats))).isEmpty();
         assertThat(lire(awa, get(API + "/mes-resultats"))).isEmpty();
         assertThat(message(releves(pv(id), false))).contains("pas encore publiés");
         assertThat(message(controle(direction, "renvoyer", 1))).contains("signé");
@@ -134,6 +138,9 @@ class JuryApiTest extends PlanningTestBase {
         assertThat(miens.at("/0/decision").asText()).isEqualTo("VALIDE");
         assertThat(miens.toString()).doesNotContain("motif").doesNotContain("Bah");
         assertThat(notifications(compteAwa)).isEqualTo(1);
+        assertThat(lire(pere, get(resultats))).isEqualTo(miens);
+        assertThat(jdbc.queryForList("SELECT u.login || ' ' || n.message FROM notification_interne n JOIN utilisateur u ON u.id = n.destinataire_utilisateur_id WHERE u.login LIKE '%.awa'", String.class))
+                .singleElement().asString().startsWith("pere.awa Les résultats de Awa Diallo sont publiés");
         publier(id, null).andExpect(status().isConflict());
     }
 

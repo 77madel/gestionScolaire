@@ -67,6 +67,7 @@ public enum Droit {
     INSCRIPTIONS_GERER("Inscriptions", "Inscrire et valider les inscriptions", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR),
             "POST|PUT /api/universite/inscriptions/**", "POST|DELETE /api/universite/reinscriptions/**", "POST /api/universite/imports/inscriptions"),
     CARTES_GERER("Inscriptions", "Imprimer les cartes d'étudiant", Defaut.SCOLARITE, List.of(CARTES_VOIR), "POST /api/universite/cartes/**"),
+    GARANTS_GERER("Inscriptions", "Tenir les comptes des garants", Defaut.SCOLARITE, "GET|POST|PUT|DELETE /api/universite/garants/**"),
     DEPARTS_DECIDER("Inscriptions", "Exclure ou réintégrer un étudiant", Defaut.PERSONNE, List.of(DEPARTS_VOIR), "POST /api/universite/departs/*/retour"),
     DEPARTS_GERER("Inscriptions", "Enregistrer une sortie ou une suspension", Defaut.SCOLARITE, List.of(DEPARTS_VOIR), "POST /api/universite/departs"),
     ETUDIANTS_MODIFIER("Inscriptions", "Modifier la fiche d'un étudiant", Defaut.SCOLARITE,

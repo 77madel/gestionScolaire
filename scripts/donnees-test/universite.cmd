@@ -33,7 +33,7 @@ if errorlevel 1 (
     goto fin
 )
 echo.
-echo Comptes : direction.demo, direction2.demo, scolarite.demo, bibliothecaire.demo, responsable.demo, enseignant.demo, etudiant.demo, etudiant3.demo (gestion), diplome.demo, stagiaire.demo
+echo Comptes : direction.demo, direction2.demo, scolarite.demo, bibliothecaire.demo, responsable.demo, enseignant.demo, etudiant.demo, etudiant3.demo (gestion), garant.demo, diplome.demo, stagiaire.demo
 echo Mot de passe : Password123!
 
 :fin

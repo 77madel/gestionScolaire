@@ -16,5 +16,8 @@ export const universiteGuard: CanMatchFn = (route, segments) => {
   return (isObservable(actif) ? actif : of(actif)).pipe(switchMap((ouvert) => (ouvert ? droits.charger().pipe(map(() => true)) : of(false))));
 };
 
+/** Le garant trouve son propre écran là où l'école accueille ses parents. */
+export const garantGuard: CanMatchFn = () => inject(AuthService).sessionValue?.role === Role.PARENT;
+
 /** Le bibliothécaire n'a que les écrans de la bibliothèque ; les autres comptes passent à la route suivante. */
 export const bibliothecaireGuard: CanMatchFn = () => inject(AuthService).sessionValue?.role === Role.BIBLIOTHECAIRE;

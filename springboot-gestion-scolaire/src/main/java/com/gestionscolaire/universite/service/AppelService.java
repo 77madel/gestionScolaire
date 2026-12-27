@@ -15,6 +15,7 @@ import com.gestionscolaire.universite.model.Ec;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Justificatif;
 import com.gestionscolaire.universite.model.NiveauAssiduite;
+import com.gestionscolaire.universite.model.PartGarant;
 import com.gestionscolaire.universite.model.Presence;
 import com.gestionscolaire.universite.model.ReglagePresence;
 import com.gestionscolaire.universite.model.Seance;
@@ -76,6 +77,7 @@ public class AppelService {
     private final VueSeances vue;
     private final AlertePresence alerte;
     private final Messagerie messagerie;
+    private final AlerteGarants alerteGarants;
     private final ContexteUniversite contexte;
 
     /** Séances d'un jour ; un enseignant ne voit que les siennes. */
@@ -214,6 +216,9 @@ public class AppelService {
             messagerie.etudiant(eleve, new Messagerie.Avis(TypeMessage.ABSENCE, TypeNotificationInterne.ABSENCE, atteint ? "Seuil d'absences atteint" : "Attention à vos absences",
                     "Vos absences non justifiées en « " + ec.getIntitule() + " » représentent " + part + " des heures prévues. L'exclusion de l'examen est prévue à "
                             + calcul.reglage().getSeuilExclusion() + " %. Si une absence avait une raison, déposez un justificatif.", "/espace-eleve/absences"));
+            alerteGarants.prevenir(List.of(eleve), PartGarant.ABSENCES, TypeNotificationInterne.ABSENCE, atteint ? "Seuil d'absences atteint" : "Absences à surveiller",
+                    e -> "Les absences non justifiées de " + AlerteGarants.nom(e) + " en « " + ec.getIntitule() + " » représentent " + part + " des heures prévues. L'exclusion de l'examen est prévue à "
+                            + calcul.reglage().getSeuilExclusion() + " %.");
             franchis.add(eleve.getPrenom() + " " + eleve.getNom() + " (" + eleve.getMatricule() + ") : " + part + (atteint ? ", seuil d'exclusion atteint" : ""));
         }
         if (!franchis.isEmpty()) {

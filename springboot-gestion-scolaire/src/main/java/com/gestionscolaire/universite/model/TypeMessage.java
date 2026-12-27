@@ -29,6 +29,8 @@ public enum TypeMessage {
     DEMANDE("Réponse à une demande ou une réclamation", false, List.of("matricule"), "{titre}"),
     STAGE("Stages, mémoires et soutenances", false, List.of("matricule"), "{titre}"),
     BIBLIOTHEQUE("Prêts et réservations de la bibliothèque", false, List.of("matricule"), "{titre}"),
+    /** Un étudiant majeur choisit ce que son garant reçoit. */
+    GARANT("Avis au garant : frais en retard, résultats, absences", true, List.of("etudiant"), "{titre}"),
     /** Ses canaux se choisissent à chaque annonce. */
     ANNONCE("Annonces", false, List.of(), "{titre}");
 

@@ -111,6 +111,10 @@ public class MessageService {
     }
 
     private String adresse(MessageEnvoye m) {
+        // L'étudiant d'un avis au garant n'en est pas le destinataire.
+        if (m.getType() == TypeMessage.GARANT) {
+            return m.getAdresse();
+        }
         Personne p = m.getEleveId() != null ? eleveRepository.findById(m.getEleveId()).map(e -> contacts.etudiants(List.of(e)).get(0)).orElse(null)
                 : m.getEnseignantId() != null ? enseignantRepository.findById(m.getEnseignantId()).map(contacts::enseignant).orElse(null)
                 : m.getCandidatureId() != null ? candidatureRepository.findById(m.getCandidatureId()).map(c -> contacts.candidat(c, null)).orElse(null) : null;
@@ -195,7 +199,7 @@ public class MessageService {
     public ApercuDto apercu(TypeMessage type, ModeleSaisieDto dto) {
         verifier(type, dto);
         ModeleMessage m = ModeleMessage.builder().type(type).objet(dto.objet()).texte(dto.texte()).texteSms(dto.texteSms()).build();
-        Map<String, String> exemple = Map.ofEntries(Map.entry("prenom", "Awa"), Map.entry("nom", "Diallo"), Map.entry("matricule", "ETU-2026-00042"), Map.entry("numero", "CAND-2026-00042"),
+        Map<String, String> exemple = Map.ofEntries(Map.entry("prenom", "Awa"), Map.entry("nom", "Diallo"), Map.entry("matricule", "ETU-2026-00042"), Map.entry("etudiant", "Moussa Diallo"), Map.entry("numero", "CAND-2026-00042"),
                 Map.entry("formation", "Licence en informatique"), Map.entry("annee", "2026-2027"), Map.entry("retard", "50 000"), Map.entry("reste", "125 000"), Map.entry("echeance", "31/01/2027"),
                 Map.entry("titre", titreExemple(type)), Map.entry("message", messageExemple(type)), Map.entry("universite", accesPublic.nomUniversite()));
         return rendre(m, exemple);
@@ -237,6 +241,7 @@ public class MessageService {
             case DEMANDE -> "Demande acceptée";
             case STAGE -> "Soutenance fixée";
             case BIBLIOTHEQUE -> "Livre à rendre bientôt";
+            case GARANT -> "Résultats publiés";
             case ANNONCE, RELANCE -> "Réunion de rentrée";
         };
     }
@@ -253,6 +258,7 @@ public class MessageService {
             case DEMANDE -> "Attestation d'inscription. Votre document est prêt.";
             case STAGE -> "Votre soutenance est fixée au 15/06/2027 à 09:00, Amphi A.";
             case BIBLIOTHEQUE -> "« Introduction à l'algorithmique » est à rendre le 15/01/2027.";
+            case GARANT -> "Les résultats de Moussa Diallo sont publiés : Licence en informatique, semestre 1.";
             case ANNONCE, RELANCE -> "La réunion de rentrée a lieu lundi 5 octobre à 9 h, dans l'amphi A.";
         };
     }

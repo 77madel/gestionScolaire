@@ -242,7 +242,12 @@ public class PaiementService {
 
     @Transactional(readOnly = true)
     public List<MonCompteDto> miens() {
-        List<InscriptionUniversitaire> miennes = inscriptionRepository.findByEleveId(justificatifService.etudiantConnecte().getId());
+        return comptes(justificatifService.etudiantConnecte().getId());
+    }
+
+    /** Ce que l'étudiant doit et a payé, pour lui ou pour son garant. */
+    List<MonCompteDto> comptes(UUID eleveId) {
+        List<InscriptionUniversitaire> miennes = inscriptionRepository.findByEleveId(eleveId);
         Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(miennes);
         Map<UUID, List<Remise>> remises = remiseRepository.findByInscriptionIdInAndStatut(miennes.stream().map(InscriptionUniversitaire::getId).toList(), StatutRemise.VALIDEE)
                 .stream().collect(Collectors.groupingBy(Remise::getInscriptionId));
@@ -255,7 +260,11 @@ public class PaiementService {
     }
 
     public PlanningService.Document monRecu(UUID id, UUID versementId) {
-        Optional<InscriptionUniversitaire> mienne = inscriptionRepository.findByEleveId(justificatifService.etudiantConnecte().getId()).stream()
+        return recuDe(justificatifService.etudiantConnecte().getId(), id, versementId);
+    }
+
+    PlanningService.Document recuDe(UUID eleveId, UUID id, UUID versementId) {
+        Optional<InscriptionUniversitaire> mienne = inscriptionRepository.findByEleveId(eleveId).stream()
                 .filter(i -> i.getId().equals(id)).findFirst();
         return recu(mienne.orElseThrow(() -> new ResourceNotFoundException("Inscription", id)).getId(), versementId);
     }

@@ -81,7 +81,7 @@ const NOMS_ROLES: Record<Role, string> = {
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
   [Role.ELEVE]: 'Étudiant',
-  [Role.PARENT]: 'Parent',
+  [Role.PARENT]: 'Garant',
   [Role.SUPER_ADMIN]: 'Plateforme',
 };
 

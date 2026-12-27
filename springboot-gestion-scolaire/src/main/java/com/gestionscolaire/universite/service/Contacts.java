@@ -68,6 +68,11 @@ class Contacts {
                 premier(e.getTelephone(), u == null ? null : u.getTelephone()), u);
     }
 
+    /** eleveId et formationId : ceux de l'étudiant suivi. */
+    Personne garant(Utilisateur compte, UUID eleveId, UUID formationId) {
+        return new Personne(compte.getPrenom(), compte.getNom(), null, eleveId, null, null, formationId, premier(compte.getEmail()), premier(compte.getTelephone()), compte);
+    }
+
     Personne candidat(Candidature c, UUID formationId) {
         return new Personne(c.getPrenom(), c.getNom(), null, null, c.getId(), null, formationId, premier(c.getEmail()), premier(c.getTelephone()), null);
     }

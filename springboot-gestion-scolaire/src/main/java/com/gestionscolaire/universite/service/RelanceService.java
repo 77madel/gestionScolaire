@@ -5,6 +5,7 @@ import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.ModeleMessage;
+import com.gestionscolaire.universite.model.PartGarant;
 import com.gestionscolaire.universite.model.ReglageFinance;
 import com.gestionscolaire.universite.model.Relance;
 import com.gestionscolaire.universite.model.Situation;
@@ -44,6 +45,7 @@ public class RelanceService {
     private final ReglageFinanceService reglageService;
     private final VueFinance vue;
     private final Messagerie messagerie;
+    private final AlerteGarants alerteGarants;
     private final Contacts contacts;
     private final AccesPublic accesPublic;
     private final ContexteUniversite contexte;
@@ -134,7 +136,10 @@ public class RelanceService {
                     "reste", chiffres(etat.compte().reste()), "echeance", depuis.format(ControlePlanning.DATE), "universite", accesPublic.nomUniversite());
             Messagerie.Texte texte = Messagerie.email(modele, valeurs);
             Messagerie.Avis avis = new Messagerie.Avis(TypeMessage.RELANCE, TypeNotificationInterne.INFO, Messagerie.couper(texte.objet(), 100), texte.contenu(), "/espace-eleve/paiements");
-            if (!messagerie.etudiant(e, avis, valeurs)) {
+            boolean etudiant = messagerie.etudiant(e, avis, valeurs);
+            boolean garant = alerteGarants.prevenir(List.of(e), PartGarant.PAIEMENTS, TypeNotificationInterne.INFO, "Frais de scolarité en retard",
+                    x -> "Il reste " + valeurs.get("retard") + " FCFA à régler depuis le " + valeurs.get("echeance") + " pour les frais de scolarité de " + AlerteGarants.nom(x) + ", année " + valeurs.get("annee") + ".");
+            if (!etudiant && !garant) {
                 sansContact++;
                 continue;
             }

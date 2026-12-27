@@ -21,7 +21,7 @@ import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService, MonCompteService, ProfilService, Role } from '@core';
 import { Subscription, switchMap } from 'rxjs';
 import { SidebarService } from './sidebar.service';
-import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, menuUniversite } from '../../universite/menu-universite';
+import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, MENU_GARANT, menuUniversite } from '../../universite/menu-universite';
 import { DroitsService } from '../../universite/droits/droits.service';
 
 /** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
@@ -342,6 +342,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.siUniversite(MENU_ETUDIANT);
     } else if (role === Role.PARENT) {
       this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_GUIDE];
+      this.siUniversite(MENU_GARANT, []);
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];
       this.siUniversite(MENU_ENSEIGNANT_UNIVERSITE);
@@ -383,9 +384,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
     });
   }
   /** Remplace le menu de l'école une fois le profil connu. */
-  private siUniversite(menu: RouteInfo[]) {
+  private siUniversite(menu: RouteInfo[], guide: RouteInfo[] = [MENU_GUIDE]) {
     this.profilService.charger().subscribe(() => {
-      if (this.profilService.moduleActif('LMD')) this.sidebarItems = [...menu, MENU_GUIDE];
+      if (this.profilService.moduleActif('LMD')) this.sidebarItems = [...menu, ...guide];
     });
   }
   ngOnDestroy() {

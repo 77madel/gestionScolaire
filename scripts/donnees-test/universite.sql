@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_message') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_garant') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -698,6 +698,17 @@ BEGIN
            'Bonjour ' || e.prenom || ' ' || e.nom || E',\n\nVos frais de scolarité sont en retard. Merci de passer à la scolarité.\n\nUniversité de démonstration', 0, 'ENVOYE', 1,
            (jour - 5) + time '10:00', (jour - 5) + time '10:01'
     FROM d_etudiant e JOIN univ_formation f ON f.etablissement_id = univ AND f.code = e.formation WHERE e.num IN (5, 8, 11);
+    -- 23. Garants : garant.demo suit les numéros 1, qui a donné son accord, et 2, qui n'a pas encore choisi. Le numéro 5 est mineur ; le compte de son garant n'est pas activé. ----
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, email, telephone, mot_de_passe_hash, role, date_creation)
+    SELECT univ, nom, 'Sékou', 'garant.demo', 'garant@exemple.test', '60000001', hache, 'PARENT', now() FROM d_etudiant WHERE num = 1 RETURNING id INTO compte;
+    INSERT INTO univ_garant (etablissement_id, eleve_id, utilisateur_id, lien, resultats, paiements, absences, accord_le, accord_par_id, cree_le)
+    SELECT univ, e.id, compte, CASE d.num WHEN 1 THEN 'PERE' ELSE 'TUTEUR_LEGAL' END, d.num = 1, d.num = 1, false, CASE d.num WHEN 1 THEN now() END, CASE d.num WHEN 1 THEN e.utilisateur_id END, now()
+    FROM d_etudiant d JOIN eleve e ON e.id = d.id WHERE d.num IN (1, 2);
+    UPDATE eleve SET date_naissance = (jour - interval '17 years 2 months')::date WHERE id = (SELECT id FROM d_etudiant WHERE num = 5);
+    INSERT INTO utilisateur (etablissement_id, nom, prenom, login, email, telephone, mot_de_passe_hash, mot_de_passe_a_changer, role, date_creation)
+    SELECT univ, nom, 'Fanta', 'garant2.demo', 'garant2@exemple.test', '60000005', hache, true, 'PARENT', now() FROM d_etudiant WHERE num = 5 RETURNING id INTO compte;
+    INSERT INTO univ_garant (etablissement_id, eleve_id, utilisateur_id, lien, resultats, paiements, absences, cree_le)
+    SELECT univ, id, compte, 'MERE', false, false, false, now() FROM d_etudiant WHERE num = 5;
 END
 $demo$;
 
@@ -713,5 +724,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation, '
        || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes, '
        || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle, '
-       || (SELECT count(*) FROM univ_annonce WHERE etablissement_id = e.id) || ' annonces, ' || (SELECT count(*) FROM univ_message WHERE etablissement_id = e.id) || ' messages.' AS resultat
+       || (SELECT count(*) FROM univ_annonce WHERE etablissement_id = e.id) || ' annonces, ' || (SELECT count(*) FROM univ_message WHERE etablissement_id = e.id) || ' messages, '
+       || (SELECT count(*) FROM univ_garant WHERE etablissement_id = e.id) || ' garants.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

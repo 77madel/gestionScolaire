@@ -6,7 +6,7 @@ import { moduleGuard } from './core/guard/module.guard';
 import { Role } from './core/models/api/enums';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
-import { bibliothecaireGuard, universiteGuard } from './universite/universite.guard';
+import { bibliothecaireGuard, garantGuard, universiteGuard } from './universite/universite.guard';
 
 /** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
 const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
@@ -74,6 +74,22 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
                 loadChildren: () =>
                     import('./universite/universite.routes').then((m) => m.AVIS_RECUS_ROUTE),
+            },
+            // Le garant d'un étudiant : toutes les adresses de l'espace élève mènent à son seul écran.
+            {
+                path: 'espace-eleve',
+                canMatch: [garantGuard, universiteGuard],
+                data: { module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.ESPACE_GARANT_ROUTE),
+            },
+            {
+                path: 'espace-eleve/garants',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_GARANTS_ROUTE),
             },
             {
                 path: 'espace-eleve/avis',

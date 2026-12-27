@@ -291,6 +291,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/enquetes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/universite/enquetes/commentaires/*").hasRole(ADMIN)
                 .requestMatchers("/api/universite/enquetes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Garants : la scolarité tient les comptes, l'étudiant autorise, et le garant n'a que ce qui suit (cf. SecuriteConnexion.autorise).
+                .requestMatchers("/api/universite/garant/**").hasRole("PARENT")
+                .requestMatchers("/api/universite/mes-garants/**").hasRole("ELEVE")
+                .requestMatchers("/api/universite/reglage-garants").hasRole(ADMIN)
+                .requestMatchers("/api/universite/garants/**").hasAnyRole(ADMIN, SECRETARIAT)
                 // Annonces et messages (EF-POR-04 à 08) : les modèles et la limite de SMS sont à la direction.
                 .requestMatchers("/api/universite/messagerie/**").hasRole(ADMIN)
                 .requestMatchers("/api/universite/messages/**").hasAnyRole(ADMIN, SECRETARIAT)

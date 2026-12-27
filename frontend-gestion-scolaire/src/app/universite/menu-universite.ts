@@ -25,6 +25,7 @@ const DROITS_DE: Record<string, Droit[]> = {
   '/universite/groupes': ['GROUPES_GERER'],
   '/universite/cartes': ['CARTES_VOIR'],
   '/universite/departs': ['DEPARTS_VOIR'],
+  '/universite/garants': ['GARANTS_GERER'],
   '/universite/demandes': ['DEMANDES_TRAITER'],
   '/universite/stages': ['STAGES_VOIR'],
   '/universite/memoires': ['MEMOIRES_VOIR'],
@@ -84,6 +85,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/groupes', 'Groupes', 'grid'),
   lien('/universite/cartes', "Cartes d'étudiant", 'credit-card'),
   lien('/universite/departs', 'Sorties et suspensions', 'log-out'),
+  lien('/universite/garants', 'Garants', 'shield'),
   lien('/universite/demandes', 'Demandes et réclamations', 'message-square'),
   titre('STAGES ET MÉMOIRES'),
   lien('/universite/stages', 'Stages et entreprises', 'briefcase'),
@@ -171,7 +173,11 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/memoire', 'Stage et mémoire', 'book-open'),
   lien('/espace-eleve/bibliotheque', 'Bibliothèque', 'book'),
   lien('/espace-eleve/demandes', 'Demandes et réclamations', 'message-square'),
+  lien('/espace-eleve/garants', 'Mon garant', 'shield'),
 ];
+
+/** Le garant n'a qu'un écran, à l'adresse où l'école accueille ses parents. */
+export const MENU_GARANT: RouteInfo[] = [lien('/espace-eleve/dossier', 'Suivi des études', 'user')];
 
 export const MENU_BIBLIOTHECAIRE: RouteInfo[] = [
   titre('BIBLIOTHÈQUE'),
