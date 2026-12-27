@@ -1,5 +1,7 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
@@ -45,6 +47,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private final RefreshTokenService refreshTokenService;
     private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
     private final EtablissementRepository etablissementRepository;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @Value("${app.securite.activation-expiration-heures:48}")
     private long activationExpirationHeures;
@@ -182,6 +185,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public void desactiverCompte(UUID id) {
         Utilisateur utilisateur = findById(id);
+        avantPerteDAcces(utilisateur);
         utilisateur.setStatutActif(Boolean.FALSE);
         utilisateurRepository.save(utilisateur);
         // Sans ça, le compte désactivé pouvait continuer à renouveler indéfiniment son jeton
@@ -198,7 +202,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
     @Override
     public void deleteById(UUID id) {
-        findById(id);
+        avantPerteDAcces(findById(id));
         utilisateurRepository.deleteById(id);
     }
 
@@ -224,6 +228,13 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private void interdireRoleSuperAdmin(Role role) {
         if (role == Role.SUPER_ADMIN) {
             throw new AccessDeniedException("Ce role ne peut pas etre gere depuis cet ecran.");
+        }
+    }
+
+    private void avantPerteDAcces(Utilisateur utilisateur) {
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.avantPerteDAcces(utilisateur);
         }
     }
 

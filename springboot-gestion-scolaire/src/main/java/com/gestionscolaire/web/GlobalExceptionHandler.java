@@ -53,6 +53,12 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(403, "Accès refusé", "Vous n'êtes pas autorisé à accéder à cette ressource."));
     }
 
+    /** 428 : l'écran de connexion demande alors le code de la double authentification. */
+    @ExceptionHandler(com.gestionscolaire.security.ConnexionIncompleteException.class)
+    public ResponseEntity<com.gestionscolaire.security.EtapeConnexion> handleConnexionIncomplete(com.gestionscolaire.security.ConnexionIncompleteException ex) {
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(ex.getEtape());
+    }
+
     @ExceptionHandler(com.gestionscolaire.exception.LienExpireException.class)
     public ResponseEntity<ApiError> handleLienExpire(com.gestionscolaire.exception.LienExpireException ex) {
         return ResponseEntity.status(HttpStatus.GONE)

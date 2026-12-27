@@ -100,7 +100,7 @@ export class UtilisateurListComponent implements OnInit {
       : this.utilisateurService.activer(utilisateur.id);
     operation.subscribe({
       next: () => this.charger(),
-      error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'Échec de la mise à jour du statut du compte.' }),
+      error: (e: Error) => Swal.fire({ icon: 'error', title: 'Erreur', text: e.message || 'Échec de la mise à jour du statut du compte.' }),
     });
   }
 }

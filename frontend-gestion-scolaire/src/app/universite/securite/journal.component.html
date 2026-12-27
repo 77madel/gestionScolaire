@@ -1,0 +1,58 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Journal des actions</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/securite">Sécurité</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/sessions">Sessions ouvertes</a></li>
+  </ul>
+  <div class="section-body">
+    <form #f="ngForm" class="carte-arrondie mb-4" (ngSubmit)="chercher()">
+      <div class="row g-3 align-items-end">
+        <div class="col-6 col-lg-2"><label class="form-label" for="du">Du</label>
+          <input id="du" name="du" type="date" class="form-control" [(ngModel)]="filtre.du" required [max]="filtre.au || maximum"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="au">Au</label>
+          <input id="au" name="au" type="date" class="form-control" [(ngModel)]="filtre.au" required [min]="filtre.du" [max]="maximum"></div>
+        <div class="col-md-6 col-lg-3"><label class="form-label" for="action">Action</label>
+          <select id="action" name="action" class="form-select" [(ngModel)]="filtre.action">
+            <option value="">Toutes</option>
+            @for (a of actions; track a) { <option [value]="a">{{ lisible(a) }}</option> }
+          </select></div>
+        <div class="col-md-6 col-lg-3"><label class="form-label" for="recherche">Personne ou valeur</label>
+          <input id="recherche" name="recherche" class="form-control" [(ngModel)]="filtre.recherche" maxlength="100" placeholder="Nom, identifiant, adresse…"></div>
+        <div class="col-lg-2"><button type="submit" class="btn btn-primary w-100" [disabled]="f.invalid">Chercher</button></div>
+      </div>
+    </form>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (journal; as j) {
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span>{{ j.total }} {{ j.total > 1 ? 'actions' : 'action' }}</span>
+          <button type="button" class="btn-pill btn-pill--contour" [disabled]="!j.total" (click)="exporter()">Exporter en Excel</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Avant</th><th>Après</th><th>Adresse</th></tr></thead>
+            <tbody>
+              @for (l of j.lignes; track $index) {
+                <tr>
+                  <td class="text-nowrap">{{ l.date | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ l.date | date: 'HH:mm:ss' }}</small></td>
+                  <td>{{ l.auteur || 'Application' }}<br><small class="text-muted">{{ l.login }}</small></td>
+                  <td>{{ lisible(l.action) }}<br><small class="text-muted">{{ lisible(l.objet) }}</small></td>
+                  <td class="text-break" style="max-width: 260px">{{ l.avant || '-' }}</td>
+                  <td class="text-break" style="max-width: 260px">{{ l.apres || '-' }}</td>
+                  <td>{{ l.adresse || '-' }}</td>
+                </tr>
+              } @empty { <tr><td colspan="6" class="text-center text-muted py-4">Aucune action sur cette période.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (j.pages > 1) {
+          <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="j.page === 0" (click)="aller(j.page - 1)">Plus récentes</button>
+            <span>Page {{ j.page + 1 }} sur {{ j.pages }}</span>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="j.page + 1 >= j.pages" (click)="aller(j.page + 1)">Plus anciennes</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

@@ -1,5 +1,7 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.dto.ChangePasswordDto;
 import com.gestionscolaire.dto.UtilisateurCreateDto;
 import com.gestionscolaire.dto.UtilisateurDto;
@@ -29,6 +31,7 @@ public class UtilisateurController {
     private final UtilisateurService utilisateurService;
     private final PasswordEncoder passwordEncoder;
     private final JournalAuditService journalAuditService;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @GetMapping
     public Page<UtilisateurDto> findAll(@RequestParam(required = false) Role role,
@@ -83,6 +86,10 @@ public class UtilisateurController {
     public UtilisateurDto update(@PathVariable UUID id, @Valid @RequestBody UtilisateurDto dto) {
         Utilisateur existant = utilisateurService.findById(id);
         String ancienneValeur = existant.getLogin() + " (" + existant.getRole() + ")";
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null && existant.getRole() != dto.role()) {
+            extension.avantPerteDAcces(existant);
+        }
         existant.setNom(dto.nom());
         existant.setPrenom(dto.prenom());
         existant.setEmail(dto.email());
@@ -98,6 +105,10 @@ public class UtilisateurController {
     @PostMapping("/{id}/mot-de-passe")
     public ResponseEntity<Void> changerMotDePasse(@PathVariable UUID id, @Valid @RequestBody ChangePasswordDto dto) {
         Utilisateur existant = utilisateurService.findById(id);
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.verifierMotDePasse(existant, dto.nouveauMotDePasse());
+        }
         existant.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
         utilisateurService.update(id, existant);
         return ResponseEntity.noContent().build();

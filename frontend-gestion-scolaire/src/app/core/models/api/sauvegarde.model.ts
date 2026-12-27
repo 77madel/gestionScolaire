@@ -10,6 +10,14 @@ export interface SauvegardeDto {
   nomFichierArchive: string | null;
 }
 
+/** Essai dans une base temporaire : les données actuelles ne changent pas. */
+export interface ExecutionSauvegarde {
+  debut: string;
+  fin: string;
+  reussie: boolean;
+  message: string;
+}
+
 export interface RestaurationResultat {
   succes: boolean;
   message: string;

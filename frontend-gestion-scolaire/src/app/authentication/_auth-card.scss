@@ -10,6 +10,9 @@
 }
 
 .auth-card {
+  // Le thème place cette classe en absolu : une carte plus haute que l'écran y perdait son haut.
+  position: static;
+  transform: none;
   width: 100%;
   max-width: 420px;
   background: var(--ui-surface);

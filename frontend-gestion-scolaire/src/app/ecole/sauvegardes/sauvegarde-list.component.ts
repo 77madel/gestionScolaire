@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from '@ng-bootstrap/ng-bootstrap';
-import { SauvegardeDto, SauvegardeService } from '@core';
+import { ExecutionSauvegarde, SauvegardeDto, SauvegardeService } from '@core';
 import Swal from 'sweetalert2';
 
 /** Administration des sauvegardes (base + fichiers) - cf. "Sauvegarde & reprise". */
@@ -20,11 +20,14 @@ export class SauvegardeListComponent implements OnInit {
   erreur = '';
   declenchementEnCours = false;
   restaurationEnCours: string | null = null;
+  essaiEnCours: string | null = null;
+  dernierEssai: ExecutionSauvegarde | null = null;
 
   constructor(private sauvegardeService: SauvegardeService) {}
 
   ngOnInit(): void {
     this.charger();
+    this.sauvegardeService.dernierTest().subscribe({ next: (e) => (this.dernierEssai = e), error: () => undefined });
   }
 
   charger(): void {
@@ -67,6 +70,22 @@ export class SauvegardeListComponent implements OnInit {
 
   telechargerFichiers(sauvegarde: SauvegardeDto): void {
     this.sauvegardeService.telechargerFichiers(sauvegarde);
+  }
+
+  /** Restaure dans une base temporaire, supprimée ensuite : une sauvegarde jamais relue n'est pas sûre. */
+  tester(sauvegarde: SauvegardeDto): void {
+    this.essaiEnCours = sauvegarde.horodatage;
+    this.sauvegardeService.tester(sauvegarde.horodatage).subscribe({
+      next: (essai) => {
+        this.essaiEnCours = null;
+        this.dernierEssai = essai;
+        Swal.fire({ icon: essai.reussie ? 'success' : 'error', title: essai.reussie ? 'Cette sauvegarde se restaure' : 'Restauration impossible', text: essai.message });
+      },
+      error: (e: Error) => {
+        this.essaiEnCours = null;
+        Swal.fire({ icon: 'error', title: 'Erreur', text: e.message || "L'essai a échoué." });
+      },
+    });
   }
 
   /**

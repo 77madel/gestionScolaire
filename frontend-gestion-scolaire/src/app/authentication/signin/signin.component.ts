@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { UntypedFormBuilder, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { AuthService } from '@core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AuthService, EtapeConnexion } from '@core';
 import { destinationParDefautPourRole } from '../../core/utils/role-redirect.util';
 
 @Component({
@@ -23,6 +24,8 @@ export class SigninComponent implements OnInit {
   returnUrl!: string;
   error = '';
   hide = true;
+  /** Second facteur demandé par une université ; null pour la connexion habituelle. */
+  etape: EtapeConnexion | null = null;
 
   constructor(
     private formBuilder: UntypedFormBuilder,
@@ -36,6 +39,7 @@ export class SigninComponent implements OnInit {
       username: ['', Validators.required],
       password: ['', Validators.required],
       remember: [''],
+      code: [''],
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '';
   }
@@ -53,9 +57,14 @@ export class SigninComponent implements OnInit {
       return;
     }
 
+    if (this.etape && !this.f['code'].value.trim()) {
+      this.error = 'Saisissez le code.';
+      return;
+    }
+
     this.loading = true;
     this.authService
-      .login(this.f['username'].value, this.f['password'].value)
+      .login(this.f['username'].value, this.f['password'].value, this.etape ? this.f['code'].value.trim() : undefined)
       .subscribe({
         next: () => {
           this.loading = false;
@@ -69,10 +78,44 @@ export class SigninComponent implements OnInit {
         error: (err) => {
           this.loading = false;
           this.submitted = false;
+          const reponse = err?.cause as HttpErrorResponse | undefined;
+          if (reponse?.status === 428) {
+            this.demanderCode(reponse.error);
+            return;
+          }
           // Distingue un compte temporairement verrouillé (cf. TentativeConnexionListener) d'un
           // simple mauvais mot de passe - le message du backend porte déjà la bonne distinction.
           this.error = err?.message || 'Identifiant ou mot de passe incorrect.';
         },
       });
+  }
+
+  /** Après un code faux, le QR code et les codes de secours déjà affichés restent à l'écran. */
+  private demanderCode(etape: EtapeConnexion): void {
+    const suite = this.etape?.etape === etape.etape;
+    if (suite) this.error = etape.message;
+    if (!suite || etape.qr) this.etape = etape;
+    this.f['code'].reset('');
+  }
+
+  recommencer(): void {
+    this.etape = null;
+    this.error = '';
+    this.f['code'].reset('');
+    this.f['password'].reset('');
+  }
+
+  get cleLisible(): string {
+    return this.etape?.cle?.match(/.{1,4}/g)?.join(' ') ?? '';
+  }
+
+  telechargerCodes(): void {
+    const texte = `Codes de secours DoniSo du compte ${this.f['username'].value}\r\nChaque code sert une seule fois.\r\n\r\n${this.etape!.codesSecours!.join('\r\n')}\r\n`;
+    const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }));
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = 'codes-de-secours-doniso.txt';
+    lien.click();
+    URL.revokeObjectURL(url);
   }
 }

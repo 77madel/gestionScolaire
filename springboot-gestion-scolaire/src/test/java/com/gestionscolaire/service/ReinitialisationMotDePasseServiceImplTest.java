@@ -1,5 +1,7 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.exception.LienExpireException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.gateway.EmailGateway;
@@ -57,6 +59,8 @@ class ReinitialisationMotDePasseServiceImplTest {
     @Mock
     private EmailGateway emailGateway;
 
+    @Mock
+    private ObjectProvider<ExtensionSecurite> extensionSecurite;
     @InjectMocks
     private ReinitialisationMotDePasseServiceImpl service;
 

@@ -112,7 +112,7 @@
                 <ul class="liste-criteres-mdp">
                   <li [class.liste-criteres-mdp__ok]="critereLongueur">
                     <i-feather [name]="critereLongueur ? 'check-circle' : 'circle'" class="icon-14"></i-feather>
-                    8 caractères minimum
+                    {{ longueurMinimale }} caractères minimum
                   </li>
                   <li [class.liste-criteres-mdp__ok]="critereMajuscule">
                     <i-feather [name]="critereMajuscule ? 'check-circle' : 'circle'" class="icon-14"></i-feather>

@@ -44,6 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
         boolean changementMotDePasseRequis = false;
         boolean sessionRemplacee = false;
+        boolean sessionFermee = false;
         boolean compteDesactive = false;
         try {
             String login = jwtService.extraireLogin(token);
@@ -58,6 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 sessionRemplacee = !compteDesactive && jwtService.estValide(token, userDetails)
                         && userDetails instanceof CustomUserDetails cud
                         && !Objects.equals(cud.getSessionId(), jwtService.extraireSessionId(token));
+                sessionFermee = sessionRemplacee && ((CustomUserDetails) userDetails).getSessionId() == null;
                 if (!compteDesactive && !sessionRemplacee && jwtService.estValide(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -98,8 +100,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (sessionRemplacee && !request.getServletPath().startsWith("/api/auth/")) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write(
-                        "{\"statut\":401,\"erreur\":\"Session remplacée\","
+                // Aucune session active : elle a été fermée depuis l'écran des sessions, pas remplacée.
+                response.getWriter().write(sessionFermee
+                        ? "{\"statut\":401,\"erreur\":\"Session fermée\",\"message\":\"Votre session a été fermée par l'administration.\"}"
+                        : "{\"statut\":401,\"erreur\":\"Session remplacée\","
                                 + "\"message\":\"Votre compte a été connecté sur un autre appareil. "
                                 + "Vous avez été déconnecté de celui-ci.\"}");
                 return;

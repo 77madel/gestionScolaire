@@ -1,5 +1,7 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.exception.LienExpireException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.gateway.EmailGateway;
@@ -35,6 +37,7 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailGateway emailGateway;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
@@ -93,6 +96,10 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
         }
 
         Utilisateur utilisateur = tokenEntite.getUtilisateur();
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.verifierMotDePasse(utilisateur, nouveauMotDePasse);
+        }
         utilisateur.setMotDePasseHash(passwordEncoder.encode(nouveauMotDePasse));
         utilisateur.setMotDePasseAChanger(false);
         utilisateur.setTentativesEchoueesConnexion(0);

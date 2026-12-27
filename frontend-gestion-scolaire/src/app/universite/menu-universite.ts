@@ -11,6 +11,7 @@ function lien(path: string, title: string, icon: string): RouteInfo {
 
 const COURS = '/universite/cours';
 const AVIS = '/universite/avis';
+const DIRECTION_SEULE = ['/universite/securite', '/universite/sessions', '/universite/journal'];
 const ETATS_VACATION = '/universite/etats-vacation';
 
 /**
@@ -75,11 +76,14 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
+  lien('/universite/securite', 'Sécurité', 'shield'),
+  lien('/universite/sessions', 'Sessions ouvertes', 'monitor'),
+  lien('/universite/journal', 'Journal des actions', 'list'),
 ];
 
 /** La scolarité ne suit ni le contenu des cours ni les avis des étudiants : c'est le responsable pédagogique, qui ne voit pas les paiements des enseignants. */
 export function menuUniversite(role: Role): RouteInfo[] {
-  return MENU_UNIVERSITE.filter((m) => ((m.path !== COURS && m.path !== AVIS) || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
+  return MENU_UNIVERSITE.filter((m) => (!DIRECTION_SEULE.includes(m.path) || role === Role.ADMINISTRATEUR) && ((m.path !== COURS && m.path !== AVIS) || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
 }
 
 /** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */

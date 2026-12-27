@@ -1,5 +1,7 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
@@ -67,6 +69,8 @@ class UtilisateurServiceImplTest {
     @Mock
     private EtablissementRepository etablissementRepository;
 
+    @Mock
+    private ObjectProvider<ExtensionSecurite> extensionSecurite;
     @InjectMocks
     private UtilisateurServiceImpl utilisateurService;
 

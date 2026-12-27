@@ -1,5 +1,6 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.backup.ExecutionSauvegarde;
 import com.gestionscolaire.backup.BackupService;
 import com.gestionscolaire.dto.RestaurationRequestDto;
 import com.gestionscolaire.dto.RestaurationResultDto;
@@ -56,6 +57,18 @@ public class SauvegardeController {
                 .contentLength(fichier.toFile().length())
                 .header("Content-Disposition", "attachment; filename=\"" + nomFichierArchive + "\"")
                 .body(new FileSystemResource(fichier));
+    }
+
+    /** Vérifie qu'une sauvegarde se restaure, dans une base temporaire : les données actuelles ne changent pas. */
+    @PostMapping("/{horodatage}/tester")
+    public ExecutionSauvegarde tester(@PathVariable String horodatage) {
+        return backupService.testerRestauration(horodatage);
+    }
+
+    /** Dernière restauration de test ; 204 s'il n'y en a pas encore eu. */
+    @GetMapping("/dernier-test")
+    public ResponseEntity<ExecutionSauvegarde> dernierTest() {
+        return backupService.derniere(ExecutionSauvegarde.Type.TEST_RESTAURATION).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /**

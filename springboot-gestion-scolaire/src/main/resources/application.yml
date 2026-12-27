@@ -100,6 +100,9 @@ app:
     # verrouillage temporaire après trop d'échecs successifs, remis à zéro dès une connexion réussie.
     tentatives-max-connexion: ${TENTATIVES_MAX_CONNEXION:5}
     duree-verrouillage-minutes: ${DUREE_VERROUILLAGE_MINUTES:15}
+    # En-tête où l'hébergeur écrit l'adresse du visiteur (ex. CF-Connecting-IP, X-Forwarded-For). Vide : adresse directe.
+    # À ne remplir que derrière un serveur qui écrit lui-même cet en-tête, sinon chacun pourrait mentir sur son adresse.
+    entete-adresse: ${ENTETE_ADRESSE_CLIENT:}
     # Durée de validité du lien de réinitialisation de mot de passe envoyé par e-mail (jeton à
     # usage unique) - cf. ReinitialisationMotDePasseServiceImpl.
     reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}

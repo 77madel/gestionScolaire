@@ -77,6 +77,9 @@ import { EtatsVacationComponent } from './vacations/etats-vacation.component';
 import { HeuresUniversiteComponent } from './vacations/heures.component';
 import { MesHeuresComponent } from './vacations/mes-heures.component';
 import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
+import { JournalComponent } from './securite/journal.component';
+import { SecuriteComponent } from './securite/securite.component';
+import { SessionsComponent } from './securite/sessions.component';
 
 /** /dashboard d'une université : mêmes adresses que l'école, pour que tous les liens « accueil » y mènent. */
 export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
@@ -196,6 +199,9 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'statistiques/reglage', component: ReglageStatistiquesComponent },
   { path: 'statistiques/etats', component: EtatsTutelleComponent },
   { path: 'statistiques/etats/:id', component: EtatTutelleDetailComponent },
+  { path: 'securite', component: SecuriteComponent },
+  { path: 'sessions', component: SessionsComponent },
+  { path: 'journal', component: JournalComponent },
   { path: 'regles-evaluation', component: ReglageEvaluationComponent },
   { path: '**', component: Page404Component },
 ];

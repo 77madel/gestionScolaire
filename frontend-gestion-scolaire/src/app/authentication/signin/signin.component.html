@@ -7,36 +7,64 @@
     <p class="auth-card__subtitle">Connectez-vous pour accéder à votre espace</p>
 
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
-      <div class="auth-field">
-        <label for="username">Identifiant</label>
-        <div class="auth-field__input">
-          <i-feather name="user" class="auth-field__icon"></i-feather>
-          <input id="username" type="text" formControlName="username" placeholder="Identifiant (login)" autocomplete="username">
+      @if (etape; as e) {
+        @if (e.qr) {
+          <p>{{ e.message }} C'est à faire une seule fois.</p>
+          <ol class="auth-etapes">
+            <li>Installez une application d'authentification sur votre téléphone, comme Google Authenticator ou Microsoft Authenticator.</li>
+            <li>Avec cette application, scannez l'image :
+              <img [src]="'data:image/png;base64,' + e.qr" alt="QR code à scanner" class="auth-qr" width="200" height="200">
+              <details><summary>Je ne peux pas scanner</summary>Dans l'application, choisissez « Saisir une clé » et recopiez : <code class="auth-cle">{{ cleLisible }}</code></details>
+            </li>
+            <li>Gardez ces codes de secours en lieu sûr, hors du téléphone. Chacun ouvre votre compte une fois si vous perdez le téléphone :
+              <ul class="auth-codes">@for (c of e.codesSecours; track c) { <li><code>{{ c }}</code></li> }</ul>
+              <button type="button" class="auth-lien" (click)="telechargerCodes()">Télécharger ces codes</button>
+            </li>
+            <li>Saisissez le code à 6 chiffres affiché par l'application.</li>
+          </ol>
+        } @else {
+          <p>{{ e.etape === 'CODE' ? "Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de secours." : e.message }}</p>
+        }
+        <div class="auth-field">
+          <label for="code">Code</label>
+          <div class="auth-field__input">
+            <i-feather name="shield" class="auth-field__icon"></i-feather>
+            <input id="code" type="text" formControlName="code" autocomplete="one-time-code" [attr.inputmode]="e.etape === 'ENROLEMENT' ? 'numeric' : null" maxlength="20" placeholder="123456">
+          </div>
         </div>
-      </div>
+        <div class="auth-row"><button type="button" class="auth-lien" (click)="recommencer()">Changer de compte</button></div>
+      } @else {
+        <div class="auth-field">
+          <label for="username">Identifiant</label>
+          <div class="auth-field__input">
+            <i-feather name="user" class="auth-field__icon"></i-feather>
+            <input id="username" type="text" formControlName="username" placeholder="Identifiant (login)" autocomplete="username">
+          </div>
+        </div>
 
-      <div class="auth-field">
-        <label for="password">Mot de passe</label>
-        <div class="auth-field__input">
-          <i-feather name="key" class="auth-field__icon"></i-feather>
-          <input id="password" type="password" formControlName="password" placeholder="Mot de passe" autocomplete="current-password">
+        <div class="auth-field">
+          <label for="password">Mot de passe</label>
+          <div class="auth-field__input">
+            <i-feather name="key" class="auth-field__icon"></i-feather>
+            <input id="password" type="password" formControlName="password" placeholder="Mot de passe" autocomplete="current-password">
+          </div>
         </div>
-      </div>
 
-      <div class="auth-row">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="customCheck1" formControlName="remember">
-          <label class="form-check-label" for="customCheck1">Se souvenir de moi</label>
+        <div class="auth-row">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="customCheck1" formControlName="remember">
+            <label class="form-check-label" for="customCheck1">Se souvenir de moi</label>
+          </div>
+          <a routerLink="/authentication/forgot" class="auth-row__link">Mot de passe oublié ?</a>
         </div>
-        <a routerLink="/authentication/forgot" class="auth-row__link">Mot de passe oublié ?</a>
-      </div>
+      }
 
       @if (error) {
         <div class="alert alert-danger auth-alert">{{error}}</div>
       }
 
       <button type="submit" class="auth-submit" [disabled]="loading">
-        {{ loading ? 'Connexion en cours…' : 'Se connecter' }}
+        {{ loading ? 'Connexion en cours…' : etape ? 'Valider' : 'Se connecter' }}
       </button>
     </form>
   </div>
