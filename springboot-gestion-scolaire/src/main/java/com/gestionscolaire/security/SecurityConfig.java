@@ -274,6 +274,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/bibliotheque/**").hasAnyRole(ADMIN, SECRETARIAT, BIBLIOTHECAIRE)
                 // Cours : l'enseignant les tient, le responsable et la direction les lisent. EspaceCours limite chacun, étudiant compris, à ses cours.
                 .requestMatchers("/api/universite/mes-cours/**").hasRole("ELEVE")
+                .requestMatchers("/api/universite/mon-accueil").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/cours/reglage").hasRole(ADMIN)
                 .requestMatchers("/api/universite/cours/miens").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/universite/cours/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)

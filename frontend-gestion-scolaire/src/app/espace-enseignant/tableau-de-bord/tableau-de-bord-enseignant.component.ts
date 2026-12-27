@@ -63,7 +63,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     const session = this.authService.sessionValue;
     if (!session) return;
 
-    this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
+    this.matiereService.findAll().subscribe({ next: (m) => { this.matieres = m; this.construireLignesClasses(); } });
     this.salleService.findAll().subscribe({ next: (s) => (this.salles = s) });
 
     this.enseignantService.findParUtilisateur(session.userId).subscribe({
@@ -73,7 +73,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
           next: (annee) => {
             this.anneeLibelle = annee.libelle;
 
-            this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({ next: (p) => (this.classes = p.content) });
+            this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({ next: (p) => { this.classes = p.content; this.construireLignesClasses(); } });
 
             this.affectationEnseignantService.findByEnseignant(enseignant.id, annee.id).subscribe({
               next: (affectations) => {
@@ -104,6 +104,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     });
   }
 
+  /** Refait à chaque réponse : les noms des classes et des matières peuvent arriver après les affectations. */
   private construireLignesClasses(): void {
     const parClasse = new Map<string, AffectationEnseignantDto[]>();
     for (const affectation of this.affectations) {

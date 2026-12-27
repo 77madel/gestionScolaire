@@ -29,10 +29,11 @@ export const APP_ROUTE: Route[] = [
             // Espace université : même adresse d'accueil que les écoles, autre tableau de bord. Pour tout
             // autre profil, universiteGuard ignore ces routes et la suivante s'applique.
             {
+                // L'enseignant a le sien : RoleGuard l'y renvoie.
                 path: 'dashboard',
                 canMatch: [universiteGuard],
                 canActivate: [RoleGuard],
-                data: { roles: STAFF, module: 'LMD' },
+                data: { roles: STAFF.filter((r) => r !== Role.ENSEIGNANT), module: 'LMD' },
                 loadChildren: () =>
                     import('./universite/universite.routes').then((m) => m.TABLEAU_DE_BORD_UNIVERSITE_ROUTE),
             },
@@ -49,6 +50,14 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: STAFF, module: 'LMD' },
                 loadChildren: () =>
                     import('./universite/universite.routes').then((m) => m.UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/tableau-de-bord',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.ACCUEIL_ENSEIGNANT_ROUTE),
             },
             {
                 path: 'espace-enseignant/emploi-du-temps',

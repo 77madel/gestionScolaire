@@ -56,6 +56,7 @@ import { ReglageStagesComponent } from './stages/reglage-stages.component';
 import { StagesComponent } from './stages/stages.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
+import { AccueilEnseignantComponent } from './accueil-enseignant/accueil-enseignant.component';
 import { DevoirDetailComponent } from './cours/devoir-detail.component';
 import { EspaceCoursComponent } from './cours/espace-cours.component';
 import { ListeCoursComponent } from './cours/liste-cours.component';
@@ -67,6 +68,9 @@ export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
   { path: 'main', component: TableauDeBordUniversiteComponent },
   { path: '**', component: Page404Component },
 ];
+
+/** Tableau de bord de l'enseignant d'une université, à l'adresse de celui de l'école. */
+export const ACCUEIL_ENSEIGNANT_ROUTE: Route[] = [{ path: '', component: AccueilEnseignantComponent }];
 
 /** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
 export const MON_PLANNING_ROUTE: Route[] = [{ path: '', component: MonPlanningComponent }];
