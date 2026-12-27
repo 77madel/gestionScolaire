@@ -41,24 +41,20 @@ public class ReglageFinanceService {
     @Transactional(readOnly = true)
     public ReglageFinanceDto lire() {
         ReglageFinance r = reglage();
-        return new ReglageFinanceDto(r.listeStatuts(), r.isCaisseExigee(), r.isRelanceAuto(), r.getRelanceDelai(), r.getRelanceFrequence(), r.getRelanceObjet(),
-                r.getRelanceTexte(), r.getJournal(), r.getCompteEtudiants(), r.getCompteEspeces(), r.getCompteMobileMoney(), r.getCompteVirement(), r.getCompteCheque());
+        return new ReglageFinanceDto(r.listeStatuts(), r.isCaisseExigee(), r.isRelanceAuto(), r.getRelanceDelai(), r.getRelanceFrequence(),
+                r.getJournal(), r.getCompteEtudiants(), r.getCompteEspeces(), r.getCompteMobileMoney(), r.getCompteVirement(), r.getCompteCheque());
     }
 
     public ReglageFinanceDto regler(ReglageFinanceDto dto) {
         // « Normal » reste toujours : c'est le statut de départ de chaque inscription.
         List<String> statuts = Stream.concat(Stream.of(Tarif.NORMAL), dto.statuts().stream().map(s -> s.replaceAll("\\s+", " ").trim()))
                 .collect(Collectors.toMap(String::toLowerCase, s -> s, (a, b) -> a, LinkedHashMap::new)).values().stream().toList();
-        MessageRelance.verifier(dto.relanceObjet());
-        MessageRelance.verifier(dto.relanceTexte());
         ReglageFinance r = reglage();
         r.setStatuts(String.join("\n", statuts));
         r.setCaisseExigee(dto.caisseExigee());
         r.setRelanceAuto(dto.relanceAuto());
         r.setRelanceDelai(dto.relanceDelai());
         r.setRelanceFrequence(dto.relanceFrequence());
-        r.setRelanceObjet(dto.relanceObjet().trim());
-        r.setRelanceTexte(dto.relanceTexte().trim());
         r.setJournal(dto.journal().trim());
         r.setCompteEtudiants(dto.compteEtudiants().trim());
         r.setCompteEspeces(dto.compteEspeces().trim());

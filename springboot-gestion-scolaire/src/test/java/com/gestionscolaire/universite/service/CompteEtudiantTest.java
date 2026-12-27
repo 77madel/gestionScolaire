@@ -1,6 +1,7 @@
 package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.model.Tranche;
 import com.gestionscolaire.universite.service.CompteEtudiant.Part;
 import com.gestionscolaire.universite.web.FinanceDtos.EcheanceDto;
@@ -51,9 +52,10 @@ class CompteEtudiantTest {
 
     @Test
     void leModeleDeRelanceRefuseUnMotInconnu() {
-        MessageRelance.verifier("Bonjour {prenom}, {retard} FCFA");
-        assertThatThrownBy(() -> MessageRelance.verifier("Bonjour {prénom}")).isInstanceOf(RegleGestionException.class).hasMessageContaining("{prenom}");
-        assertThat(MessageRelance.remplir("{nom} doit {retard}", Map.of("nom", "$1 Ba", "retard", "10 000"))).isEqualTo("$1 Ba doit 10 000");
+        List<String> mots = TypeMessage.RELANCE.getMots();
+        MotsMessage.verifier("Bonjour {prenom}, {retard} FCFA", mots);
+        assertThatThrownBy(() -> MotsMessage.verifier("Bonjour {prénom}", mots)).isInstanceOf(RegleGestionException.class).hasMessageContaining("{prenom}");
+        assertThat(MotsMessage.remplir("{nom} doit {retard}", Map.of("nom", "$1 Ba", "retard", "10 000"))).isEqualTo("$1 Ba doit 10 000");
     }
 
     private static Tranche tranche(LocalDate date, int part) {

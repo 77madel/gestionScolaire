@@ -291,6 +291,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/universite/enquetes/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/universite/enquetes/commentaires/*").hasRole(ADMIN)
                 .requestMatchers("/api/universite/enquetes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Annonces et messages (EF-POR-04 à 08) : les modèles et la limite de SMS sont à la direction.
+                .requestMatchers("/api/universite/messagerie/**").hasRole(ADMIN)
+                .requestMatchers("/api/universite/messages/**").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers("/api/universite/annonces/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 // Sécurité : comptes, sessions et journal ne sont ouverts qu'à la direction.
                 .requestMatchers("/api/universite/securite/**").hasRole(ADMIN)
                 // Statistiques : StatistiqueService réserve en plus les finances à la direction et à la scolarité.

@@ -21,6 +21,7 @@ import com.gestionscolaire.universite.model.RendezVousMemoire;
 import com.gestionscolaire.universite.model.ReglageStage;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMemoire;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.model.VersionMemoire;
 import com.gestionscolaire.universite.repository.EcRepository;
@@ -87,6 +88,7 @@ public class MemoireService {
     private final PieceDeposee pieceDeposee;
     private final StorageService storageService;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
 
     // --- Étudiant ---
@@ -427,10 +429,7 @@ public class MemoireService {
     }
 
     void informer(Memoire m, String titre, String message) {
-        Utilisateur compte = etudiant(m).getUtilisateur();
-        if (compte != null) {
-            alerte.creer(compte, TypeNotificationInterne.INFO, titre, message, StageService.LIEN_ETUDIANT);
-        }
+        messagerie.etudiant(etudiant(m), new Messagerie.Avis(TypeMessage.STAGE, TypeNotificationInterne.INFO, titre, message, StageService.LIEN_ETUDIANT));
     }
 
     private void prevenirDirecteur(Memoire m, String titre, String message) {

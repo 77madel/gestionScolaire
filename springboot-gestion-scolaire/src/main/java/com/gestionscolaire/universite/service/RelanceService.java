@@ -1,18 +1,15 @@
 package com.gestionscolaire.universite.service;
 
-import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.security.TenantContext;
-import com.gestionscolaire.universite.model.Candidature;
-import com.gestionscolaire.universite.model.Coordonnees;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
+import com.gestionscolaire.universite.model.ModeleMessage;
 import com.gestionscolaire.universite.model.ReglageFinance;
 import com.gestionscolaire.universite.model.Relance;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
-import com.gestionscolaire.universite.repository.CandidatureRepository;
-import com.gestionscolaire.universite.repository.CoordonneesRepository;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.RelanceRepository;
 import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
@@ -41,15 +38,13 @@ public class RelanceService {
 
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final RelanceRepository relanceRepository;
-    private final CoordonneesRepository coordonneesRepository;
-    private final CandidatureRepository candidatureRepository;
     private final CompteEtudiant compteEtudiant;
     private final SituationService situationService;
     private final AnneeUniversitaireService anneeService;
     private final ReglageFinanceService reglageService;
     private final VueFinance vue;
-    private final AlertePresence alerte;
-    private final EmailGateway emailGateway;
+    private final Messagerie messagerie;
+    private final Contacts contacts;
     private final AccesPublic accesPublic;
     private final ContexteUniversite contexte;
 
@@ -114,7 +109,7 @@ public class RelanceService {
     /** Un étudiant sorti n'est jamais relancé d'ici : il a pu abandonner, ou être décédé. */
     private RelanceResultatDto envoyer(List<InscriptionUniversitaire> inscriptions, int delai, int frequence) {
         contexte.verrouiller("relances");
-        ReglageFinance reglage = reglageService.reglage();
+        ModeleMessage modele = messagerie.modele(TypeMessage.RELANCE);
         Map<UUID, Eleve> eleves = vue.eleves(inscriptions);
         Map<UUID, Situation> situations = situationService.situations(eleves.values());
         Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(inscriptions);
@@ -137,19 +132,13 @@ public class RelanceService {
             Map<String, String> valeurs = Map.of("prenom", e.getPrenom(), "nom", e.getNom(), "matricule", e.getMatricule(), "formation", formations.get(i.getFormationId()),
                     "annee", annees.computeIfAbsent(i.getAnneeId(), id -> anneeService.annee(id).getLibelle()), "retard", chiffres(etat.compte().retard()),
                     "reste", chiffres(etat.compte().reste()), "echeance", depuis.format(ControlePlanning.DATE), "universite", accesPublic.nomUniversite());
-            String objet = MessageRelance.remplir(reglage.getRelanceObjet(), valeurs);
-            String message = MessageRelance.remplir(reglage.getRelanceTexte(), valeurs);
-            boolean application = e.getUtilisateur() != null;
-            if (application) {
-                alerte.creer(e.getUtilisateur(), TypeNotificationInterne.INFO, court(objet, 100), message, "/espace-eleve/paiements");
-            }
-            String adresse = email(e);
-            boolean courriel = adresse != null && emailGateway.envoyer(adresse, objet, message);
-            if (!application && !courriel) {
+            Messagerie.Texte texte = Messagerie.email(modele, valeurs);
+            Messagerie.Avis avis = new Messagerie.Avis(TypeMessage.RELANCE, TypeNotificationInterne.INFO, Messagerie.couper(texte.objet(), 100), texte.contenu(), "/espace-eleve/paiements");
+            if (!messagerie.etudiant(e, avis, valeurs)) {
                 sansContact++;
                 continue;
             }
-            relanceRepository.save(Relance.builder().inscriptionId(i.getId()).montant(etat.compte().retard()).message(court(message, 3000)).parEmail(courriel).parApplication(application)
+            relanceRepository.save(Relance.builder().inscriptionId(i.getId()).montant(etat.compte().retard()).message(Messagerie.couper(texte.contenu(), 3000)).parEmail(modele.isParEmail() && contacts.etudiants(List.of(e)).get(0).email() != null).parApplication(e.getUtilisateur() != null)
                     .envoyeeLe(LocalDateTime.now()).envoyeeParId(contexte.utilisateurId()).build());
             envoyees++;
         }
@@ -161,15 +150,6 @@ public class RelanceService {
 
     private static String chiffres(long montant) {
         return VueFinance.montant(montant).replace(" FCFA", "");
-    }
-
-    private static String court(String texte, int longueur) {
-        return texte.length() <= longueur ? texte : texte.substring(0, longueur - 1) + "…";
-    }
-
-    private String email(Eleve e) {
-        return coordonneesRepository.findById(e.getId()).map(Coordonnees::getEmail).or(() -> candidatureRepository.findFirstByEleveIdOrderByNumeroDesc(e.getId()).map(Candidature::getEmail))
-                .filter(a -> !a.isBlank()).orElse(null);
     }
 
     private List<InscriptionUniversitaire> actives(UUID anneeId) {

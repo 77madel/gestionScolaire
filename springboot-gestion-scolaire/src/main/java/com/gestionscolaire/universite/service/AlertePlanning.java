@@ -1,6 +1,5 @@
 package com.gestionscolaire.universite.service;
 
-import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.NotificationInterne;
 import com.gestionscolaire.model.Utilisateur;
@@ -10,6 +9,7 @@ import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.NotificationInterneRepository;
 import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,13 +34,13 @@ class AlertePlanning {
     private final EleveRepository eleveRepository;
     private final EnseignantRepository enseignantRepository;
     private final NotificationInterneRepository notificationRepository;
+    private final Messagerie messagerie;
 
     void prevenir(Collection<UUID> groupeIds, Collection<UUID> enseignantIds, String titre, String message) {
         List<UUID> inscriptions = membreRepository.findByGroupeIdIn(groupeIds).stream().map(GroupeMembre::getInscriptionId).distinct().toList();
         List<UUID> eleves = inscriptionRepository.findAllById(inscriptions).stream().map(InscriptionUniversitaire::getEleveId).distinct().toList();
         LocalDateTime maintenant = LocalDateTime.now();
-        eleveRepository.findAllById(eleves).stream().map(Eleve::getUtilisateur).filter(Objects::nonNull)
-                .forEach(u -> creer(u, titre, message, LIEN_ETUDIANT, maintenant));
+        messagerie.etudiants(eleveRepository.findAllById(eleves), new Messagerie.Avis(TypeMessage.EMPLOI_DU_TEMPS, TypeNotificationInterne.INFO, titre, message, LIEN_ETUDIANT));
         enseignantRepository.findAllById(enseignantIds).stream().map(Enseignant::getUtilisateur).filter(Objects::nonNull)
                 .forEach(u -> creer(u, titre, message, LIEN_ENSEIGNANT, maintenant));
     }

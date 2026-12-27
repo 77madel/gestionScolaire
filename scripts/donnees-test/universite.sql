@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_modele_etat') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_message') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -204,10 +204,9 @@ BEGIN
     FROM d_etudiant WHERE niveau IS NOT NULL AND num NOT IN (18, 20);
 
     -- Finances : 40 % en novembre, 30 % en janvier, 30 % en avril ; les étrangers ont leurs propres frais, le numéro 16 en est un.
-    INSERT INTO univ_reglage_finance (etablissement_id, statuts, caisse_exigee, relance_auto, relance_delai, relance_frequence, relance_objet, relance_texte,
+    INSERT INTO univ_reglage_finance (etablissement_id, statuts, caisse_exigee, relance_auto, relance_delai, relance_frequence,
                                       journal, compte_etudiants, compte_especes, compte_mobile_money, compte_virement, compte_cheque)
-    VALUES (univ, E'Normal\nÉtranger', true, false, 7, 15, 'Frais de scolarité en retard',
-            E'Bonjour {prenom} {nom},\n\nVos frais de scolarité de l''année {annee} ont {retard} FCFA de retard depuis le {echeance}. Il vous reste {reste} FCFA à payer.\n\nMerci de passer à la scolarité.\n{universite}',
+    VALUES (univ, E'Normal\nÉtranger', true, false, 7, 15,
             'ENC', '411', '571', '552', '521', '513');
     INSERT INTO univ_tranche (etablissement_id, annee_id, echeance, part)
     VALUES (univ, annee, make_date(premiere, 11, 15), 40), (univ, annee, make_date(premiere + 1, 1, 31), 30), (univ, annee, make_date(premiere + 1, 4, 30), 30);
@@ -678,6 +677,27 @@ BEGIN
         (univ, 'Étudiants par formation et par sexe', E'Ministère de l''enseignement supérieur\nService des statistiques', 'FORMATION', 'ANNEE_ETUDES', 'SEXE', NULL),
         (univ, 'Étudiants par nationalité et par âge', NULL, 'NATIONALITE', NULL, 'AGE', NULL),
         (univ, 'Étudiants de sciences et techniques', NULL, 'DEPARTEMENT', 'FORMATION', 'TYPE_INSCRIPTION', (SELECT id FROM univ_unite WHERE etablissement_id = univ AND code = 'FST'));
+    -- 22. Messages : une limite de SMS, deux annonces et l'historique des envois. Rien n'est en attente : aucun message ne part vraiment. ----
+    INSERT INTO univ_reglage_message (etablissement_id, sms_plafond, sms_alerte) VALUES (univ, 500, 80);
+    INSERT INTO univ_annonce (etablissement_id, annee_id, titre, texte, cible, cible_libelle, etudiants, enseignants, par_email, par_sms, destinataires, auteur_id, publiee_le)
+    SELECT univ, annee, 'Bienvenue sur DoniSo', E'Bonjour,\n\nVos cours, vos notes et vos paiements se suivent maintenant ici.', 'UNIVERSITE', 'Toute l''université', true, true, false, false,
+           (SELECT count(*) FROM d_etudiant WHERE statut = 'VALIDEE' AND niveau IS NOT NULL AND num <> 40) + (SELECT count(*) FROM enseignant WHERE etablissement_id = univ), direction, (jour - 12) + time '09:00';
+    INSERT INTO univ_annonce (etablissement_id, annee_id, titre, texte, cible, formation_id, niveau, cible_libelle, etudiants, enseignants, par_email, par_sms, destinataires, auteur_id, publiee_le)
+    SELECT univ, annee, 'Changement de salle', 'Demain, le cours de 8 h a lieu dans l''amphi A.', 'FORMATION', f.id, 2, f.intitule || ', année 2', true, false, false, true,
+           (SELECT count(*) FROM d_etudiant WHERE niveau = 2), scolarite, (jour - 1) + time '15:00'
+    FROM univ_formation f WHERE f.etablissement_id = univ AND f.code = 'L-INFO';
+    -- Le numéro 23 n'a pas répondu, le numéro 26 n'avait pas donné son téléphone.
+    INSERT INTO univ_message (etablissement_id, type, canal, destinataire, eleve_id, formation_id, annonce_id, adresse, contenu, segments, statut, erreur, tentatives, cree_le, envoye_le)
+    SELECT univ, 'ANNONCE', 'SMS', e.prenom || ' ' || e.nom, e.id, a.formation_id, a.id, CASE WHEN e.num <> 26 THEN '70 00 00 ' || e.num END, a.titre || ' : ' || a.texte || ' Université de démonstration', 1,
+           CASE e.num WHEN 23 THEN 'ECHEC' WHEN 26 THEN 'SANS_ADRESSE' ELSE 'ENVOYE' END,
+           CASE e.num WHEN 23 THEN 'Le service d''envoi a refusé le message ou n''a pas répondu, 3 fois.' END, CASE e.num WHEN 23 THEN 3 WHEN 26 THEN 0 ELSE 1 END,
+           a.publiee_le, CASE WHEN e.num NOT IN (23, 26) THEN a.publiee_le + interval '1 minute' END
+    FROM d_etudiant e CROSS JOIN univ_annonce a WHERE a.titre = 'Changement de salle' AND a.etablissement_id = univ AND e.niveau = 2;
+    INSERT INTO univ_message (etablissement_id, type, canal, destinataire, eleve_id, formation_id, adresse, objet, contenu, segments, statut, tentatives, cree_le, envoye_le)
+    SELECT univ, 'RELANCE', 'EMAIL', e.prenom || ' ' || e.nom, e.id, f.id, 'etudiant' || e.num || '@exemple.test', 'Frais de scolarité en retard',
+           'Bonjour ' || e.prenom || ' ' || e.nom || E',\n\nVos frais de scolarité sont en retard. Merci de passer à la scolarité.\n\nUniversité de démonstration', 0, 'ENVOYE', 1,
+           (jour - 5) + time '10:00', (jour - 5) + time '10:01'
+    FROM d_etudiant e JOIN univ_formation f ON f.etablissement_id = univ AND f.code = e.formation WHERE e.num IN (5, 8, 11);
 END
 $demo$;
 
@@ -692,5 +712,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_contrat WHERE etablissement_id = e.id) || ' contrats, ' || (SELECT count(*) FROM univ_heure_validee WHERE etablissement_id = e.id) || ' heures contrôlées, '
        || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation, '
        || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes, '
-       || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle.' AS resultat
+       || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle, '
+       || (SELECT count(*) FROM univ_annonce WHERE etablissement_id = e.id) || ' annonces, ' || (SELECT count(*) FROM univ_message WHERE etablissement_id = e.id) || ' messages.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

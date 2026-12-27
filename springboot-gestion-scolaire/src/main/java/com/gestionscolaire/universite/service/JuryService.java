@@ -28,6 +28,7 @@ import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.StatutCorrection;
 import com.gestionscolaire.universite.model.StatutJury;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.CorrectionNoteRepository;
 import com.gestionscolaire.universite.repository.DocumentOfficielRepository;
 import com.gestionscolaire.universite.repository.JuryDecisionRepository;
@@ -116,6 +117,7 @@ public class JuryService {
     private final SituationService situationService;
     private final SecurityService securityService;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
     private final ObjectMapper json;
 
@@ -525,9 +527,8 @@ public class JuryService {
             return;
         }
         Jury jury = juryRepository.findById(pv.getJuryId()).orElseThrow();
-        eleveRepository.findAllById(ligneRepository.findByPvId(pv.getId()).stream().map(LigneProcesVerbal::getEleveId).toList()).stream()
-                .map(Eleve::getUtilisateur).filter(Objects::nonNull)
-                .forEach(u -> alerte.creer(u, TypeNotificationInterne.NOTE, "Résultats publiés", majuscule(nommer(jury)) + " : tes résultats sont disponibles.", "/espace-eleve/bulletins"));
+        messagerie.etudiants(eleveRepository.findAllById(ligneRepository.findByPvId(pv.getId()).stream().map(LigneProcesVerbal::getEleveId).toList()), new Messagerie.Avis(TypeMessage.RESULTATS,
+                TypeNotificationInterne.NOTE, "Résultats publiés", majuscule(nommer(jury)) + " : tes résultats sont disponibles.", "/espace-eleve/bulletins"));
         pv.setPrevenus(true);
         pvRepository.saveAndFlush(pv);
     }

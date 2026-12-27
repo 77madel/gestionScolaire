@@ -133,6 +133,9 @@ public enum Droit {
     SEMESTRES_RECONNAITRE("Jurys et diplômes", "Reconnaître un semestre acquis ailleurs", Defaut.PEDAGOGIE, List.of(DIPLOMES_VOIR),
             "POST|DELETE /api/universite/diplomes/semestres-reconnus/**", "PUT /api/universite/diplomes/formations/*/competences"),
 
+    ANNONCES_PUBLIER("Messages", "Publier des annonces", Defaut.LES_DEUX, "GET|POST /api/universite/annonces/**"),
+    MESSAGES_VOIR("Messages", "Voir les messages envoyés et les renvoyer", Defaut.SCOLARITE, "GET|POST /api/universite/messages/**"),
+
     STATISTIQUES_VOIR("Pilotage", "Voir les statistiques", Defaut.LES_DEUX, "GET /api/universite/statistiques/**"),
     ETATS_TUTELLE_GERER("Pilotage", "Composer les états de la tutelle", Defaut.SCOLARITE, List.of(STATISTIQUES_VOIR), "POST|PUT|DELETE /api/universite/statistiques/etats/**"),
     JOURNAL_VOIR("Pilotage", "Lire le journal des actions", Defaut.PERSONNE, "GET /api/universite/securite/journal/**"),

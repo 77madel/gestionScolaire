@@ -26,6 +26,7 @@ import com.gestionscolaire.universite.model.ServiceDemande;
 import com.gestionscolaire.universite.model.StatutDemande;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.TypeDemande;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.AvisDemandeRepository;
 import com.gestionscolaire.universite.repository.DemandeEtudiantRepository;
 import com.gestionscolaire.universite.repository.EcRepository;
@@ -92,6 +93,7 @@ public class DemandeService {
     private final PieceDeposee pieceDeposee;
     private final StorageService storageService;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -380,10 +382,8 @@ public class DemandeService {
 
     /** L'étudiant est prévenu à chaque changement d'état (EF-REC-04). */
     private void informer(DemandeEtudiant d, TypeDemande type, String titre, String message) {
-        Utilisateur compte = eleveRepository.findById(d.getEleveId()).map(Eleve::getUtilisateur).orElse(null);
-        if (compte != null) {
-            alerte.creer(compte, TypeNotificationInterne.INFO, titre, type.getIntitule() + ". " + message, "/espace-eleve/demandes");
-        }
+        messagerie.etudiant(eleveRepository.findById(d.getEleveId()).orElseThrow(),
+                new Messagerie.Avis(TypeMessage.DEMANDE, TypeNotificationInterne.INFO, titre, type.getIntitule() + ". " + message, "/espace-eleve/demandes"));
     }
 
     private DemandeEtudiant aTraiter(UUID id) {

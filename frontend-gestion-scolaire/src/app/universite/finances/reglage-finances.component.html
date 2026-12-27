@@ -64,9 +64,7 @@
                   <input id="frequence" name="frequence" type="number" class="form-control" [(ngModel)]="r.relanceFrequence" required min="1" max="365" step="1"></div>
               </div>
             }
-            <label class="form-label mb-0" for="objet">Objet *</label><input id="objet" name="objet" class="form-control mb-2" [(ngModel)]="r.relanceObjet" required maxlength="150">
-            <label class="form-label mb-0" for="texte">Message *</label><textarea id="texte" name="texte" rows="5" class="form-control" [(ngModel)]="r.relanceTexte" required maxlength="2000"></textarea>
-            <small class="text-muted">Mots remplacés pour chaque étudiant : {{ motsRelance }}</small>
+            <p class="mb-0">Le texte et les envois par courriel ou SMS se règlent dans les <a routerLink="/universite/reglages-messages">modèles de messages</a>.</p>
           </div>
 
           <div class="carte-arrondie mb-3">

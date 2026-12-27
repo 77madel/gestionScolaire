@@ -18,6 +18,7 @@ import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.TypeEvaluation;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.model.TypePeriode;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
@@ -92,6 +93,7 @@ public class ExamenService {
     private final JustificatifService justificatifService;
     private final EffetsJury effetsJury;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
 
     /** Un examen et ceux qui le passent. connus est faux tant que la liste de rattrapage n'est pas définitive. */
@@ -393,10 +395,7 @@ public class ExamenService {
     }
 
     private void avertir(Etudiant e, String titre, String message) {
-        Utilisateur compte = e.eleve().getUtilisateur();
-        if (compte != null) {
-            alerte.creer(compte, TypeNotificationInterne.INFO, titre, message, "/espace-eleve/bulletins");
-        }
+        messagerie.etudiant(e.eleve(), new Messagerie.Avis(TypeMessage.EXAMEN, TypeNotificationInterne.INFO, titre, message, "/espace-eleve/bulletins"));
     }
 
     /** « le 02/02/2027 de 08:00 à 10:00, Amphi A, place 12 », par inscription. */

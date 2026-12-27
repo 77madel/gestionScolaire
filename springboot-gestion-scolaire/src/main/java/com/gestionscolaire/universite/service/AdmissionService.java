@@ -2,11 +2,9 @@ package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.repository.EleveRepository;
-import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.storage.StorageService;
@@ -74,13 +72,12 @@ public class AdmissionService {
     private final CandidaturePieceRepository depotRepository;
     private final InscriptionUniversitaireRepository inscriptionRepository;
     private final EleveRepository eleveRepository;
-    private final EtablissementRepository etablissementRepository;
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final StorageService storageService;
     private final PieceDeposee pieceDeposee;
     private final SecurityService securityService;
-    private final EmailGateway emailGateway;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
 
     // --- Campagnes ---
@@ -312,10 +309,9 @@ public class AdmissionService {
         depotRepository.save(depot);
         contexte.tracer("CONTROLE_PIECE", "Candidature", id, null, piece.getIntitule() + " : " + depot.getEtat()
                 + (dto.conforme() ? "" : " (" + motif + ")"));
-        if (!dto.conforme() && candidature.isEnLigne() && candidature.getEmail() != null) {
-            emailGateway.envoyer(candidature.getEmail(), "Votre candidature " + candidature.getNumero(), "Bonjour " + candidature.getPrenom()
-                    + " " + candidature.getNom() + ",\n\nLa pièce « " + piece.getIntitule() + " » n'est pas acceptée. Motif : " + motif
-                    + "\nReprenez votre dossier avec votre numéro et votre code d'accès pour la remplacer.");
+        if (!dto.conforme() && candidature.isEnLigne()) {
+            messagerie.candidat(candidature, campagne(candidature.getCampagneId()).getFormationId(), "La pièce « " + piece.getIntitule() + " » n'est pas acceptée. Motif : " + motif
+                    + "\nReprenez votre dossier avec votre numéro et votre code d'accès pour la remplacer.", null);
         }
         return toDto(candidature);
     }
@@ -390,20 +386,14 @@ public class AdmissionService {
         }
     }
 
-    /** Prévient le candidat par e-mail s'il en a donné un ; false : il reste à prévenir autrement. */
+    /** false : aucun message ne part, le candidat reste à prévenir autrement. */
     private boolean notifier(Candidature c, Campagne campagne) {
-        if (c.getEmail() == null) {
-            return false;
-        }
-        String universite = etablissementRepository.findById(TenantContext.get()).map(e -> e.getNom()).orElse("L'université");
-        String formation = structureService.formation(campagne.getFormationId()).getIntitule();
         String decision = switch (c.getStatut()) {
             case ADMISE -> "Vous êtes admis(e). Présentez-vous au service de la scolarité pour votre inscription.";
             case LISTE_ATTENTE -> "Votre candidature est placée en liste d'attente. Motif : " + c.getMotifDecision();
             default -> "Votre candidature n'a pas été retenue. Motif : " + c.getMotifDecision();
         };
-        return emailGateway.envoyer(c.getEmail(), "Votre candidature " + c.getNumero(), "Bonjour " + c.getPrenom() + " "
-                + c.getNom() + ",\n\nFormation demandée : " + formation + ".\n" + decision + "\n\n" + universite);
+        return messagerie.candidat(c, campagne.getFormationId(), "Formation demandée : " + structureService.formation(campagne.getFormationId()).getIntitule() + ".\n" + decision, null);
     }
 
     // --- Accès partagé avec l'inscription ---

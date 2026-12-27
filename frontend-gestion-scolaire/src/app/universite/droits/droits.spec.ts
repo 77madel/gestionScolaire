@@ -49,7 +49,7 @@ describe('Droits réglables', () => {
     const tous = menuUniversite(Role.SECRETARIAT, () => true).map((m) => m.path);
     expect(tous).not.toContain('/ecole/utilisateurs');
     expect(MENU_UNIVERSITE.map((m) => m.path).filter((p) => p && !tous.includes(p))).withContext('réservés à la direction').toEqual([
-      '/universite/regles-evaluation', '/universite/reglages-finances', '/ecole/utilisateurs', '/universite/droits', '/universite/securite', '/universite/sessions',
+      '/universite/regles-evaluation', '/universite/reglages-finances', '/universite/reglages-messages', '/ecole/utilisateurs', '/universite/droits', '/universite/securite', '/universite/sessions',
     ]);
     expect(menuUniversite(Role.ADMINISTRATEUR, () => true).map((m) => m.path)).toContain('/universite/droits');
   });

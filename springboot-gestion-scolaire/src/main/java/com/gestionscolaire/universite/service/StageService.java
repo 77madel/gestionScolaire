@@ -18,6 +18,7 @@ import com.gestionscolaire.universite.model.Memoire;
 import com.gestionscolaire.universite.model.Stage;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMemoire;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.EntrepriseRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.MemoireRepository;
@@ -71,6 +72,7 @@ public class StageService {
     private final PieceDeposee pieceDeposee;
     private final StorageService storageService;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -322,9 +324,7 @@ public class StageService {
     }
 
     private void informer(Eleve eleve, String titre, String message) {
-        if (eleve.getUtilisateur() != null) {
-            alerte.creer(eleve.getUtilisateur(), TypeNotificationInterne.INFO, titre, message, LIEN_ETUDIANT);
-        }
+        messagerie.etudiant(eleve, new Messagerie.Avis(TypeMessage.STAGE, TypeNotificationInterne.INFO, titre, message, LIEN_ETUDIANT));
     }
 
     private EntrepriseDto toDto(Entreprise e) {

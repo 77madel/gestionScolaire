@@ -68,4 +68,9 @@ public class HttpSmsGateway implements SmsGateway {
             return false;
         }
     }
+
+    @Override
+    public boolean estConfiguree() {
+        return apiUrl != null && !apiUrl.isBlank();
+    }
 }

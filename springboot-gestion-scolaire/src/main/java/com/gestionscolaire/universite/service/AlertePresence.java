@@ -20,13 +20,6 @@ class AlertePresence {
     private final NotificationInterneRepository notificationRepository;
     private final UtilisateurRepository utilisateurRepository;
 
-    /** Sans effet si l'étudiant n'a pas de compte. */
-    void prevenirEtudiant(Utilisateur compte, String titre, String message) {
-        if (compte != null) {
-            creer(compte, titre, message, "/espace-eleve/absences");
-        }
-    }
-
     void prevenir(Role role, String titre, String message, String lien) {
         prevenir(role, TypeNotificationInterne.ABSENCE, titre, message, lien);
     }
@@ -38,10 +31,6 @@ class AlertePresence {
     private void prevenir(Role role, TypeNotificationInterne type, String titre, String message, String lien) {
         utilisateurRepository.findByRoleAndEtablissementId(role, TenantContext.get()).stream().filter(u -> Boolean.TRUE.equals(u.getStatutActif()))
                 .forEach(u -> creer(u, type, titre, message, lien));
-    }
-
-    private void creer(Utilisateur destinataire, String titre, String message, String lien) {
-        creer(destinataire, TypeNotificationInterne.ABSENCE, titre, message, lien);
     }
 
     void creer(Utilisateur destinataire, TypeNotificationInterne type, String titre, String message, String lien) {

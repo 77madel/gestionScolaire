@@ -206,8 +206,6 @@ export interface ReglageFinanceDto {
   relanceAuto: boolean;
   relanceDelai: number;
   relanceFrequence: number;
-  relanceObjet: string;
-  relanceTexte: string;
   journal: string;
   compteEtudiants: string;
   compteEspeces: string;

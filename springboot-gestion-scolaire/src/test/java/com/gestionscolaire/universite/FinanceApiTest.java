@@ -328,6 +328,12 @@ class FinanceApiTest extends PlanningTestBase {
 
     // --- Relances (EF-FIN-11) ---
 
+    private static Map<String, Object> avec(Map<String, Object> modele, String texte) {
+        Map<String, Object> complet = new java.util.HashMap<>(modele);
+        complet.put("texte", texte);
+        return complet;
+    }
+
     @Test
     void lesRetardsSeRelancent() throws Exception {
         tranches(List.of(tranche(JOUR.minusDays(5), 100)), 200);
@@ -336,8 +342,10 @@ class FinanceApiTest extends PlanningTestBase {
         assertThat(situation.at("/total/retard").asLong()).isEqualTo(100000);
         assertThat(situation.get("lignes")).hasSize(2);
 
-        appeler(direction, put(FINANCES + "/reglage"), reglage(Map.of("relanceTexte", "Bonjour {prenon}"))).andExpect(status().isConflict());
-        regler(Map.of("relanceTexte", "{prenom} doit {retard} FCFA depuis le {echeance}."), 200);
+        String modele = API + "/messagerie/modeles/RELANCE";
+        Map<String, Object> texte = Map.of("parEmail", true, "parSms", false, "objet", "Frais", "texteSms", "Frais");
+        appeler(direction, put(modele), avec(texte, "Bonjour {prenon}")).andExpect(status().isConflict());
+        appeler(direction, put(modele), avec(texte, "{prenom} doit {retard} FCFA depuis le {echeance}.")).andExpect(status().isOk());
         JsonNode resultat = json(appeler(scolarite, post(FINANCES + "/relances"), Map.of("inscriptionIds", List.of(inscriptionAwa, sansCompte))).andExpect(status().isOk()));
         assertThat(resultat.get("envoyees").asInt()).isEqualTo(1);
         assertThat(resultat.get("sansContact").asInt()).isEqualTo(1);

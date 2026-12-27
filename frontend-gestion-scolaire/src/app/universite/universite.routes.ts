@@ -78,6 +78,9 @@ import { HeuresUniversiteComponent } from './vacations/heures.component';
 import { MesHeuresComponent } from './vacations/mes-heures.component';
 import { ReglageVacationsComponent } from './vacations/reglage-vacations.component';
 import { DroitsComponent } from './droits/droits.component';
+import { AnnoncesComponent } from './messages/annonces.component';
+import { EnvoisComponent } from './messages/envois.component';
+import { ReglageMessagesComponent } from './messages/reglage-messages.component';
 import { JournalComponent } from './securite/journal.component';
 import { SecuriteComponent } from './securite/securite.component';
 import { SessionsComponent } from './securite/sessions.component';
@@ -200,6 +203,9 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'statistiques/reglage', component: ReglageStatistiquesComponent },
   { path: 'statistiques/etats', component: EtatsTutelleComponent },
   { path: 'statistiques/etats/:id', component: EtatTutelleDetailComponent },
+  { path: 'annonces', component: AnnoncesComponent },
+  { path: 'messages', component: EnvoisComponent },
+  { path: 'reglages-messages', component: ReglageMessagesComponent },
   { path: 'securite', component: SecuriteComponent },
   { path: 'droits', component: DroitsComponent },
   { path: 'sessions', component: SessionsComponent },

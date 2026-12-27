@@ -6,6 +6,7 @@ import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.security.TenantContext;
@@ -18,6 +19,7 @@ import com.gestionscolaire.universite.model.Presence;
 import com.gestionscolaire.universite.model.ReglagePresence;
 import com.gestionscolaire.universite.model.Seance;
 import com.gestionscolaire.universite.model.StatutPresence;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.AppelRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.PresenceRepository;
@@ -73,6 +75,7 @@ public class AppelService {
     private final CalculAssiduite calcul;
     private final VueSeances vue;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
 
     /** Séances d'un jour ; un enseignant ne voit que les siennes. */
@@ -208,9 +211,9 @@ public class AppelService {
             }
             boolean atteint = bilan.niveau() == NiveauAssiduite.EXCLUSION;
             String part = Math.round(CalculAssiduite.part(bilan.heures(), bilan.heuresPrevues())) + " %";
-            alerte.prevenirEtudiant(eleve.getUtilisateur(), atteint ? "Seuil d'absences atteint" : "Attention à vos absences",
+            messagerie.etudiant(eleve, new Messagerie.Avis(TypeMessage.ABSENCE, TypeNotificationInterne.ABSENCE, atteint ? "Seuil d'absences atteint" : "Attention à vos absences",
                     "Vos absences non justifiées en « " + ec.getIntitule() + " » représentent " + part + " des heures prévues. L'exclusion de l'examen est prévue à "
-                            + calcul.reglage().getSeuilExclusion() + " %. Si une absence avait une raison, déposez un justificatif.");
+                            + calcul.reglage().getSeuilExclusion() + " %. Si une absence avait une raison, déposez un justificatif.", "/espace-eleve/absences"));
             franchis.add(eleve.getPrenom() + " " + eleve.getNom() + " (" + eleve.getMatricule() + ") : " + part + (atteint ? ", seuil d'exclusion atteint" : ""));
         }
         if (!franchis.isEmpty()) {

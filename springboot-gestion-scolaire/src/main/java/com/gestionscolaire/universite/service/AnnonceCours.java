@@ -7,6 +7,7 @@ import com.gestionscolaire.universite.model.ContenuCours;
 import com.gestionscolaire.universite.model.DepotDevoir;
 import com.gestionscolaire.universite.model.DevoirCours;
 import com.gestionscolaire.universite.model.SupportCours;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.DepotDevoirRepository;
 import com.gestionscolaire.universite.repository.DevoirCoursRepository;
 import com.gestionscolaire.universite.repository.SupportCoursRepository;
@@ -35,7 +36,7 @@ public class AnnonceCours {
     private final DevoirCoursRepository devoirRepository;
     private final DepotDevoirRepository depotRepository;
     private final EspaceCours espace;
-    private final AlertePresence alerte;
+    private final Messagerie messagerie;
 
     /** Appelé chaque heure, pour les publications programmées. */
     public void annoncer() {
@@ -84,8 +85,7 @@ public class AnnonceCours {
     }
 
     private void prevenir(Cours cours, ContenuCours contenu, TypeNotificationInterne type, String titre, String message, Set<UUID> sauf) {
-        espace.destinataires(cours, contenu).stream().filter(e -> !sauf.contains(e.id())).map(ReferentielNotes.Etudiant::eleve).sorted(Comparator.comparing(Eleve::getMatricule))
-                .filter(e -> e.getUtilisateur() != null)
-                .forEach(e -> alerte.creer(e.getUtilisateur(), type, titre, message, "/espace-eleve/cours/" + cours.annee().getId() + "/" + cours.ec().getId()));
+        messagerie.etudiants(espace.destinataires(cours, contenu).stream().filter(e -> !sauf.contains(e.id())).map(ReferentielNotes.Etudiant::eleve).sorted(Comparator.comparing(Eleve::getMatricule)).toList(),
+                new Messagerie.Avis(TypeMessage.COURS, type, titre, message, "/espace-eleve/cours/" + cours.annee().getId() + "/" + cours.ec().getId()));
     }
 }

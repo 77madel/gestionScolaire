@@ -64,6 +64,10 @@ spring:
       mail:
         smtp:
           auth: true
+          # Sans délai, un serveur de courriel qui ne répond pas bloquerait les envois.
+          connectiontimeout: 10000
+          timeout: 20000
+          writetimeout: 20000
           starttls:
             enable: true
 

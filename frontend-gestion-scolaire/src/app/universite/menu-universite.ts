@@ -56,6 +56,8 @@ const DROITS_DE: Record<string, Droit[]> = {
   '/universite/etats-vacation': ['ETATS_PAYER'],
   '/ecole/depenses': ['DEPENSES_GERER'],
   '/ecole/vitrine': ['VITRINE_GERER'],
+  '/universite/annonces': ['ANNONCES_PUBLIER'],
+  '/universite/messages': ['MESSAGES_VOIR'],
   '/universite/journal': ['JOURNAL_VOIR'],
 };
 const ACCUEIL = '/dashboard/main';
@@ -119,6 +121,10 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/etats-vacation', 'États de vacation', 'credit-card'),
   lien('/universite/reglages-finances', 'Réglages des finances', 'sliders'),
   lien('/ecole/depenses', 'Dépenses', 'trending-down'),
+  titre('MESSAGES'),
+  lien('/universite/annonces', 'Annonces', 'volume-2'),
+  lien('/universite/messages', 'Messages envoyés', 'send'),
+  lien('/universite/reglages-messages', 'Modèles de messages', 'sliders'),
   titre('ADMINISTRATION'),
   lien('/ecole/utilisateurs', 'Utilisateurs', 'user-plus'),
   lien('/universite/droits', 'Rôles et droits', 'key'),

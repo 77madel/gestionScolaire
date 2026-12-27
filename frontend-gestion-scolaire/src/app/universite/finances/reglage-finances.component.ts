@@ -26,7 +26,6 @@ export class ReglageFinancesComponent implements OnInit {
   envoi = false;
   erreur = '';
   readonly normal = STATUT_NORMAL;
-  readonly motsRelance = ['prenom', 'nom', 'matricule', 'formation', 'annee', 'retard', 'reste', 'echeance', 'universite'].map((m) => `{${m}}`).join(' ');
   readonly comptes: { cle: 'journal' | 'compteEtudiants' | 'compteEspeces' | 'compteMobileMoney' | 'compteVirement' | 'compteCheque'; titre: string; max: number }[] = [
     { cle: 'journal', titre: 'Code du journal', max: 10 },
     { cle: 'compteEtudiants', titre: 'Compte des étudiants', max: 20 },

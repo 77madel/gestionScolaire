@@ -28,7 +28,7 @@ class PerimetreApiTest extends UniversiteTestBase {
 
     /** Tables dont l'identifiant ne dit rien d'une formation : réglages, personnes, lieux, et ce qui ne s'ouvre qu'avec un droit sur toute l'université. Une séance est située par ses groupes. */
     private static final List<String> SANS_FORMATION = List.of("univ_caisse", "univ_contrat", "univ_droit_temporaire", "univ_entreprise", "univ_etat_ligne", "univ_etat_vacation", "univ_exemplaire",
-            "univ_fond_document", "univ_indisponibilite", "univ_jour_ferie", "univ_limite_compte", "univ_modele_document", "univ_modele_etat", "univ_ouvrage", "univ_paiement_mobile", "univ_piece_enseignant",
+            "univ_fond_document", "univ_indisponibilite", "univ_jour_ferie", "univ_limite_compte", "univ_modele_document", "univ_modele_etat", "univ_modele_message", "univ_ouvrage", "univ_paiement_mobile", "univ_piece_enseignant",
             "univ_pret", "univ_regle_service", "univ_reservation", "univ_role", "univ_seance", "univ_signature", "univ_taux_vacation", "univ_tranche", "univ_type_demande", "univ_unite");
 
     private String faculte;

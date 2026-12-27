@@ -2,11 +2,11 @@ package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Campagne;
 import com.gestionscolaire.universite.model.Candidature;
 import com.gestionscolaire.universite.model.EtatPiece;
+import com.gestionscolaire.universite.model.MessageEnvoye;
 import com.gestionscolaire.universite.model.StatutCandidature;
 import com.gestionscolaire.universite.repository.CampagnePieceRepository;
 import com.gestionscolaire.universite.repository.CampagneRepository;
@@ -48,7 +48,7 @@ public class CandidatureEnLigneService {
     private final AdmissionService admissionService;
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
-    private final EmailGateway emailGateway;
+    private final Messagerie messagerie;
     private final AccesPublic accesPublic;
     private final ContexteUniversite contexte;
 
@@ -79,11 +79,8 @@ public class CandidatureEnLigneService {
         String code = AccesPublic.tirerCode();
         Candidature candidature = admissionService.creerEnLigne(campagne.getId(), new CandidatureSaisieDto(dto.nom(), dto.prenom(), null, null,
                 null, null, dto.telephone(), dto.email(), null, null, null, null, null, null, null, null, null, null, null), AccesPublic.empreinte(code));
-        if (candidature.getEmail() != null) {
-            emailGateway.envoyer(candidature.getEmail(), "Votre candidature " + candidature.getNumero(), "Bonjour " + candidature.getPrenom() + " "
-                    + candidature.getNom() + ",\n\nVotre dossier est ouvert. Pour le reprendre :\nNuméro : " + candidature.getNumero()
-                    + "\nCode d'accès : " + code + "\n\nIl n'est pas encore envoyé : complétez-le avant la fin de la campagne.\n\n" + accesPublic.nomUniversite());
-        }
+        messagerie.candidat(candidature, campagne.getFormationId(), "Votre dossier est ouvert. Pour le reprendre :\nNuméro : " + candidature.getNumero() + "\nCode d'accès : " + MessageEnvoye.CODE
+                + "\n\nIl n'est pas encore envoyé : complétez-le avant la fin de la campagne.", code);
         return new AccesDto(candidature.getNumero(), code);
     }
 

@@ -13,6 +13,12 @@ final class Telephone {
     private Telephone() {
     }
 
+    /** Une passerelle SMS veut l'indicatif du pays. */
+    static String international(String numero) {
+        String compact = numero.replaceAll("[\\s.\\-()]", "").replaceFirst("^00", "+");
+        return compact.matches("\\d{8}") ? "+223" + compact : compact;
+    }
+
     /** Numéro sans espaces ni ponctuation, « 00 » remplacé par « + » et indicatif du Mali retiré ; null si vide. */
     static String normaliser(String saisi) {
         if (saisi == null || saisi.isBlank()) {

@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -11,6 +12,7 @@ import com.gestionscolaire.storage.StorageService;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Justificatif;
 import com.gestionscolaire.universite.model.StatutJustificatif;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.JustificatifRepository;
 import com.gestionscolaire.universite.service.CalculAssiduite.Ligne;
@@ -49,6 +51,7 @@ public class JustificatifService {
     private final StorageService storageService;
     private final CalculAssiduite calcul;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -101,9 +104,9 @@ public class JustificatifService {
         j.setDecideLe(LocalDateTime.now());
         j.setDecideParId(contexte.utilisateurId());
         justificatifRepository.saveAndFlush(j);
-        eleveRepository.findById(j.getEleveId()).ifPresent(e -> alerte.prevenirEtudiant(e.getUtilisateur(),
+        eleveRepository.findById(j.getEleveId()).ifPresent(e -> messagerie.etudiant(e, new Messagerie.Avis(TypeMessage.ABSENCE, TypeNotificationInterne.ABSENCE,
                 dto.accepte() ? "Justificatif accepté" : "Justificatif refusé", "Votre justificatif pour " + dates(j)
-                        + (dto.accepte() ? " est accepté." : " est refusé.") + (motif == null ? "" : " Motif : " + motif)));
+                        + (dto.accepte() ? " est accepté." : " est refusé.") + (motif == null ? "" : " Motif : " + motif), "/espace-eleve/absences")));
         return presenter(List.of(j)).get(0);
     }
 

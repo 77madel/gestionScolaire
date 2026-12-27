@@ -142,7 +142,7 @@ public final class FinanceDtos {
 
     public record ReglageFinanceDto(@NotEmpty @Size(max = 15) List<@NotBlank @Size(max = 60) String> statuts, boolean caisseExigee,
                                     boolean relanceAuto, @NotNull @Min(0) @Max(365) Integer relanceDelai, @NotNull @Min(1) @Max(365) Integer relanceFrequence,
-                                    @NotBlank @Size(max = 150) String relanceObjet, @NotBlank @Size(max = 2000) String relanceTexte,
+                                    
                                     @NotBlank @Size(max = 10) String journal, @NotBlank @Size(max = 20) String compteEtudiants,
                                     @NotBlank @Size(max = 20) String compteEspeces, @NotBlank @Size(max = 20) String compteMobileMoney,
                                     @NotBlank @Size(max = 20) String compteVirement, @NotBlank @Size(max = 20) String compteCheque) {

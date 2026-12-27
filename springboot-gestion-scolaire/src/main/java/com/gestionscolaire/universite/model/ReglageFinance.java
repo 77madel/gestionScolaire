@@ -43,20 +43,6 @@ public class ReglageFinance {
     @Builder.Default
     private int relanceFrequence = 15;
 
-    @Column(name = "relance_objet", nullable = false, length = 150)
-    @Builder.Default
-    private String relanceObjet = "Frais de scolarité à régler";
-
-    @Column(name = "relance_texte", nullable = false, length = 2000)
-    @Builder.Default
-    private String relanceTexte = """
-            Bonjour {prenom} {nom},
-
-            Il reste {retard} FCFA à régler depuis le {echeance} pour {formation}, année {annee}.
-            Si vous avez déjà payé, présentez votre reçu à la scolarité.
-
-            {universite}""";
-
     /** Codes du plan SYSCOHADA proposés au départ ; chaque université met les siens. */
     @Column(nullable = false, length = 10)
     @Builder.Default

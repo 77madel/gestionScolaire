@@ -14,6 +14,7 @@ import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.ProfilLecteur;
 import com.gestionscolaire.universite.model.StatutInscription;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.LecteurRepository;
 import com.gestionscolaire.universite.web.BibliothequeDtos.LecteurCourtDto;
@@ -50,6 +51,7 @@ class LecteursBibliotheque {
     private final JustificatifService justificatifService;
     private final ReferentielNotes referentielNotes;
     private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -140,12 +142,15 @@ class LecteursBibliotheque {
                 : inscription(l).map(i -> structureService.formation(i.getFormationId()).getIntitule() + ", année " + i.getNiveau()).orElse("Sans inscription validée");
     }
 
-    /** Sans effet si le lecteur n'a pas de compte. */
+    /** false si rien ne peut joindre le lecteur. */
     boolean prevenir(Lecteur l, String titre, String message) {
+        if (l.profil() == ProfilLecteur.ETUDIANT) {
+            return messagerie.etudiant(eleveRepository.findById(l.id()).orElseThrow(), new Messagerie.Avis(TypeMessage.BIBLIOTHEQUE, TypeNotificationInterne.INFO, titre, message, "/espace-eleve/bibliotheque"));
+        }
         if (l.compte() == null) {
             return false;
         }
-        alerte.creer(l.compte(), TypeNotificationInterne.INFO, titre, message, l.profil() == ProfilLecteur.ETUDIANT ? "/espace-eleve/bibliotheque" : "/universite/ma-bibliotheque");
+        alerte.creer(l.compte(), TypeNotificationInterne.INFO, titre, message, "/universite/ma-bibliotheque");
         return true;
     }
 }

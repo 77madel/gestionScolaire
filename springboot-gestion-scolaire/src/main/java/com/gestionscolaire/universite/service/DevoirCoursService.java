@@ -3,12 +3,12 @@ package com.gestionscolaire.universite.service;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.storage.StorageService;
 import com.gestionscolaire.universite.model.DepotDevoir;
 import com.gestionscolaire.universite.model.DevoirCours;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.DepotDevoirRepository;
 import com.gestionscolaire.universite.repository.DevoirCoursRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
@@ -46,7 +46,7 @@ public class DevoirCoursService {
     private final PlanningService planningService;
     private final PieceDeposee pieceDeposee;
     private final StorageService storageService;
-    private final AlertePresence alerte;
+    private final Messagerie messagerie;
     private final ContexteUniversite contexte;
 
     // --- Enseignant ---
@@ -143,10 +143,8 @@ public class DevoirCoursService {
         depot.setRetourLe(LocalDateTime.now());
         depotRepository.saveAndFlush(depot);
         contexte.tracer("RETOUR_DEVOIR", "DepotDevoir", depotId, avant, depot.getNumero() + " ; " + depot.getRetour());
-        Utilisateur compte = eleve(depot).getUtilisateur();
-        if (compte != null) {
-            alerte.creer(compte, TypeNotificationInterne.DEVOIR, "Réponse à votre travail", "Votre enseignant a répondu à « " + d.getTitre() + " » en " + c.ec().getIntitule() + ".", lien(c));
-        }
+        messagerie.etudiant(eleve(depot), new Messagerie.Avis(TypeMessage.COURS, TypeNotificationInterne.DEVOIR, "Réponse à votre travail",
+                "Votre enseignant a répondu à « " + d.getTitre() + " » en " + c.ec().getIntitule() + ".", lien(c)));
         return cours.detail(c, d);
     }
 

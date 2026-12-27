@@ -2,9 +2,9 @@ package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -17,6 +17,7 @@ import com.gestionscolaire.universite.model.Reinscription;
 import com.gestionscolaire.universite.model.Situation;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.Tarif;
+import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.CandidatureRepository;
 import com.gestionscolaire.universite.repository.CoordonneesRepository;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
@@ -72,7 +73,7 @@ public class ReinscriptionEnLigneService {
     private final SituationService situationService;
     private final SecurityService securityService;
     private final AccesPublic accesPublic;
-    private final EmailGateway emailGateway;
+    private final Messagerie messagerie;
     private final EffetsJury effetsJury;
     private final ContexteUniversite contexte;
 
@@ -219,11 +220,9 @@ public class ReinscriptionEnLigneService {
         r.setInscriptionId(inscription.id());
         reinscriptionRepository.save(r);
         contexte.tracer("CONFIRMATION_REINSCRIPTION", "Reinscription", r.getId(), null, eleve.getMatricule() + " en ligne");
-        if (AdmissionService.vide(dto.email()) != null) {
-            emailGateway.envoyer(dto.email().trim(), "Votre réinscription " + inscription.annee(), "Bonjour " + eleve.getPrenom() + " " + eleve.getNom()
-                    + ",\n\nVotre réinscription en « " + inscription.formationIntitule() + " », année " + inscription.niveau() + ", est enregistrée."
-                    + "\nElle sera validée après le versement d'au moins " + inscription.minimum() + " FCFA à la scolarité.\n\n" + accesPublic.nomUniversite());
-        }
+        messagerie.etudiant(eleve, new Messagerie.Avis(TypeMessage.REINSCRIPTION, TypeNotificationInterne.INFO, "Votre réinscription " + inscription.annee(), "Votre réinscription en « "
+                + inscription.formationIntitule() + " », année " + inscription.niveau() + ", est enregistrée. Elle sera validée après le versement d'au moins "
+                + VueFinance.montant(inscription.minimum()) + " à la scolarité.", "/espace-eleve/paiements"));
         return toDto(r);
     }
 
