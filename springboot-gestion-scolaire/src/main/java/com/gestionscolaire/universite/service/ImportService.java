@@ -10,11 +10,13 @@ import com.gestionscolaire.universite.model.Candidature;
 import com.gestionscolaire.universite.model.ImportClasseur;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.LienGarant;
+import com.gestionscolaire.universite.model.NatureEquivalence;
 import com.gestionscolaire.universite.model.StatutCandidature;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.TypeImport;
 import com.gestionscolaire.universite.repository.CandidaturePieceRepository;
 import com.gestionscolaire.universite.repository.CandidatureRepository;
+import com.gestionscolaire.universite.repository.EquivalenceRepository;
 import com.gestionscolaire.universite.repository.GroupeMembreRepository;
 import com.gestionscolaire.universite.repository.ImportClasseurRepository;
 import com.gestionscolaire.universite.repository.InscriptionUeRepository;
@@ -90,6 +92,7 @@ public class ImportService {
     private final InscriptionUeRepository inscriptionUeRepository;
     private final VersementRepository versementRepository;
     private final RemiseRepository remiseRepository;
+    private final EquivalenceRepository equivalenceRepository;
     private final GroupeMembreRepository membreRepository;
     private final AdmissionService admissionService;
     private final InscriptionUniversitaireService inscriptionService;
@@ -105,7 +108,7 @@ public class ImportService {
     @SuppressWarnings("java:S107") // injection : une dépendance par paramètre
     public ImportService(ImportClasseurRepository importRepository, CandidatureRepository candidatureRepository,
                          CandidaturePieceRepository depotRepository, InscriptionUniversitaireRepository inscriptionRepository,
-                         InscriptionUeRepository inscriptionUeRepository, VersementRepository versementRepository, RemiseRepository remiseRepository,
+                         InscriptionUeRepository inscriptionUeRepository, VersementRepository versementRepository, RemiseRepository remiseRepository, EquivalenceRepository equivalenceRepository,
                          GroupeMembreRepository membreRepository, AdmissionService admissionService,
                          InscriptionUniversitaireService inscriptionService, AnneeUniversitaireService anneeService,
                          StructureService structureService, SecurityService securityService, ContexteUniversite contexte,
@@ -117,6 +120,7 @@ public class ImportService {
         this.inscriptionUeRepository = inscriptionUeRepository;
         this.versementRepository = versementRepository;
         this.remiseRepository = remiseRepository;
+        this.equivalenceRepository = equivalenceRepository;
         this.membreRepository = membreRepository;
         this.admissionService = admissionService;
         this.inscriptionService = inscriptionService;
@@ -309,7 +313,8 @@ public class ImportService {
     }
 
     private boolean aServi(InscriptionUniversitaire i) {
-        return i.getStatut() != StatutInscription.EN_ATTENTE || i.getDerogationMotif() != null
+        return i.getStatut() != StatutInscription.EN_ATTENTE || i.getDerogationMotif() != null || i.getPrerequisMotif() != null
+                || equivalenceRepository.existsByInscriptionIdAndNature(i.getId(), NatureEquivalence.EQUIVALENCE)
                 || versementRepository.existsByInscriptionId(i.getId()) || remiseRepository.existsByInscriptionId(i.getId())
                 || !membreRepository.findByInscriptionId(i.getId()).isEmpty()
                 || i.isEleveCree() && inscriptionRepository.findByEleveId(i.getEleveId()).size() > 1;

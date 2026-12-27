@@ -52,6 +52,8 @@ export interface UeDto {
   nature: NatureUe;
   credits: number;
   groupeOption: string | null;
+  /** UE d'un semestre précédent à avoir acquises. */
+  prerequis: string[];
 }
 
 export interface EcDto {
@@ -65,6 +67,8 @@ export interface EcDto {
   heuresTpe: number;
   /** Part du contrôle continu propre à cet EC, en %. Absente : celle de la maquette. */
   poidsControleContinu: number | null;
+  /** Son programme détaillé est écrit. */
+  syllabus?: boolean;
 }
 
 export interface UeDetailDto {

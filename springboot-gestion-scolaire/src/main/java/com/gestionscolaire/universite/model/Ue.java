@@ -3,7 +3,10 @@ package com.gestionscolaire.universite.model;
 import com.gestionscolaire.model.EntiteEtablissement;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /** Unité d'enseignement d'un semestre de la maquette. */
@@ -43,4 +46,12 @@ public class Ue extends EntiteEtablissement {
     /** Groupe de choix d'une UE optionnelle : l'étudiant en retient une seule par groupe. */
     @Column(name = "groupe_option", length = 40)
     private String groupeOption;
+
+    /** UE d'un semestre précédent à avoir acquises (EF-MAQ-05). */
+    @ElementCollection
+    @CollectionTable(name = "univ_prerequis", joinColumns = @JoinColumn(name = "ue_id"))
+    @Column(name = "requis_id", nullable = false)
+    @BatchSize(size = 100)
+    @Builder.Default
+    private Set<UUID> prerequis = new HashSet<>();
 }

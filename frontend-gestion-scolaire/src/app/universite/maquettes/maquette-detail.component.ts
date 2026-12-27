@@ -9,11 +9,14 @@ import { confirmer, demanderTexte } from '../confirmation';
 import { EcDto, LIBELLES_NATURE_UE, MaquetteDto, NatureUe, ReglesDto, STATUTS_MAQUETTE, UeDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
 import { ChampsReglesComponent } from '../evaluations/champs-regles.component';
+import { SyllabusDto } from '../programmes/programmes.model';
+import { ProgrammesService } from '../programmes/programmes.service';
+import { SyllabusComponent } from '../programmes/syllabus.component';
 
 /** Contenu d'une maquette : semestres, UE, EC, règles d'évaluation et circuit de validation. */
 @Component({
   selector: 'app-maquette-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsReglesComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsReglesComponent, SyllabusComponent],
   templateUrl: './maquette-detail.component.html',
   styleUrls: ['../universite.scss', './maquette-detail.component.scss'],
 })
@@ -28,11 +31,13 @@ export class MaquetteDetailComponent implements OnInit {
   motifRegles = '';
   saisieUe: UeDto | null = null;
   saisieEc: { ueId: string; ec: EcDto } | null = null;
+  /** EC dont le programme détaillé est ouvert. */
+  programmeOuvert = '';
   readonly statuts = STATUTS_MAQUETTE;
   readonly libellesNature = LIBELLES_NATURE_UE;
   readonly natures = Object.keys(LIBELLES_NATURE_UE) as NatureUe[];
 
-  constructor(readonly universite: UniversiteService, private route: ActivatedRoute, private router: Router) {}
+  constructor(readonly universite: UniversiteService, readonly programmes: ProgrammesService, private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
     // La page reste la même quand on passe d'une version à sa copie : l'id est suivi, pas lu une fois.
@@ -58,7 +63,35 @@ export class MaquetteDetailComponent implements OnInit {
     this.saisieRegles = null;
     this.saisieUe = null;
     this.saisieEc = null;
+    this.programmeOuvert = '';
     this.erreurSaisie = '';
+  }
+
+  ouvrirProgramme(ec: EcDto): void {
+    const id = this.programmeOuvert === ec.id ? '' : (ec.id as string);
+    this.fermer();
+    this.programmeOuvert = id;
+  }
+
+  noterProgramme(ec: EcDto, programme: SyllabusDto): void {
+    ec.syllabus = !!programme.modifieLe;
+  }
+
+  get programmesManquants(): number {
+    return this.maquette!.semestres.flatMap((s) => s.ues).flatMap((u) => u.ecs).filter((ec) => !ec.syllabus).length;
+  }
+
+  /** UE des semestres précédents : celles qui peuvent être exigées. */
+  uesPrecedentes(semestre: number): UeDto[] {
+    return this.maquette!.semestres.filter((s) => s.numero < semestre).flatMap((s) => s.ues.map((u) => u.ue));
+  }
+
+  codes(prerequis: string[]): string {
+    return this.maquette!.semestres.flatMap((s) => s.ues).filter((u) => prerequis.includes(u.ue.id as string)).map((u) => u.ue.code).join(', ');
+  }
+
+  basculerPrerequis(ue: UeDto, id: string): void {
+    ue.prerequis = ue.prerequis.includes(id) ? ue.prerequis.filter((p) => p !== id) : [...ue.prerequis, id];
   }
 
   ouvrirRegles(regles: ReglesDto): void {
@@ -71,7 +104,7 @@ export class MaquetteDetailComponent implements OnInit {
     this.fermer();
     this.saisieUe = ue
       ? { ...ue }
-      : { semestre, code: '', intitule: '', nature: 'FONDAMENTALE', credits: 6, groupeOption: null };
+      : { semestre, code: '', intitule: '', nature: 'FONDAMENTALE', credits: 6, groupeOption: null, prerequis: [] };
   }
 
   ouvrirEc(ueId: string, ec?: EcDto): void {

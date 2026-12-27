@@ -11,9 +11,9 @@
       @if (e.cloture) { <div class="alert alert-info">L'année est clôturée : ce cours se consulte, mais ne change plus.</div> }
       <div class="d-flex flex-wrap gap-2 mb-3">
         @for (o of onglets; track o.cle) {
-          <button type="button" class="btn-pill" [class.btn-pill--plein]="onglet === o.cle" [class.btn-pill--contour]="onglet !== o.cle" [attr.aria-pressed]="onglet === o.cle" (click)="changer(o.cle)">{{ o.nom }} ({{ o.nombre }})</button>
+          <button type="button" class="btn-pill" [class.btn-pill--plein]="onglet === o.cle" [class.btn-pill--contour]="onglet !== o.cle" [attr.aria-pressed]="onglet === o.cle" (click)="changer(o.cle)">{{ o.nom }}{{ o.nombre === null ? '' : ' (' + o.nombre + ')' }}</button>
         }
-        @if (e.redacteur && !saisie) {
+        @if (e.redacteur && !saisie && onglet !== 'PROGRAMME') {
           <button type="button" class="btn btn-primary ms-auto" (click)="saisie = 'AJOUT'"><i-feather name="plus" class="icon-16"></i-feather>
             {{ onglet === 'DOCUMENTS' ? 'Ajouter un document' : onglet === 'CAHIER' ? 'Remplir une séance' : 'Donner un devoir' }}</button>
         }
@@ -58,6 +58,8 @@
               </ul></div>
           }
         }
+
+        @case ('PROGRAMME') { <div class="carte-arrondie"><app-syllabus [ecId]="e.cours.ecId"></app-syllabus></div> }
 
         @case ('DEVOIRS') {
           @if (saisie) { <app-saisie-devoir [groupes]="e.groupes" [tailleMo]="e.reglage.supportMo" [envoi]="envoi" (valide)="creerDevoir($event)" (ferme)="saisie = null"></app-saisie-devoir> }

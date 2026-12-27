@@ -44,14 +44,15 @@ class ReglesNotes {
                 .seuilValidation(dto.seuilValidation()).noteEliminatoire(dto.noteEliminatoire())
                 .compensationDansUe(dto.compensationDansUe()).compensationEntreUe(dto.compensationEntreUe()).moyenneUeMinimum(minimum)
                 .absenceJustifiee(dto.absenceJustifiee()).ecConserves(dto.ecConserves())
-                .rattrapageRemplace(dto.rattrapageRemplace()).noteRetenue(dto.noteRetenue()).arrondi(dto.arrondi()).creditsDetteMax(dto.creditsDetteMax()).build();
+                .rattrapageRemplace(dto.rattrapageRemplace()).noteRetenue(dto.noteRetenue()).arrondi(dto.arrondi()).creditsDetteMax(dto.creditsDetteMax())
+                .prerequisBloquants(dto.prerequisBloquants()).build();
     }
 
     static ReglesEvaluationDto toDto(ReglesEvaluation r) {
         return new ReglesEvaluationDto(r.getCreditsParSemestre(), r.getPoidsControleContinu(), r.getPoidsExamen(), r.getSeuilValidation(),
                 r.getNoteEliminatoire(), r.isCompensationDansUe(), r.isCompensationEntreUe(), r.getMoyenneUeMinimum(), r.getAbsenceJustifiee(),
                 r.isEcConserves(), r.getRattrapageRemplace(), r.getNoteRetenue(), r.getArrondi(),
-                r.getCreditsDetteMax());
+                r.getCreditsDetteMax(), r.isPrerequisBloquants());
     }
 
     static String decrire(ReglesEvaluation r) {
@@ -63,7 +64,8 @@ class ReglesNotes {
                 + ", rattrapage : " + (r.isEcConserves() ? "EC réussis gardés" : "tous les EC de l'UE") + ", remplace "
                 + (r.getRattrapageRemplace() == RattrapageRemplace.EXAMEN ? "l'examen" : "la moyenne de l'EC") + ", "
                 + (r.getNoteRetenue() == NoteRetenue.MEILLEURE ? "meilleure" : "dernière") + " note, arrondi "
-                + r.getArrondi().name().toLowerCase() + ", " + r.getCreditsParSemestre() + " crédits par semestre, dette de " + r.getCreditsDetteMax() + " crédits au plus";
+                + r.getArrondi().name().toLowerCase() + ", " + r.getCreditsParSemestre() + " crédits par semestre, dette de " + r.getCreditsDetteMax() + " crédits au plus"
+                + ", prérequis manquant " + (r.isPrerequisBloquants() ? "bloquant" : "signalé");
     }
 
     private static String ouiNon(boolean valeur) {

@@ -11,10 +11,12 @@ import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.ReglesEvaluation;
 import com.gestionscolaire.universite.model.StatutMaquette;
+import com.gestionscolaire.universite.model.Syllabus;
 import com.gestionscolaire.universite.model.Ue;
 import com.gestionscolaire.universite.repository.EcRepository;
 import com.gestionscolaire.universite.repository.FormationRepository;
 import com.gestionscolaire.universite.repository.MaquetteRepository;
+import com.gestionscolaire.universite.repository.SyllabusRepository;
 import com.gestionscolaire.universite.repository.UeRepository;
 import com.gestionscolaire.universite.web.EvaluationDtos.DecisionReglesDto;
 import com.gestionscolaire.universite.web.UniversiteDto.EcDto;
@@ -30,9 +32,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -50,6 +54,7 @@ public class MaquetteService {
     private final MaquetteRepository maquetteRepository;
     private final UeRepository ueRepository;
     private final EcRepository ecRepository;
+    private final SyllabusRepository syllabusRepository;
     private final FormationRepository formationRepository;
     private final StructureService structureService;
     private final ReglesNotes reglesNotes;
@@ -95,12 +100,15 @@ public class MaquetteService {
                     .code(ue.getCode()).intitule(ue.getIntitule()).nature(ue.getNature()).credits(ue.getCredits())
                     .groupeOption(ue.getGroupeOption()).build());
             copieParUe.put(ue.getId(), nouvelle.getId());
+            // Un prérequis est d'un semestre précédent : sa copie est déjà faite.
+            nouvelle.getPrerequis().addAll(ue.getPrerequis().stream().map(copieParUe::get).toList());
         }
         for (Ec ec : ecRepository.findByMaquetteIdOrderByCodeAsc(id)) {
-            ecRepository.save(Ec.builder().maquetteId(copie.getId()).ueId(copieParUe.get(ec.getUeId()))
+            Ec nouvel = ecRepository.save(Ec.builder().maquetteId(copie.getId()).ueId(copieParUe.get(ec.getUeId()))
                     .code(ec.getCode()).intitule(ec.getIntitule()).coefficient(ec.getCoefficient())
                     .heuresCm(ec.getHeuresCm()).heuresTd(ec.getHeuresTd()).heuresTp(ec.getHeuresTp())
                     .heuresTpe(ec.getHeuresTpe()).poidsControleContinu(ec.getPoidsControleContinu()).build());
+            syllabusRepository.findById(ec.getId()).ifPresent(s -> syllabusRepository.save(s.toBuilder().ecId(nouvel.getId()).build()));
         }
         tracer("DUPLICATION_MAQUETTE", copie, formation);
         return toDto(copie);
@@ -203,27 +211,32 @@ public class MaquetteService {
         ue.setMaquetteId(maquetteId);
         appliquer(ue, dto, maquette);
         ue = ueRepository.save(ue);
-        contexte.tracer("CREATION_UE", "Ue", ue.getId(), null, decrire(ue));
+        contexte.tracer("CREATION_UE", "Ue", ue.getId(), null, decrire(ue, codes(maquette)));
         return toDto(maquette);
     }
 
     public MaquetteDto modifierUe(UUID ueId, UeDto dto) {
         Ue ue = ue(ueId);
         Maquette maquette = brouillon(ue.getMaquetteId());
-        String avant = decrire(ue);
+        String avant = decrire(ue, codes(maquette));
         appliquer(ue, dto, maquette);
         ueRepository.save(ue);
-        contexte.tracer("MODIFICATION_UE", "Ue", ueId, avant, decrire(ue));
+        contexte.tracer("MODIFICATION_UE", "Ue", ueId, avant, decrire(ue, codes(maquette)));
         return toDto(maquette);
     }
 
     public MaquetteDto supprimerUe(UUID ueId) {
         Ue ue = ue(ueId);
         Maquette maquette = brouillon(ue.getMaquetteId());
+        List<Ue> suites = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquette.getId()).stream().filter(u -> u.getPrerequis().contains(ueId)).toList();
+        if (!suites.isEmpty()) {
+            throw new RegleGestionException("Cette UE est un prérequis de " + suites.stream().map(Ue::getCode).collect(Collectors.joining(", ")) + " : retirez-le d'abord.");
+        }
+        String decrite = decrire(ue, codes(maquette));
         ecRepository.deleteAll(ecRepository.findByUeId(ueId));
         ecRepository.flush();
         ueRepository.delete(ue);
-        contexte.tracer("SUPPRESSION_UE", "Ue", ueId, decrire(ue), null);
+        contexte.tracer("SUPPRESSION_UE", "Ue", ueId, decrite, null);
         return toDto(maquette);
     }
 
@@ -329,12 +342,36 @@ public class MaquetteService {
         String code = dto.code().trim();
         verifierCodeLibre(ueRepository.idsUtilisantLeCode(maquette.getEtablissementId(), maquette.getFormationId(),
                 maquette.getId(), code), ue.getId(), "UE", code);
+        ue.setPrerequis(prerequis(ue, dto, maquette));
         ue.setSemestre(dto.semestre());
         ue.setCode(code);
         ue.setIntitule(dto.intitule().trim());
         ue.setNature(dto.nature());
         ue.setCredits(dto.credits());
         ue.setGroupeOption(optionnelle ? dto.groupeOption().trim() : null);
+    }
+
+    /** Ils se suivent dans l'ordre des semestres, ce qui empêche aussi une UE de dépendre d'elle-même. */
+    private Set<UUID> prerequis(Ue ue, UeDto dto, Maquette maquette) {
+        Map<UUID, Ue> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquette.getId()).stream().collect(Collectors.toMap(Ue::getId, Function.identity()));
+        Set<UUID> demandes = new HashSet<>(dto.prerequis() == null ? List.of() : dto.prerequis());
+        for (UUID id : demandes) {
+            Ue requise = ues.get(id);
+            if (requise == null) {
+                throw new RegleGestionException("Un prérequis n'est plus dans cette maquette : rechargez la page.");
+            }
+            if (requise.getSemestre() >= dto.semestre()) {
+                throw new RegleGestionException("« " + requise.getCode() + " » est au semestre " + requise.getSemestre() + " : un prérequis se place dans un semestre précédent.");
+            }
+        }
+        ues.values().stream().filter(u -> ue.getId() != null && u.getPrerequis().contains(ue.getId()) && u.getSemestre() <= dto.semestre()).findFirst().ifPresent(u -> {
+            throw new RegleGestionException("Cette UE est un prérequis de « " + u.getCode() + " », au semestre " + u.getSemestre() + " : elle doit rester dans un semestre précédent.");
+        });
+        return demandes;
+    }
+
+    private Map<UUID, String> codes(Maquette maquette) {
+        return ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquette.getId()).stream().collect(Collectors.toMap(Ue::getId, Ue::getCode));
     }
 
     private void appliquer(Ec ec, EcDto dto, Maquette maquette) {
@@ -373,8 +410,9 @@ public class MaquetteService {
                 f.getCode() + " v" + m.getVersion() + " (" + m.getPromotion() + ")");
     }
 
-    private static String decrire(Ue ue) {
-        return ue.getCode() + " " + ue.getIntitule() + ", S" + ue.getSemestre() + ", " + ue.getCredits() + " crédits";
+    private static String decrire(Ue ue, Map<UUID, String> codes) {
+        return ue.getCode() + " " + ue.getIntitule() + ", S" + ue.getSemestre() + ", " + ue.getCredits() + " crédits"
+                + (ue.getPrerequis().isEmpty() ? "" : ", prérequis " + ue.getPrerequis().stream().map(codes::get).sorted().collect(Collectors.joining(" ")));
     }
 
     private static String decrire(Ec ec) {
@@ -392,12 +430,13 @@ public class MaquetteService {
         List<Ue> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(m.getId());
         List<Ec> ecs = ecRepository.findByMaquetteIdOrderByCodeAsc(m.getId());
         Map<UUID, List<Ec>> ecsParUe = ecs.stream().collect(Collectors.groupingBy(Ec::getUeId));
+        Set<UUID> decrits = syllabusRepository.findAllById(ecs.stream().map(Ec::getId).toList()).stream().map(Syllabus::getEcId).collect(Collectors.toSet());
         int dernierSemestre = Math.max(formation.nombreSemestres(),
                 ues.stream().mapToInt(Ue::getSemestre).max().orElse(0));
         List<SemestreDto> semestres = IntStream.rangeClosed(1, dernierSemestre).mapToObj(numero -> {
             List<Ue> duSemestre = ues.stream().filter(u -> u.getSemestre() == numero).toList();
             List<UeDetailDto> details = duSemestre.stream()
-                    .map(u -> toDto(u, ecsParUe.getOrDefault(u.getId(), List.of()))).toList();
+                    .map(u -> toDto(u, ecsParUe.getOrDefault(u.getId(), List.of()), decrits)).toList();
             return new SemestreDto(numero, ControleMaquette.credits(duSemestre),
                     ControleMaquette.totalEtudiant(duSemestre, u -> heures(ecsParUe.getOrDefault(u.getId(), List.of()))),
                     details);
@@ -411,11 +450,12 @@ public class MaquetteService {
                 contexte.nomComplet(m.getValideeParId()), m.getValideeLe(), m.getMotifRetour());
     }
 
-    private static UeDetailDto toDto(Ue ue, List<Ec> ecs) {
+    private static UeDetailDto toDto(Ue ue, List<Ec> ecs, Set<UUID> decrits) {
         return new UeDetailDto(new UeDto(ue.getId(), ue.getSemestre(), ue.getCode(), ue.getIntitule(), ue.getNature(),
-                ue.getCredits(), ue.getGroupeOption()),
+                ue.getCredits(), ue.getGroupeOption(), List.copyOf(ue.getPrerequis())),
                 ecs.stream().map(e -> new EcDto(e.getId(), e.getCode(), e.getIntitule(), e.getCoefficient(),
-                        e.getHeuresCm(), e.getHeuresTd(), e.getHeuresTp(), e.getHeuresTpe(), e.getPoidsControleContinu())).toList(),
+                        e.getHeuresCm(), e.getHeuresTd(), e.getHeuresTp(), e.getHeuresTpe(), e.getPoidsControleContinu(),
+                        decrits.contains(e.getId()))).toList(),
                 heures(ecs));
     }
 

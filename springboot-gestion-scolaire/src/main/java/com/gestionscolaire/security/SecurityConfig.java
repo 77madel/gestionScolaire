@@ -353,11 +353,15 @@ public class SecurityConfig {
                         "/api/universite/inscriptions/**", "/api/universite/annees/*/tarifs", "/api/universite/imports/**", "/api/universite/reinscriptions/**",
                         "/api/universite/cartes/**", "/api/universite/departs/**")
                         .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                // Programmes détaillés : SyllabusService limite l'étudiant à ses formations, et l'enseignant à ses cours pour l'écriture.
+                .requestMatchers(HttpMethod.GET, "/api/universite/syllabus/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE")
+                .requestMatchers("/api/universite/syllabus/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/universite/equivalences/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, "/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/candidatures/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.POST, "/api/universite/annees/*/ouvrir", "/api/universite/annees/*/cloturer",
                         "/api/universite/annees/*/courante", "/api/universite/annees/*/reconduire",
-                        "/api/universite/inscriptions/*/derogation", "/api/universite/departs/*/retour",
+                        "/api/universite/inscriptions/*/derogation", "/api/universite/inscriptions/*/prerequis", "/api/universite/departs/*/retour",
                         "/api/universite/inscriptions/*/annuler", "/api/universite/imports/*/annuler", "/api/universite/inscriptions/*/versements/*/annuler").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/annees/*/tarifs").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/maquettes/*/valider", "/api/universite/maquettes/*/retourner",

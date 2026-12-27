@@ -1,0 +1,29 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (programme; as p) {
+  <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+    <p class="mb-0">{{ p.ue }}, {{ p.credits }} crédits. Coefficient {{ p.coefficient }}. CM {{ p.heuresCm }} h, TD {{ p.heuresTd }} h, TP {{ p.heuresTp }} h, travail personnel {{ p.heuresTpe }} h.<br>
+      Notes : contrôle continu {{ p.poidsControleContinu }} %, examen {{ p.poidsExamen }} %.</p>
+    @if (!saisie) {
+      <div class="d-flex flex-wrap gap-2 align-self-start">
+        @if (p.modifiable) { <button type="button" class="btn-pill btn-pill--plein" (click)="modifier(p)"><i-feather name="edit-2" class="icon-16"></i-feather> {{ p.modifieLe ? 'Modifier' : 'Écrire le programme' }}</button> }
+        @if (p.modifieLe) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.imprimer(p)"><i-feather name="download" class="icon-16"></i-feather> PDF</button> }
+      </div>
+    }
+  </div>
+  @if (saisie; as s) {
+    <form #f="ngForm" (ngSubmit)="enregistrer()">
+      @for (x of parties; track x.cle) {
+        <div class="mb-3"><label class="form-label" [for]="'programme-' + x.cle">{{ x.nom }}</label>
+          <textarea [id]="'programme-' + x.cle" [name]="x.cle" class="form-control" style="min-height: 110px" [(ngModel)]="s[x.cle]" [maxlength]="x.longueur" [placeholder]="x.exemple"></textarea></div>
+      }
+      <p class="text-muted font-13">Les étudiants de la formation le voient dès l'enregistrement.</p>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer le programme</button>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="saisie = null">Annuler</button>
+    </form>
+  } @else if (p.modifieLe) {
+    @for (x of parties; track x.cle) {
+      @if (p[x.cle]) { <h6 class="mt-3 mb-1">{{ x.nom }}</h6><p class="mb-0" style="white-space: pre-line; overflow-wrap: anywhere">{{ p[x.cle] }}</p> }
+    }
+    <p class="text-muted font-13 mt-3 mb-0">Mis à jour le {{ p.modifieLe | date: 'dd/MM/yyyy' }}{{ p.modifiePar ? ' par ' + p.modifiePar : '' }}.</p>
+  } @else { <p class="text-muted mb-0">Le programme de ce cours n'est pas encore écrit.</p> }
+} @else if (!erreur) { <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div> }

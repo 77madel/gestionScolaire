@@ -42,8 +42,16 @@ final class CalculNotes {
     record NotesEc(UUID id, String code, String intitule, BigDecimal coefficient, int poidsControleContinu, List<Epreuve> epreuves, Epreuve rattrapage) {
     }
 
-    /** points et pointsRattrapage : points de jury de chaque session, ajoutés à la moyenne de l'UE. */
-    record NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs, BigDecimal points, BigDecimal pointsRattrapage) {
+    /** Moyenne d'une UE reconnue par une décision ; absente, l'UE ne compte pas dans la moyenne du semestre. */
+    record Reconnaissance(BigDecimal moyenne) {
+    }
+
+    /** points et pointsRattrapage : points de jury de chaque session, ajoutés à la moyenne de l'UE. reconnaissance : absente si l'étudiant suit l'UE. */
+    record NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs, BigDecimal points, BigDecimal pointsRattrapage, Reconnaissance reconnaissance) {
+
+        NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs, BigDecimal points, BigDecimal pointsRattrapage) {
+            this(id, code, intitule, credits, ecs, points, pointsRattrapage, null);
+        }
 
         NotesUe(UUID id, String code, String intitule, int credits, List<NotesEc> ecs) {
             this(id, code, intitule, credits, ecs, BigDecimal.ZERO, BigDecimal.ZERO);
@@ -58,10 +66,10 @@ final class CalculNotes {
     }
 
     enum EtatUe {
-        INCOMPLETE, NON_VALIDEE, VALIDEE, COMPENSEE;
+        INCOMPLETE, NON_VALIDEE, VALIDEE, COMPENSEE, RECONNUE;
 
         boolean acquise() {
-            return this == VALIDEE || this == COMPENSEE;
+            return this == VALIDEE || this == COMPENSEE || this == RECONNUE;
         }
     }
 
@@ -95,6 +103,9 @@ final class CalculNotes {
     }
 
     private static ResultatUe ue(NotesUe ue, ReglesEvaluation regles, List<UUID> repasses, BigDecimal points) {
+        if (ue.reconnaissance() != null) {
+            return new ResultatUe(ue, ue.reconnaissance().moyenne(), EtatUe.RECONNUE, List.of());
+        }
         List<ResultatEc> ecs = ue.ecs().stream().map(ec -> ec(ec, regles, repasses.contains(ec.id()))).toList();
         if (ecs.isEmpty() || ecs.stream().anyMatch(e -> e.etat() == EtatEc.INCOMPLET)) {
             return new ResultatUe(ue, null, EtatUe.INCOMPLETE, ecs);
@@ -119,10 +130,11 @@ final class CalculNotes {
                 ? new ResultatUe(r.notes(), r.moyenne(), EtatUe.COMPENSEE, r.ecs()) : r).toList();
     }
 
-    /** Moyenne des UE pondérée par leurs crédits ; absente tant qu'une UE n'en a pas. */
+    /** Moyenne des UE pondérée par leurs crédits ; absente tant qu'une UE suivie n'en a pas. */
     private static BigDecimal moyenneSemestre(List<ResultatUe> ues) {
-        return ues.isEmpty() || ues.stream().anyMatch(r -> r.moyenne() == null) ? null
-                : ponderer(ues.stream().map(r -> new Terme(r.moyenne(), BigDecimal.valueOf(r.notes().credits()))).toList());
+        List<ResultatUe> comptees = ues.stream().filter(r -> r.moyenne() != null || r.etat() != EtatUe.RECONNUE).toList();
+        return comptees.isEmpty() || comptees.stream().anyMatch(r -> r.moyenne() == null) ? null
+                : ponderer(comptees.stream().map(r -> new Terme(r.moyenne(), BigDecimal.valueOf(r.notes().credits()))).toList());
     }
 
     // --- EC ---

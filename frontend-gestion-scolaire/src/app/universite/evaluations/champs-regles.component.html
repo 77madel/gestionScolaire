@@ -42,6 +42,15 @@
     <small class="text-muted">0 : aucun passage avec dette. Le jury peut toujours décider autrement pour un étudiant, avec un motif.</small></div>
 </div>
 
+<h6>Prérequis entre UE</h6>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label" for="rPrerequis">Quand un étudiant n'a pas acquis un prérequis</label>
+    <select id="rPrerequis" name="rPrerequis" class="form-select" [(ngModel)]="regles.prerequisBloquants">
+      <option [ngValue]="false">Le signaler, sans bloquer son inscription</option>
+      <option [ngValue]="true">Bloquer son inscription, sauf autorisation de la direction</option></select>
+    <small class="text-muted">Les prérequis se déclarent dans chaque UE de la maquette.</small></div>
+</div>
+
 <h6>Rattrapage</h6>
 <div class="row">
   <div class="col-md-4 mb-3"><label class="form-label" for="rConserves">Dans une UE non validée, l'étudiant repasse</label>

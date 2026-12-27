@@ -115,10 +115,10 @@ describe('Scolarité université', () => {
         id: 'i1', matricule: '2026-00001', nom: 'Diallo', prenom: 'Awa', type: 'ADMISSION', statut: 'EN_ATTENTE',
         compte: compte(0), minimum: 20000, statutTarif: 'Normal', avanceAilleurs: 0, echeancierPersonnel: false, echeances: [], remises: [], versements: [], groupes: [], derogationEcheance: null,
         semestres: [{ numero: 1, credits: 36, creditsAttendus: 30, ues: [
-          { ueId: 'u1', code: 'UE1', intitule: 'Tronc', credits: 24, obligatoire: true, groupeOption: null, suivie: true },
-          { ueId: 'u2', code: 'ANG', intitule: 'Anglais', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: true },
-          { ueId: 'u3', code: 'ARA', intitule: 'Arabe', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: false },
-          { ueId: 'u4', code: 'SPO', intitule: 'Sport', credits: 6, obligatoire: false, groupeOption: 'Libre', suivie: true },
+          { ueId: 'u1', code: 'UE1', intitule: 'Tronc', credits: 24, obligatoire: true, groupeOption: null, suivie: true, reconnue: false, prerequis: [] },
+          { ueId: 'u2', code: 'ANG', intitule: 'Anglais', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: true, reconnue: false, prerequis: [] },
+          { ueId: 'u3', code: 'ARA', intitule: 'Arabe', credits: 6, obligatoire: false, groupeOption: 'Langue', suivie: false, reconnue: false, prerequis: [] },
+          { ueId: 'u4', code: 'SPO', intitule: 'Sport', credits: 6, obligatoire: false, groupeOption: 'Libre', suivie: true, reconnue: false, prerequis: [] },
         ] }],
         situation: 'PRESENT', ...champs,
       } as InscriptionDto;
@@ -138,6 +138,24 @@ describe('Scolarité université', () => {
       expect(bouton(afficher({}).fixture, 'Valider')?.disabled).toBeTrue();
       TestBed.resetTestingModule();
       expect(bouton(afficher({ compte: compte(20000) }).fixture, 'Valider')?.disabled).toBeFalse();
+    });
+
+    it('un prérequis non acquis ne bloque que si la formation l’exige, et jusqu’à l’autorisation', () => {
+      const semestres = [{ numero: 3, credits: 6, creditsAttendus: 6, ues: [
+        { ueId: 'u1', code: 'INF301', intitule: 'Structures', credits: 6, obligatoire: true, groupeOption: null, suivie: true, reconnue: false,
+          prerequis: [{ code: 'INF201', intitule: 'C', semestre: 2, etat: 'NON_ACQUISE' as const }] },
+      ] }];
+      const cas = (champs: Partial<InscriptionDto>) => {
+        TestBed.resetTestingModule();
+        return afficher({ compte: compte(20000), semestres, ...champs }).fixture;
+      };
+      expect(cas({}).componentInstance.peutValider).toBeTrue();
+      const bloquee = cas({ prerequisBloquants: true });
+      expect(bouton(bloquee, 'Valider')?.disabled).toBeTrue();
+      expect(bloquee.nativeElement.textContent).toContain('Prérequis non acquis : INF201');
+      expect(cas({ prerequisBloquants: true, prerequisMotif: 'Vu avec le jury' }).componentInstance.peutValider).toBeTrue();
+      semestres[0].ues[0].prerequis[0].etat = 'INCONNUE' as never;
+      expect(cas({ prerequisBloquants: true }).componentInstance.peutValider).toBeTrue();
     });
 
     it('une dérogation échue ne suffit pas', () => {

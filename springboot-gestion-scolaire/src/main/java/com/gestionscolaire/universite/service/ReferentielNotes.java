@@ -69,6 +69,7 @@ class ReferentielNotes {
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final ListeAppel listeAppel;
+    private final UeReconnues ueReconnues;
     private final ContexteUniversite contexte;
 
     /** groupes : ceux où un enseignant est chargé de cet EC. */
@@ -180,7 +181,7 @@ class ReferentielNotes {
 
     // --- Étudiants ---
 
-    /** Étudiants présents qui suivent ce cours : inscrits de l'année d'études, et membres venus d'une autre année. */
+    /** Étudiants présents qui suivent ce cours : inscrits de l'année d'études, et membres venus d'une autre année, sans ceux à qui l'UE est reconnue. */
     List<Etudiant> etudiants(Cours cours) {
         Map<UUID, List<UUID>> groupes = membreRepository.findByGroupeIdIn(cours.groupes().stream().map(Groupe::getId).toList()).stream()
                 .collect(Collectors.groupingBy(GroupeMembre::getInscriptionId, Collectors.mapping(GroupeMembre::getGroupeId, Collectors.toList())));
@@ -192,7 +193,9 @@ class ReferentielNotes {
             Map<UUID, Set<String>> choix = listeAppel.choix(actives);
             actives = actives.stream().filter(i -> choix.getOrDefault(i, Set.of()).contains(cours.ue().getCode())).collect(Collectors.toSet());
         }
-        List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findAllById(actives);
+        Map<UUID, Set<String>> dispenses = ueReconnues.dispenses(actives);
+        List<InscriptionUniversitaire> inscriptions = inscriptionRepository.findAllById(actives).stream()
+                .filter(i -> !UeReconnues.dispense(dispenses, i.getId(), cours.ue().getCode())).toList();
         Map<UUID, Eleve> eleves = eleves(inscriptions);
         return inscriptions.stream().map(i -> {
             List<UUID> siens = groupes.getOrDefault(i.getId(), List.of());

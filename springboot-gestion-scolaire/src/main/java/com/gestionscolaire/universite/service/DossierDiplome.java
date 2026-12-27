@@ -11,6 +11,7 @@ import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Jury;
 import com.gestionscolaire.universite.model.LigneProcesVerbal;
 import com.gestionscolaire.universite.model.MoyenneSur;
+import com.gestionscolaire.universite.model.NatureEquivalence;
 import com.gestionscolaire.universite.model.ProcesVerbal;
 import com.gestionscolaire.universite.model.Quitus;
 import com.gestionscolaire.universite.model.SemestreReconnu;
@@ -49,6 +50,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** Crédits, dossier et quitus d'un étudiant en fin de formation : ce qui permet un diplôme, et ce qui l'empêche (EF-DIP-06). */
 @Component
@@ -66,6 +68,7 @@ class DossierDiplome {
     private final DocumentOfficielRepository documentRepository;
     private final ReferentielNotes referentielNotes;
     private final SituationService situationService;
+    private final UeReconnues ueReconnues;
     private final AnneeUniversitaireService anneeService;
     private final ContexteUniversite contexte;
     private final ObjectMapper json;
@@ -86,6 +89,7 @@ class DossierDiplome {
         List<UUID> ids = List.copyOf(eleves.keySet());
         Map<UUID, List<Jugement>> jugements = jugements(formation.getId(), ids);
         Map<UUID, List<SemestreReconnu>> reconnus = reconnuRepository.findByFormationIdAndEleveIdIn(formation.getId(), ids).stream().collect(Collectors.groupingBy(SemestreReconnu::getEleveId));
+        Map<UUID, Map<String, UeReconnues.UeReconnue>> equivalences = ueReconnues.de(inscriptions);
         Map<UUID, List<Quitus>> quitus = quitusRepository.findByFormationIdAndEleveIdIn(formation.getId(), ids).stream().collect(Collectors.groupingBy(Quitus::getEleveId));
         Map<UUID, List<DocumentCourtDto>> documents = documentRepository.findByEleveIdInAndEtat(ids, EtatDocument.VALIDE).stream().filter(d -> d.getFormationId().equals(formation.getId()))
                 .collect(Collectors.groupingBy(d -> d.getEleveId(), Collectors.mapping(d -> new DocumentCourtDto(d.getId(), d.getType(), d.getNumero()), Collectors.toList())));
@@ -101,7 +105,7 @@ class DossierDiplome {
             List<Jugement> juges = jugements.getOrDefault(e.getId(), List.of());
             Map<Integer, SemestreReconnu> siens = reconnus.getOrDefault(e.getId(), List.of()).stream().collect(Collectors.toMap(SemestreReconnu::getSemestre, Function.identity()));
             List<SemestreDiplomeDto> semestres = IntStream.rangeClosed(1, formation.getNombreSemestres())
-                    .mapToObj(s -> semestre(s, requis.get(i.getMaquetteId()), juges.stream().filter(j -> j.jury().getSemestre() == s).toList(), siens.get(s))).toList();
+                    .mapToObj(s -> semestre(s, requis.get(i.getMaquetteId()), juges.stream().filter(j -> j.jury().getSemestre() == s).toList(), siens.get(s), equivalences.getOrDefault(i.getId(), Map.of()).values())).toList();
             BigDecimal moyenne = moyenne(semestres, reglage.moyenneSur());
             List<QuitusDto> accords = reglage.quitus().stream().map(service -> quitus.getOrDefault(e.getId(), List.of()).stream().filter(q -> q.getService().equals(service)).findFirst()
                     .map(q -> new QuitusDto(service, q.getDonneLe(), contexte.nomComplet(q.getEnregistreParId()))).orElseGet(() -> new QuitusDto(service, null, null))).toList();
@@ -136,14 +140,15 @@ class DossierDiplome {
                 .thenComparing(d -> d.eleve().getMatricule())).toList();
     }
 
-    /** Résultats publiés et semestres reconnus d'un étudiant, du premier semestre à celui indiqué. */
+    /** Résultats publiés, UE et semestres reconnus d'un étudiant, du premier semestre à celui indiqué. */
     List<SemestreDiplomeDto> semestres(InscriptionUniversitaire i, int jusqua) {
         List<UUID> ids = List.of(i.getEleveId());
         List<Jugement> juges = jugements(i.getFormationId(), ids).getOrDefault(i.getEleveId(), List.of());
         Map<Integer, SemestreReconnu> reconnus = reconnuRepository.findByFormationIdAndEleveIdIn(i.getFormationId(), ids).stream()
                 .collect(Collectors.toMap(SemestreReconnu::getSemestre, Function.identity()));
         int requis = maquetteRepository.findById(i.getMaquetteId()).orElseThrow().getRegles().getCreditsParSemestre();
-        return IntStream.rangeClosed(1, jusqua).mapToObj(s -> semestre(s, requis, juges.stream().filter(j -> j.jury().getSemestre() == s).toList(), reconnus.get(s))).toList();
+        Collection<UeReconnues.UeReconnue> equivalences = ueReconnues.de(i).values();
+        return IntStream.rangeClosed(1, jusqua).mapToObj(s -> semestre(s, requis, juges.stream().filter(j -> j.jury().getSemestre() == s).toList(), reconnus.get(s), equivalences)).toList();
     }
 
     /** Du plus ancien au plus récent. */
@@ -192,22 +197,28 @@ class DossierDiplome {
     record UeJugee(UeDiplomeDto ue, boolean acquise) {
     }
 
-    private static SemestreDiplomeDto semestre(int numero, int requis, List<Jugement> juges, SemestreReconnu reconnu) {
-        List<UeJugee> ues = juges.stream().flatMap(j -> j.ligne().resultat().ues().stream()).map(DossierDiplome::jugee).toList();
+    private static SemestreDiplomeDto semestre(int numero, int requis, List<Jugement> juges, SemestreReconnu reconnu, Collection<UeReconnues.UeReconnue> equivalences) {
+        List<UeReconnues.UeReconnue> siennes = equivalences.stream().filter(r -> r.ue().getSemestre() == numero).toList();
+        List<UeJugee> ues = Stream.concat(siennes.stream().map(r -> new UeJugee(new UeDiplomeDto(r.ue().getCode(), r.ue().getIntitule(), r.ue().getCredits(), r.ue().getMoyenne()), true)),
+                juges.stream().flatMap(j -> j.ligne().resultat().ues().stream()).map(DossierDiplome::jugee)).toList();
+        String sources = Stream.concat(juges.stream().map(j -> j.pv().getNumero()), siennes.stream().map(UeReconnues.UeReconnue::decision).filter(d -> d.getNature() == NatureEquivalence.EQUIVALENCE)
+                .map(d -> "Équivalence : " + d.getReference())).distinct().collect(Collectors.joining(", "));
         Jugement dernier = juges.isEmpty() ? null : juges.get(juges.size() - 1);
         // Le dernier jury a jugé tout le semestre : sa moyenne est celle du relevé.
         boolean entier = dernier != null && dernier.ligne().resultat().creditsAcquis() >= requis;
         return semestre(numero, requis, ues, entier ? dernier.ligne().resultat().moyenne() : null, dernier == null ? null : dernier.ligne().decision(),
-                juges.isEmpty() ? null : juges.stream().map(j -> j.pv().getNumero()).collect(Collectors.joining(", ")), reconnu);
+                sources.isEmpty() ? null : sources, reconnu);
     }
 
     private static UeJugee jugee(ResultatUeDto ue) {
         return new UeJugee(new UeDiplomeDto(ue.code(), ue.intitule(), ue.credits(), ue.moyenne()), CalculNotes.EtatUe.valueOf(ue.etat()).acquise());
     }
 
+    /** Une UE reconnue sans note ne compte pas dans la moyenne. */
     private static BigDecimal ponderer(Collection<UeDiplomeDto> ues) {
-        int credits = ues.stream().mapToInt(UeDiplomeDto::credits).sum();
-        return credits == 0 || ues.stream().anyMatch(ue -> ue.moyenne() == null) ? null : ues.stream().map(ue -> ue.moyenne().multiply(BigDecimal.valueOf(ue.credits())))
+        List<UeDiplomeDto> notees = ues.stream().filter(ue -> ue.moyenne() != null).toList();
+        int credits = notees.stream().mapToInt(UeDiplomeDto::credits).sum();
+        return credits == 0 ? null : notees.stream().map(ue -> ue.moyenne().multiply(BigDecimal.valueOf(ue.credits())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add).divide(BigDecimal.valueOf(credits), 2, RoundingMode.HALF_UP);
     }
 

@@ -164,6 +164,23 @@ class CalculNotesTest {
         assertThat(CalculNotes.semestre(List.of(trop), new ReglesEvaluation(), 1).ues().get(0).moyenne()).isEqualByComparingTo("20");
     }
 
+    @Test
+    void uneUeReconnueDonneSesCreditsEtSaNoteSIlYEnAUne() {
+        ReglesEvaluation regles = new ReglesEvaluation();
+        NotesUe suivie = ue(12, ec("EC", 1, note("11"), note("11"), null));
+        NotesUe sansNote = reconnue(18, null);
+        CalculNotes.ResultatSemestre r = CalculNotes.semestre(List.of(suivie, sansNote), regles, 1);
+        assertThat(r.creditsAcquis()).isEqualTo(30);
+        assertThat(r.moyenne()).isEqualByComparingTo("11");
+        assertThat(CalculNotes.semestre(List.of(suivie, reconnue(12, "13")), regles, 2).moyenne()).isEqualByComparingTo("12");
+        assertThat(CalculNotes.semestre(List.of(sansNote), regles, 1).moyenne()).isNull();
+        assertThat(CalculNotes.aRepasser(r.ues().get(1), regles)).isEmpty();
+    }
+
+    private static NotesUe reconnue(int credits, String moyenne) {
+        return new NotesUe(UUID.randomUUID(), "UE", "UE", credits, List.of(), BigDecimal.ZERO, BigDecimal.ZERO, new CalculNotes.Reconnaissance(moyenne == null ? null : new BigDecimal(moyenne)));
+    }
+
     private static BigDecimal apresRattrapage(String note, ReglesEvaluation regles) {
         NotesEc ec = ec("EC31", 2, note("10"), note("7.5"), note(note));
         return CalculNotes.semestre(List.of(ue(8, ec)), regles, 2).ues().get(0).moyenne();

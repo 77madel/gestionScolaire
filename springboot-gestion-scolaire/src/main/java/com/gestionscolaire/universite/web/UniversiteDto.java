@@ -63,7 +63,9 @@ public final class UniversiteDto {
                         @NotBlank @Size(max = 150) String intitule,
                         @NotNull NatureUe nature,
                         @NotNull @Min(1) @Max(60) Integer credits,
-                        @Size(max = 40) String groupeOption) {
+                        @Size(max = 40) String groupeOption,
+                        /* UE d'un semestre précédent à avoir acquises. Absent : aucune. */
+                        @Size(max = 20) List<@NotNull UUID> prerequis) {
     }
 
     public record EcDto(UUID id, @NotBlank @Size(max = 20) String code,
@@ -74,7 +76,9 @@ public final class UniversiteDto {
                         @NotNull @Min(0) @Max(1000) Integer heuresTp,
                         @NotNull @Min(0) @Max(1000) Integer heuresTpe,
                         /* Part du contrôle continu propre à cet EC, en %. Absente : celle de la maquette. */
-                        @Min(0) @Max(100) Integer poidsControleContinu) {
+                        @Min(0) @Max(100) Integer poidsControleContinu,
+                        /* Son programme détaillé est renseigné ; ignoré à la saisie. */
+                        boolean syllabus) {
     }
 
     public record UeDetailDto(UeDto ue, List<EcDto> ecs, int heuresTotal) {

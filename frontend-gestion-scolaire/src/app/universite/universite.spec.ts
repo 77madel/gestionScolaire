@@ -20,6 +20,7 @@ const REGLES: ReglesEvaluationDto = {
   creditsParSemestre: 30, poidsControleContinu: 40, poidsExamen: 60, seuilValidation: 10, noteEliminatoire: null,
   compensationDansUe: true, compensationEntreUe: false, moyenneUeMinimum: null, absenceJustifiee: 'A_REMPLACER', ecConserves: true,
   rattrapageRemplace: 'EXAMEN', noteRetenue: 'MEILLEURE', creditsDetteMax: 0, arrondi: 'CENTIEME',
+  prerequisBloquants: false,
 };
 
 const ROUTE: Route = { path: 'dashboard', data: { module: 'LMD' } };

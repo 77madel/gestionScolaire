@@ -194,9 +194,18 @@ public final class ScolariteDto {
     }
 
     public record UeSuivieDto(UUID ueId, String code, String intitule, int credits, boolean obligatoire,
-                              String groupeOption, boolean suivie) {
+                              String groupeOption, boolean suivie, boolean reconnue, List<PrerequisManquantDto> prerequis) {
     }
 
+    /** etat : NON_ACQUISE, INCONNUE ou EN_COURS (cf. ControlePrerequis). */
+    public record PrerequisManquantDto(String code, String intitule, int semestre, String etat) {
+    }
+
+    /** Autorisation de suivre des UE sans leurs prérequis. */
+    public record AutorisationPrerequisDto(@NotBlank @Size(max = 500) String motif) {
+    }
+
+    /** credits : ceux des UE suivies et des UE reconnues. */
     public record SemestreSuiviDto(int numero, int credits, int creditsAttendus, List<UeSuivieDto> ues) {
     }
 
@@ -213,7 +222,8 @@ public final class ScolariteDto {
                                  String valideePar, LocalDateTime valideeLe, String motifAnnulation,
                                  long avanceAilleurs, boolean echeancierPersonnel, List<EcheanceDto> echeances, List<OperationDto> versements, List<RemiseDto> remises,
                                  List<SemestreSuiviDto> semestres,
-                                 List<GroupeDto> groupes, Situation situation, String nationalite) {
+                                 List<GroupeDto> groupes, Situation situation, String nationalite,
+                                 boolean prerequisBloquants, String prerequisMotif, LocalDateTime prerequisLe, String prerequisPar) {
     }
 
     public record NationaliteDto(@Size(max = 60) String nationalite) {

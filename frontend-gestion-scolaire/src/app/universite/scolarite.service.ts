@@ -269,6 +269,10 @@ export class ScolariteService {
     return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/derogation`, { motif, echeance });
   }
 
+  autoriserSansPrerequis(id: string, motif: string): Observable<InscriptionDto> {
+    return this.http.post<InscriptionDto>(`${this.base}/inscriptions/${id}/prerequis`, { motif });
+  }
+
   changerNationalite(id: string, nationalite: string): Observable<InscriptionDto> {
     return this.http.put<InscriptionDto>(`${this.base}/inscriptions/${id}/nationalite`, { nationalite });
   }

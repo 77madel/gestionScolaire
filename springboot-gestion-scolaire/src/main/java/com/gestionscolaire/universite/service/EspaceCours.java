@@ -61,6 +61,7 @@ class EspaceCours {
     private final JustificatifService justificatifService;
     private final SituationService situationService;
     private final ListeAppel listeAppel;
+    private final UeReconnues ueReconnues;
     private final SecurityService securityService;
     private final ContexteUniversite contexte;
 
@@ -187,7 +188,7 @@ class EspaceCours {
                 .thenComparing(a -> a.cours().ue().getSemestre()).thenComparing(a -> a.cours().ec().getCode())).toList();
     }
 
-    /** EC de l'année d'études de l'étudiant, et ceux des groupes d'une autre année où il a été placé ; sans les options qu'il n'a pas choisies. */
+    /** EC de l'année d'études de l'étudiant, et ceux des groupes d'une autre année où il a été placé ; sans les options qu'il n'a pas choisies ni les UE qui lui sont reconnues. */
     private Map<String, Ec> ecs(InscriptionUniversitaire i, Set<UUID> groupes) {
         Map<String, Ec> ecs = new LinkedHashMap<>();
         Set<UUID> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(i.getMaquetteId()).stream()
@@ -196,8 +197,9 @@ class EspaceCours {
         ecRepository.findAllById(affectationRepository.findByGroupeIdIn(groupes).stream().map(AffectationCours::getEcId).distinct().toList())
                 .forEach(ec -> ecs.putIfAbsent(ReferentielNotes.code(ec), ec));
         Set<String> choix = listeAppel.choix(List.of(i.getId())).getOrDefault(i.getId(), Set.of());
+        Map<UUID, Set<String>> dispenses = ueReconnues.dispenses(List.of(i.getId()));
         Set<UUID> ecartees = ueRepository.findAllById(ecs.values().stream().map(Ec::getUeId).distinct().toList()).stream()
-                .filter(ue -> ue.getNature() == NatureUe.OPTIONNELLE && !choix.contains(ue.getCode())).map(Ue::getId).collect(Collectors.toSet());
+                .filter(ue -> ue.getNature() == NatureUe.OPTIONNELLE && !choix.contains(ue.getCode()) || UeReconnues.dispense(dispenses, i.getId(), ue.getCode())).map(Ue::getId).collect(Collectors.toSet());
         ecs.values().removeIf(ec -> ecartees.contains(ec.getUeId()));
         return ecs;
     }

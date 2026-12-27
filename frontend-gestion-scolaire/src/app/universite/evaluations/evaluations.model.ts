@@ -3,7 +3,7 @@ export type TypeEpreuve = 'DEVOIR' | 'INTERROGATION' | 'TP' | 'EXPOSE' | 'PROJET
 export type EtatNote = 'NOTE' | 'ABSENT' | 'ABSENT_JUSTIFIE' | 'NON_REMISE';
 export type StatutControle = 'SAISIE' | 'TRANSMIS' | 'VERROUILLE';
 export type StatutCorrection = 'DEMANDEE' | 'ACCEPTEE' | 'REFUSEE';
-export type EtatUe = 'INCOMPLETE' | 'NON_VALIDEE' | 'VALIDEE' | 'COMPENSEE';
+export type EtatUe = 'INCOMPLETE' | 'NON_VALIDEE' | 'VALIDEE' | 'COMPENSEE' | 'RECONNUE';
 export type EtatEc = 'INCOMPLET' | 'A_REMPLACER' | 'REUSSI' | 'NON_REUSSI' | 'ELIMINATOIRE';
 
 export interface ReglesEvaluationDto {
@@ -21,6 +21,8 @@ export interface ReglesEvaluationDto {
   noteRetenue: 'MEILLEURE' | 'DERNIERE';
   /** Crédits qui peuvent manquer à un étudiant admis à passer quand même ; 0 : aucun. */
   creditsDetteMax: number;
+  /** Un prérequis non acquis bloque l'inscription ; sinon, il est seulement signalé. */
+  prerequisBloquants: boolean;
   arrondi: 'CENTIEME' | 'DIXIEME' | 'QUART' | 'DEMI';
 }
 
@@ -259,6 +261,7 @@ export const STATUTS_CONTROLE: Record<StatutControle, { libelle: string; badge: 
 export const ETATS_UE: Record<EtatUe, { libelle: string; badge: string }> = {
   VALIDEE: { libelle: 'Validée', badge: 'badge-statut badge-statut--vert' },
   COMPENSEE: { libelle: 'Compensée', badge: 'badge-statut badge-statut--bleu' },
+  RECONNUE: { libelle: 'Reconnue', badge: 'badge-statut badge-statut--vert' },
   NON_VALIDEE: { libelle: 'Rattrapage', badge: 'badge-statut badge-statut--rouge' },
   INCOMPLETE: { libelle: 'Notes en attente', badge: 'badge-statut badge-statut--gris' },
 };

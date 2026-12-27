@@ -42,6 +42,7 @@ import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
 import com.gestionscolaire.universite.web.ScolariteDto.DerogationDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionResumeDto;
+import com.gestionscolaire.universite.web.ScolariteDto.PrerequisManquantDto;
 import com.gestionscolaire.universite.web.ScolariteDto.ReinscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.SemestreSuiviDto;
 import com.gestionscolaire.universite.web.ScolariteDto.UeSuivieDto;
@@ -92,6 +93,9 @@ public class InscriptionUniversitaireService {
     private final Nationalites nationalites;
     private final VueFinance vueFinance;
     private final ReglageFinanceService reglageFinance;
+    private final ControlePrerequis controlePrerequis;
+    private final UeReconnues ueReconnues;
+    private final EquivalenceService equivalences;
     private final ContexteUniversite contexte;
 
     @Transactional(readOnly = true)
@@ -291,6 +295,9 @@ public class InscriptionUniversitaireService {
                 .montant(tarif.getMontant()).minimum(tarif.getMinimum()).build());
         inscriptionUeRepository.saveAll(uesDuNiveau(inscription).stream().filter(ue -> ue.getNature() != NatureUe.OPTIONNELLE)
                 .map(ue -> InscriptionUe.builder().inscriptionId(inscription.getId()).ueId(ue.getId()).build()).toList());
+        if (type == TypeInscriptionUniversitaire.REDOUBLEMENT) {
+            equivalences.garderAcquis(inscription);
+        }
         contexte.tracer("CREATION_INSCRIPTION", "InscriptionUniversitaire", inscription.getId(), null,
                 eleve.getMatricule() + " " + formation.getCode() + " année " + niveau + " " + annee.getLibelle() + " (" + type + ")");
         return toDto(inscription);
@@ -349,12 +356,23 @@ public class InscriptionUniversitaireService {
         return toDto(inscriptionRepository.save(inscription));
     }
 
+    /** La direction laisse l'étudiant suivre des UE dont il n'a pas acquis les prérequis (EF-MAQ-05). */
+    public InscriptionDto autoriserSansPrerequis(UUID id, String motif) {
+        InscriptionUniversitaire inscription = active(id);
+        inscription.setPrerequisMotif(motif.trim());
+        inscription.setPrerequisLe(LocalDateTime.now());
+        inscription.setPrerequisParId(contexte.utilisateurId());
+        contexte.tracer("DEROGATION_PREREQUIS", "InscriptionUniversitaire", id, null, motif.trim());
+        return toDto(inscriptionRepository.save(inscription));
+    }
+
     public InscriptionDto valider(UUID id) {
         InscriptionUniversitaire inscription = active(id);
         if (inscription.getStatut() == StatutInscription.VALIDEE) {
             throw new RegleGestionException("Cette inscription est déjà validée.");
         }
         situationService.exigerPresent(eleveService.findById(inscription.getEleveId()));
+        controlePrerequis.exiger(inscription, suivies(inscription));
         CompteDto compte = compteEtudiant.etat(inscription).compte();
         long verse = compte.verse();
         long minimum = minimum(inscription, compte);
@@ -399,6 +417,7 @@ public class InscriptionUniversitaireService {
                 throw new RegleGestionException("Une seule UE par groupe d'options : « " + ue.getGroupeOption() + " ».");
             }
         }
+        controlePrerequis.exiger(inscription, choisies.stream().map(possibles::get).toList());
         inscriptionUeRepository.deleteAll(inscriptionUeRepository.findByInscriptionId(id).stream()
                 .filter(l -> possibles.containsKey(l.getUeId())).toList());
         inscriptionUeRepository.flush();
@@ -415,14 +434,22 @@ public class InscriptionUniversitaireService {
                 .filter(ue -> ue.getSemestre() == dernier - 1 || ue.getSemestre() == dernier).toList();
     }
 
+    private List<Ue> suivies(InscriptionUniversitaire i) {
+        Set<UUID> suivies = inscriptionUeRepository.findByInscriptionId(i.getId()).stream().map(InscriptionUe::getUeId).collect(Collectors.toSet());
+        return uesDuNiveau(i).stream().filter(ue -> suivies.contains(ue.getId())).toList();
+    }
+
     private List<SemestreSuiviDto> semestres(InscriptionUniversitaire i, Maquette maquette) {
         Set<UUID> suivies = inscriptionUeRepository.findByInscriptionId(i.getId()).stream().map(InscriptionUe::getUeId).collect(Collectors.toSet());
         List<Ue> ues = uesDuNiveau(i);
+        Map<UUID, List<PrerequisManquantDto>> manquants = controlePrerequis.manquants(i, ues);
+        Set<String> reconnues = ueReconnues.de(i).keySet();
         return IntStream.rangeClosed(2 * i.getNiveau() - 1, 2 * i.getNiveau())
                 .filter(numero -> ues.stream().anyMatch(ue -> ue.getSemestre() == numero)).mapToObj(numero -> {
                     List<UeSuivieDto> lignes = ues.stream().filter(ue -> ue.getSemestre() == numero)
                             .map(ue -> new UeSuivieDto(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(),
-                                    ue.getNature() != NatureUe.OPTIONNELLE, ue.getGroupeOption(), suivies.contains(ue.getId()))).toList();
+                                    ue.getNature() != NatureUe.OPTIONNELLE, ue.getGroupeOption(), suivies.contains(ue.getId()),
+                                    reconnues.contains(UeReconnues.cle(ue.getCode())), manquants.getOrDefault(ue.getId(), List.of()))).toList();
                     return new SemestreSuiviDto(numero, lignes.stream().filter(UeSuivieDto::suivie).mapToInt(UeSuivieDto::credits).sum(),
                             maquette.getRegles().getCreditsParSemestre(), lignes);
                 }).toList();
@@ -523,6 +550,7 @@ public class InscriptionUniversitaireService {
                 i.getDerogationMotif(), i.getDerogationEcheance(), contexte.nomComplet(i.getDerogationParId()),
                 contexte.nomComplet(i.getValideeParId()), i.getValideeLe(), i.getMotifAnnulation(),
                 avanceAilleurs(i), echeanceRepository.existsByInscriptionId(i.getId()), etat.echeances(), vueFinance.operations(i.getId()), vueFinance.remises(i),
-                semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e), nationalites.de(List.of(e.getId())).get(e.getId()));
+                semestres(i, maquette), groupeService.groupesDe(i.getId()), situationService.situation(e), nationalites.de(List.of(e.getId())).get(e.getId()),
+                maquette.getRegles().isPrerequisBloquants(), i.getPrerequisMotif(), i.getPrerequisLe(), contexte.nomComplet(i.getPrerequisParId()));
     }
 }

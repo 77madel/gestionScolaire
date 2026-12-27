@@ -4,6 +4,7 @@ import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.InscriptionUniversitaireService;
 import com.gestionscolaire.universite.web.ScolariteDto.*;
+import com.gestionscolaire.universite.web.ScolariteDto.AutorisationPrerequisDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -65,6 +66,11 @@ public class InscriptionUniversitaireController {
     @PostMapping("/inscriptions/{id}/derogation")
     public InscriptionDto accorderDerogation(@PathVariable UUID id, @Valid @RequestBody DerogationDto dto) {
         return inscriptionService.accorderDerogation(id, dto);
+    }
+
+    @PostMapping("/inscriptions/{id}/prerequis")
+    public InscriptionDto autoriserSansPrerequis(@PathVariable UUID id, @Valid @RequestBody AutorisationPrerequisDto dto) {
+        return inscriptionService.autoriserSansPrerequis(id, dto.motif());
     }
 
     @PostMapping("/inscriptions/{id}/valider")

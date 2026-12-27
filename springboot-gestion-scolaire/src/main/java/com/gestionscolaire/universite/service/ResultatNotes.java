@@ -46,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -68,6 +69,7 @@ class ResultatNotes {
     private final ProcesVerbalRepository pvRepository;
     private final LigneProcesVerbalRepository ligneRepository;
     private final ListeAppel listeAppel;
+    private final UeReconnues ueReconnues;
 
     /** Notes d'un étudiant pour un semestre, avec les règles qui s'y appliquent. */
     record Dossier(List<NotesUe> ues, ReglesEvaluation regles) {
@@ -97,6 +99,7 @@ class ResultatNotes {
         Set<UUID> inscrits = inscriptions.stream().map(InscriptionUniversitaire::getId).collect(Collectors.toSet());
         Map<UUID, Map<UUID, NoteUniversitaire>> notes = notes(evaluations.values().stream().flatMap(List::stream).toList(), inscrits);
         Map<UUID, Set<String>> choix = listeAppel.choix(inscrits);
+        Map<UUID, Map<String, UeReconnues.UeReconnue>> reconnues = ueReconnues.de(inscriptions);
         Map<String, BigDecimal> points = points(semestre, inscrits, juryId);
         Map<UUID, Dossier> dossiers = new HashMap<>();
         inscriptions.stream().collect(Collectors.groupingBy(InscriptionUniversitaire::getMaquetteId)).forEach((maquetteId, siennes) -> {
@@ -110,13 +113,18 @@ class ResultatNotes {
                         .filter(ue -> ue.getNature() != NatureUe.OPTIONNELLE || choix.getOrDefault(i.getId(), Set.of()).contains(ue.getCode()))
                         .filter(ue -> duNiveau || ecs.getOrDefault(ue.getId(), List.of()).stream()
                                 .anyMatch(ec -> evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()).stream().anyMatch(e -> siens.containsKey(e.getId()))))
-                        .map(ue -> new NotesUe(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(), ecs.getOrDefault(ue.getId(), List.of()).stream()
+                        .map(ue -> reconnue(ue, reconnues.getOrDefault(i.getId(), Map.of())).orElseGet(() -> new NotesUe(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(), ecs.getOrDefault(ue.getId(), List.of()).stream()
                                 .map(ec -> notesEc(ec, regles, evaluations.getOrDefault(ReferentielNotes.code(ec), List.of()), siens)).toList(),
-                                points.getOrDefault(i.getId() + "/" + ue.getId() + "/1", BigDecimal.ZERO), points.getOrDefault(i.getId() + "/" + ue.getId() + "/2", BigDecimal.ZERO)))
+                                points.getOrDefault(i.getId() + "/" + ue.getId() + "/1", BigDecimal.ZERO), points.getOrDefault(i.getId() + "/" + ue.getId() + "/2", BigDecimal.ZERO))))
                         .toList(), regles));
             }
         });
         return dossiers;
+    }
+
+    private static Optional<NotesUe> reconnue(Ue ue, Map<String, UeReconnues.UeReconnue> reconnues) {
+        return Optional.ofNullable(reconnues.get(UeReconnues.cle(ue.getCode()))).map(r -> new NotesUe(ue.getId(), ue.getCode(), ue.getIntitule(), ue.getCredits(), List.of(),
+                BigDecimal.ZERO, BigDecimal.ZERO, new CalculNotes.Reconnaissance(r.ue().getMoyenne())));
     }
 
     /** Par « inscription/UE/session ». */

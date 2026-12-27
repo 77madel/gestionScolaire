@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_archive_dossier') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_syllabus') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -729,6 +729,23 @@ BEGIN
     INSERT INTO eleve (etablissement_id, matricule, nom, prenom, date_naissance, lieu_naissance, sexe, adresse, statut_scolarite, statut_dossier, date_inscription_initiale)
     VALUES (univ, 'DEMO-0054', 'Dembélé', 'Oumou', make_date(premiere - 34, 4, 12), 'Kayes', 'F', 'Bamako', 'ACTIF', 'VALIDE', make_date(premiere - 14, 10, 3)),
            (univ, 'DEMO-0055', 'Maïga', 'Boubacar', make_date(premiere - 33, 9, 2), 'Mopti', 'M', 'Bamako', 'ACTIF', 'VALIDE', make_date(premiere - 13, 10, 2));
+    -- 25. Prérequis, programmes détaillés et équivalences. Les prérequis sont signalés, sans bloquer. Le numéro 28 vient de l'université de Ségou. ----
+    INSERT INTO univ_prerequis (ue_id, requis_id)
+    SELECT c.ue, q.ue FROM d_cours c JOIN (VALUES ('L-INFO', 2, 1, 1, 1), ('L-INFO', 3, 1, 2, 1), ('L-INFO', 3, 2, 1, 1), ('L-INFO', 4, 1, 3, 1), ('L-INFO', 4, 2, 3, 2), ('L-INFO', 4, 3, 3, 3),
+         ('L-GEST', 2, 1, 1, 1), ('L-GEST', 3, 1, 2, 1), ('L-GEST', 5, 1, 3, 1)) AS x (formation, semestre, rang, semestre_requis, rang_requis) USING (formation, semestre, rang)
+         JOIN d_cours q ON q.formation = c.formation AND q.semestre = x.semestre_requis AND q.rang = x.rang_requis;
+    INSERT INTO univ_syllabus (ec_id, etablissement_id, objectifs, plan, evaluation, bibliographie, modifie_le, modifie_par_id)
+    SELECT c.ec, univ, x.objectifs, x.plan, x.evaluation, x.bibliographie, debut_an + time '10:00', responsable
+    FROM d_cours c JOIN (VALUES
+        ('L-INFO', 1, 1, E'Écrire un algorithme simple.\nChoisir entre une boucle et une condition.\nTester un programme sur papier.',
+         E'Chapitre 1 : variables et types\nChapitre 2 : conditions\nChapitre 3 : boucles\nChapitre 4 : tableaux\nChapitre 5 : fonctions', 'Un devoir à mi-parcours, un travail en groupe et un examen écrit de deux heures.', 'Polycopié du cours, disponible à la bibliothèque.'),
+        ('L-INFO', 3, 2, E'Dessiner le modèle d''une base de données.\nÉcrire des requêtes SQL.', E'Chapitre 1 : modèle entité-association\nChapitre 2 : modèle relationnel\nChapitre 3 : langage SQL', 'Un projet par groupe de trois et un examen sur table.', NULL),
+        ('L-GEST', 1, 1, 'Enregistrer les opérations courantes d''une entreprise.', E'Chapitre 1 : le bilan\nChapitre 2 : le compte de résultat\nChapitre 3 : le journal et le grand livre', NULL, NULL)
+    ) AS x (formation, semestre, rang, objectifs, plan, evaluation, bibliographie) USING (formation, semestre, rang);
+    INSERT INTO univ_equivalence (etablissement_id, inscription_id, nature, origine, reference, decidee_le, commentaire, saisie_le, saisie_par_id)
+    SELECT univ, inscription, 'EQUIVALENCE', 'Université de Ségou, licence d''informatique', 'Décision n° ' || premiere || '-07', debut_an, 'Relevés de notes vérifiés', debut_an + time '15:00', responsable FROM d_etudiant WHERE num = 28 RETURNING id INTO cible;
+    INSERT INTO univ_equivalence_ue (equivalence_id, code, intitule, semestre, credits, moyenne)
+    SELECT cible, 'INF' || c.semestre || '0' || c.rang, c.intitule, c.semestre, 6, x.moyenne FROM d_cours c JOIN (VALUES (1, 1, 14.5), (2, 1, 12), (4, 4, NULL)) AS x (semestre, rang, moyenne) USING (semestre, rang) WHERE c.formation = 'L-INFO';
 END
 $demo$;
 
@@ -746,5 +763,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_modele_etat WHERE etablissement_id = e.id) || ' états de la tutelle, '
        || (SELECT count(*) FROM univ_annonce WHERE etablissement_id = e.id) || ' annonces, ' || (SELECT count(*) FROM univ_message WHERE etablissement_id = e.id) || ' messages, '
        || (SELECT count(*) FROM univ_garant WHERE etablissement_id = e.id) || ' garants, '
-       || (SELECT count(*) FROM univ_piece_etudiant WHERE etablissement_id = e.id) || ' pièces, ' || (SELECT count(*) FROM univ_sanction WHERE etablissement_id = e.id) || ' sanctions.' AS resultat
+       || (SELECT count(*) FROM univ_piece_etudiant WHERE etablissement_id = e.id) || ' pièces, ' || (SELECT count(*) FROM univ_sanction WHERE etablissement_id = e.id) || ' sanctions, '
+       || (SELECT count(*) FROM univ_syllabus WHERE etablissement_id = e.id) || ' programmes de cours, ' || (SELECT count(*) FROM univ_equivalence WHERE etablissement_id = e.id) || ' équivalence.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

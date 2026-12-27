@@ -84,7 +84,7 @@ final class DocumentJury {
                     valeurs.addAll(List.of(nombre(l.resultat().moyenne()), l.resultat().creditsAcquis() + "/" + l.resultat().credits(), l.decision().getLibelle()));
                     page.rangee(largeurs, NORMAL, 8.5f, false, valeurs);
                 }
-                page.texte("V : UE validée. C : UE validée par compensation.", NORMAL, 8);
+                page.texte("V : UE validée. C : UE validée par compensation. R : UE déjà acquise ou reconnue par équivalence.", NORMAL, 8);
 
                 List<String> motives = dto.lignes().stream().flatMap(l -> Stream.concat(
                         l.points().stream().map(p -> nom(l) + " : +" + nombre(p.points()) + " en " + p.ue() + ". " + p.motif()),
@@ -107,7 +107,7 @@ final class DocumentJury {
     }
 
     private static String cellule(ResultatUeDto ue) {
-        return nombre(ue.moyenne()) + ("VALIDEE".equals(ue.etat()) ? " V" : "COMPENSEE".equals(ue.etat()) ? " C" : "");
+        return nombre(ue.moyenne()) + ("VALIDEE".equals(ue.etat()) ? " V" : "COMPENSEE".equals(ue.etat()) ? " C" : "RECONNUE".equals(ue.etat()) ? " R" : "");
     }
 
     private static String nom(LignePvDto l) {
@@ -160,6 +160,7 @@ final class DocumentJury {
             page.rangee(largeurs, GRAS, 9, false, List.of(ue.code(), ue.intitule(), String.valueOf(ue.credits()), nombre(ue.moyenne()), switch (ue.etat()) {
                 case "VALIDEE" -> "Validée";
                 case "COMPENSEE" -> "Compensée";
+                case "RECONNUE" -> "Reconnue";
                 default -> "Non validée";
             }));
             for (ResultatEcDto ec : ue.ecs()) {

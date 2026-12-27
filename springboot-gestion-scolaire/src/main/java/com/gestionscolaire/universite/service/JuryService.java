@@ -109,6 +109,7 @@ public class JuryService {
     private final EleveRepository eleveRepository;
     private final EvaluationUniversitaireService evaluationService;
     private final ResultatNotes resultats;
+    private final UeReconnues ueReconnues;
     private final ReferentielNotes referentielNotes;
     private final AssiduiteService assiduiteService;
     private final AnneeUniversitaireService anneeService;
@@ -271,7 +272,7 @@ public class JuryService {
         Map<UUID, Dossier> dossiers = resultats.dossiers(jury.getAnneeId(), jury.getSemestre(), inscriptions, jury.getId(), essai);
         Map<UUID, List<JuryPoint>> points = pointRepository.findByJuryId(jury.getId()).stream().collect(Collectors.groupingBy(JuryPoint::getInscriptionId));
         Map<UUID, JuryDecision> decisions = decisionRepository.findByJuryId(jury.getId()).stream().collect(Collectors.toMap(JuryDecision::getInscriptionId, Function.identity()));
-        Map<UUID, Map<String, Integer>> dettes = dettes(jury, eleves.keySet());
+        Map<UUID, Map<String, Integer>> dettes = dettes(jury, inscriptions);
         Map<UUID, Eleve> presents = situationService.presents(eleves.values());
         return inscriptions.stream().filter(i -> !dossiers.get(i.getId()).ues().isEmpty())
                 .filter(i -> presents.containsKey(i.getEleveId()) || ResultatService.toDto(dossiers.get(i.getId()).resultat(jury.getSession()), dossiers.get(i.getId()).regles()).complet()).map(i -> {
@@ -329,8 +330,9 @@ public class JuryService {
         return possibles;
     }
 
-    /** UE d'autres semestres de la formation, déjà jugées et jamais acquises : crédits par code, pour chaque étudiant. */
-    private Map<UUID, Map<String, Integer>> dettes(Jury jury, Collection<UUID> eleveIds) {
+    /** UE d'autres semestres de la formation, déjà jugées et jamais acquises ni reconnues : crédits par code, pour chaque étudiant. */
+    private Map<UUID, Map<String, Integer>> dettes(Jury jury, List<InscriptionUniversitaire> inscriptions) {
+        Set<UUID> eleveIds = inscriptions.stream().map(InscriptionUniversitaire::getEleveId).collect(Collectors.toSet());
         Map<UUID, Jury> jurys = juryRepository.findByFormationId(jury.getFormationId()).stream()
                 .filter(j -> !j.getAnneeId().equals(jury.getAnneeId()) || j.getSemestre() != jury.getSemestre()).collect(Collectors.toMap(Jury::getId, Function.identity()));
         Map<UUID, ProcesVerbal> pvs = jurys.keySet().stream().flatMap(id -> pvRepository.findByJuryIdOrderByVersionDesc(id).stream()).filter(ProcesVerbal::isEnVigueur)
@@ -349,6 +351,12 @@ public class JuryService {
             }
         }
         dettes.forEach((eleve, ues) -> ues.keySet().removeAll(acquises.getOrDefault(eleve, Set.of())));
+        Map<UUID, Map<String, UeReconnues.UeReconnue>> reconnues = ueReconnues.de(inscriptions);
+        for (InscriptionUniversitaire i : inscriptions) {
+            if (dettes.containsKey(i.getEleveId()) && reconnues.containsKey(i.getId())) {
+                dettes.get(i.getEleveId()).keySet().removeIf(code -> reconnues.get(i.getId()).containsKey(UeReconnues.cle(code)));
+            }
+        }
         return dettes;
     }
 

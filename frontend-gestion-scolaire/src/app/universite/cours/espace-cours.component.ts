@@ -8,18 +8,19 @@ import { Observable, finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
 import { confirmer, executer } from '../confirmation';
+import { SyllabusComponent } from '../programmes/syllabus.component';
 import { CahierDto, Champs, DevoirDto, EspaceCoursDto, FORMATS_ACCEPTES, SupportDto, etatDevoir, poids } from './cours.model';
 import { CoursService } from './cours.service';
 import { SaisieCahierComponent } from './saisie-cahier.component';
 import { SaisieDevoirComponent } from './saisie-devoir.component';
 import { SaisieSupportComponent } from './saisie-support.component';
 
-type Onglet = 'DOCUMENTS' | 'CAHIER' | 'DEVOIRS';
+type Onglet = 'DOCUMENTS' | 'CAHIER' | 'DEVOIRS' | 'PROGRAMME';
 
-/** Un cours : documents, cahier de textes et devoirs, pour celui qui le donne, le suit ou le contrôle. */
+/** Un cours : documents, cahier de textes, devoirs et programme, pour celui qui le donne, le suit ou le contrôle. */
 @Component({
   selector: 'app-espace-cours',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SaisieSupportComponent, SaisieCahierComponent, SaisieDevoirComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SaisieSupportComponent, SaisieCahierComponent, SaisieDevoirComponent, SyllabusComponent],
   templateUrl: './espace-cours.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -57,12 +58,13 @@ export class EspaceCoursComponent implements OnInit {
     this.commentaire = '';
   }
 
-  get onglets(): { cle: Onglet; nom: string; nombre: number }[] {
+  get onglets(): { cle: Onglet; nom: string; nombre: number | null }[] {
     const e = this.espace!;
     return [
       { cle: 'DOCUMENTS', nom: 'Documents', nombre: e.supports.length },
       { cle: 'CAHIER', nom: 'Cahier de textes', nombre: e.cahier.length },
       { cle: 'DEVOIRS', nom: 'Devoirs', nombre: e.devoirs.length },
+      { cle: 'PROGRAMME', nom: 'Programme', nombre: null },
     ];
   }
 

@@ -78,6 +78,7 @@ public class ResultatService {
     private final AnneeUniversitaireService anneeService;
     private final StructureService structureService;
     private final JustificatifService justificatifService;
+    private final UeReconnues ueReconnues;
     private final ContexteUniversite contexte;
 
     // --- Règles de l'université ---
@@ -185,8 +186,10 @@ public class ResultatService {
                 continue;
             }
             Set<UUID> choisies = inscriptionUeRepository.findByInscriptionId(i.getId()).stream().map(InscriptionUe::getUeId).collect(Collectors.toSet());
+            Map<UUID, Set<String>> dispenses = ueReconnues.dispenses(List.of(i.getId()));
             Map<UUID, Ue> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(i.getMaquetteId()).stream()
-                    .filter(ue -> (ue.getSemestre() + 1) / 2 == i.getNiveau() && (ue.getNature() != NatureUe.OPTIONNELLE || choisies.contains(ue.getId())))
+                    .filter(ue -> (ue.getSemestre() + 1) / 2 == i.getNiveau() && (ue.getNature() != NatureUe.OPTIONNELLE || choisies.contains(ue.getId()))
+                            && !UeReconnues.dispense(dispenses, i.getId(), ue.getCode()))
                     .collect(Collectors.toMap(Ue::getId, Function.identity()));
             Map<String, List<EvaluationUniversitaire>> evaluations = evaluationRepository.findByAnneeIdOrderByDateAscIntituleAsc(i.getAnneeId()).stream()
                     .collect(Collectors.groupingBy(EvaluationUniversitaire::getEcCode));

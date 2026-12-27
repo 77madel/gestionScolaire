@@ -34,7 +34,7 @@ public enum Droit {
     MAQUETTES_VALIDER("Maquettes LMD", "Valider, renvoyer et archiver les maquettes", Defaut.PERSONNE,
             "POST /api/universite/maquettes/*/valider", "POST /api/universite/maquettes/*/retourner", "POST /api/universite/maquettes/*/archiver",
             "POST /api/universite/maquettes/*/regles"),
-    MAQUETTES_GERER("Maquettes LMD", "Composer les maquettes", Defaut.PEDAGOGIE, "POST|PUT|DELETE /api/universite/maquettes/**"),
+    MAQUETTES_GERER("Maquettes LMD", "Composer les maquettes", Defaut.PEDAGOGIE, "POST|PUT|DELETE /api/universite/maquettes/**", "PUT /api/universite/syllabus/*"),
 
     INSCRIPTIONS_VOIR("Inscriptions", "Voir les inscriptions", Defaut.LES_DEUX,
             "GET /api/universite/inscriptions/**", "GET /api/universite/reinscriptions/**", "GET /api/universite/imports/**",
@@ -42,7 +42,7 @@ public enum Droit {
     CARTES_VOIR("Inscriptions", "Voir les cartes d'étudiant", Defaut.LES_DEUX, "GET /api/universite/cartes/**"),
     DEPARTS_VOIR("Inscriptions", "Voir les sorties et les suspensions", Defaut.LES_DEUX, "GET /api/universite/departs/**"),
     INSCRIPTIONS_DEROGER("Inscriptions", "Accorder une dérogation, annuler une inscription ou un import", Defaut.PERSONNE,
-            "POST /api/universite/inscriptions/*/derogation", "POST /api/universite/inscriptions/*/annuler", "POST /api/universite/imports/*/annuler"),
+            "POST /api/universite/inscriptions/*/derogation", "POST /api/universite/inscriptions/*/prerequis", "POST /api/universite/inscriptions/*/annuler", "POST /api/universite/imports/*/annuler"),
 
     ADMISSIONS_VOIR("Admissions", "Voir les candidatures", Defaut.LES_DEUX, "GET /api/universite/campagnes/**", "GET /api/universite/candidatures/**"),
     ADMISSIONS_DECIDER("Admissions", "Décider des candidatures", Defaut.PEDAGOGIE, List.of(ADMISSIONS_VOIR), "POST /api/universite/candidatures/*/decision"),
@@ -139,8 +139,9 @@ public enum Droit {
     DIPLOMES_ANNULER("Jurys et diplômes", "Annuler un document officiel", Defaut.PERSONNE, List.of(DIPLOMES_VOIR), "POST /api/universite/diplomes/documents/*/annuler"),
     DIPLOMES_EDITER("Jurys et diplômes", "Éditer et remettre attestations et diplômes", Defaut.SCOLARITE, List.of(DIPLOMES_VOIR),
             "POST /api/universite/diplomes/documents/**", "PUT /api/universite/diplomes/quitus"),
-    SEMESTRES_RECONNAITRE("Jurys et diplômes", "Reconnaître un semestre acquis ailleurs", Defaut.PEDAGOGIE, List.of(DIPLOMES_VOIR),
-            "POST|DELETE /api/universite/diplomes/semestres-reconnus/**", "PUT /api/universite/diplomes/formations/*/competences"),
+    SEMESTRES_RECONNAITRE("Jurys et diplômes", "Reconnaître un semestre ou des UE acquis ailleurs", Defaut.PEDAGOGIE, List.of(DIPLOMES_VOIR, INSCRIPTIONS_VOIR),
+            "POST|DELETE /api/universite/diplomes/semestres-reconnus/**", "PUT /api/universite/diplomes/formations/*/competences",
+            "POST|DELETE /api/universite/equivalences/**"),
 
     ANNONCES_PUBLIER("Messages", "Publier des annonces", Defaut.LES_DEUX, "GET|POST /api/universite/annonces/**"),
     MESSAGES_VOIR("Messages", "Voir les messages envoyés et les renvoyer", Defaut.SCOLARITE, "GET|POST /api/universite/messages/**"),

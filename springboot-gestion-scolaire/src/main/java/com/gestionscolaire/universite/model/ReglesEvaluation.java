@@ -75,4 +75,8 @@ public class ReglesEvaluation {
     /** Crédits qui peuvent manquer à un étudiant admis à passer quand même (RG-EVA-10). 0 : aucun passage avec dette. */
     @Column(name = "credits_dette_max", nullable = false)
     private int creditsDetteMax;
+
+    /** Un prérequis non acquis bloque l'inscription ; sinon, il est seulement signalé (EF-MAQ-05). */
+    @Column(name = "prerequis_bloquants", nullable = false)
+    private boolean prerequisBloquants;
 }

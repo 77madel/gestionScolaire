@@ -54,6 +54,7 @@ public class MonPlanningService {
     private final EleveRepository eleveRepository;
     private final EnseignantRepository enseignantRepository;
     private final SituationService situationService;
+    private final UeReconnues ueReconnues;
     private final PlanningService planningService;
     private final VueSeances vue;
     private final ContexteUniversite contexte;
@@ -88,7 +89,7 @@ public class MonPlanningService {
                 .flatMap(i -> seances(i, debut, fin).stream()).sorted(Comparator.comparing(Seance::getDebut)).toList();
     }
 
-    /** Séances des groupes de l'étudiant, sans celles d'une UE optionnelle qu'il n'a pas choisie. */
+    /** Séances des groupes de l'étudiant, sans celles d'une UE optionnelle qu'il n'a pas choisie, ou d'une UE qui lui est reconnue. */
     private List<Seance> seances(InscriptionUniversitaire inscription, LocalDateTime debut, LocalDateTime fin) {
         List<UUID> groupes = membreRepository.findByInscriptionId(inscription.getId()).stream().map(GroupeMembre::getGroupeId).toList();
         List<Seance> seances = seanceRepository.findAllById(seanceGroupeRepository.findByGroupeIdIn(groupes).stream()
@@ -98,8 +99,9 @@ public class MonPlanningService {
                 .collect(Collectors.toMap(Ec::getId, Ec::getUeId));
         Set<String> choisies = ueRepository.findAllById(inscriptionUeRepository.findByInscriptionId(inscription.getId()).stream()
                 .map(InscriptionUe::getUeId).toList()).stream().map(Ue::getCode).collect(Collectors.toSet());
+        Map<UUID, Set<String>> dispenses = ueReconnues.dispenses(List.of(inscription.getId()));
         Set<UUID> nonSuivies = ueRepository.findAllById(ues.values()).stream()
-                .filter(ue -> ue.getNature() == NatureUe.OPTIONNELLE && !choisies.contains(ue.getCode())).map(Ue::getId).collect(Collectors.toSet());
+                .filter(ue -> ue.getNature() == NatureUe.OPTIONNELLE && !choisies.contains(ue.getCode()) || UeReconnues.dispense(dispenses, inscription.getId(), ue.getCode())).map(Ue::getId).collect(Collectors.toSet());
         return seances.stream().filter(s -> !nonSuivies.contains(ues.get(s.getEcId()))).toList();
     }
 }

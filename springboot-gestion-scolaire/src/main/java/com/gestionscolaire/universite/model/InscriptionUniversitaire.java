@@ -76,6 +76,16 @@ public class InscriptionUniversitaire extends EntiteEtablissement {
     @Column(name = "derogation_par_id")
     private UUID derogationParId;
 
+    /** Autorisation de suivre une UE sans l'un de ses prérequis. */
+    @Column(name = "prerequis_motif", length = 500)
+    private String prerequisMotif;
+
+    @Column(name = "prerequis_le")
+    private LocalDateTime prerequisLe;
+
+    @Column(name = "prerequis_par_id")
+    private UUID prerequisParId;
+
     @Column(name = "validee_par_id")
     private UUID valideeParId;
 

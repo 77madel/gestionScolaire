@@ -53,6 +53,7 @@ public class ArchiveService {
             "SELECT fichier FROM univ_piece_etudiant WHERE eleve_id = :id",
             "SELECT p.fichier FROM univ_candidature_piece p JOIN univ_candidature c ON c.id = p.candidature_id WHERE c.eleve_id = :id",
             "SELECT fichier FROM univ_sanction WHERE eleve_id = :id",
+            "SELECT q.fichier FROM univ_equivalence q JOIN univ_inscription i ON i.id = q.inscription_id WHERE i.eleve_id = :id",
             "SELECT fichier FROM univ_justificatif WHERE eleve_id = :id",
             "SELECT fichier FROM univ_demande WHERE eleve_id = :id",
             "SELECT reponse_fichier FROM univ_demande WHERE eleve_id = :id");
@@ -66,6 +67,7 @@ public class ArchiveService {
             "DELETE FROM univ_modification_identite WHERE eleve_id = :id AND champ IN ('ADRESSE', 'TELEPHONE', 'EMAIL')",
             "DELETE FROM univ_sanction WHERE eleve_id = :id",
             "DELETE FROM univ_message WHERE eleve_id = :id",
+            "UPDATE univ_equivalence SET fichier = NULL, nom_fichier = NULL, commentaire = NULL WHERE inscription_id IN (SELECT id FROM univ_inscription WHERE eleve_id = :id)",
             "UPDATE univ_justificatif SET motif = '" + EFFACE.replace("'", "''") + "', fichier = NULL, nom_fichier = NULL, decision_motif = NULL WHERE eleve_id = :id",
             "UPDATE univ_demande_avis SET commentaire = NULL WHERE demande_id IN (SELECT id FROM univ_demande WHERE eleve_id = :id)",
             "UPDATE univ_demande SET message = '" + EFFACE.replace("'", "''") + "', fichier = NULL, nom_fichier = NULL, reponse = NULL, reponse_fichier = NULL, reponse_nom = NULL WHERE eleve_id = :id");

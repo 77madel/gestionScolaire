@@ -49,7 +49,9 @@ public final class EvaluationDtos {
             @NotNull NoteRetenue noteRetenue,
             @NotNull Arrondi arrondi,
             /** Absent : 0, aucun passage avec dette. */
-            @Min(0) @Max(120) int creditsDetteMax) {
+            @Min(0) @Max(120) int creditsDetteMax,
+            /** Absent : un prérequis manquant est seulement signalé. */
+            boolean prerequisBloquants) {
     }
 
     public record ReglageEvaluationDto(@NotNull @Valid ReglesEvaluationDto regles,

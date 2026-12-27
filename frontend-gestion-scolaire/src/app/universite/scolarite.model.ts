@@ -244,7 +244,23 @@ export interface UeSuivieDto {
   obligatoire: boolean;
   groupeOption: string | null;
   suivie: boolean;
+  /** Une décision la lui reconnaît : il ne la suit pas. */
+  reconnue: boolean;
+  prerequis: PrerequisManquantDto[];
 }
+
+export interface PrerequisManquantDto {
+  code: string;
+  intitule: string;
+  semestre: number;
+  etat: 'NON_ACQUISE' | 'INCONNUE' | 'EN_COURS';
+}
+
+export const PREREQUIS: Record<PrerequisManquantDto['etat'], { libelle: string; badge: string }> = {
+  NON_ACQUISE: { libelle: 'Prérequis non acquis', badge: 'badge-statut badge-statut--rouge' },
+  INCONNUE: { libelle: 'Prérequis à vérifier', badge: 'badge-statut badge-statut--orange' },
+  EN_COURS: { libelle: 'Prérequis suivi cette année', badge: 'badge-statut badge-statut--gris' },
+};
 
 export interface SemestreSuiviDto {
   numero: number;
@@ -281,6 +297,11 @@ export interface InscriptionDto extends InscriptionResumeDto {
   semestres: SemestreSuiviDto[];
   groupes: GroupeDto[];
   nationalite: string | null;
+  prerequisBloquants: boolean;
+  /** Autorisation de suivre des UE sans leurs prérequis. */
+  prerequisMotif: string | null;
+  prerequisLe: string | null;
+  prerequisPar: string | null;
 }
 
 export type Etiquette = { libelle: string; badge: string };

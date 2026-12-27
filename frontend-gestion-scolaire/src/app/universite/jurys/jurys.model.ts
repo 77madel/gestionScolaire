@@ -148,12 +148,13 @@ export const DECISIONS: Record<DecisionJury, { libelle: string; badge: string }>
 export const UES_JUGEES: Record<EtatUe, string> = {
   VALIDEE: 'validée',
   COMPENSEE: 'compensée',
+  RECONNUE: 'déjà acquise',
   NON_VALIDEE: 'non validée',
   INCOMPLETE: 'notes en attente',
 };
 
 export function acquise(ue: ResultatUeDto): boolean {
-  return ue.etat === 'VALIDEE' || ue.etat === 'COMPENSEE';
+  return ue.etat === 'VALIDEE' || ue.etat === 'COMPENSEE' || ue.etat === 'RECONNUE';
 }
 
 /** UE manquées de peu : à un point ou moins de la moyenne demandée (EF-JUR-03). */
