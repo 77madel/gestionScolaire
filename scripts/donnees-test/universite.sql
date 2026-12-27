@@ -44,7 +44,7 @@ BEGIN
                 OR adresse <<= '172.16.0.0/12' OR adresse <<= '192.168.0.0/16') THEN
         RAISE EXCEPTION 'Cette base est en ligne : les données de test ne vont que dans une base locale. Rien n''a été modifié.';
     END IF;
-    IF to_regclass('univ_etat_vacation') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
+    IF to_regclass('univ_enquete') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_utilisateur_role' AND pg_get_constraintdef(oid) LIKE '%BIBLIOTHECAIRE%') THEN
         RAISE EXCEPTION 'Les tables ou les rôles de l''espace université manquent dans cette base : démarrez DoniSo une fois sur cette base, puis relancez. Rien n''a été modifié.';
     END IF;
 
@@ -649,6 +649,27 @@ BEGIN
     FROM univ_etat_vacation v JOIN d_seance s ON s.enseignant = v.enseignant_id JOIN univ_heure_validee h ON h.seance_id = s.id AND h.approuvee_le IS NOT NULL JOIN univ_contrat c ON c.enseignant_id = v.enseignant_id
          CROSS JOIN LATERAL (SELECT CASE WHEN s.prof = 3 THEN 5000 WHEN left(s.code, 2) = 'CM' THEN 7500 ELSE 6000 END AS taux) p
     WHERE v.etablissement_id = univ AND s.debut < jour - 10;
+    -- 20. Avis des étudiants : une enquête terminée, dont un niveau n'a pas assez de réponses, et une enquête ouverte. ----
+    CREATE TEMP TABLE d_enquete (rang int, id uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
+    INSERT INTO d_enquete (rang) VALUES (1), (2);
+    INSERT INTO univ_reglage_enquete (etablissement_id, questions, minimum, commentaires)
+    VALUES (univ, concat_ws(E'\n', 'Les objectifs du cours ont été présentés clairement.', 'Les explications sont claires.', 'Les documents et les exemples aident à comprendre.', 'Les séances ont lieu aux heures prévues.',
+                             'Dans l''ensemble, je suis satisfait de cet enseignement.'), 5, true);
+    INSERT INTO univ_enquete (id, etablissement_id, annee_id, titre, formation_id, semestre, debut, fin, questions, minimum, commentaires, annoncee_le, rappelee_le, conclue_le, cree_le)
+    SELECT e.id, univ, annee, x.titre, CASE e.rang WHEN 1 THEN (SELECT id FROM d_formation WHERE code = 'L-INFO') END, parite, jour + x.debut, jour + x.fin, reg.questions, reg.minimum, reg.commentaires,
+           (jour + x.debut) + time '07:45', CASE e.rang WHEN 1 THEN (jour + x.fin - 1) + time '07:45' END, CASE e.rang WHEN 1 THEN (jour + x.fin + 1) + time '07:45' END, (jour + x.debut) + time '07:00'
+    FROM d_enquete e JOIN (VALUES (1, 'Avis sur les premières semaines', -18, -6), (2, 'Avis sur les cours du semestre', -2, 10)) AS x (rang, titre, debut, fin) USING (rang)
+         JOIN univ_reglage_enquete reg ON reg.etablissement_id = univ;
+    CREATE TEMP TABLE d_avis ON COMMIT DROP AS
+    SELECT DISTINCT q.rang AS enquete, q.id AS enquete_id, ec.code, m.enseignant, m.prof, e.num, e.inscription
+    FROM d_enquete q CROSS JOIN d_modele m JOIN univ_ec ec ON ec.id = m.ec JOIN univ_groupe_membre g ON g.groupe_id = m.groupe JOIN d_etudiant e ON e.inscription = g.inscription_id
+    WHERE m.formation = 'L-INFO' AND e.num > 3 AND CASE WHEN q.rang = 2 THEN m.niveau = 1 AND e.num % 2 = 0 WHEN m.niveau = 1 THEN e.num % 5 <> 0 ELSE e.num % 4 = 1 END;
+    INSERT INTO univ_enquete_participation (etablissement_id, enquete_id, ec_code, enseignant_id, inscription_id) SELECT univ, enquete_id, code, enseignant, inscription FROM d_avis WHERE enquete = 2;
+    INSERT INTO univ_enquete_compte (etablissement_id, enquete_id, ec_code, enseignant_id, question, note, nombre)
+    SELECT univ, enquete_id, code, enseignant, q, least(5, 2 + (num * 7 + q * 3 + prof) % 4 + CASE prof % 3 WHEN 1 THEN 1 ELSE 0 END), count(*) FROM d_avis CROSS JOIN generate_series(0, 4) AS q GROUP BY 2, 3, 4, 5, 6;
+    INSERT INTO univ_enquete_commentaire (etablissement_id, enquete_id, ec_code, enseignant_id, texte)
+    SELECT univ, a.enquete_id, a.code, a.enseignant, x.texte FROM (SELECT DISTINCT enquete_id, code, enseignant, prof FROM d_avis WHERE enquete = 1) a
+         JOIN (VALUES (1, 'Les exemples au tableau aident beaucoup.'), (1, 'Il faudrait plus d''exercices corrigés.'), (2, 'Le cours va un peu vite.')) AS x (prof, texte) USING (prof);
 END
 $demo$;
 
@@ -661,5 +682,6 @@ SELECT 'Université de démonstration créée : ' || (SELECT count(*) FROM univ_
        || (SELECT count(*) FROM univ_support WHERE etablissement_id = e.id) || ' documents de cours, ' || (SELECT count(*) FROM univ_cahier_texte WHERE etablissement_id = e.id) || ' pages de cahier de textes, '
        || (SELECT count(*) FROM univ_devoir WHERE etablissement_id = e.id) || ' devoirs, '
        || (SELECT count(*) FROM univ_contrat WHERE etablissement_id = e.id) || ' contrats, ' || (SELECT count(*) FROM univ_heure_validee WHERE etablissement_id = e.id) || ' heures contrôlées, '
-       || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation.' AS resultat
+       || (SELECT count(*) FROM univ_etat_vacation WHERE etablissement_id = e.id) || ' états de vacation, '
+       || (SELECT count(*) FROM univ_enquete WHERE etablissement_id = e.id) || ' enquêtes.' AS resultat
 FROM etablissement e WHERE e.id = 'dddd0000-0000-0000-0000-00000000de30';

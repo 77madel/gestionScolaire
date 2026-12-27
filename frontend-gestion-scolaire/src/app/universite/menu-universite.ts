@@ -10,6 +10,7 @@ function lien(path: string, title: string, icon: string): RouteInfo {
 }
 
 const COURS = '/universite/cours';
+const AVIS = '/universite/avis';
 const ETATS_VACATION = '/universite/etats-vacation';
 
 /**
@@ -45,6 +46,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/affectations', 'Affectations et volumes', 'link'),
   lien('/universite/vacations', 'Service et contrats', 'folder'),
   lien('/universite/heures', 'Contrôle des heures', 'check-circle'),
+  lien(AVIS, 'Avis des étudiants', 'thumbs-up'),
   lien('/ecole/salles', 'Salles', 'map-pin'),
   lien('/universite/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/universite/jours-feries', 'Jours fériés, indisponibilités', 'sun'),
@@ -74,9 +76,9 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/ecole/vitrine', 'Site vitrine', 'globe'),
 ];
 
-/** La scolarité ne suit pas le contenu des cours : c'est le responsable pédagogique, qui ne voit pas les paiements des enseignants. */
+/** La scolarité ne suit ni le contenu des cours ni les avis des étudiants : c'est le responsable pédagogique, qui ne voit pas les paiements des enseignants. */
 export function menuUniversite(role: Role): RouteInfo[] {
-  return MENU_UNIVERSITE.filter((m) => (m.path !== COURS || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
+  return MENU_UNIVERSITE.filter((m) => ((m.path !== COURS && m.path !== AVIS) || role !== Role.SECRETARIAT) && (m.path !== ETATS_VACATION || role !== Role.RESPONSABLE_PEDAGOGIQUE));
 }
 
 /** Menus de l'enseignant et de l'étudiant d'une université : sans les écrans de l'école qui n'y ont pas de données. */
@@ -86,6 +88,7 @@ export const MENU_ENSEIGNANT_UNIVERSITE: RouteInfo[] = [
   lien(COURS, 'Mes cours', 'folder'),
   lien('/ecole/appel', 'Appel', 'check-square'),
   lien('/espace-enseignant/heures', 'Mes heures', 'check-circle'),
+  lien('/espace-enseignant/avis', 'Avis des étudiants', 'thumbs-up'),
   lien('/ecole/evaluations', 'Évaluations et notes', 'edit-3'),
   lien('/universite/jurys', 'Jurys', 'award'),
   lien('/universite/memoires', 'Mémoires et soutenances', 'book-open'),
@@ -97,6 +100,7 @@ export const MENU_ETUDIANT: RouteInfo[] = [
   lien('/espace-eleve/dossier', 'Dossier', 'user'),
   lien('/espace-eleve/emploi-du-temps', 'Emploi du temps', 'clock'),
   lien('/espace-eleve/cours', 'Mes cours', 'folder'),
+  lien('/espace-eleve/avis', 'Mon avis sur les cours', 'thumbs-up'),
   lien('/espace-eleve/absences', 'Absences', 'calendar'),
   lien('/espace-eleve/bulletins', 'Évaluations et résultats', 'edit-3'),
   lien('/espace-eleve/paiements', 'Paiements', 'dollar-sign'),

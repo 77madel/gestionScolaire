@@ -57,6 +57,11 @@ import { StagesComponent } from './stages/stages.component';
 import { MaquetteListComponent } from './maquettes/maquette-list.component';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 import { AccueilEnseignantComponent } from './accueil-enseignant/accueil-enseignant.component';
+import { AvisRecusComponent } from './avis/avis-recus.component';
+import { EnqueteDetailComponent } from './avis/enquete-detail.component';
+import { EnquetesComponent } from './avis/enquetes.component';
+import { MesAvisComponent } from './avis/mes-avis.component';
+import { ReglageEnquetesComponent } from './avis/reglage-enquetes.component';
 import { DevoirDetailComponent } from './cours/devoir-detail.component';
 import { EspaceCoursComponent } from './cours/espace-cours.component';
 import { ListeCoursComponent } from './cours/liste-cours.component';
@@ -80,6 +85,8 @@ export const TABLEAU_DE_BORD_UNIVERSITE_ROUTE: Route[] = [
 export const ACCUEIL_ENSEIGNANT_ROUTE: Route[] = [{ path: '', component: AccueilEnseignantComponent }];
 
 export const MES_HEURES_ROUTE: Route[] = [{ path: '', component: MesHeuresComponent }];
+export const AVIS_RECUS_ROUTE: Route[] = [{ path: '', component: AvisRecusComponent }];
+export const MES_AVIS_ROUTE: Route[] = [{ path: '', component: MesAvisComponent }];
 
 /** Emploi du temps de l'étudiant et de l'enseignant d'une université, aux mêmes adresses que l'école. */
 export const MON_PLANNING_ROUTE: Route[] = [{ path: '', component: MonPlanningComponent }];
@@ -163,6 +170,9 @@ export const UNIVERSITE_ROUTE: Route[] = [
   { path: 'etats-vacation', component: EtatsVacationComponent },
   { path: 'etats-vacation/:id', component: EtatVacationDetailComponent },
   { path: 'reglages-vacations', component: ReglageVacationsComponent },
+  { path: 'avis', component: EnquetesComponent },
+  { path: 'avis/reglage', component: ReglageEnquetesComponent },
+  { path: 'avis/:id', component: EnqueteDetailComponent },
   { path: 'jours-feries', component: ContraintesComponent },
   { path: 'assiduite', component: AssiduiteComponent },
   { path: 'justificatifs', component: JustificatifsComponent },

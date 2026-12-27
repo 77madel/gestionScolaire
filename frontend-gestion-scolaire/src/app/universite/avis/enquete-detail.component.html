@@ -1,0 +1,49 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ resultats?.enquete?.titre ?? 'Enquête' }}</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/avis">Avis des étudiants</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (resultats; as r) {
+      <div class="carte-arrondie mb-3">
+        <p class="mb-2"><span [class]="etats[r.enquete.etat].badge">{{ etats[r.enquete.etat].libelle }}</span>&ngsp;<span>{{ portee(r.enquete) }}, du {{ r.enquete.debut | date: 'dd/MM/yyyy' }} au {{ r.enquete.fin | date: 'dd/MM/yyyy' }}.</span></p>
+        @if (r.enquete.etat !== 'A_VENIR') { <p class="mb-2"><strong>{{ total('reponses') }}</strong> avis reçus sur {{ total('attendues') }} attendus.</p> }
+        @if (r.enquete.etat !== 'TERMINEE') {
+          <p class="text-muted">Les résultats s'affichent quand l'enquête est terminée.</p>
+          <form #f="ngForm" class="d-flex flex-wrap align-items-center gap-2" (ngSubmit)="changerFin(r.enquete)">
+            <label class="mb-0" for="nouvelleFin">Dernier jour</label>
+            <input id="nouvelleFin" name="nouvelleFin" type="date" class="form-control w-auto" [(ngModel)]="nouvelleFin" required [min]="finMin(r.enquete)" [max]="finMax(r.enquete)">
+            <button type="submit" class="btn-pill btn-pill--contour" [disabled]="f.invalid || envoi || nouvelleFin === r.enquete.fin">Changer</button>
+            @if (r.enquete.etat === 'OUVERTE') { <button type="button" class="btn-pill btn-pill--contour" (click)="arreter(r.enquete)">Terminer maintenant</button> }
+            @if (r.enquete.supprimable) { <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(r.enquete)">Supprimer</button> }
+          </form>
+        } @else {
+          <p class="text-muted mb-0">Les réponses sont anonymes. Un cours qui a moins de {{ r.enquete.minimum }} réponses n'affiche pas son résultat.</p>
+          @if (r.enquete.supprimable) { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="supprimer(r.enquete)">Supprimer</button> }
+        }
+      </div>
+
+      @if (r.enquete.etat !== 'A_VENIR') {
+        <div class="carte-arrondie">
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0">
+              <thead><tr><th>Cours</th><th>Enseignant</th><th>Réponses</th><th>Moyenne sur 5</th><th></th></tr></thead>
+              <tbody>
+                @for (c of r.cours; track cle(c)) {
+                  <tr>
+                    <td>{{ c.ecIntitule }}<br><small class="text-muted">{{ c.ecCode }}</small></td><td>{{ c.enseignant }}</td><td>{{ c.reponses }} sur {{ c.attendues }}</td>
+                    <td>@if (c.moyenne !== null) { <strong>{{ c.moyenne | number: '1.1-2' }}</strong> } @else { <small class="text-muted">{{ r.enquete.etat === 'TERMINEE' ? 'Pas assez de réponses' : 'Après la fin' }}</small> }</td>
+                    <td class="text-end">@if (c.questions) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvert = ouvert === cle(c) ? '' : cle(c)">{{ ouvert === cle(c) ? 'Fermer' : 'Détail' }}</button> }</td>
+                  </tr>
+                  @if (ouvert === cle(c)) { <tr><td colspan="5"><app-resultat-cours [cours]="c" [moderation]="scolarite.estDirection" (retirer)="retirer($event)"></app-resultat-cours></td></tr> }
+                } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun cours à évaluer : vérifiez que des enseignants sont affectés aux groupes et que les étudiants y sont inscrits.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

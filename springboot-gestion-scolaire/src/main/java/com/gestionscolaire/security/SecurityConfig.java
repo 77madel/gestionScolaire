@@ -275,6 +275,11 @@ public class SecurityConfig {
                 // Cours : l'enseignant les tient, le responsable et la direction les lisent. EspaceCours limite chacun, étudiant compris, à ses cours.
                 .requestMatchers("/api/universite/mes-cours/**").hasRole("ELEVE")
                 .requestMatchers("/api/universite/mon-accueil").hasRole(ENSEIGNANT)
+                .requestMatchers("/api/universite/mes-avis/**").hasRole("ELEVE")
+                .requestMatchers("/api/universite/avis-recus").hasRole(ENSEIGNANT)
+                .requestMatchers(HttpMethod.PUT, "/api/universite/enquetes/reglage").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/universite/enquetes/commentaires/*").hasRole(ADMIN)
+                .requestMatchers("/api/universite/enquetes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/mes-heures/**").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/vacations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/vacations/taux", "/api/universite/vacations/heures/approuver", "/api/universite/vacations/etats/*/annuler").hasRole(ADMIN)
