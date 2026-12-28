@@ -9,6 +9,7 @@ import {
   CaisseDto,
   EcheanceSaisieDto,
   EncaissementsDto,
+  CanalReleve,
   ImportMobileDto,
   MaCaisseDto,
   MonCompteDto,
@@ -121,24 +122,24 @@ export class FinancesService {
     this.telecharger(`${this.base}/caisses/${caisse.id}/pdf`, `caisse-${caisse.jour}.pdf`);
   }
 
-  // --- Paiements mobiles ---
+  // --- Paiements mobiles et bancaires ---
 
-  rapprochement(): Observable<RapprochementDto> {
-    return this.http.get<RapprochementDto>(`${this.base}/mobiles`);
+  rapprochement(canal: CanalReleve): Observable<RapprochementDto> {
+    return this.http.get<RapprochementDto>(`${this.base}/mobiles`, { params: { canal } });
   }
 
-  importerMobiles(fichier: File): Observable<ImportMobileDto> {
+  importerReleve(canal: CanalReleve, fichier: File): Observable<ImportMobileDto> {
     const corps = new FormData();
     corps.append('fichier', fichier);
-    return this.http.post<ImportMobileDto>(`${this.base}/mobiles`, corps);
+    return this.http.post<ImportMobileDto>(`${this.base}/mobiles`, corps, { params: { canal } });
   }
 
   attribuer(id: string, matricule: string): Observable<RapprochementDto> {
     return this.http.post<RapprochementDto>(`${this.base}/mobiles/${id}/attribuer`, { matricule });
   }
 
-  attribuerReconnus(): Observable<RapprochementDto> {
-    return this.http.post<RapprochementDto>(`${this.base}/mobiles/attribuer`, null);
+  attribuerReconnus(canal: CanalReleve): Observable<RapprochementDto> {
+    return this.http.post<RapprochementDto>(`${this.base}/mobiles/attribuer`, null, { params: { canal } });
   }
 
   ecarter(id: string, motif: string): Observable<RapprochementDto> {
@@ -149,8 +150,8 @@ export class FinancesService {
     return this.http.post<RapprochementDto>(`${this.base}/mobiles/${id}/reprendre`, null);
   }
 
-  telechargerModeleMobile(): void {
-    this.telecharger(`${this.base}/mobiles/modele`, 'modele-releve-mobile.xlsx');
+  telechargerModeleReleve(canal: CanalReleve): void {
+    this.telecharger(`${this.base}/mobiles/modele?canal=${canal}`, `modele-releve-${canal.toLowerCase()}.xlsx`);
   }
 
   // --- Situation, relances et export ---

@@ -356,7 +356,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/finances/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/evaluations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/reglage/exemple").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
-                .requestMatchers("/api/universite/evaluations/mes-cours").hasRole(ENSEIGNANT)
+                .requestMatchers("/api/universite/evaluations/mes-cours", "/api/universite/evaluations/mes-secondes-corrections/**").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/verrouiller", "/api/universite/evaluations/cours/*/*/renvoyer",
                         "/api/universite/evaluations/corrections/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/relancer").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)

@@ -30,6 +30,8 @@ import { MesAbsencesComponent } from './presences/mes-absences.component';
 import { ReglageEvaluationComponent } from './evaluations/reglage-evaluation.component';
 import { CoursNotesComponent } from './evaluations/cours-notes.component';
 import { CoursDetailComponent } from './evaluations/cours-detail.component';
+import { DoubleCorrectionComponent } from './evaluations/double-correction.component';
+import { SecondeFeuilleComponent } from './evaluations/seconde-feuille.component';
 import { FeuilleNotesComponent } from './evaluations/feuille-notes.component';
 import { ExamensComponent } from './examens/examens.component';
 import { CorrectionsNotesComponent } from './evaluations/corrections.component';
@@ -128,6 +130,8 @@ export const MES_ABSENCES_ROUTE: Route[] = [{ path: '', component: MesAbsencesCo
 export const NOTES_UNIVERSITE_ROUTE: Route[] = [
   { path: '', component: CoursNotesComponent },
   { path: 'notes/:id', component: FeuilleNotesComponent },
+  { path: 'double-correction/:id', component: DoubleCorrectionComponent },
+  { path: 'seconde-correction/:id', component: SecondeFeuilleComponent },
   { path: ':annee/:ec', component: CoursDetailComponent },
 ];
 

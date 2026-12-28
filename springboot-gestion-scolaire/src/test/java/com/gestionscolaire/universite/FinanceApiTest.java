@@ -358,6 +358,30 @@ class FinanceApiTest extends PlanningTestBase {
         assertThat(etat(lire(scolarite, post(FINANCES + "/mobiles/" + quatre + "/reprendre")), "OM-4")).isEqualTo("A_ATTRIBUER");
     }
 
+    @Test
+    void leReleveDeLaBanqueRetrouveLEtudiantDansLeMotifDuVirement() throws Exception {
+        verser(scolarite, 5000, "VIREMENT", "VIR 100", null, false, 201);
+        verser(scolarite, 7000, "CHEQUE", "CHQ-55", null, false, 201);
+        verser(scolarite, 3000, "MOBILE_MONEY", "OM-1", null, false, 201);
+        String jour = JOUR.toString();
+        byte[] releve = classeur(List.of("Référence", "Montant", "Date", "Libellé"), List.of("VIR100", "5 000", jour, "VIREMENT"),
+                List.of("VIR200", "10000", jour, "Frais scolarité p-0001 semestre 1"), List.of("VIR300", "-9000", jour, "Loyer"), List.of("VIR400", "2500", jour, "Don anonyme 2026"));
+        assertThat(importer(releve, "BANQUE").get("nouvelles").asInt()).isEqualTo(3);
+        assertThat(importer(releve, "BANQUE").get("dejaConnues").asInt()).isEqualTo(3);
+        String banque = FINANCES + "/mobiles?canal=BANQUE";
+        JsonNode etat = lire(scolarite, get(banque));
+        assertThat(etat(etat, "VIR100")).isEqualTo("RAPPROCHE");
+        assertThat(etat.at("/absents")).hasSize(1);
+        assertThat(etat.at("/absents/0/reference").asText()).isEqualTo("CHQ-55");
+        assertThat(lire(scolarite, get(FINANCES + "/mobiles")).get("lignes")).isEmpty();
+        JsonNode apres = lire(scolarite, post(FINANCES + "/mobiles/attribuer?canal=BANQUE"));
+        assertThat(etat(apres, "VIR200")).isEqualTo("RAPPROCHE");
+        assertThat(etat(apres, "VIR400")).isEqualTo("A_ATTRIBUER");
+        assertThat(jdbc.queryForObject("SELECT mode FROM univ_versement WHERE reference = 'VIR200'", String.class)).isEqualTo("VIREMENT");
+        assertThat(message(json(appeler(scolarite, post(FINANCES + "/mobiles/" + id(apres, "VIR200") + "/attribuer"), Map.of("matricule", "P-0001"))
+                .andExpect(status().isConflict())))).contains("déjà enregistré");
+    }
+
     // --- Relances (EF-FIN-11) ---
 
     private static Map<String, Object> avec(Map<String, Object> modele, String texte) {
@@ -521,8 +545,12 @@ class FinanceApiTest extends PlanningTestBase {
     }
 
     private JsonNode importer(byte[] classeur) throws Exception {
+        return importer(classeur, "MOBILE");
+    }
+
+    private JsonNode importer(byte[] classeur, String canal) throws Exception {
         return json(mockMvc.perform(multipart(FINANCES + "/mobiles").file(new MockMultipartFile("fichier", "releve.xlsx", "application/octet-stream", classeur))
-                .header("Authorization", scolarite)).andExpect(status().isOk()));
+                .param("canal", canal).header("Authorization", scolarite)).andExpect(status().isOk()));
     }
 
     @SafeVarargs

@@ -112,6 +112,11 @@ app:
     # propre (pool de connexions, cache Hibernate, revalidation Flyway) - redémarrage automatique
     # sous Docker/superviseur (restart: unless-stopped), manuel sinon (ex. mvn spring-boot:run).
     restart-after-restore: ${BACKUP_RESTART_AFTER_RESTORE:true}
+  surveillance:
+    # Alerte par e-mail si le disque est presque plein, ou si une sauvegarde a échoué ou manque (cf. SurveillanceService).
+    # Adresses séparées par des virgules ; vide : les super administrateurs.
+    emails: ${SURVEILLANCE_EMAILS:}
+    disque-libre-min-pourcent: ${SURVEILLANCE_DISQUE_LIBRE_MIN_POURCENT:10}
   securite:
     # Protection contre le brute force sur /api/auth/login (cf. TentativeConnexionListener) :
     # verrouillage temporaire après trop d'échecs successifs, remis à zéro dès une connexion réussie.

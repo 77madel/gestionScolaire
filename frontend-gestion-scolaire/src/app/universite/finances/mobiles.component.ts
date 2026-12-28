@@ -5,11 +5,11 @@ import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
 import { confirmer, demanderTexte, executer } from '../confirmation';
-import { ETATS_RAPPROCHEMENT, EtatRapprochement, ImportMobileDto, PaiementMobileDto, RapprochementDto } from './finances.model';
+import { CanalReleve, ETATS_RAPPROCHEMENT, EtatRapprochement, ImportMobileDto, PaiementMobileDto, RapprochementDto } from './finances.model';
 import { FinancesService } from './finances.service';
 import { SiDroitDirective } from '../droits/si-droit.directive';
 
-/** Compare le relevé Orange Money, Moov ou Wave aux reçus de l'université (EF-FIN-10). */
+/** Compare le relevé de l'opérateur mobile, ou celui de la banque, aux reçus de l'université (EF-FIN-10). */
 @Component({
   selector: 'app-paiements-mobiles',
   imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
@@ -20,6 +20,7 @@ export class MobilesComponent implements OnInit {
   donnees: RapprochementDto | null = null;
   rapport: ImportMobileDto | null = null;
   etat: EtatRapprochement | '' = '';
+  canal: CanalReleve = 'MOBILE';
   envoi = false;
   erreur = '';
   readonly etats = ETATS_RAPPROCHEMENT;
@@ -28,7 +29,15 @@ export class MobilesComponent implements OnInit {
   constructor(readonly finances: FinancesService) {}
 
   ngOnInit(): void {
-    this.finances.rapprochement().subscribe({ next: (d) => (this.donnees = d), error: (e: Error) => (this.erreur = e.message) });
+    this.finances.rapprochement(this.canal).subscribe({ next: (d) => (this.donnees = d), error: (e: Error) => (this.erreur = e.message) });
+  }
+
+  changerCanal(canal: CanalReleve): void {
+    this.canal = canal;
+    this.donnees = null;
+    this.rapport = null;
+    this.etat = '';
+    this.ngOnInit();
   }
 
   get lignes(): PaiementMobileDto[] {
@@ -51,10 +60,10 @@ export class MobilesComponent implements OnInit {
     this.rapport = null;
     this.envoi = true;
     executer(
-      this.finances.importerMobiles(fichier).pipe(
+      this.finances.importerReleve(this.canal, fichier).pipe(
         switchMap((rapport) => {
           this.rapport = rapport;
-          return this.finances.rapprochement();
+          return this.finances.rapprochement(this.canal);
         }),
         finalize(() => (this.envoi = false))
       ),
@@ -74,7 +83,7 @@ export class MobilesComponent implements OnInit {
   attribuerReconnus(): void {
     this.executer(
       confirmer(`Encaisser les ${this.reconnues.length} paiement(s) reconnus ?`, 'Encaisser', 'Un reçu est créé pour chacun, au compte du matricule indiqué.').pipe(
-        switchMap(() => this.finances.attribuerReconnus())
+        switchMap(() => this.finances.attribuerReconnus(this.canal))
       )
     );
   }

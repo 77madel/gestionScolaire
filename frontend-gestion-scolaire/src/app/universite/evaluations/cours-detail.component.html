@@ -86,6 +86,9 @@
                           <button type="button" class="btn-icone" title="Modifier" (click)="ouvrir(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
                           <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(e)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
                         }
+                        @if (e.doubleCorrection || (d.modifiable && s.etat.statut === 'SAISIE' && scolarite.peut('NOTES_SAISIR'))) {
+                          <a class="btn-pill me-1" [class.btn-pill--plein]="e.doubleCorrection" [class.btn-pill--contour]="!e.doubleCorrection" [routerLink]="['/ecole/evaluations/double-correction', e.id]">Double correction</a>
+                        }
                         @if (e.passee) { <a class="btn-pill btn-pill--contour" [routerLink]="['/ecole/evaluations/notes', e.id]">{{ d.peutSaisir && s.etat.statut === 'SAISIE' ? 'Saisir les notes' : 'Voir les notes' }}</a> }
                       </td>
                     </tr>

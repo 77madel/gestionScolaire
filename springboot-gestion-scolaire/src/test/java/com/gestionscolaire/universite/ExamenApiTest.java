@@ -160,7 +160,88 @@ class ExamenApiTest extends PlanningTestBase {
         assertThat(resultats().toString()).contains("13.8");
     }
 
+    @Test
+    void deuxCorrecteursNotentSansSeVoirPuisHarmonisent() throws Exception {
+        LocalDate jour = PASSE.plusDays(1);
+        String examen = epreuve(ec, "EXAMEN", jour);
+        String devoir = epreuve(ec, "DEVOIR", jour);
+        saisir(devoir, note(inscriptionAwa.toString(), 12, 0), note(inscriptionBah.toString(), 12, 0));
+        organiser(examen, jour, 8, 10, true, salle(petite, 40, diarra));
+        UUID sow = enseignant("Sow", compte("sow.planning"));
+        String second = jetonDe("sow.planning");
+        String chemin = API + "/evaluations/epreuves/" + examen;
+        String sien = API + "/evaluations/mes-secondes-corrections";
+
+        appeler(second, get(sien + "/" + examen), null).andExpect(status().isNotFound());
+        appeler(enseignant, put(chemin + "/double-correction"), Map.of("correcteurId", sow)).andExpect(status().isForbidden());
+        appeler(scolarite, put(chemin + "/double-correction"), Map.of("correcteurId", sow)).andExpect(status().isOk());
+        assertThat(lire(second, get(sien)).at("/0/copies").asInt()).isEqualTo(2);
+        appeler(enseignant, get(sien + "/" + examen), null).andExpect(status().isNotFound());
+        appeler(second, get(chemin + "/notes"), null).andExpect(status().isNotFound());
+
+        String awa = copie(examen, inscriptionAwa);
+        String refAwa = reference(feuille(examen), awa);
+        String refBah = reference(feuille(examen), copie(examen, inscriptionBah));
+        saisir(examen, note(refAwa, 10, 0));
+        // Le second correcteur ne lit ni les noms, ni la première note ; le premier attend d'avoir écrit la sienne.
+        assertThat(lire(second, get(sien + "/" + examen)).get("copies").toString()).contains(awa).doesNotContain("Diallo").doesNotContain("10");
+        assertThat(message(noterSecond(second, examen, refAwa, 25))).contains("entre 0 et 20");
+        noterSecond(second, examen, refAwa, 15).andExpect(status().isOk());
+        noterSecond(second, examen, refBah, 7).andExpect(status().isOk());
+        JsonNode bah = copieDouble(chemin, refBah);
+        assertThat(bah.get("seconde").isNull()).isTrue();
+        assertThat(bah.get("manque").asText()).contains("première note");
+        JsonNode a = copieDouble(chemin, refAwa);
+        assertThat(a.get("ecart").asDouble()).isEqualTo(5);
+        assertThat(a.get("ecartFort").asBoolean()).isTrue();
+        assertThat(a.get("moyenne").asDouble()).isEqualTo(12.5);
+
+        saisir(examen, note(refBah, 8, 0));
+        assertThat(copieDouble(chemin, refBah).get("ecartFort").asBoolean()).isFalse();
+        assertThat(message(controle("verrouiller"))).contains("double correction à finir pour 2");
+        assertThat(message(appeler(scolarite, put(chemin + "/double-correction"), Map.of("correcteurId", diarra)))).contains("déjà saisi");
+        appeler(second, post(chemin + "/harmonisation"), harmonisation(refAwa, 13)).andExpect(status().isNotFound());
+        appeler(enseignant, post(chemin + "/harmonisation"), harmonisation(refAwa, 13)).andExpect(status().isOk());
+        appeler(enseignant, post(chemin + "/harmonisation"), harmonisation(refBah, 7.5)).andExpect(status().isOk());
+        a = copieDouble(chemin, refAwa);
+        assertThat(a.get("premiere").asDouble()).isEqualTo(10);
+        assertThat(a.get("finale").asDouble()).isEqualTo(13);
+        assertThat(message(noterSecond(second, examen, refAwa, 16))).contains("déjà harmonisée");
+        // Une note reprise après coup demande une nouvelle harmonisation.
+        saisir(examen, note(refAwa, 14, 2));
+        assertThat(message(controle("verrouiller"))).contains("double correction à finir pour 1");
+        appeler(enseignant, post(chemin + "/harmonisation"), harmonisation(refAwa, 14.5)).andExpect(status().isOk());
+        controle("verrouiller").andExpect(status().isOk());
+        assertThat(jdbc.queryForList("SELECT valeur FROM univ_note WHERE evaluation_id = ?::uuid ORDER BY valeur", java.math.BigDecimal.class, examen).toString()).isEqualTo("[7.50, 14.50]");
+        assertThat(message(noterSecond(second, examen, refAwa, 16))).contains("transmises");
+    }
+
     // --- Aides ---
+
+    private UUID compte(String identifiant) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO utilisateur (id, etablissement_id, nom, prenom, login, mot_de_passe_hash, role, statut_actif, date_creation) SELECT ?, etablissement_id, 'Sow', 'Test', ?, mot_de_passe_hash, role, true, now() FROM utilisateur WHERE id = ?",
+                id, identifiant, compteKeita);
+        return id;
+    }
+
+    private static Map<String, Object> harmonisation(String reference, double valeur) {
+        return Map.of("notes", List.of(Map.of("reference", reference, "valeur", valeur)));
+    }
+
+    private ResultActions noterSecond(String jeton, String examen, String reference, double valeur) throws Exception {
+        return appeler(jeton, put(API + "/evaluations/mes-secondes-corrections/" + examen), harmonisation(reference, valeur));
+    }
+
+    private JsonNode copieDouble(String chemin, String reference) throws Exception {
+        for (JsonNode c : lire(enseignant, get(chemin + "/double-correction")).get("copies")) {
+            if (c.get("reference").asText().equals(reference)) {
+                return c;
+            }
+        }
+        throw new AssertionError("Copie absente");
+    }
+
 
     private String epreuve(UUID cours, String type, LocalDate date) throws Exception {
         String chemin = API + "/evaluations/cours/" + annee + "/" + cours + "/epreuves";

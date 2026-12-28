@@ -2,6 +2,7 @@ package com.gestionscolaire.universite.web;
 
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
+import com.gestionscolaire.universite.model.CanalReleve;
 import com.gestionscolaire.universite.model.TypeRemise;
 import com.gestionscolaire.universite.service.AdmissionService;
 import com.gestionscolaire.universite.service.CaisseService;
@@ -153,21 +154,21 @@ public class FinanceController {
         return pdf(caisses.etat(id));
     }
 
-    // --- Rapprochement mobile ---
+    // --- Rapprochement mobile et bancaire ---
 
     @GetMapping("/finances/mobiles")
-    public RapprochementDto rapprochement() {
-        return rapprochement.rapprocher();
+    public RapprochementDto rapprochement(@RequestParam(defaultValue = "MOBILE") CanalReleve canal) {
+        return rapprochement.rapprocher(canal);
     }
 
     @GetMapping("/finances/mobiles/modele")
-    public ResponseEntity<byte[]> modeleMobile() {
-        return Telechargement.reponse("modele-releve-mobile.xlsx", Telechargement.EXCEL, rapprochement.modele());
+    public ResponseEntity<byte[]> modeleReleve(@RequestParam(defaultValue = "MOBILE") CanalReleve canal) {
+        return Telechargement.reponse("modele-releve-" + canal.name().toLowerCase() + ".xlsx", Telechargement.EXCEL, rapprochement.modele(canal));
     }
 
     @PostMapping("/finances/mobiles")
-    public ImportMobileDto importerMobiles(@RequestParam MultipartFile fichier) {
-        return rapprochement.importer(fichier);
+    public ImportMobileDto importerReleve(@RequestParam MultipartFile fichier, @RequestParam(defaultValue = "MOBILE") CanalReleve canal) {
+        return rapprochement.importer(canal, fichier);
     }
 
     @PostMapping("/finances/mobiles/{id}/attribuer")
@@ -176,8 +177,8 @@ public class FinanceController {
     }
 
     @PostMapping("/finances/mobiles/attribuer")
-    public RapprochementDto attribuerReconnus() {
-        return rapprochement.attribuerReconnus();
+    public RapprochementDto attribuerReconnus(@RequestParam(defaultValue = "MOBILE") CanalReleve canal) {
+        return rapprochement.attribuerReconnus(canal);
     }
 
     @PostMapping("/finances/mobiles/{id}/ecarter")

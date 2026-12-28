@@ -30,6 +30,8 @@ export interface ReglageEvaluationDto {
   regles: ReglesEvaluationDto;
   delaiSaisieJours: number;
   saisieParPersonnel: boolean;
+  /** Points sur 20 au-delà desquels l'écart entre deux correcteurs est signalé. */
+  ecartCorrecteurs: number;
 }
 
 export interface CoursNotesDto {
@@ -66,6 +68,7 @@ export interface EpreuveDto {
   passee: boolean;
   remplies: number;
   etudiants: number;
+  doubleCorrection: boolean;
 }
 
 export interface EpreuveSaisie {
@@ -303,4 +306,57 @@ export function lireNote(texte: string, bareme: number): { valeur: number | null
   if (valeur < 0 || valeur > bareme) return { valeur: null, erreur: `Entre 0 et ${virgule(bareme)}.` };
   if (/\.\d{3,}$/.test(propre)) return { valeur: null, erreur: 'Deux chiffres au plus après la virgule.' };
   return { valeur, erreur: '' };
+}
+
+/** Une copie notée deux fois. Les deux notes n'arrivent que quand elles existent toutes les deux. */
+export interface CopieDoubleDto {
+  reference: string;
+  nom: string;
+  etat: EtatNote | null;
+  premiere: number | null;
+  seconde: number | null;
+  ecart: number | null;
+  ecartFort: boolean;
+  moyenne: number | null;
+  finale: number | null;
+  manque: string | null;
+}
+
+export interface DoubleCorrectionDto {
+  evaluationId: string;
+  anneeId: string;
+  ecId: string;
+  cours: string;
+  epreuve: string;
+  date: string;
+  bareme: number;
+  anonyme: boolean;
+  correcteurId: string | null;
+  correcteur: string | null;
+  enseignants: { id: string; nom: string; matricule: string }[];
+  ecartMax: number;
+  modifiable: boolean;
+  copies: CopieDoubleDto[];
+}
+
+export interface SecondeEpreuveDto {
+  evaluationId: string;
+  cours: string;
+  epreuve: string;
+  annee: string;
+  date: string;
+  bareme: number;
+  remplies: number;
+  copies: number;
+}
+
+export interface SecondeFeuilleDto {
+  epreuve: SecondeEpreuveDto;
+  raison: string | null;
+  copies: { reference: string; nom: string; valeur: number | null; harmonisee: boolean }[];
+}
+
+export interface NoteCopie {
+  reference: string;
+  valeur: number | null;
 }

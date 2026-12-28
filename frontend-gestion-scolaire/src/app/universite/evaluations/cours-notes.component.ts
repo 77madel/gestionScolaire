@@ -14,12 +14,13 @@ import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
 import { CoursNotesDto, STATUTS_CONTROLE } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
+import { SecondesCorrectionsComponent } from './secondes-corrections.component';
 import { NotesLocalesService } from './notes-locales.service';
 
 /** Cours de l'enseignant connecté ; pour le personnel, avancement de la saisie d'un semestre (EF-EVA-11). */
 @Component({
   selector: 'app-cours-notes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent, SecondesCorrectionsComponent],
   templateUrl: './cours-notes.component.html',
   styleUrls: ['../universite.scss'],
 })

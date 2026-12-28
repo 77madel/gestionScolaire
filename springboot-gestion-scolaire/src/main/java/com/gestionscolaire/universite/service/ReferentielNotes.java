@@ -20,6 +20,7 @@ import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.Maquette;
 import com.gestionscolaire.universite.model.NatureUe;
 import com.gestionscolaire.universite.model.ReglesEvaluation;
+import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.model.StatutMaquette;
 import com.gestionscolaire.universite.model.Ue;
@@ -239,7 +240,7 @@ class ReferentielNotes {
         return cours.affectations().stream().filter(a -> a.getEnseignantId().equals(enseignantId)).toList();
     }
 
-    private UUID enseignantConnecte() {
+    UUID enseignantConnecte() {
         UUID utilisateurId = contexte.utilisateurId();
         return utilisateurId == null ? null : enseignantRepository.findByUtilisateurId(utilisateurId).map(Enseignant::getId).orElse(null);
     }
@@ -248,6 +249,10 @@ class ReferentielNotes {
     ControleNotes controle(Cours cours, int session) {
         return controleRepository.findByAnneeIdAndEcCodeAndSession(cours.annee().getId(), cours.code(), session)
                 .orElseGet(() -> ControleNotes.builder().anneeId(cours.annee().getId()).ecCode(cours.code()).session(session).build());
+    }
+
+    boolean saisieOuverte(Cours cours, int session) {
+        return controle(cours, session).getStatut() == StatutControle.SAISIE;
     }
 
     static List<String> noms(Collection<Groupe> groupes) {

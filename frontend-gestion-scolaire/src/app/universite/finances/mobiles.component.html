@@ -1,6 +1,6 @@
 <section class="main-content">
   <ul class="breadcrumb breadcrumb-style">
-    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Paiements mobiles</h5></li>
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Relevés mobiles et bancaires</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Finances</li>
   </ul>
@@ -8,10 +8,20 @@
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     <div class="carte-arrondie mb-3">
-      <h6>Relevé de l'opérateur</h6>
-      <p class="text-muted">Recopiez le relevé Orange Money, Moov ou Wave dans le modèle Excel, puis envoyez-le. DoniSo le compare aux reçus par la référence. Le même relevé peut être envoyé deux fois sans doublon.</p>
+      <div class="d-flex gap-2 mb-3">
+        @for (c of [{ code: 'MOBILE', nom: 'Paiements mobiles' }, { code: 'BANQUE', nom: 'Banque' }]; track c.code) {
+          <button type="button" class="btn-pill" [class.btn-pill--plein]="canal === c.code" [class.btn-pill--contour]="canal !== c.code" [attr.aria-pressed]="canal === c.code"
+            [disabled]="envoi" (click)="changerCanal(c.code === 'BANQUE' ? 'BANQUE' : 'MOBILE')">{{ c.nom }}</button>
+        }
+      </div>
+      @if (canal === 'BANQUE') {
+        <p class="text-muted">Recopiez le relevé de la banque dans le modèle Excel, puis envoyez-le. DoniSo le compare aux virements et aux chèques par la référence, et cherche le matricule de l'étudiant dans le libellé.
+          Les sorties d'argent (montants négatifs) sont ignorées. Le même relevé peut être envoyé deux fois sans doublon.</p>
+      } @else {
+        <p class="text-muted">Recopiez le relevé Orange Money, Moov ou Wave dans le modèle Excel, puis envoyez-le. DoniSo le compare aux reçus par la référence. Le même relevé peut être envoyé deux fois sans doublon.</p>
+      }
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerModeleMobile()"><i-feather name="download" class="icon-16"></i-feather> Modèle Excel</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerModeleReleve(canal)"><i-feather name="download" class="icon-16"></i-feather> Modèle Excel</button>
         <input #champ type="file" class="d-none" accept=".xlsx" (change)="importer(champ)" aria-label="Relevé Excel">
         <button *siDroit="'MOBILES_RAPPROCHER'" type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> Envoyer un relevé</button>
       </div>
@@ -36,7 +46,7 @@
             @for (l of lignes; track l.id) {
               <tr>
                 <td>{{ l.jour | date: 'dd/MM/yyyy' }}</td>
-                <td>{{ l.reference }}@if (l.telephone) { <br><small class="text-muted">{{ l.telephone }}</small> }</td>
+                <td>{{ l.reference }}@if (l.telephone || l.libelle) { <br><small class="text-muted">{{ l.telephone || l.libelle }}</small> }</td>
                 <td class="text-nowrap">{{ l.montant | number }} FCFA</td>
                 <td>{{ l.etudiant ?? 'Inconnu' }}@if (!l.etudiant && l.matricule) { <br><small class="text-muted">matricule {{ l.matricule }} introuvable</small> }</td>
                 <td><span [class]="etats[l.etat].badge">{{ etats[l.etat].libelle }}</span>
@@ -58,7 +68,7 @@
     @if (donnees?.absents?.length) {
       <div class="carte-arrondie">
         <h6>Reçus absents du relevé</h6>
-        <p class="text-muted">Ces reçus portent une référence que l'opérateur n'a pas. Vérifiez-les : la référence est fausse, ou le paiement n'a pas eu lieu.</p>
+        <p class="text-muted">Ces reçus portent une référence que {{ canal === 'BANQUE' ? 'la banque' : "l'opérateur" }} n'a pas. Vérifiez-les : la référence est fausse, ou le paiement n'a pas eu lieu.</p>
         <ul class="liste-taches">
           @for (a of donnees?.absents; track a.recu) {
             <li><span>{{ a.etudiant }}<br><small class="text-muted">Reçu {{ a.recu }} du {{ a.jour | date: 'dd/MM/yyyy' }}, référence {{ a.reference }}</small></span><strong class="text-nowrap">{{ a.montant | number }} FCFA</strong></li>

@@ -95,6 +95,9 @@ public class ResultatService {
         reglage.setRegles(ReglesNotes.verifiees(dto.regles()));
         reglage.setDelaiSaisieJours(dto.delaiSaisieJours());
         reglage.setSaisieParPersonnel(dto.saisieParPersonnel());
+        if (dto.ecartCorrecteurs() != null) {
+            reglage.setEcartCorrecteurs(dto.ecartCorrecteurs());
+        }
         reglage = reglageRepository.save(reglage);
         contexte.tracer("REGLAGE_EVALUATION", "Etablissement", reglage.getEtablissementId(), avant, decrire(reglage));
         return toDto(reglage);
@@ -221,10 +224,11 @@ public class ResultatService {
     }
 
     private static ReglageEvaluationDto toDto(ReglageEvaluation r) {
-        return new ReglageEvaluationDto(ReglesNotes.toDto(r.getRegles()), r.getDelaiSaisieJours(), r.isSaisieParPersonnel());
+        return new ReglageEvaluationDto(ReglesNotes.toDto(r.getRegles()), r.getDelaiSaisieJours(), r.isSaisieParPersonnel(), r.getEcartCorrecteurs());
     }
 
     private static String decrire(ReglageEvaluation r) {
-        return ReglesNotes.decrire(r.getRegles()) + ", saisie sous " + r.getDelaiSaisieJours() + " jours" + (r.isSaisieParPersonnel() ? ", ouverte au personnel" : "");
+        return ReglesNotes.decrire(r.getRegles()) + ", saisie sous " + r.getDelaiSaisieJours() + " jours" + (r.isSaisieParPersonnel() ? ", ouverte au personnel" : "")
+                + ", écart entre correcteurs signalé au-delà de " + r.getEcartCorrecteurs().stripTrailingZeros().toPlainString();
     }
 }

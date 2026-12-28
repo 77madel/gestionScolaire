@@ -1,0 +1,67 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Double correction</h5></li>
+    @if (detail; as d) { <li class="breadcrumb-item"><a [routerLink]="['/ecole/evaluations', d.anneeId, d.ecId]">{{ d.cours }}</a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as d) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">{{ d.epreuve }}, {{ d.cours }}</h6>
+        <p class="text-muted">Le {{ d.date | date: 'dd/MM/yyyy' }}, sur {{ virgule(d.bareme) }}. Un second enseignant note les mêmes copies sans voir la première note.</p>
+        @if (d.enseignants.length) {
+          <form class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="choisir()">
+            <div><label class="form-label" for="correcteur">Second correcteur</label>
+              <select id="correcteur" name="correcteur" class="form-select" [(ngModel)]="correcteurId">
+                <option value="">Aucun</option>
+                @for (e of d.enseignants; track e.id) { <option [value]="e.id">{{ e.nom }} ({{ e.matricule }})</option> }
+              </select></div>
+            <button type="submit" class="btn btn-primary" [disabled]="envoi || correcteurId === (d.correcteurId ?? '')">Enregistrer</button>
+          </form>
+        } @else { <p class="mb-0">Second correcteur : <strong>{{ d.correcteur ?? 'aucun' }}</strong></p> }
+      </div>
+
+      @if (d.correcteurId) {
+        <div class="carte-arrondie">
+          <div class="carte-arrondie__entete flex-wrap">
+            <h6 class="mb-0">Comparer et retenir une note</h6>
+            <div class="d-flex flex-wrap gap-2">
+              @if (forts) { <button type="button" class="btn-pill" [class.btn-pill--plein]="fortsSeuls" [class.btn-pill--contour]="!fortsSeuls" [attr.aria-pressed]="fortsSeuls" (click)="fortsSeuls = !fortsSeuls">
+                {{ fortsSeuls ? 'Voir toutes les copies' : 'Voir les grands écarts (' + forts + ')' }}</button> }
+              @if (d.modifiable && proches.length) { <button type="button" class="btn-pill btn-pill--plein" title="Pour les copies sans grand écart" [disabled]="envoi" (click)="retenirMoyennes()">
+                Retenir la moyenne ({{ proches.length }})</button> }
+            </div>
+          </div>
+          <p class="text-muted">Un écart de plus de {{ virgule(d.ecartMax) }} points sur 20 est signalé. La note retenue devient celle de l'étudiant.</p>
+          <div class="table-responsive"><table class="table table-universite align-middle mb-0">
+            <thead><tr><th>{{ d.anonyme ? 'Copie' : 'Étudiant' }}</th><th>1re note</th><th>2e note</th><th>Écart</th><th>Note retenue</th></tr></thead>
+            <tbody>
+              @for (c of affichees; track c.reference) {
+                <tr>
+                  <td>{{ c.nom }}</td>
+                  @if (c.moyenne === null) { <td colspan="4" class="text-muted">{{ c.manque ?? decrire(c.etat, null) }}</td> }
+                  @else {
+                    <td>{{ virgule(c.premiere) }}</td>
+                    <td>{{ virgule(c.seconde) }}</td>
+                    <td>@if (c.ecartFort) { <span class="badge-statut badge-statut--rouge">{{ virgule(c.ecart) }}, grand écart</span> } @else { {{ virgule(c.ecart) }} }</td>
+                    <td>
+                      @if (d.modifiable) {
+                        <div class="d-flex align-items-center gap-2">
+                          <input class="form-control" style="width: 6rem" inputmode="decimal" autocomplete="off" [attr.aria-label]="'Note retenue, ' + c.nom" [class.is-invalid]="lire(c).erreur" [(ngModel)]="textes[c.reference]">
+                          @if (c.finale === null || lire(c).valeur !== c.finale) {
+                            <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi || !!lire(c).erreur || lire(c).valeur === null" (click)="retenir(c)">Retenir</button>
+                          } @else { <span class="badge-statut badge-statut--vert">Retenue</span> }
+                        </div>
+                      } @else { {{ c.finale === null ? 'À retenir' : virgule(c.finale) }} }
+                    </td>
+                  }
+                </tr>
+              } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucune copie.</td></tr> }
+            </tbody>
+          </table></div>
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

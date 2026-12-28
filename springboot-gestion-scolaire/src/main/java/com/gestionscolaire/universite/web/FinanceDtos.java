@@ -98,16 +98,16 @@ public final class FinanceDtos {
     public record MaCaisseDto(boolean exigee, boolean fermeeAujourdhui, CaisseDetailDto ouverte) {
     }
 
-    // --- Rapprochement mobile ---
+    // --- Rapprochement mobile et bancaire ---
 
     public enum EtatRapprochement { RAPPROCHE, ECART, A_ATTRIBUER, ECARTE }
 
     /** etudiant : celui du reçu, sinon celui du matricule porté sur le relevé. enregistre : montant du reçu qui porte cette référence. */
-    public record PaiementMobileDto(UUID id, String reference, long montant, LocalDate jour, String telephone, String matricule, EtatRapprochement etat,
+    public record PaiementMobileDto(UUID id, String reference, long montant, LocalDate jour, String telephone, String libelle, String matricule, EtatRapprochement etat,
                                     String etudiant, String recu, Long enregistre, String motifEcart) {
     }
 
-    /** absents : reçus mobiles dont la référence n'est sur aucun relevé couvrant leur date. */
+    /** absents : reçus dont la référence n'est sur aucun relevé couvrant leur date. */
     public record RapprochementDto(List<PaiementMobileDto> lignes, List<RecuMobileDto> absents) {
     }
 

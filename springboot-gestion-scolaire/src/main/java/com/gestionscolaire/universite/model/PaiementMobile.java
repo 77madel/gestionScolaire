@@ -23,6 +23,10 @@ public class PaiementMobile extends EntiteEtablissement {
     @Column(updatable = false, nullable = false)
     private UUID id;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false, length = 10)
+    private CanalReleve canal;
+
     @Column(nullable = false, updatable = false, length = 80)
     private String reference;
 
@@ -37,6 +41,10 @@ public class PaiementMobile extends EntiteEtablissement {
 
     @Column(updatable = false, length = 20)
     private String matricule;
+
+    /** Motif du virement, tel que la banque l'écrit. */
+    @Column(updatable = false, length = 200)
+    private String libelle;
 
     @Column(name = "importe_le", nullable = false, updatable = false)
     private LocalDateTime importeLe;

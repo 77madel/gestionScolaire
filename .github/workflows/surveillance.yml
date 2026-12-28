@@ -1,0 +1,28 @@
+name: surveillance
+
+# Appelle le service en ligne toutes les 30 minutes. S'il ne répond pas, ce workflow échoue et GitHub envoie un e-mail :
+# une panne complète ne peut pas s'annoncer elle-même (ENF-DIS-06).
+# Le disque et les sauvegardes sont surveillés par l'application (SurveillanceService).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,37 * * * *"
+
+permissions: {}
+
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # L'hébergeur endort un service inutilisé : on lui laisse le temps de se réveiller avant d'alerter.
+      - name: Le service et sa base repondent
+        run: |
+          for essai in 1 2 3 4 5; do
+            code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' https://gestionscolaire-yq3u.onrender.com/actuator/health || true)
+            echo "Essai $essai : $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 30
+          done
+          echo "::error::Le service ne répond pas."
+          exit 1

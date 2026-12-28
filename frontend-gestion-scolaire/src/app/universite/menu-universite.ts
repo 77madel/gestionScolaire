@@ -126,7 +126,7 @@ export const MENU_UNIVERSITE: RouteInfo[] = [
   lien('/universite/finances', 'Paiements et impayés', 'dollar-sign'),
   lien('/universite/caisse', 'Caisse', 'inbox'),
   lien('/universite/remises', 'Bourses et remises', 'percent'),
-  lien('/universite/paiements-mobiles', 'Paiements mobiles', 'smartphone'),
+  lien('/universite/paiements-mobiles', 'Relevés mobiles et banque', 'smartphone'),
   lien('/universite/encaissements', 'Export comptable', 'book'),
   lien('/universite/etats-vacation', 'États de vacation', 'credit-card'),
   lien('/universite/reglages-finances', 'Réglages des finances', 'sliders'),

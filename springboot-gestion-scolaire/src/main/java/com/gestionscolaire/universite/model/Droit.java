@@ -53,7 +53,7 @@ public enum Droit {
 
     PAIEMENTS_ANNULER("Frais et paiements", "Annuler un paiement", Defaut.PERSONNE, List.of(INSCRIPTIONS_VOIR),
             "POST /api/universite/inscriptions/*/versements/*/annuler"),
-    MOBILES_RAPPROCHER("Frais et paiements", "Rapprocher les paiements mobiles", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "GET|POST /api/universite/finances/mobiles/**"),
+    MOBILES_RAPPROCHER("Frais et paiements", "Rapprocher les paiements mobiles et bancaires", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR), "GET|POST /api/universite/finances/mobiles/**"),
     FINANCES_VOIR("Frais et paiements", "Voir les paiements, les impayés et les caisses", Defaut.SCOLARITE, "GET /api/universite/finances/**", "GET /api/universite/dossiers/*/paiements"),
     PAIEMENTS_ENCAISSER("Frais et paiements", "Encaisser et tenir une caisse", Defaut.SCOLARITE, List.of(INSCRIPTIONS_VOIR, FINANCES_VOIR),
             "POST /api/universite/inscriptions/*/versements", "POST /api/universite/inscriptions/*/avance", "POST /api/universite/finances/caisse",
