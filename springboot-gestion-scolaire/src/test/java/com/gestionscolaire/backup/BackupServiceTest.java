@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BackupServiceTest {
 
     private static final String DOSSIER_SAUVEGARDE_TEST = "./backups-test-" + System.currentTimeMillis();
-    private static final String DOSSIER_STORAGE_TEST = "./storage-test";
+    private static final String DOSSIER_STORAGE_TEST = "./target/storage-sauvegarde-test";
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
@@ -61,6 +61,8 @@ class BackupServiceTest {
         registry.add("DB_USER", postgres::getUsername);
         registry.add("DB_PASSWORD", postgres::getPassword);
         registry.add("app.backup.dir", () -> DOSSIER_SAUVEGARDE_TEST);
+        // Dossier propre à cette classe : celui des autres tests peut déjà contenir des fichiers.
+        registry.add("app.storage.dir", () -> DOSSIER_STORAGE_TEST);
     }
 
     @Autowired
@@ -70,11 +72,11 @@ class BackupServiceTest {
     void nettoyer() throws IOException {
         supprimerRecursivement(Paths.get(DOSSIER_SAUVEGARDE_TEST));
         supprimerRecursivement(Paths.get(DOSSIER_STORAGE_TEST));
-        // restaurerFichiers() déplace storage-test vers storage-test_avant_restauration_<horodatage>.
+        // restaurerFichiers() déplace storage-sauvegarde-test vers storage-sauvegarde-test_avant_restauration_<horodatage>.
         Path parent = Paths.get(DOSSIER_STORAGE_TEST).toAbsolutePath().getParent();
         if (parent != null && Files.exists(parent)) {
             try (Stream<Path> enfants = Files.list(parent)) {
-                enfants.filter(p -> p.getFileName().toString().startsWith("storage-test_avant_restauration_"))
+                enfants.filter(p -> p.getFileName().toString().startsWith("storage-sauvegarde-test_avant_restauration_"))
                         .forEach(this::supprimerRecursivementSansEchec);
             }
         }
@@ -171,7 +173,7 @@ class BackupServiceTest {
     @Test
     @DirtiesContext
     void restaurer_restaureBaseEtFichiers_apresConfirmation() throws Exception {
-        UUID idNiveauTemoin = UUID.randomUUID();
+        UUID idTemoin = UUID.randomUUID();
         Path storage = Paths.get(DOSSIER_STORAGE_TEST);
         Files.createDirectories(storage);
         Files.writeString(storage.resolve("avant-restauration.txt"), "etat-sauvegarde");
@@ -181,8 +183,8 @@ class BackupServiceTest {
         // Mutation après la sauvegarde : une ligne en plus en base, un fichier modifié sur disque.
         try (Connection connexion = connexionDirecte()) {
             try (PreparedStatement insert = connexion.prepareStatement(
-                    "INSERT INTO niveau (id, libelle, ordre, cycle) VALUES (?, 'Niveau test restauration', 999, 'Test')")) {
-                insert.setObject(1, idNiveauTemoin);
+                    "INSERT INTO etablissement (id, nom, profil) VALUES (?, 'École test restauration', 'SECONDAIRE')")) {
+                insert.setObject(1, idTemoin);
                 insert.executeUpdate();
             }
         }
@@ -197,8 +199,8 @@ class BackupServiceTest {
                 .contains(resultat.horodatageSauvegardeSecurite());
 
         try (Connection connexion = connexionDirecte()) {
-            try (PreparedStatement verif = connexion.prepareStatement("SELECT 1 FROM niveau WHERE id = ?")) {
-                verif.setObject(1, idNiveauTemoin);
+            try (PreparedStatement verif = connexion.prepareStatement("SELECT 1 FROM etablissement WHERE id = ?")) {
+                verif.setObject(1, idTemoin);
                 try (ResultSet resultSet = verif.executeQuery()) {
                     assertThat(resultSet.next()).isFalse(); // revenu à l'état d'avant la mutation
                 }
