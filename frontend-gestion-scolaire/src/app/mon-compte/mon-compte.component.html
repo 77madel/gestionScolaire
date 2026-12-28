@@ -87,6 +87,7 @@
             <p class="text-muted small" *ngIf="profil.motDePasseAChanger">
               La modification du profil sera possible une fois votre mot de passe changé.
             </p>
+            <a class="d-inline-block mt-3" *ngIf="universite as id" [routerLink]="['/donnees-personnelles', id]">Vos données personnelles et vos droits</a>
           </div>
         </div>
       </div>

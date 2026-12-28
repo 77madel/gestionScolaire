@@ -19,7 +19,7 @@
       </div>
     }
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
-    @if (enseignant) { <app-surveillances></app-surveillances> }
+    @if (enseignant) { <app-surveillances></app-surveillances><app-secondes-corrections></app-secondes-corrections> }
     @for (f of locales.feuilles; track f.epreuveId) {
       <div class="alert alert-warning">{{ f.notes.length }} note{{ f.notes.length > 1 ? 's' : '' }} de « {{ f.cours }} » {{ f.notes.length > 1 ? 'sont gardées' : 'est gardée' }} sur cet appareil.
         <a [routerLink]="['/ecole/evaluations/notes', f.epreuveId]">Ouvrir la feuille</a></div>

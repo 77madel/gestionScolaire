@@ -504,7 +504,8 @@ BEGIN
     SELECT gen_random_uuid() AS id, x.* FROM (VALUES
         (0, 'Attestation d''inscription', 'SIMPLE', 3, 'SCOLARITE', NULL), (1, 'Attestation de réussite', 'SIMPLE', 5, 'SCOLARITE', NULL), (2, 'Relevé de notes', 'SIMPLE', 5, 'SCOLARITE', NULL),
         (3, 'Duplicata d''un document', 'SIMPLE', 7, 'SCOLARITE', 'Déclaration de perte'), (4, 'Contestation d''une note', 'CONTESTATION', 10, 'ENSEIGNANT,PEDAGOGIE', NULL),
-        (5, 'Changement de filière', 'CHANGEMENT_FILIERE', 15, 'PEDAGOGIE,SCOLARITE,DIRECTION', NULL), (6, 'Transfert vers un autre établissement', 'TRANSFERT', 15, 'SCOLARITE,DIRECTION', NULL)
+        (5, 'Changement de filière', 'CHANGEMENT_FILIERE', 15, 'PEDAGOGIE,SCOLARITE,DIRECTION', NULL), (6, 'Transfert vers un autre établissement', 'TRANSFERT', 15, 'SCOLARITE,DIRECTION', NULL),
+        (7, 'Mes données personnelles (consultation, correction, opposition)', 'SIMPLE', 30, 'SCOLARITE,DIRECTION', NULL)
     ) AS x (position, intitule, nature, delai, circuit, piece);
     INSERT INTO univ_type_demande (id, etablissement_id, position, intitule, nature, delai_jours, circuit, piece, actif) SELECT id, univ, position, intitule, nature, delai, circuit, piece, true FROM d_type;
     INSERT INTO univ_reglage_demande (etablissement_id, contestation_jours, remontee_jours) VALUES (univ, 15, 5);

@@ -201,6 +201,11 @@ export interface ReglageDossierDto {
   pieceIdentite: boolean;
   alerteJours: number;
   conservationAnnees: number;
+  /** Affichés sur la page publique « Données personnelles ». */
+  responsableDonnees: string | null;
+  contactDonnees: string | null;
+  recepisseApdp: string | null;
+  complementDonnees: string | null;
 }
 
 // --- Libellés ---

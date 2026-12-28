@@ -10,13 +10,13 @@ import Swal from 'sweetalert2';
 export const DELAI_INACTIVITE_DEFAUT_MINUTES = 15;
 
 /** L'avertissement « Vous allez être déconnecté » s'affiche ce temps avant la déconnexion. */
-export const AVERTISSEMENT_AVANT_MS = 60 * 1000;
+export const AVERTISSEMENT_AVANT_MS = 2 * 60 * 1000;
 
 const EVENEMENTS_ACTIVITE = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 
 /**
  * Déconnecte automatiquement l'utilisateur après le délai d'inactivité réglé par l'établissement
- * (15 minutes par défaut, 15 à 30 conseillées), avec un avertissement 60 secondes avant, pour protéger un
+ * (15 minutes par défaut, 15 à 30 conseillées), avec un avertissement 2 minutes avant, pour protéger un
  * poste resté ouvert sans surveillance. Indépendant de la durée de vie du jeton JWT (rafraîchi
  * silencieusement par ErrorInterceptor tant que l'utilisateur est actif). Ne surveille que pendant
  * une session connectée : aucun effet sur l'écran de connexion ni sur la vitrine publique.
@@ -66,7 +66,7 @@ export class InactiviteService {
     });
   }
 
-  /** Attend le délai, en affichant l'avertissement 60 s avant la fin (si le délai le permet). */
+  /** Attend le délai, en affichant l'avertissement 2 min avant la fin (si le délai le permet). */
   private compteARebours(delaiMs: number): Observable<number> {
     if (delaiMs <= AVERTISSEMENT_AVANT_MS) {
       return timer(delaiMs);
@@ -82,7 +82,7 @@ export class InactiviteService {
     Swal.fire({
       icon: 'warning',
       title: 'Vous allez être déconnecté',
-      text: 'Sans activité de votre part, vous serez déconnecté dans 60 secondes. Bougez la souris ou appuyez sur une touche pour rester connecté.',
+      text: 'Sans activité de votre part, vous serez déconnecté dans 2 minutes. Bougez la souris ou appuyez sur une touche pour rester connecté.',
       timer: AVERTISSEMENT_AVANT_MS,
       timerProgressBar: true,
       showConfirmButton: true,

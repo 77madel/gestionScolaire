@@ -54,9 +54,11 @@ public final class EvaluationDtos {
             boolean prerequisBloquants) {
     }
 
+    /** ecartCorrecteurs : points sur 20 ; absent, il ne change pas. */
     public record ReglageEvaluationDto(@NotNull @Valid ReglesEvaluationDto regles,
                                        @NotNull @Min(1) @Max(120) Integer delaiSaisieJours,
-                                       @NotNull Boolean saisieParPersonnel) {
+                                       @NotNull Boolean saisieParPersonnel,
+                                       @DecimalMin("0") @DecimalMax("20") @Digits(integer = 2, fraction = 2) BigDecimal ecartCorrecteurs) {
     }
 
     /** Changement des règles d'une maquette déjà validée (RG-EVA-12). */
@@ -76,7 +78,7 @@ public final class EvaluationDtos {
 
     /** passee : on peut saisir ses notes. etudiants : ceux qui la passent. */
     public record EpreuveDto(UUID id, TypeEvaluation type, String intitule, LocalDate date, Integer poids, BigDecimal bareme, UUID remplaceId,
-                             boolean passee, int remplies, int etudiants) {
+                             boolean passee, int remplies, int etudiants, boolean doubleCorrection) {
     }
 
     /** poids : exigé, sauf pour un remplacement ou un rattrapage. */

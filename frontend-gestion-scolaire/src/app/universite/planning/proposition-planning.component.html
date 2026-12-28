@@ -1,0 +1,42 @@
+<div class="carte-arrondie mb-3">
+  @if (resultat; as r) {
+    <h6>{{ r.seances ? r.seances + (r.seances > 1 ? ' séances proposées' : ' séance proposée') : 'Aucune séance placée' }}</h6>
+    @if (r.seances) { <p>Elles sont en pointillés dans l'emploi du temps. Relisez-les et déplacez ce que vous voulez, puis publiez.</p> }
+    @if (r.restes.length) {
+      <p class="mb-1">À placer vous-même :</p>
+      <ul>
+        @for (c of r.restes; track $index) { <li>{{ c.ec }}, {{ c.groupe }} : {{ c.heures }}. {{ c.raison }}</li> }
+      </ul>
+    }
+    <button type="button" class="btn btn-outline-secondary" (click)="fermer.emit()">Fermer</button>
+  } @else {
+    <h6>Proposer l'emploi du temps du semestre {{ semestre }}</h6>
+    <p class="text-muted">Les heures de la maquette qui restent sont placées chaque semaine à la même heure, sans conflit. Les séances déjà là ne bougent pas, et rien n'est publié.</p>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <form #f="ngForm" (ngSubmit)="envoyer()">
+      <div class="d-flex flex-wrap gap-3 mb-3">
+        @for (j of jours; track j.numero) {
+          <div class="form-check"><input type="checkbox" class="form-check-input" [id]="'jour' + j.numero" [checked]="demande.jours.includes(j.numero)" (change)="basculer(j.numero)">
+            <label class="form-check-label" [for]="'jour' + j.numero">{{ j.nom }}</label></div>
+        }
+      </div>
+      <div class="row">
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="pDebut">De *</label>
+          <input id="pDebut" name="pDebut" type="time" step="300" class="form-control" [(ngModel)]="demande.heureDebut" required></div>
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="pFin">À *</label>
+          <input id="pFin" name="pFin" type="time" step="300" class="form-control" [(ngModel)]="demande.heureFin" required></div>
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="pPause">Pause de</label>
+          <input id="pPause" name="pPause" type="time" step="300" class="form-control" [(ngModel)]="demande.pauseDebut"></div>
+        <div class="col-md-2 col-6 mb-3"><label class="form-label" for="pReprise">à</label>
+          <input id="pReprise" name="pReprise" type="time" step="300" class="form-control" [(ngModel)]="demande.pauseFin"></div>
+        <div class="col-md-3 mb-3"><label class="form-label" for="pDuree">Durée d'une séance</label>
+          <select id="pDuree" name="pDuree" class="form-select" [(ngModel)]="demande.duree">
+            @for (d of durees; track d.minutes) { <option [ngValue]="d.minutes">{{ d.libelle }}</option> }
+          </select></div>
+      </div>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !demande.jours.length || enCours">
+        @if (enCours) { <span class="spinner-border spinner-border-sm me-1"></span> }Proposer</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="fermer.emit()">Annuler</button>
+    </form>
+  }
+</div>

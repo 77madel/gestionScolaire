@@ -7,7 +7,7 @@ import { finalize, switchMap } from 'rxjs';
 import { Bornes, bornesCampagne } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
-import { AnneeDto, CampagneDto, CampagneSaisieDto, niveauxDe } from '../scolarite.model';
+import { AnneeDto, CampagneDto, CampagneSaisieDto, niveauxDe, totalClassement } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
@@ -33,6 +33,7 @@ export class CampagnesComponent implements OnInit {
   bornes: Bornes = { min: '', max: '' };
   adresse = '';
   copiee = false;
+  readonly totalClassement = totalClassement;
 
   constructor(readonly scolarite: ScolariteService, private universite: UniversiteService) {}
 
@@ -86,12 +87,13 @@ export class CampagnesComponent implements OnInit {
       anneeId: this.annee.id, formationId: '', niveau: 1, debut: '', fin: '', capacite: 100,
       pieces: PIECES_HABITUELLES.map((intitule) => ({ intitule, obligatoire: true })),
       enLigne: false,
+      classement: { moyenne: 100, mention: 0, serie: 0, anciennete: 0, seriesPreferees: null },
     };
   }
 
   modifier(campagne: CampagneDto): void {
     this.erreur = '';
-    this.saisie = { ...campagne, pieces: campagne.pieces.map((p) => ({ ...p })) };
+    this.saisie = { ...campagne, pieces: campagne.pieces.map((p) => ({ ...p })), classement: { ...campagne.classement } };
   }
 
   ajouterPiece(): void {

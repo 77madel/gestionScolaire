@@ -195,6 +195,35 @@ class ScolariteApiTest extends UniversiteTestBase {
     // --- Admissions (EF-ADM-01 à 09) ---
 
     @Test
+    void lUniversiteChoisitLesCriteresDeClassement() throws Exception {
+        String annee = annee(0);
+        String campagne = campagne(annee, 1, JOUR.minusDays(2), JOUR.plusDays(20), 10);
+        Map<String, Object> litteraire = dossier("Barry", "76000001");
+        litteraire.putAll(Map.of("diplomeSerie", "TLL", "diplomeMoyenne", 15));
+        Map<String, Object> scientifique = dossier("Coulibaly", "76000002");
+        scientifique.put("diplomeMoyenne", 12);
+        creer(scolarite, "/campagnes/" + campagne + "/candidatures", litteraire);
+        creer(scolarite, "/campagnes/" + campagne + "/candidatures", scientifique);
+        assertThat(lire(scolarite, get(API + "/campagnes/" + campagne + "/candidatures")).at("/0/nom").asText()).isEqualTo("Barry");
+
+        Map<String, Object> saisie = new HashMap<>(Map.of("anneeId", annee, "formationId", formation, "niveau", 1, "debut", JOUR.minusDays(2).toString(),
+                "fin", JOUR.plusDays(20).toString(), "capacite", 10, "pieces", List.of()));
+        for (Map<String, Object> refuse : List.<Map<String, Object>>of(Map.of("moyenne", 60, "mention", 0, "serie", 30, "anciennete", 0, "seriesPreferees", "TSE"),
+                Map.of("moyenne", 60, "mention", 0, "serie", 40, "anciennete", 0, "seriesPreferees", " , "))) {
+            saisie.put("classement", refuse);
+            appeler(scolarite, put(API + "/campagnes/" + campagne), saisie).andExpect(status().isConflict());
+        }
+        saisie.put("classement", Map.of("moyenne", 60, "mention", 0, "serie", 40, "anciennete", 0, "seriesPreferees", "TSEXP, tse"));
+        appeler(scolarite, put(API + "/campagnes/" + campagne), saisie).andExpect(status().isOk());
+
+        JsonNode classes = lire(scolarite, get(API + "/campagnes/" + campagne + "/candidatures"));
+        assertThat(classes.at("/0/nom").asText()).isEqualTo("Coulibaly");
+        assertThat(classes.at("/0/points").asDouble()).isEqualTo(76.0);
+        assertThat(classes.at("/0/calcul/0").asText()).isEqualTo("Moyenne (12,00/20) : 36,00 sur 60");
+        assertThat(classes.at("/1/rang").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void aucuneCandidatureHorsPeriode() throws Exception {
         String annee = annee(0);
         String campagne = campagne(annee, 1, JOUR.plusDays(2), JOUR.plusDays(20), 10);

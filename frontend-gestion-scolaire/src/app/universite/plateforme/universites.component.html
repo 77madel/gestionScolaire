@@ -1,0 +1,37 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Universités</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/plateforme/dashboard"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Plateforme</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (chargement) {
+      <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+    } @else {
+      @for (u of universites; track u.id) {
+        <div class="carte-arrondie mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h6 class="mb-0">{{ u.nom }}</h6>
+            <span class="badge-statut" [class.badge-statut--vert]="u.active" [class.badge-statut--gris]="!u.active">{{ u.active ? 'Active' : 'Désactivée' }}</span>
+            <span class="text-muted ms-md-auto">{{ u.annees ? 'Année ouverte : ' + u.annees : 'Aucune année ouverte' }}</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6 col-md-3"><div class="text-muted small">Étudiants inscrits</div><strong>{{ u.etudiants | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Inscriptions en attente</div><strong>{{ u.inscriptionsEnAttente | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Frais versés</div><strong>{{ u.verse | number }} FCFA</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Enseignants</div><strong>{{ u.enseignants | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Facultés</div><strong>{{ u.facultes | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Départements</div><strong>{{ u.departements | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Formations</div><strong>{{ u.formations | number }}</strong></div>
+            <div class="col-6 col-md-3"><div class="text-muted small">Comptes actifs</div><strong>{{ u.comptes | number }}</strong></div>
+          </div>
+          <p class="text-muted small mb-0 mt-3">Dernière connexion : {{ u.derniereConnexion ? (u.derniereConnexion | date: "dd/MM/yyyy 'à' HH:mm") : 'jamais' }}</p>
+        </div>
+      } @empty {
+        @if (!erreur) { <div class="carte-arrondie text-center text-muted py-4">Aucune université inscrite.</div> }
+      }
+    }
+  </div>
+</section>

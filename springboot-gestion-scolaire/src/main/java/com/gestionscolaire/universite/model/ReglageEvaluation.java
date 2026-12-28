@@ -3,6 +3,7 @@ package com.gestionscolaire.universite.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /** Règles d'évaluation de l'université, fixées par la direction ; chaque nouvelle maquette les reprend. */
@@ -31,4 +32,9 @@ public class ReglageEvaluation {
     /** La scolarité, le responsable et la direction peuvent saisir à la place de l'enseignant. */
     @Column(name = "saisie_par_personnel", nullable = false)
     private boolean saisieParPersonnel;
+
+    /** Points sur 20 : au-delà, l'écart entre deux correcteurs est signalé (EF-EVA-10). */
+    @Column(name = "ecart_correcteurs", nullable = false)
+    @Builder.Default
+    private BigDecimal ecartCorrecteurs = BigDecimal.valueOf(3);
 }

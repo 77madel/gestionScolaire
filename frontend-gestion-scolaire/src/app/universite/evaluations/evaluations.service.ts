@@ -7,17 +7,21 @@ import {
   CorrectionDto,
   CoursDetailDto,
   CoursNotesDto,
+  DoubleCorrectionDto,
   EpreuveSaisie,
   EtatNote,
   FeuilleNotesDto,
   ImportNotesDto,
   MonEpreuveDto,
+  NoteCopie,
   NoteSaisie,
   NotesEnregistreesDto,
   ReglageEvaluationDto,
   ReglesEvaluationDto,
   ResultatDto,
   ResultatsSemestreDto,
+  SecondeEpreuveDto,
+  SecondeFeuilleDto,
 } from './evaluations.model';
 
 /** API des règles d'évaluation, des épreuves et des notes. */
@@ -87,6 +91,31 @@ export class EvaluationsService {
     corps.append('fichier', fichier);
     corps.append('appliquer', String(appliquer));
     return this.http.post<ImportNotesDto>(`${this.base}/epreuves/${epreuve}/import`, corps);
+  }
+
+  doubleCorrection(epreuve: string): Observable<DoubleCorrectionDto> {
+    return this.http.get<DoubleCorrectionDto>(`${this.base}/epreuves/${epreuve}/double-correction`);
+  }
+
+  /** Sans correcteur, la double correction s'arrête. */
+  confierSecondeCorrection(epreuve: string, correcteurId: string | null): Observable<DoubleCorrectionDto> {
+    return this.http.put<DoubleCorrectionDto>(`${this.base}/epreuves/${epreuve}/double-correction`, { correcteurId });
+  }
+
+  harmoniser(epreuve: string, notes: NoteCopie[]): Observable<DoubleCorrectionDto> {
+    return this.http.post<DoubleCorrectionDto>(`${this.base}/epreuves/${epreuve}/harmonisation`, { notes });
+  }
+
+  mesSecondesCorrections(): Observable<SecondeEpreuveDto[]> {
+    return this.http.get<SecondeEpreuveDto[]>(`${this.base}/mes-secondes-corrections`);
+  }
+
+  secondeFeuille(epreuve: string): Observable<SecondeFeuilleDto> {
+    return this.http.get<SecondeFeuilleDto>(`${this.base}/mes-secondes-corrections/${epreuve}`);
+  }
+
+  noterSecondeFeuille(epreuve: string, notes: NoteCopie[]): Observable<SecondeFeuilleDto> {
+    return this.http.put<SecondeFeuilleDto>(`${this.base}/mes-secondes-corrections/${epreuve}`, { notes });
   }
 
   demanderCorrection(epreuve: string, demande: { inscriptionId: string; etat: EtatNote; valeur: number | null; motif: string }): Observable<CorrectionDto> {

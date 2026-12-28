@@ -1,0 +1,9 @@
+{
+  "name": "DoniSo",
+  "short_name": "DoniSo",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "assets/images/doniso/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -7,10 +7,13 @@ import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.SalleRepository;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.universite.model.Ec;
+import com.gestionscolaire.universite.model.ExamenSalle;
+import com.gestionscolaire.universite.model.ExamenSurveillant;
 import com.gestionscolaire.universite.model.Groupe;
 import com.gestionscolaire.universite.model.GroupeMembre;
 import com.gestionscolaire.universite.model.Indisponibilite;
 import com.gestionscolaire.universite.model.JourFerie;
+import com.gestionscolaire.universite.model.MembreSoutenance;
 import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.Seance;
 import com.gestionscolaire.universite.model.SeanceGroupe;
@@ -202,6 +205,36 @@ class ControlePlanning {
             }
         }
         exigerLibre(soutenance(parId, salles, debut, fin, memoireId));
+    }
+
+    /** Moment déjà pris : cours, examen ou soutenance. */
+    record Creneau(LocalDateTime debut, LocalDateTime fin, Set<UUID> salles, Set<UUID> enseignants, Set<UUID> groupes) {
+        boolean chevauche(LocalDateTime autreDebut, LocalDateTime autreFin) {
+            return debut.isBefore(autreFin) && fin.isAfter(autreDebut);
+        }
+    }
+
+    /** Tout ce qui est déjà pris dans l'établissement pendant cette période, lu en une fois. */
+    List<Creneau> occupes(LocalDateTime debut, LocalDateTime fin) {
+        List<Creneau> occupes = new ArrayList<>();
+        List<Seance> seances = seanceRepository.chevauchant(TenantContext.get(), debut, fin);
+        Map<UUID, Set<UUID>> groupes = seanceGroupeRepository.findBySeanceIdIn(seances.stream().map(Seance::getId).toList()).stream()
+                .collect(Collectors.groupingBy(SeanceGroupe::getSeanceId, Collectors.mapping(SeanceGroupe::getGroupeId, Collectors.toSet())));
+        seances.forEach(s -> occupes.add(new Creneau(s.getDebut(), s.getFin(), Set.of(s.getSalleId()), Set.of(s.getEnseignantId()), groupes.getOrDefault(s.getId(), Set.of()))));
+        List<OrganisationExamen> examens = examenRepository.chevauchant(TenantContext.get(), debut, fin);
+        List<UUID> epreuves = examens.stream().map(OrganisationExamen::getEvaluationId).toList();
+        Map<UUID, Set<UUID>> salles = examenSalleRepository.findByEvaluationIdIn(epreuves).stream()
+                .collect(Collectors.groupingBy(ExamenSalle::getEvaluationId, Collectors.mapping(ExamenSalle::getSalleId, Collectors.toSet())));
+        Map<UUID, Set<UUID>> surveillants = surveillantRepository.findByEvaluationIdIn(epreuves).stream()
+                .collect(Collectors.groupingBy(ExamenSurveillant::getEvaluationId, Collectors.mapping(ExamenSurveillant::getEnseignantId, Collectors.toSet())));
+        examens.forEach(e -> occupes.add(new Creneau(e.getDebut(), e.getFin(), salles.getOrDefault(e.getEvaluationId(), Set.of()),
+                surveillants.getOrDefault(e.getEvaluationId(), Set.of()), Set.of())));
+        List<Soutenance> soutenances = soutenanceRepository.chevauchant(TenantContext.get(), debut, fin);
+        Map<UUID, Set<UUID>> jurys = membreSoutenanceRepository.findByMemoireIdInOrderByPosition(soutenances.stream().map(Soutenance::getMemoireId).toList()).stream()
+                .filter(m -> m.getEnseignantId() != null)
+                .collect(Collectors.groupingBy(MembreSoutenance::getMemoireId, Collectors.mapping(MembreSoutenance::getEnseignantId, Collectors.toSet())));
+        soutenances.forEach(s -> occupes.add(new Creneau(s.getDebut(), s.getFin(), Set.of(s.getSalleId()), jurys.getOrDefault(s.getMemoireId(), Set.of()), Set.of())));
+        return occupes;
     }
 
     private static void exigerLibre(String probleme) {

@@ -14,12 +14,13 @@ import { FormationDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
 import { CoursNotesDto, STATUTS_CONTROLE } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
+import { SecondesCorrectionsComponent } from './secondes-corrections.component';
 import { NotesLocalesService } from './notes-locales.service';
 
 /** Cours de l'enseignant connecté ; pour le personnel, avancement de la saisie d'un semestre (EF-EVA-11). */
 @Component({
   selector: 'app-cours-notes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent, SecondesCorrectionsComponent],
   templateUrl: './cours-notes.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -42,6 +43,8 @@ export class CoursNotesComponent implements OnInit {
   ngOnInit(): void {
     if (this.enseignant) {
       this.charger();
+      // Prépare les écrans suivants : ils s'ouvriront même si la connexion tombe.
+      Promise.all([import('./cours-detail.component'), import('./feuille-notes.component')]).catch(() => undefined);
       return;
     }
     this.universite.formations().subscribe({
@@ -80,7 +83,7 @@ export class CoursNotesComponent implements OnInit {
     if (!this.enseignant && (!this.annee || !this.formationId)) return;
     this.chargement = true;
     this.erreur = '';
-    (this.enseignant ? this.service.mesCours() : this.service.avancement(this.annee!.id, this.formationId, this.semestre))
+    (this.enseignant ? this.locales.avecCopie('cours', this.service.mesCours()) : this.service.avancement(this.annee!.id, this.formationId, this.semestre))
       .pipe(finalize(() => (this.chargement = false)))
       .subscribe({ next: (c) => (this.cours = c), error: (e: Error) => (this.erreur = e.message) });
   }

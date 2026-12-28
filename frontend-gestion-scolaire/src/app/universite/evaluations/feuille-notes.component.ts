@@ -150,7 +150,7 @@ export class FeuilleNotesComponent implements OnInit, OnDestroy {
   }
 
   private charger(): void {
-    this.service.feuille(this.id).subscribe({
+    this.locales.avecCopie(`feuille.${this.id}`, this.service.feuille(this.id)).subscribe({
       next: (f) => {
         this.feuille = f;
         this.cases = f.lignes.map((l) => this.versCase(l));

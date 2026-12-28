@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Observable, catchError, distinctUntilChanged, map, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 import { EtablissementService } from './etablissement.service';
+import { estCoupure } from '../utils/coupure.util';
 import { EXEMPLES_PAR_DEFAUT, EXEMPLES_PAR_PROFIL, ExemplesSaisie } from '../libelles/exemples-saisie';
 import { CleLibelle, LIBELLES_PAR_DEFAUT, Module, ProfilEtablissementDto } from '../models/api/profil.model';
 
@@ -31,7 +32,7 @@ export class ProfilService {
 
   constructor(
     private readonly etablissementService: EtablissementService,
-    authService: AuthService
+    private readonly authService: AuthService
   ) {
     authService.session$
       .pipe(
@@ -45,12 +46,23 @@ export class ProfilService {
   charger(): Observable<ProfilEtablissementDto | null> {
     if (!this.chargement$) {
       this.chargement$ = this.etablissementService.profil().pipe(
+        tap((profil) => localStorage.setItem(this.cleCopie, JSON.stringify(profil))),
+        catchError((e) => of(this.copie(e))),
         tap((profil) => this.profilCourant.set(profil)),
-        catchError(() => of(null)),
         shareReplay(1)
       );
     }
     return this.chargement$;
+  }
+
+  /** Sans connexion, le dernier profil lu par ce compte : sinon, aucun écran ne s'ouvrirait. */
+  private copie(erreur: unknown): ProfilEtablissementDto | null {
+    const texte = estCoupure(erreur) ? localStorage.getItem(this.cleCopie) : null;
+    return texte ? (JSON.parse(texte) as ProfilEtablissementDto) : null;
+  }
+
+  private get cleCopie(): string {
+    return `doniso.profil.${this.authService.sessionValue?.userId}`;
   }
 
   moduleActif$(module: Module): Observable<boolean> {

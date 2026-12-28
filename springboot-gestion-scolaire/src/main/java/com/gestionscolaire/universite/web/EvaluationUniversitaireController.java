@@ -2,10 +2,16 @@ package com.gestionscolaire.universite.web;
 
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
+import com.gestionscolaire.universite.service.DoubleCorrectionService;
 import com.gestionscolaire.universite.service.EvaluationUniversitaireService;
 import com.gestionscolaire.universite.service.NoteUniversitaireService;
 import com.gestionscolaire.universite.service.PlanningService;
 import com.gestionscolaire.universite.service.ResultatService;
+import com.gestionscolaire.universite.web.DoubleCorrectionDtos.DoubleCorrectionDto;
+import com.gestionscolaire.universite.web.DoubleCorrectionDtos.HarmonisationDto;
+import com.gestionscolaire.universite.web.DoubleCorrectionDtos.SecondCorrecteurDto;
+import com.gestionscolaire.universite.web.DoubleCorrectionDtos.SecondeEpreuveDto;
+import com.gestionscolaire.universite.web.DoubleCorrectionDtos.SecondeFeuilleDto;
 import com.gestionscolaire.universite.web.EvaluationDtos.CorrectionDto;
 import com.gestionscolaire.universite.web.EvaluationDtos.CoursDetailDto;
 import com.gestionscolaire.universite.web.EvaluationDtos.CoursNotesDto;
@@ -51,6 +57,7 @@ public class EvaluationUniversitaireController {
     private final EvaluationUniversitaireService evaluations;
     private final NoteUniversitaireService notes;
     private final ResultatService resultats;
+    private final DoubleCorrectionService doubles;
 
     // --- Règles ---
 
@@ -144,6 +151,38 @@ public class EvaluationUniversitaireController {
     @PostMapping("/evaluations/epreuves/{id}/import")
     public ImportNotesDto importer(@PathVariable UUID id, @RequestParam MultipartFile fichier, @RequestParam boolean appliquer) {
         return notes.importer(id, fichier, appliquer);
+    }
+
+    // --- Double correction ---
+
+    @GetMapping("/evaluations/epreuves/{id}/double-correction")
+    public DoubleCorrectionDto doubleCorrection(@PathVariable UUID id) {
+        return doubles.lire(id);
+    }
+
+    @PutMapping("/evaluations/epreuves/{id}/double-correction")
+    public DoubleCorrectionDto confier(@PathVariable UUID id, @RequestBody SecondCorrecteurDto dto) {
+        return doubles.confier(id, dto.correcteurId());
+    }
+
+    @PostMapping("/evaluations/epreuves/{id}/harmonisation")
+    public DoubleCorrectionDto harmoniser(@PathVariable UUID id, @Valid @RequestBody HarmonisationDto dto) {
+        return doubles.harmoniser(id, dto.notes());
+    }
+
+    @GetMapping("/evaluations/mes-secondes-corrections")
+    public List<SecondeEpreuveDto> mesSecondesCorrections() {
+        return doubles.miennes();
+    }
+
+    @GetMapping("/evaluations/mes-secondes-corrections/{id}")
+    public SecondeFeuilleDto maSecondeCorrection(@PathVariable UUID id) {
+        return doubles.feuille(id);
+    }
+
+    @PutMapping("/evaluations/mes-secondes-corrections/{id}")
+    public SecondeFeuilleDto noter(@PathVariable UUID id, @Valid @RequestBody HarmonisationDto dto) {
+        return doubles.noter(id, dto.notes());
     }
 
     // --- Corrections ---

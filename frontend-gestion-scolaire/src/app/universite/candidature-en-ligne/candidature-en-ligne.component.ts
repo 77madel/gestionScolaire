@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Observable, Subject, catchError, concatMap, debounceTime, finalize, switchMap, tap } from 'rxjs';
 import { ChampsDossierComponent } from '../admissions/champs-dossier.component';
+import { MentionDonneesComponent } from '../confidentialite/mention-donnees.component';
 import { confirmer, executer } from '../confirmation';
 import { AccesCandidatDto, CandidatureSaisieDto, DOSSIER_VIDE, ETATS_PIECE, PieceDeposeeDto, STATUTS_CANDIDATURE, sansVides } from '../scolarite.model';
 import {
@@ -22,7 +23,7 @@ const DELAI_ENREGISTREMENT_MS = 1000;
 /** Page publique : choisir une formation, remplir son dossier, l'envoyer et suivre la décision (EF-ADM-02). */
 @Component({
   selector: 'app-candidature-en-ligne',
-  imports: [DatePipe, FormsModule, FeatherModule, ChampsDossierComponent],
+  imports: [DatePipe, FormsModule, FeatherModule, ChampsDossierComponent, MentionDonneesComponent],
   templateUrl: './candidature-en-ligne.component.html',
   styleUrls: ['../universite.scss', './candidature-en-ligne.component.scss'],
 })
@@ -41,7 +42,7 @@ export class CandidatureEnLigneComponent implements OnInit {
   erreur = '';
   readonly statuts = STATUTS_CANDIDATURE;
   readonly etatsPiece = ETATS_PIECE;
-  private universite = '';
+  universite = '';
   private readonly saisie = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
 

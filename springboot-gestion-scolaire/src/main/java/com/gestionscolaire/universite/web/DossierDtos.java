@@ -149,6 +149,11 @@ public final class DossierDtos {
     public record ArchivageDto(@NotEmpty @Size(max = 500) List<@NotNull UUID> eleveIds) {
     }
 
-    public record ReglageDossierDto(boolean pieceIdentite, @Min(1) @Max(180) int alerteJours, @Min(1) @Max(50) int conservationAnnees) {
+    public record ReglageDossierDto(boolean pieceIdentite, @Min(1) @Max(180) int alerteJours, @Min(1) @Max(50) int conservationAnnees,
+                                    @Size(max = 150) String responsableDonnees, @Size(max = 150) String contactDonnees,
+                                    @Size(max = 80) String recepisseApdp, @Size(max = 2000) String complementDonnees) {
+    }
+
+    public record ConfidentialiteDto(String universite, String responsable, String contact, String recepisse, int conservationAnnees, String complement) {
     }
 }

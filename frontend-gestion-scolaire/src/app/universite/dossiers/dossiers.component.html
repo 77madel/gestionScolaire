@@ -50,6 +50,19 @@
             <input id="conservation" name="conservation" type="number" class="form-control" [(ngModel)]="r.conservationAnnees" required min="1" max="50" step="1">
             <small class="text-muted">Ensuite, le dossier est proposé dans « Archivage ». Rien n'est archivé tout seul.</small></div>
         </div>
+        <h6 class="mt-2">Page « Données personnelles »</h6>
+        <p class="text-muted">Les candidats et les étudiants la lisent avant de donner leurs informations.</p>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label" for="responsableDonnees">Responsable des données</label>
+            <input id="responsableDonnees" name="responsableDonnees" class="form-control" [(ngModel)]="r.responsableDonnees" maxlength="150" placeholder="Ex. Le secrétaire général"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="contactDonnees">Contact</label>
+            <input id="contactDonnees" name="contactDonnees" class="form-control" [(ngModel)]="r.contactDonnees" maxlength="150" placeholder="E-mail ou téléphone">
+            <small class="text-muted">Vide : l'e-mail de l'université.</small></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="recepisse">Numéro du récépissé de l'APDP</label>
+            <input id="recepisse" name="recepisse" class="form-control" [(ngModel)]="r.recepisseApdp" maxlength="80"></div>
+          <div class="col-12 mb-3"><label class="form-label" for="complementDonnees">Texte à ajouter</label>
+            <textarea id="complementDonnees" name="complementDonnees" class="form-control" rows="3" [(ngModel)]="r.complementDonnees" maxlength="2000"></textarea></div>
+        </div>
         <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
       </form>
     }

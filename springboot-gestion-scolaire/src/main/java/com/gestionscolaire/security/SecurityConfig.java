@@ -118,6 +118,8 @@ public class SecurityConfig {
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**").permitAll()
+                // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
+                .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -162,7 +164,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/journal-audit/**").hasRole(ADMIN)
                 // --- Statistiques plateforme (tous établissements) : réservé au SUPER_ADMIN, déclaré
                 // avant le catch-all GET générique plus bas qui l'exclut explicitement. ---
-                .requestMatchers(HttpMethod.GET, "/api/statistiques/plateforme").hasRole(SUPER_ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/statistiques/plateforme", "/api/statistiques/plateforme/**").hasRole(SUPER_ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/etablissement/**").hasRole(ADMIN)
 
                 // --- Années scolaires : changer l'année active impacte tout l'établissement ---
@@ -354,7 +356,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/finances/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.PUT, "/api/universite/evaluations/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/reglage/exemple").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
-                .requestMatchers("/api/universite/evaluations/mes-cours").hasRole(ENSEIGNANT)
+                .requestMatchers("/api/universite/evaluations/mes-cours", "/api/universite/evaluations/mes-secondes-corrections/**").hasRole(ENSEIGNANT)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/verrouiller", "/api/universite/evaluations/cours/*/*/renvoyer",
                         "/api/universite/evaluations/corrections/*/decision").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.POST, "/api/universite/evaluations/cours/*/*/relancer").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)

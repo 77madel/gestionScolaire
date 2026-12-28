@@ -8,7 +8,7 @@ import { ImportClasseurComponent } from '../import-classeur.component';
 import { CandidatureResumeDto, CibleImport, STATUTS_CANDIDATURE, StatutCandidature } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 
-/** Candidatures d'une campagne, classées par moyenne du diplôme d'accès. */
+/** Candidatures d'une campagne, classées selon les critères de la campagne (EF-ADM-06). */
 @Component({
   selector: 'app-candidatures',
   imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ImportClasseurComponent],

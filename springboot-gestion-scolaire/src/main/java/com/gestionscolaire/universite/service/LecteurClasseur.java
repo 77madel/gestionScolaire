@@ -75,7 +75,7 @@ final class LecteurClasseur {
         BigDecimal nombre(String colonne) {
             String valeur = texte(colonne);
             try {
-                return valeur == null ? null : new BigDecimal(valeur.replace(',', '.'));
+                return valeur == null ? null : new BigDecimal(valeur.replaceAll("[\\s\u202f]", "").replace(',', '.'));
             } catch (NumberFormatException e) {
                 throw new RegleGestionException("« " + colonne + " » : « " + valeur + " » n'est pas un nombre.");
             }

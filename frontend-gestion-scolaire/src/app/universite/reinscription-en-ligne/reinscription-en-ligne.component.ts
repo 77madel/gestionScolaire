@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { MentionDonneesComponent } from '../confidentialite/mention-donnees.component';
 import { LIBELLES_LIEN_GARANT, LienGarant } from '../scolarite.model';
 import { telecharger } from '../telechargement';
 import { AccesEtudiant, CoordonneesDto, DossierReinscriptionDto, ReinscriptionEnLigneService } from './reinscription-en-ligne.service';
@@ -11,7 +12,7 @@ import { AccesEtudiant, CoordonneesDto, DossierReinscriptionDto, ReinscriptionEn
 /** Page publique : l'étudiant connu met à jour ses coordonnées et confirme sa réinscription (EF-INS-05). */
 @Component({
   selector: 'app-reinscription-en-ligne',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule, MentionDonneesComponent],
   templateUrl: './reinscription-en-ligne.component.html',
   styleUrls: ['../universite.scss', '../candidature-en-ligne/candidature-en-ligne.component.scss'],
 })
@@ -23,7 +24,7 @@ export class ReinscriptionEnLigneComponent implements OnInit {
   erreur = '';
   readonly liens = LIBELLES_LIEN_GARANT;
   readonly codesLien = Object.keys(LIBELLES_LIEN_GARANT) as LienGarant[];
-  private universite = '';
+  universite = '';
 
   constructor(private service: ReinscriptionEnLigneService, private route: ActivatedRoute) {}
 

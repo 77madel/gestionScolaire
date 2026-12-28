@@ -14,13 +14,16 @@ import com.gestionscolaire.universite.model.EvaluationUniversitaire;
 import com.gestionscolaire.universite.model.ExamenPlace;
 import com.gestionscolaire.universite.model.Justificatif;
 import com.gestionscolaire.universite.model.NoteUniversitaire;
+import com.gestionscolaire.universite.model.SecondeNote;
 import com.gestionscolaire.universite.model.OrganisationExamen;
 import com.gestionscolaire.universite.model.StatutControle;
 import com.gestionscolaire.universite.model.TypeEvaluation;
 import com.gestionscolaire.universite.model.TypePeriode;
 import com.gestionscolaire.universite.repository.ControleNotesRepository;
 import com.gestionscolaire.universite.repository.EvaluationUniversitaireRepository;
+import com.gestionscolaire.universite.repository.DoubleCorrectionRepository;
 import com.gestionscolaire.universite.repository.ExamenPlaceRepository;
+import com.gestionscolaire.universite.repository.SecondeNoteRepository;
 import com.gestionscolaire.universite.repository.NoteUniversitaireRepository;
 import com.gestionscolaire.universite.repository.OrganisationExamenRepository;
 import com.gestionscolaire.universite.service.ReferentielNotes.Cours;
@@ -59,6 +62,8 @@ public class EvaluationUniversitaireService {
     private final ControleNotesRepository controleRepository;
     private final OrganisationExamenRepository examenRepository;
     private final ExamenPlaceRepository placeRepository;
+    private final DoubleCorrectionRepository doubleRepository;
+    private final SecondeNoteRepository secondeRepository;
     private final CalculAssiduite assiduite;
     private final EffetsJury effetsJury;
     private final ReferentielNotes referentielNotes;
@@ -167,7 +172,7 @@ public class EvaluationUniversitaireService {
         EvaluationUniversitaire e = evaluation(id);
         Cours cours = modifiable(referentielNotes.accessible(e.getAnneeId(), e.getEcId()));
         exigerSaisie(cours, e.getType().session());
-        if (noteRepository.existsByEvaluationId(id)) {
+        if (noteRepository.existsByEvaluationId(id) || secondeRepository.existsByEvaluationId(id)) {
             throw new RegleGestionException("Des notes sont déjà saisies pour cette épreuve : videz d'abord ses cases.");
         }
         if (situation(cours).evaluations().stream().anyMatch(x -> id.equals(x.getRemplaceId()))) {
@@ -384,7 +389,7 @@ public class EvaluationUniversitaireService {
 
     EpreuveDto presenter(Situation s, EvaluationUniversitaire e, List<Etudiant> passent) {
         return new EpreuveDto(e.getId(), e.getType(), e.getIntitule(), e.getDate(), e.getPoids(), e.getBareme(), e.getRemplaceId(),
-                passee(e), s.remplies(e, passent), passent.size());
+                passee(e), s.remplies(e, passent), passent.size(), doubleRepository.existsById(e.getId()));
     }
 
     private EpreuveDto presenter(Situation s, EvaluationUniversitaire e, Repassage repassage) {
@@ -467,9 +472,22 @@ public class EvaluationUniversitaireService {
                 manques.add("« " + e.getIntitule() + " » : " + sansCopie(e, passent) + " étudiant(s) sans numéro de copie. La scolarité leur donne une place depuis « Examens ».");
             } else if (vides > 0) {
                 manques.add("« " + e.getIntitule() + " » : " + vides + (vides > 1 ? " cases vides." : " case vide."));
+            } else if (aHarmoniser(s, e, passent) > 0) {
+                manques.add("« " + e.getIntitule() + " » : double correction à finir pour " + aHarmoniser(s, e, passent) + " copie(s).");
             }
         }
         return manques;
+    }
+
+    /** Copies notées dont la note n'est pas encore retenue par les deux correcteurs (EF-EVA-10). */
+    private long aHarmoniser(Situation s, EvaluationUniversitaire e, List<Etudiant> passent) {
+        if (!doubleRepository.existsById(e.getId())) {
+            return 0;
+        }
+        Map<UUID, SecondeNote> secondes = secondeRepository.findByEvaluationId(e.getId()).stream().collect(Collectors.toMap(SecondeNote::getInscriptionId, n -> n));
+        Map<UUID, NoteUniversitaire> notes = s.notes().getOrDefault(e.getId(), Map.of());
+        return passent.stream().map(Etudiant::id).filter(id -> notes.containsKey(id) && notes.get(id).getEtat() == EtatNote.NOTE)
+                .filter(id -> !secondes.containsKey(id) || !secondes.get(id).estHarmonisee(notes.get(id))).count();
     }
 
     /** Dans un examen anonyme, un étudiant ajouté après coup n'a pas encore de copie, et le correcteur ne le voit pas. */

@@ -43,4 +43,23 @@ public class Campagne extends EntiteEtablissement {
     /** Le public voit la campagne et y dépose ses candidatures (EF-ADM-02). */
     @Column(name = "en_ligne", nullable = false)
     private boolean enLigne;
+
+    /** Part de chaque critère dans le classement des candidats ; leur somme fait 100 (EF-ADM-06). */
+    @Builder.Default
+    @Column(name = "poids_moyenne", nullable = false)
+    private int poidsMoyenne = 100;
+
+    @Column(name = "poids_mention", nullable = false)
+    private int poidsMention;
+
+    @Column(name = "poids_serie", nullable = false)
+    private int poidsSerie;
+
+    /** Un diplôme récent rapporte plus de points. */
+    @Column(name = "poids_anciennete", nullable = false)
+    private int poidsAnciennete;
+
+    /** Séries du diplôme qui rapportent les points de la série, séparées par des virgules. */
+    @Column(name = "series_preferees", length = 300)
+    private String seriesPreferees;
 }

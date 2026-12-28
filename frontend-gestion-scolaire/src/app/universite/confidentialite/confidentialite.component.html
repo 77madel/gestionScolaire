@@ -1,0 +1,50 @@
+<main class="page-candidature">
+  @if (page; as p) {
+    <header class="mb-3">
+      <h1 class="h4 mb-0">{{ p.universite }}</h1>
+      <div class="text-muted">Vos données personnelles</div>
+    </header>
+    <div class="carte-arrondie">
+      <h2 class="h6">Qui en est responsable ?</h2>
+      <p>{{ p.responsable || p.universite }}@if (p.contact) {, à joindre ici : <strong class="text-break">{{ p.contact }}</strong>}.
+        @if (p.recepisse) { Déclaration à l'APDP : {{ p.recepisse }}. }</p>
+
+      <h2 class="h6">Quelles données ?</h2>
+      <ul>
+        <li>Votre identité, vos coordonnées, votre photo et celles de votre garant.</li>
+        <li>Vos diplômes et les pièces que vous déposez.</li>
+        <li>Vos inscriptions, présences, notes, résultats, stages et mémoires.</li>
+        <li>Vos frais, vos paiements et vos bourses.</li>
+        <li>Vos prêts à la bibliothèque, vos demandes et, s'il y en a, vos sanctions.</li>
+        <li>Vos connexions à l'application, pour protéger votre compte.</li>
+      </ul>
+
+      <h2 class="h6">Pourquoi ?</h2>
+      <p>Pour étudier votre candidature, gérer votre scolarité, délivrer vos documents officiels et produire des statistiques sans nom.
+        Elles ne sont pas vendues et ne servent pas à la publicité.</p>
+
+      <h2 class="h6">Qui les voit ?</h2>
+      <p>Le personnel de l'université, chacun selon son travail. Votre garant voit votre dossier si vous êtes mineur, ou si vous l'autorisez.
+        L'équipe technique de DoniSo y accède seulement pour faire fonctionner l'application.
+        Avec un document officiel, une personne extérieure peut vérifier qu'il est vrai, mais elle ne voit jamais vos notes.</p>
+
+      <h2 class="h6">Combien de temps ?</h2>
+      <p>Votre dossier complet est gardé {{ p.conservationAnnees }} {{ p.conservationAnnees > 1 ? 'ans' : 'an' }} après votre dernière activité, puis il est archivé.
+        Les résultats et les diplômes sont gardés plus longtemps, pour pouvoir les prouver.</p>
+
+      <h2 class="h6">Vos droits</h2>
+      <p>Vous pouvez demander à voir vos données, à les corriger ou vous opposer à leur utilisation, selon la loi n° 2013-015 du 21 mai 2013.
+        Si vous avez un compte étudiant, utilisez la page « Demandes ». Sinon, écrivez au contact ci-dessus.
+        Sans réponse satisfaisante, vous pouvez vous adresser à l'Autorité de protection des données à caractère personnel (APDP).</p>
+
+      @if (p.complement) {
+        <h2 class="h6">En plus</h2>
+        <p class="mb-0" style="white-space: pre-line">{{ p.complement }}</p>
+      }
+    </div>
+  } @else if (erreur) {
+    <div class="carte-arrondie"><p class="mb-0">{{ erreur }}</p></div>
+  } @else {
+    <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+  }
+</main>

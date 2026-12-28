@@ -147,12 +147,16 @@ export interface MaCaisseDto {
   ouverte: CaisseDetailDto | null;
 }
 
+/** Relevé de l'opérateur mobile, ou de la banque. */
+export type CanalReleve = 'MOBILE' | 'BANQUE';
+
 export interface PaiementMobileDto {
   id: string;
   reference: string;
   montant: number;
   jour: string;
   telephone: string | null;
+  libelle: string | null;
   matricule: string | null;
   etat: EtatRapprochement;
   etudiant: string | null;
@@ -163,7 +167,7 @@ export interface PaiementMobileDto {
 
 export interface RapprochementDto {
   lignes: PaiementMobileDto[];
-  /** Reçus mobiles dont la référence n'est sur aucun relevé couvrant leur date. */
+  /** Reçus dont la référence n'est sur aucun relevé couvrant leur date. */
   absents: { recu: string; reference: string; montant: number; jour: string; etudiant: string }[];
 }
 

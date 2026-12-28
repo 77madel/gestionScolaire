@@ -96,7 +96,7 @@ public class NoteUniversitaireService {
      * Une épreuve et les étudiants que la personne connectée y voit. copies : par inscription, quand les noms sont cachés ;
      * la place remplace alors l'inscription partout où l'étudiant est désigné. Sinon, copies est null.
      */
-    private record Feuille(Situation situation, EvaluationUniversitaire evaluation, List<Etudiant> tous, List<Etudiant> visibles, Map<UUID, ExamenPlace> copies) {
+    record Feuille(Situation situation, EvaluationUniversitaire evaluation, List<Etudiant> tous, List<Etudiant> visibles, Map<UUID, ExamenPlace> copies) {
 
         boolean anonyme() {
             return copies != null;
@@ -130,11 +130,21 @@ public class NoteUniversitaireService {
                 raison == null, raison, f.anonyme(), lignes(f, f.visibles()), f.anonyme() ? List.of() : presenter(corrections));
     }
 
-    private Feuille lire(EvaluationUniversitaire e) {
+    Feuille lire(EvaluationUniversitaire e) {
         Cours cours = referentielNotes.accessible(e.getAnneeId(), e.getEcId());
         Situation s = evaluationService.situation(cours);
         List<Etudiant> tous = evaluationService.passent(s, e);
-        List<Etudiant> visibles = referentielNotes.visibles(cours, tous);
+        return lire(s, e, tous, referentielNotes.visibles(cours, tous));
+    }
+
+    /** Toutes les copies de l'épreuve, pour un second correcteur qui n'enseigne pas forcément ce cours. */
+    Feuille lireEntiere(EvaluationUniversitaire e, Cours cours) {
+        Situation s = evaluationService.situation(cours);
+        List<Etudiant> tous = evaluationService.passent(s, e);
+        return lire(s, e, tous, tous);
+    }
+
+    private Feuille lire(Situation s, EvaluationUniversitaire e, List<Etudiant> tous, List<Etudiant> visibles) {
         if (examenRepository.findById(e.getId()).filter(OrganisationExamen::cacheLesNoms).isEmpty()) {
             return new Feuille(s, e, tous, visibles, null);
         }
@@ -203,7 +213,7 @@ public class NoteUniversitaireService {
         return new NotesEnregistreesDto(lignes(apres, apres.visibles().stream().filter(x -> envoyees.contains(apres.reference(x.id()))).toList()), refus);
     }
 
-    private List<RefusNoteDto> ecrire(Feuille f, List<NoteSaisieDto> saisies) {
+    List<RefusNoteDto> ecrire(Feuille f, List<NoteSaisieDto> saisies) {
         Map<UUID, Etudiant> visibles = f.visibles().stream().collect(Collectors.toMap(e -> f.reference(e.id()), Function.identity()));
         Map<UUID, NoteSaisieDto> dernieres = new LinkedHashMap<>();
         saisies.forEach(n -> dernieres.put(n.inscriptionId(), n));
@@ -259,7 +269,7 @@ public class NoteUniversitaireService {
     }
 
     /** Une note va de 0 au barème, avec deux décimales au plus (PR-16, SR-08). */
-    private static String erreur(EvaluationUniversitaire e, EtatNote etat, BigDecimal valeur) {
+    static String erreur(EvaluationUniversitaire e, EtatNote etat, BigDecimal valeur) {
         if (etat != EtatNote.NOTE) {
             return null;
         }

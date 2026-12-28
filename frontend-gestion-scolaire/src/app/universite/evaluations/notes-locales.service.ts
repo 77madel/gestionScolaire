@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
-import { EMPTY, Observable, Subject, catchError, concatMap, from, tap } from 'rxjs';
-import { AuthService } from '@core';
-import { estCoupure } from '../presences/presences.model';
-import { NoteSaisie, NotesEnregistreesDto } from './evaluations.model';
+import { EMPTY, Observable, Subject, catchError, concatMap, from, of, tap, throwError } from 'rxjs';
+import { AuthService, Role } from '@core';
+import { estCoupure } from '../../core/utils/coupure.util';
+import { FeuilleNotesDto, NoteSaisie, NotesEnregistreesDto } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
 const NOUVEL_ESSAI_MS = 20_000;
+const COPIES_JOURS = 15;
 
 /** Note tapée que le serveur n'a pas encore acceptée ; refus : sa raison, jusqu'à ce que quelqu'un décide. */
 export interface NoteEnAttente extends NoteSaisie {
@@ -35,6 +36,47 @@ export class NotesLocalesService {
     window.addEventListener('online', () => this.envoyer());
     setInterval(() => this.envoyer(), NOUVEL_ESSAI_MS);
   }
+
+  // --- Lecture, avec la dernière copie si la connexion manque ---
+
+  /** Une page ouverte par l'enseignant reste lisible sans connexion, 15 jours au plus. */
+  avecCopie<T>(page: string, lecture: Observable<T>): Observable<T> {
+    const cle = this.cleCopie(page);
+    return lecture.pipe(
+      tap((valeur) => {
+        if (this.auth.sessionValue?.role !== Role.ENSEIGNANT) return;
+        this.oublierAnciennes();
+        localStorage.setItem(cle, JSON.stringify({ le: Date.now(), valeur }));
+      }),
+      catchError((e) => {
+        if (!estCoupure(e)) return throwError(() => e);
+        const texte = localStorage.getItem(cle);
+        return texte ? of((JSON.parse(texte) as { valeur: T }).valeur) : throwError(() => new Error('Pas de connexion, et cette page n’a pas été gardée sur cet appareil.'));
+      })
+    );
+  }
+
+  private oublierAnciennes(): void {
+    const limite = Date.now() - COPIES_JOURS * 24 * 3600 * 1000;
+    Object.keys(localStorage).filter((c) => c.startsWith(this.cleCopie('')) && (JSON.parse(localStorage.getItem(c) as string) as { le: number }).le < limite)
+      .forEach((c) => localStorage.removeItem(c));
+  }
+
+  /** La copie suit les notes que le serveur vient d'accepter : leur version sert à la saisie suivante. */
+  private suivre(epreuveId: string, reponse: NotesEnregistreesDto): void {
+    const cle = this.cleCopie(`feuille.${epreuveId}`);
+    const texte = localStorage.getItem(cle);
+    if (!texte) return;
+    const copie = JSON.parse(texte) as { le: number; valeur: FeuilleNotesDto };
+    copie.valeur.lignes = copie.valeur.lignes.map((l) => reponse.lignes.find((r) => r.inscriptionId === l.inscriptionId) ?? l);
+    localStorage.setItem(cle, JSON.stringify(copie));
+  }
+
+  private cleCopie(page: string): string {
+    return `doniso.pages.${this.auth.sessionValue?.userId}.${page}`;
+  }
+
+  // --- Saisie ---
 
   get feuilles(): FeuilleEnAttente[] {
     const debut = this.cle('');
@@ -81,6 +123,7 @@ export class NotesLocalesService {
       tap((reponse) => {
         this.coupure = false;
         this.ranger(feuille, envoyees, (n) => reponse.refus.find((r) => r.inscriptionId === n.inscriptionId)?.message ?? null, reponse);
+        this.suivre(feuille.epreuveId, reponse);
         this.recues.next({ epreuveId: feuille.epreuveId, reponse });
       }),
       catchError((e: Error) => {

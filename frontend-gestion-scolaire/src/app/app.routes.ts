@@ -523,6 +523,13 @@ export const APP_ROUTE: Route[] = [
                     import('./plateforme/etablissements/etablissements.routes').then((m) => m.PLATEFORME_ETABLISSEMENTS_ROUTE),
             },
             {
+                path: 'plateforme/universites',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadComponent: () =>
+                    import('./universite/plateforme/universites.component').then((m) => m.UniversitesPlateformeComponent),
+            },
+            {
                 path: 'plateforme/audit',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.SUPER_ADMIN] },
@@ -585,6 +592,12 @@ export const APP_ROUTE: Route[] = [
         path: 'verifier/:universite',
         loadComponent: () =>
             import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
+    },
+    {
+        // Ce que l'université fait des données personnelles.
+        path: 'donnees-personnelles/:universite',
+        loadComponent: () =>
+            import('./universite/confidentialite/confidentialite.component').then((m) => m.ConfidentialiteComponent),
     },
     { path: '**', component: Page404Component },
 ];

@@ -98,6 +98,21 @@ export interface CampagneSaisieDto {
   pieces: PieceDemandeeDto[];
   /** Visible du public, qui y dépose ses candidatures. */
   enLigne: boolean;
+  classement: ClassementDto;
+}
+
+/** Part de chaque critère dans le classement des candidats ; le total fait 100. */
+export interface ClassementDto {
+  moyenne: number;
+  mention: number;
+  serie: number;
+  anciennete: number;
+  /** Séparées par des virgules. */
+  seriesPreferees: string | null;
+}
+
+export function totalClassement(c: ClassementDto): number {
+  return (c.moyenne || 0) + (c.mention || 0) + (c.serie || 0) + (c.anciennete || 0);
 }
 
 export interface CampagneDto extends CampagneSaisieDto {
@@ -162,6 +177,11 @@ export interface CandidatureResumeDto {
   statut: StatutCandidature;
   inscrit: boolean;
   enLigne: boolean;
+  /** Les ex æquo ont le même rang. */
+  rang: number;
+  points: number;
+  /** Détail des points, critère par critère. */
+  calcul: string[];
 }
 
 export interface PieceDeposeeDto {

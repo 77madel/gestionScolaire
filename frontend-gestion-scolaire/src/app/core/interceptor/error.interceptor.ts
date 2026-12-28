@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { Observable, throwError } from 'rxjs';
 import { catchError, finalize, map, shareReplay, switchMap } from 'rxjs/operators';
 import { AuthService } from '../service/auth.service';
+import { estCoupure } from '../utils/coupure.util';
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
 
@@ -44,7 +45,7 @@ export class ErrorInterceptor implements HttpInterceptor {
           this.router.navigate(['/mon-compte']);
         }
 
-        const message = erreur.error?.message || erreur.statusText || 'Erreur inconnue';
+        const message = erreur.error?.message || (estCoupure(erreur) ? 'Le serveur ne répond pas. Vérifiez votre connexion.' : erreur.statusText) || 'Erreur inconnue';
         // La réponse d'origine reste accessible : une coupure de réseau ne se traite pas comme un refus.
         return throwError(() => new Error(message, { cause: erreur }));
       })
@@ -60,6 +61,8 @@ export class ErrorInterceptor implements HttpInterceptor {
       this.rafraichissement$ = this.authService.refresh().pipe(
         map((reponse) => reponse.token),
         catchError((erreurRefresh) => {
+          // Pas de connexion : la session reste ouverte, elle sera renouvelée au retour du réseau.
+          if (estCoupure(erreurRefresh)) return throwError(() => erreurRefresh);
           this.authService.logout();
           // Sans ce message, l'utilisateur se retrouvait renvoyé sur l'écran de connexion sans
           // aucune explication ("session expirée sans prévenir") - cf. signalement utilisateur.

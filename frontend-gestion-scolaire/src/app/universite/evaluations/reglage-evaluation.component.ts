@@ -38,6 +38,9 @@ import { EvaluationsService } from './evaluations.service';
                   <div class="col-md-6 mb-3"><label class="form-label" for="delai">Délai pour saisir après une épreuve (jours) *</label>
                     <input id="delai" name="delai" type="number" class="form-control" [(ngModel)]="r.delaiSaisieJours" required min="1" max="120" step="1">
                     <small class="text-muted">Ensuite, le cours est signalé en retard.</small></div>
+                  <div class="col-md-6 mb-3"><label class="form-label" for="ecart">Écart signalé entre deux correcteurs (points sur 20) *</label>
+                    <input id="ecart" name="ecart" type="number" class="form-control" [(ngModel)]="r.ecartCorrecteurs" required min="0" max="20" step="0.25">
+                    <small class="text-muted">Quand une épreuve est corrigée deux fois.</small></div>
                 </div>
               </fieldset>
               @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }

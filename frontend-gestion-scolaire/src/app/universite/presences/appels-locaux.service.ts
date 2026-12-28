@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { EMPTY, Observable, catchError, concatMap, from, map, of, tap, throwError } from 'rxjs';
 import { AuthService, Role } from '@core';
+import { estCoupure } from '../../core/utils/coupure.util';
 import { aujourdHui, decaler } from '../bornes-dates';
-import { AppelLocal, AppelSaisieDto, FeuilleAppelDto, SeanceAppelDto, estCoupure } from './presences.model';
+import { AppelLocal, AppelSaisieDto, FeuilleAppelDto, SeanceAppelDto } from './presences.model';
 import { PresencesService } from './presences.service';
 
 const NOUVEL_ESSAI_MS = 30_000;

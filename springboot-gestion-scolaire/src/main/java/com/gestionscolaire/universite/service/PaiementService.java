@@ -5,6 +5,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.universite.model.CanalReleve;
 import com.gestionscolaire.universite.model.EcheancePersonnelle;
 import com.gestionscolaire.universite.model.InscriptionUniversitaire;
 import com.gestionscolaire.universite.model.ModeVersement;
@@ -110,7 +111,7 @@ public class PaiementService {
             return reference;
         }
         contexte.verrouiller("mobile");
-        versementRepository.mobiles(TenantContext.get()).stream().filter(v -> cleReference(v.getReference()).equals(cleReference(reference))).findFirst().ifPresent(v -> {
+        versementRepository.recus(TenantContext.get(), CanalReleve.MOBILE.modes()).stream().filter(v -> cleReference(v.getReference()).equals(cleReference(reference))).findFirst().ifPresent(v -> {
             throw new RegleGestionException("Ce paiement mobile est déjà enregistré : reçu " + v.getNumero() + ".");
         });
         return reference;

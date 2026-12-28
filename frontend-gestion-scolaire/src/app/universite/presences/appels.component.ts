@@ -36,6 +36,8 @@ export class AppelsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Prépare l'écran de l'appel : il s'ouvrira même si la connexion tombe.
+    import('./appel.component').catch(() => undefined);
     this.locaux.envoyer();
     this.enAttente = this.locaux.enAttente;
     this.adresse = this.route.queryParamMap.subscribe((adresse) => {
