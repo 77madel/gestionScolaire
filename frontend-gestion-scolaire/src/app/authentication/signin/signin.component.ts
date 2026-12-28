@@ -42,6 +42,9 @@ export class SigninComponent implements OnInit {
       code: [''],
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '';
+    // Sans connexion, personne ne peut se connecter : la session encore ouverte mène à son espace.
+    const session = this.authService.sessionValue;
+    if (session && !navigator.onLine) this.router.navigate([destinationParDefautPourRole(session.role)]);
   }
 
   get f() {

@@ -45,7 +45,7 @@ export class ErrorInterceptor implements HttpInterceptor {
           this.router.navigate(['/mon-compte']);
         }
 
-        const message = erreur.error?.message || erreur.statusText || 'Erreur inconnue';
+        const message = erreur.error?.message || (estCoupure(erreur) ? 'Le serveur ne répond pas. Vérifiez votre connexion.' : erreur.statusText) || 'Erreur inconnue';
         // La réponse d'origine reste accessible : une coupure de réseau ne se traite pas comme un refus.
         return throwError(() => new Error(message, { cause: erreur }));
       })
