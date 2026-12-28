@@ -99,6 +99,7 @@
               <input id="email" name="email" type="email" class="form-control" [(ngModel)]="o.email" maxlength="150" autocomplete="email">
               <small class="text-muted">Pour recevoir votre code et la décision.</small></div>
           </div>
+          <app-mention-donnees [universite]="universite"></app-mention-donnees>
           <button type="submit" class="btn btn-primary me-2" [disabled]="fo.invalid || enCours">Ouvrir mon dossier</button>
           <button type="button" class="btn btn-outline-secondary" (click)="ouverture = null; erreur = ''">Retour</button>
         </form>

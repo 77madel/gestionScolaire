@@ -593,5 +593,11 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () =>
             import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
     },
+    {
+        // Ce que l'université fait des données personnelles.
+        path: 'donnees-personnelles/:universite',
+        loadComponent: () =>
+            import('./universite/confidentialite/confidentialite.component').then((m) => m.ConfidentialiteComponent),
+    },
     { path: '**', component: Page404Component },
 ];

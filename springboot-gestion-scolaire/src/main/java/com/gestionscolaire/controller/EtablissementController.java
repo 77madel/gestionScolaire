@@ -117,19 +117,20 @@ public class EtablissementController {
     @GetMapping("/profil")
     public ProfilEtablissementDto profil() {
         Etablissement configuration = etablissementService.getConfiguration();
-        return versDto(configuration.getProfil(), configuration.getDelaiInactiviteMinutes());
+        return versDto(configuration);
     }
 
     /** Change le profil (SUPER_ADMIN) - refusé dès qu'une inscription existe, cf. EtablissementService.changerProfil. */
     @PutMapping("/{id}/profil")
     public ProfilEtablissementDto changerProfil(@PathVariable UUID id, @Valid @RequestBody ChangementProfilDto dto) {
         Etablissement modifie = etablissementService.changerProfil(id, dto.profil());
-        return versDto(modifie.getProfil(), modifie.getDelaiInactiviteMinutes());
+        return versDto(modifie);
     }
 
-    private ProfilEtablissementDto versDto(ProfilEtablissement profil, Integer delaiInactiviteMinutes) {
+    private ProfilEtablissementDto versDto(Etablissement etablissement) {
+        ProfilEtablissement profil = etablissement.getProfil();
         return new ProfilEtablissementDto(profil, profil.cyclesAutorises(), profil.modulesActifs(),
-                reglesCycleResolver.libellesDe(profil).enCarte(), delaiInactiviteMinutes);
+                reglesCycleResolver.libellesDe(profil).enCarte(), etablissement.getDelaiInactiviteMinutes(), etablissement.getId());
     }
 
     /**

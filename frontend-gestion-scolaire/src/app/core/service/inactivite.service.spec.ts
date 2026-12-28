@@ -7,7 +7,7 @@ import { EtablissementService } from './etablissement.service';
 import { AVERTISSEMENT_AVANT_MS, InactiviteService } from './inactivite.service';
 import { providersDeTest } from '../../../testing/providers-de-test';
 
-/** Étape 7 : délai d'inactivité réglable, avertissement 60 s avant la déconnexion. */
+/** Étape 7 : délai d'inactivité réglable, avertissement 2 min avant la déconnexion. */
 describe('@etape-7 InactiviteService - délai réglable et avertissement', () => {
   let auth: { session$: BehaviorSubject<{ userId: string } | null>; estConnecte: boolean; logout: jasmine.Spy };
 
@@ -30,7 +30,7 @@ describe('@etape-7 InactiviteService - délai réglable et avertissement', () =>
     return TestBed.inject(InactiviteService);
   }
 
-  it('avertit 60 s avant et déconnecte au délai réglé (15 min)', fakeAsync(() => {
+  it('avertit 2 min avant et déconnecte au délai réglé (15 min)', fakeAsync(() => {
     const service = configurer(15);
     auth.session$.next({ userId: 'u1' });
     expect(service.delaiMs).toBe(15 * 60 * 1000);

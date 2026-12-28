@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { AuthService } from '@core';
+import { AuthService, Role } from '@core';
 import { NoteSaisie, NotesEnregistreesDto, decrireNote, lireNote } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 import { NotesLocalesService } from './notes-locales.service';
@@ -40,7 +40,7 @@ describe('Notes université', () => {
       envois = [];
       TestBed.configureTestingModule({
         providers: [
-          { provide: AuthService, useValue: { sessionValue: { userId: 'prof-de-test' } } },
+          { provide: AuthService, useValue: { sessionValue: { userId: 'prof-de-test', role: Role.ENSEIGNANT } } },
           { provide: EvaluationsService, useValue: { saisir: (_: string, notes: NoteSaisie[]) => (envois.push(notes), envoi(notes)) } },
         ],
       });
@@ -48,6 +48,23 @@ describe('Notes université', () => {
     });
 
     afterEach(() => locales.oublier(EPREUVE, 'i1'));
+
+    it('une page déjà ouverte se relit sans connexion, avec les notes acceptées depuis', () => {
+      const coupee = () => throwError(() => new Error('', { cause: new HttpErrorResponse({ status: 504 }) }));
+      const lire = (lecture: Observable<unknown>) => {
+        let lu: unknown;
+        locales.avecCopie(`feuille.${EPREUVE}`, lecture).subscribe({ next: (v) => (lu = v), error: (e: Error) => (lu = e.message) });
+        return lu;
+      };
+      localStorage.removeItem(`doniso.pages.prof-de-test.feuille.${EPREUVE}`);
+      expect(lire(coupee())).toContain('Pas de connexion');
+      lire(of({ lignes: [note(8)] }));
+      envoi = () => of({ lignes: [{ ...note(12, 1) }], refus: [] } as unknown as NotesEnregistreesDto);
+      locales.garder(EPREUVE, 'Analyse', note(12));
+      locales.envoyer();
+      expect(lire(coupee())).toEqual({ lignes: [{ ...note(12, 1) }] });
+      localStorage.removeItem(`doniso.pages.prof-de-test.feuille.${EPREUVE}`);
+    });
 
     it('une coupure ne perd pas la note, qui part au retour de la connexion', () => {
       envoi = () => throwError(() => new Error('Connexion impossible', { cause: new HttpErrorResponse({ status: 0 }) }));

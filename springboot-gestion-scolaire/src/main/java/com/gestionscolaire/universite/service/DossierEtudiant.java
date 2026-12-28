@@ -55,13 +55,18 @@ class DossierEtudiant {
         r.setPieceIdentite(dto.pieceIdentite());
         r.setAlerteJours(dto.alerteJours());
         r.setConservationAnnees(dto.conservationAnnees());
+        r.setResponsableDonnees(AdmissionService.vide(dto.responsableDonnees()));
+        r.setContactDonnees(AdmissionService.vide(dto.contactDonnees()));
+        r.setRecepisseApdp(AdmissionService.vide(dto.recepisseApdp()));
+        r.setComplementDonnees(AdmissionService.vide(dto.complementDonnees()));
         reglageRepository.save(r);
         contexte.tracer("REGLAGE_DOSSIERS", "Etablissement", r.getEtablissementId(), avant.toString(), dto.toString());
         return dto;
     }
 
     static ReglageDossierDto presenter(ReglageDossier r) {
-        return new ReglageDossierDto(r.isPieceIdentite(), r.getAlerteJours(), r.getConservationAnnees());
+        return new ReglageDossierDto(r.isPieceIdentite(), r.getAlerteJours(), r.getConservationAnnees(), r.getResponsableDonnees(), r.getContactDonnees(),
+                r.getRecepisseApdp(), r.getComplementDonnees());
     }
 
     static String nom(Eleve e) {

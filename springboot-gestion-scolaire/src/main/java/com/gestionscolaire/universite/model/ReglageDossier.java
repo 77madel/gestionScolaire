@@ -37,4 +37,19 @@ public class ReglageDossier {
     @Column(name = "conservation_annees", nullable = false)
     @Builder.Default
     private int conservationAnnees = 10;
+
+    /** Personne ou service qui répond des données personnelles ; affiché sur la page publique. */
+    @Column(name = "responsable_donnees", length = 150)
+    private String responsableDonnees;
+
+    @Column(name = "contact_donnees", length = 150)
+    private String contactDonnees;
+
+    /** Numéro du récépissé ou de l'autorisation de l'APDP. */
+    @Column(name = "recepisse_apdp", length = 80)
+    private String recepisseApdp;
+
+    /** Texte propre à l'université, ajouté à la fin de la page. */
+    @Column(name = "complement_donnees", length = 2000)
+    private String complementDonnees;
 }

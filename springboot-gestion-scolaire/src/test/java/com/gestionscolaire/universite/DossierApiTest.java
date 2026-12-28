@@ -103,6 +103,24 @@ class DossierApiTest extends PlanningTestBase {
     }
 
     @Test
+    void lUniversiteDitCeQuElleFaitDesDonneesPersonnelles() throws Exception {
+        String page = "/api/public/confidentialite/" + jdbc.queryForObject("SELECT etablissement_id FROM eleve WHERE id = ?", UUID.class, awa);
+        JsonNode avant = objectMapper.readTree(mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(avant.get("universite").asText()).isNotBlank();
+        assertThat(avant.get("conservationAnnees").asInt()).isEqualTo(10);
+
+        Map<String, Object> reglage = new java.util.HashMap<>(reglage(true, 30, 5));
+        reglage.putAll(Map.of("responsableDonnees", "Le secrétaire général", "contactDonnees", "donnees@test.ml", "recepisseApdp", "APDP-12"));
+        appeler(direction, put(API + "/reglage-dossiers"), reglage).andExpect(status().isOk());
+        JsonNode apres = objectMapper.readTree(mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(apres.get("responsable").asText()).isEqualTo("Le secrétaire général");
+        assertThat(apres.get("contact").asText()).isEqualTo("donnees@test.ml");
+        assertThat(apres.get("recepisse").asText()).isEqualTo("APDP-12");
+        assertThat(apres.get("conservationAnnees").asInt()).isEqualTo(5);
+        mockMvc.perform(get("/api/public/confidentialite/inconnue")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void laScolariteOuvreLeCompteDeLEtudiant() throws Exception {
         UUID issa = eleveDe(etudiant("P-0002", "Kone", "Issa", null));
         JsonNode dossier = lireCorps(appeler(scolarite, post(DOSSIERS + "/" + issa + "/compte"), Map.of("email", "issa@test.ml")).andExpect(status().isOk()));

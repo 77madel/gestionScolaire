@@ -65,7 +65,8 @@ public class ReglageDemandeService {
                 depart(3, "Duplicata d'un document", NatureDemande.SIMPLE, 7, "Déclaration de perte", SCOLARITE),
                 depart(4, "Contestation d'une note", NatureDemande.CONTESTATION, 10, null, ENSEIGNANT, PEDAGOGIE),
                 depart(5, "Changement de filière", NatureDemande.CHANGEMENT_FILIERE, 15, null, PEDAGOGIE, SCOLARITE, DIRECTION),
-                depart(6, "Transfert vers un autre établissement", NatureDemande.TRANSFERT, 15, null, SCOLARITE, DIRECTION)));
+                depart(6, "Transfert vers un autre établissement", NatureDemande.TRANSFERT, 15, null, SCOLARITE, DIRECTION),
+                depart(7, "Mes données personnelles (consultation, correction, opposition)", NatureDemande.SIMPLE, 30, null, SCOLARITE, DIRECTION)));
     }
 
     private static TypeDemande depart(int position, String intitule, NatureDemande nature, int delai, String piece, ServiceDemande... circuit) {

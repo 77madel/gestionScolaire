@@ -8,6 +8,7 @@ import { confirmer, demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { CoursDetailDto, DatesDto, EpreuveDto, EpreuveSaisie, STATUTS_CONTROLE, SessionDto, TYPES_EPREUVE, TypeEpreuve, estControleContinu, virgule } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
+import { NotesLocalesService } from './notes-locales.service';
 
 /** Épreuves d'un cours, puis transmission et verrouillage de ses notes (EF-EVA-01 et 08). */
 @Component({
@@ -26,10 +27,13 @@ export class CoursDetailComponent implements OnInit {
   readonly statuts = STATUTS_CONTROLE;
   readonly virgule = virgule;
 
-  constructor(private service: EvaluationsService, private route: ActivatedRoute, readonly scolarite: ScolariteService) {}
+  constructor(private service: EvaluationsService, private locales: NotesLocalesService, private route: ActivatedRoute, readonly scolarite: ScolariteService) {}
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(switchMap((p) => this.service.cours(p.get('annee') as string, p.get('ec') as string))).subscribe({
+    this.route.paramMap.pipe(switchMap((p) => {
+      const [annee, ec] = [p.get('annee') as string, p.get('ec') as string];
+      return this.locales.avecCopie(`cours.${annee}.${ec}`, this.service.cours(annee, ec));
+    })).subscribe({
       next: (d) => (this.detail = d),
       error: (e: Error) => (this.erreur = e.message),
     });

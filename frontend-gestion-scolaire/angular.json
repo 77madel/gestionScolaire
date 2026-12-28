@@ -46,6 +46,7 @@
             "assets": [
               "src/favicon.ico",
               "src/_headers",
+              "src/manifest.webmanifest",
               "src/assets"
             ],
             "styles": [
@@ -78,6 +79,7 @@
                 }
               ],
               "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json",
               "optimization": {
                 "scripts": true,
                 "styles": {

@@ -27,6 +27,7 @@ export interface ProfilEtablissementDto {
   libelles: Partial<Record<CleLibelle, string>>;
   /** Minutes sans activité avant déconnexion automatique (réglage de l'établissement). */
   delaiInactiviteMinutes?: number | null;
+  etablissementId?: string;
 }
 
 /** Ordre d'affichage des cycles (du plus jeune au plus avancé). */

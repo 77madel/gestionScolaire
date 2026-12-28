@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { SeanceDto } from '../planning/planning.model';
 
 export type StatutPresence = 'PRESENT' | 'ABSENT' | 'RETARD' | 'DISPENSE';
@@ -168,9 +167,3 @@ export const STATUTS_JUSTIFICATIF: Record<StatutJustificatif, { libelle: string;
   ACCEPTE: { libelle: 'Accepté', badge: 'badge-statut badge-statut--vert' },
   REFUSE: { libelle: 'Refusé', badge: 'badge-statut badge-statut--rouge' },
 };
-
-/** Le serveur n'a pas pu être joint : l'envoi peut être recommencé tel quel. */
-export function estCoupure(erreur: unknown): boolean {
-  const cause = erreur instanceof Error ? erreur.cause : erreur;
-  return cause instanceof HttpErrorResponse && [0, 502, 503, 504].includes(cause.status);
-}

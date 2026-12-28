@@ -203,7 +203,8 @@ class DemandeApiTest extends PlanningTestBase {
         Map<String, Object> reglage = reglage();
         appeler(scolarite, put(DEMANDES + "/reglage"), reglage).andExpect(status().isForbidden());
         List<Map<String, Object>> types = types(reglage);
-        assertThat(types).hasSize(7);
+        assertThat(types).hasSize(8);
+        assertThat(types.get(7).get("intitule").toString()).startsWith("Mes données personnelles");
         deposer("Relevé de notes", Map.of(), null).andExpect(status().isCreated());
 
         Map<String, Object> releve = types.get(2);
@@ -214,7 +215,7 @@ class DemandeApiTest extends PlanningTestBase {
         types.remove(0);
         types.add(type("Changement de groupe", "SIMPLE", List.of("PEDAGOGIE")));
         JsonNode apres = lireCorps(appeler(direction, put(DEMANDES + "/reglage"), reglage).andExpect(status().isOk()));
-        assertThat(apres.get("types")).hasSize(7);
+        assertThat(apres.get("types")).hasSize(8);
         assertThat(apres.get("types").findValuesAsText("intitule")).endsWith("Relevé de notes", "Changement de groupe").doesNotContain("Attestation d'inscription");
         assertThat(lire(awa, get(MIENNES)).get("types").findValuesAsText("intitule")).contains("Changement de groupe").doesNotContain("Relevé de notes");
         assertThat(lire(awa, get(MIENNES)).get("demandes")).hasSize(1);
