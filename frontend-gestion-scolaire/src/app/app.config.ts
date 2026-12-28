@@ -12,7 +12,6 @@ import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
-import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { provideToastr } from 'ngx-toastr';
 import { provideServiceWorker } from '@angular/service-worker';
 
@@ -44,7 +43,6 @@ export const appConfig: ApplicationConfig = {
             })
         ),
         importProvidersFrom(FeatherModule.pick(allIcons)),
-        provideCharts(withDefaultRegisterables()),
         // Garde l'application sur l'appareil : elle s'ouvre sans connexion.
         provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
     ],

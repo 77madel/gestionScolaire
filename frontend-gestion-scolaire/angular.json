@@ -51,10 +51,6 @@
             ],
             "styles": [
               "./node_modules/bootstrap/dist/css/bootstrap.min.css",
-              "./node_modules/@swimlane/ngx-datatable/index.css",
-              "./node_modules/@swimlane/ngx-datatable/themes/material.css",
-              "./node_modules/@swimlane/ngx-datatable/assets/icons.css",
-              "./node_modules/@ng-select/ng-select/themes/default.theme.css",
               "./node_modules/ngx-toastr/toastr.css",
               "src/assets/scss/style.scss",
               "src/styles.scss"
