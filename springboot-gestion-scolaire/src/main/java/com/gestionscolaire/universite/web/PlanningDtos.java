@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Emploi du temps, affectations et contraintes échangés avec l'application. */
@@ -80,6 +81,19 @@ public final class PlanningDtos {
     }
 
     public record PublicationResultatDto(int seances) {
+    }
+
+    /** jours : 1 = lundi ... 7 = dimanche. duree : minutes d'une séance. Pause facultative. */
+    public record PropositionDemandeDto(@NotNull UUID anneeId, @NotNull UUID formationId, @NotNull @Min(1) @Max(12) Integer semestre,
+                                        @NotEmpty Set<@NotNull @Min(1) @Max(7) Integer> jours, @NotNull LocalTime heureDebut, @NotNull LocalTime heureFin,
+                                        LocalTime pauseDebut, LocalTime pauseFin, @NotNull @Min(30) @Max(480) Integer duree) {
+    }
+
+    /** restes : ce qui n'a pas trouvé de place, avec la raison. */
+    public record PropositionDto(int seances, List<CoursNonPlaceDto> restes) {
+    }
+
+    public record CoursNonPlaceDto(String ec, String groupe, String heures, String raison) {
     }
 
     // --- Affectations et volumes horaires ---

@@ -10,6 +10,8 @@ import {
   IndisponibiliteDto,
   JourFerieDto,
   PlanningDto,
+  PropositionDemandeDto,
+  PropositionDto,
   RattrapageDto,
   SeanceDto,
   SeanceSaisieDto,
@@ -63,6 +65,15 @@ export class PlanningService {
 
   publier(anneeId: string, formationId: string, semestre: number): Observable<{ seances: number }> {
     return this.http.post<{ seances: number }>(`${this.base}/publier`, { anneeId, formationId, semestre });
+  }
+
+  /** Place les heures qui restent, sans rien publier. */
+  proposer(anneeId: string, formationId: string, semestre: number, demande: PropositionDemandeDto): Observable<PropositionDto> {
+    return this.http.post<PropositionDto>(`${this.base}/seances/proposition`, { ...demande, anneeId, formationId, semestre });
+  }
+
+  effacerBrouillons(anneeId: string, formationId: string, semestre: number): Observable<{ seances: number }> {
+    return this.http.post<{ seances: number }>(`${this.base}/seances/brouillons/effacer`, { anneeId, formationId, semestre });
   }
 
   affecter(affectation: AffectationSaisieDto): Observable<void> {

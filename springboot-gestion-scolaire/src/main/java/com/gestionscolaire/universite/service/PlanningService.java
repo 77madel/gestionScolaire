@@ -4,6 +4,7 @@ import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Salle;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -284,6 +285,24 @@ public class PlanningService {
         prevenir(seances, vue.groupes(seances), "Emploi du temps publié", formation.getIntitule() + ", semestre " + dto.semestre()
                 + " : " + seances.size() + (seances.size() > 1 ? " séances ajoutées." : " séance ajoutée."));
         return new PublicationResultatDto(seances.size());
+    }
+
+    // --- Proposition automatique (EF-EDT-06) ---
+
+    /** Une série au même créneau, à relire avant publication. Chaque date repasse par tous les contrôles. */
+    void placerProposition(Groupe groupe, UUID ecId, UUID enseignantId, Salle salle, List<LocalDate> dates, LocalTime debut, LocalTime fin) {
+        Cible cible = controle.cible(referentiel.ec(ecId), List.of(groupe), referentiel.enseignantActif(enseignantId), salle);
+        UUID serie = dates.size() > 1 ? UUID.randomUUID() : null;
+        dates.forEach(date -> placer(Seance.builder().anneeId(groupe.getAnneeId()).serieId(serie).type(groupe.getType()).build(), cible, date.atTime(debut), date.atTime(fin)));
+    }
+
+    int effacerBrouillons(UUID anneeId, UUID formationId, int semestre) {
+        List<Seance> seances = brouillons(anneeId, formationId, semestre);
+        if (seances.isEmpty()) {
+            throw new RegleGestionException("Toutes les séances de ce semestre sont publiées : il n'y a rien à effacer.");
+        }
+        seanceRepository.deleteAll(seances);
+        return seances.size();
     }
 
     // --- Documents (EF-EDT-10) ---

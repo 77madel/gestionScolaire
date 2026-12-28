@@ -80,6 +80,21 @@ export interface RattrapageDto {
   confirme: boolean;
 }
 
+/** Ce qu'il faut pour proposer l'emploi du temps d'un semestre. jours : 1 = lundi ... 7 = dimanche. */
+export interface PropositionDemandeDto {
+  jours: number[];
+  heureDebut: string;
+  heureFin: string;
+  pauseDebut: string | null;
+  pauseFin: string | null;
+  duree: number;
+}
+
+export interface PropositionDto {
+  seances: number;
+  restes: { ec: string; groupe: string; heures: string; raison: string }[];
+}
+
 export interface VerificationDto {
   /** probleme null : la séance peut être placée ce jour-là. */
   occurrences: { date: string; probleme: string | null }[];

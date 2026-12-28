@@ -63,6 +63,38 @@ class PlanningApiTest extends PlanningTestBase {
     }
 
     @Test
+    void lEmploiDuTempsSeProposeSansConflitEtResteModifiable() throws Exception {
+        creer(scolarite, "/planning/jours-feries", Map.of("libelle", "Fête", "debut", LUNDI.toString(), "fin", LUNDI.toString()));
+        creer(scolarite, "/planning/indisponibilites", Map.of("enseignantId", diarra, "debut", JOUR.toString(), "fin", JOUR.plusWeeks(12).toString(), "jour", 2));
+        String publiee = placer(seance(cm, keita, grande, LUNDI.plusDays(2), 8, 10)).at("/0/id").asText();
+        publier().andExpect(status().isOk());
+        Map<String, Object> demande = new java.util.HashMap<>(Map.of("anneeId", annee, "formationId", formation, "semestre", 1, "jours", List.of(1, 2, 3),
+                "heureDebut", "08:00", "heureFin", "17:00", "pauseDebut", "12:00", "pauseFin", "13:00", "duree", 120));
+        appeler(jetonDe("keita.planning"), post(PLANNING + "/seances/proposition"), demande).andExpect(status().isForbidden());
+        JsonNode proposition = lireCorps(appeler(scolarite, post(PLANNING + "/seances/proposition"), demande).andExpect(status().isOk()));
+        // 18 h de CM qui restent sur 20, et 8 h pour chacun des deux TD.
+        assertThat(proposition.get("seances").asInt()).isEqualTo(9 + 4 + 4);
+        assertThat(proposition.get("restes")).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_seance WHERE debut::date = ? OR enseignant_id = ? AND extract(isodow FROM debut) = 2", Long.class, LUNDI, diarra)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_seance WHERE debut::time NOT IN ('08:00', '10:00', '13:00', '15:00')", Long.class)).isZero();
+        // Les étudiants de l'unique CM n'ont jamais un TD en même temps, et rien n'est publié.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_seance a JOIN univ_seance b ON a.type = 'CM' AND b.type = 'TD' AND a.debut < b.fin AND a.fin > b.debut", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_seance WHERE publiee", Long.class)).isEqualTo(1);
+        appeler(scolarite, post(PLANNING + "/seances/proposition"), demande).andExpect(status().isConflict());
+
+        Map<String, Object> semestre = Map.of("anneeId", annee, "formationId", formation, "semestre", 1);
+        assertThat(lireCorps(appeler(scolarite, post(PLANNING + "/seances/brouillons/effacer"), semestre).andExpect(status().isOk())).get("seances").asInt()).isEqualTo(17);
+        assertThat(jdbc.queryForObject("SELECT id FROM univ_seance", UUID.class)).hasToString(publiee);
+        // Sans salle assez grande ni enseignant, le cours est signalé, pas placé.
+        jdbc.update("DELETE FROM univ_affectation WHERE groupe_id = ?", td1);
+        jdbc.update("UPDATE salle SET capacite = 20 WHERE id = ?", petite);
+        demande.put("jours", List.of(3));
+        demande.put("heureFin", "10:00");
+        JsonNode serree = lireCorps(appeler(scolarite, post(PLANNING + "/seances/proposition"), demande).andExpect(status().isOk()));
+        assertThat(serree.get("restes").findValuesAsText("raison")).anyMatch(r -> r.contains("Aucun enseignant")).anyMatch(r -> r.contains("Plus assez de créneaux"));
+    }
+
+    @Test
     void uneSerieSauteLesJoursSansCoursEtUneOccurrenceSeDeplaceSeule() throws Exception {
         creer(scolarite, "/planning/jours-feries", Map.of("libelle", "Fête", "debut", LUNDI.plusWeeks(1).toString(), "fin", LUNDI.plusWeeks(1).toString()));
         Map<String, Object> serie = seance(td1, diarra, petite, LUNDI, 8, 10);

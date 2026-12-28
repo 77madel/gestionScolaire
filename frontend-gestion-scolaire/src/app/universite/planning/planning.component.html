@@ -51,6 +51,10 @@
         (enregistree)="enregistree($event)" (annuler)="fermer()" (enseignantChoisi)="enseignantDuFormulaire = $event"></app-formulaire-seance>
     }
 
+    @if (proposition) {
+      <app-proposition-planning [anneeId]="annee?.id ?? ''" [formationId]="formationId" [semestre]="semestre" (placees)="charger()" (fermer)="fermer()"></app-proposition-planning>
+    }
+
     @if (choisie; as s) {
       <div class="carte-arrondie mb-3">
         <div class="carte-arrondie__entete flex-wrap">
@@ -111,7 +115,11 @@
             <button type="button" class="btn-pill btn-pill--contour" title="Fichier à ouvrir avec un agenda" (click)="telecharger('calendrier')">
               <i-feather name="calendar" class="icon-16"></i-feather> Agenda</button>
             @if (modifiable && vue === 'formation') {
-              @if (planning.aPublier) { <button type="button" class="btn-pill btn-pill--contour" (click)="publier()">Publier ({{ planning.aPublier }})</button> }
+              @if (planning.aPublier) {
+                <button type="button" class="btn-pill btn-pill--contour" title="Efface les séances du semestre qui ne sont pas publiées" (click)="effacerBrouillons()">Effacer ({{ planning.aPublier }})</button>
+                <button type="button" class="btn-pill btn-pill--contour" (click)="publier()">Publier ({{ planning.aPublier }})</button>
+              }
+              <button type="button" class="btn-pill btn-pill--contour" title="Place les heures qui restent, sans conflit" (click)="proposer()">Proposer</button>
               <button type="button" class="btn-pill btn-pill--plein" (click)="nouvelle()"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle séance</button>
             }
           </div>

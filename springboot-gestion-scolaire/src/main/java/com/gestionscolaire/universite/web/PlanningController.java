@@ -4,6 +4,7 @@ import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.AffectationCoursService;
 import com.gestionscolaire.universite.service.PlanningService;
+import com.gestionscolaire.universite.service.PropositionPlanning;
 import com.gestionscolaire.universite.service.PlanningService.Document;
 import com.gestionscolaire.universite.web.PlanningDtos.AffectationCoursSaisieDto;
 import com.gestionscolaire.universite.web.PlanningDtos.ChargeEnseignantDto;
@@ -12,6 +13,8 @@ import com.gestionscolaire.universite.web.PlanningDtos.FiltrePlanningDto;
 import com.gestionscolaire.universite.web.PlanningDtos.IndisponibiliteDto;
 import com.gestionscolaire.universite.web.PlanningDtos.JourFerieDto;
 import com.gestionscolaire.universite.web.PlanningDtos.PlanningDto;
+import com.gestionscolaire.universite.web.PlanningDtos.PropositionDemandeDto;
+import com.gestionscolaire.universite.web.PlanningDtos.PropositionDto;
 import com.gestionscolaire.universite.web.PlanningDtos.PublicationDto;
 import com.gestionscolaire.universite.web.PlanningDtos.PublicationResultatDto;
 import com.gestionscolaire.universite.web.PlanningDtos.RattrapageDto;
@@ -49,6 +52,7 @@ public class PlanningController {
 
     private final PlanningService planning;
     private final AffectationCoursService affectations;
+    private final PropositionPlanning proposition;
 
     @GetMapping("/seances")
     public PlanningDto seances(@Valid FiltrePlanningDto filtre) {
@@ -107,6 +111,17 @@ public class PlanningController {
     @PostMapping("/publier")
     public PublicationResultatDto publier(@Valid @RequestBody PublicationDto dto) {
         return planning.publier(dto);
+    }
+
+    /** Place les heures qui restent, sans rien publier. */
+    @PostMapping("/seances/proposition")
+    public PropositionDto proposer(@Valid @RequestBody PropositionDemandeDto dto) {
+        return proposition.proposer(dto);
+    }
+
+    @PostMapping("/seances/brouillons/effacer")
+    public PublicationResultatDto effacerBrouillons(@Valid @RequestBody PublicationDto dto) {
+        return new PublicationResultatDto(proposition.effacer(dto.anneeId(), dto.formationId(), dto.semestre()));
     }
 
     // --- Affectations et volumes ---

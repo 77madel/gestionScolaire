@@ -16,6 +16,7 @@ import { GrilleSemaineComponent } from './grille-semaine.component';
 import { NavigationSemaineComponent } from './navigation-semaine.component';
 import { Blocage, FiltrePlanning, IndisponibiliteDto, PlanningDto, RattrapageDto, STATUTS_SEANCE, SeanceDto, SemestrePlanningDto, groupesDe, heure, nommerGroupes } from './planning.model';
 import { PlanningService } from './planning.service';
+import { PropositionPlanningComponent } from './proposition-planning.component';
 import { blocages, semaineInitiale } from './semaine';
 import { DroitsService } from '../droits/droits.service';
 
@@ -24,7 +25,7 @@ type Vue = 'formation' | 'enseignant' | 'salle';
 /** Emploi du temps de la semaine : par formation et groupe, par enseignant ou par salle. */
 @Component({
   selector: 'app-planning-universite',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, GrilleSemaineComponent, NavigationSemaineComponent, FormulaireSeanceComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, GrilleSemaineComponent, NavigationSemaineComponent, FormulaireSeanceComponent, PropositionPlanningComponent],
   templateUrl: './planning.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -47,6 +48,7 @@ export class PlanningComponent implements OnInit {
   formulaire: { donnees: SemestrePlanningDto; seance: SeanceDto | null; suivantes: boolean; depart: { date: string; heure: string } | null } | null = null;
   enseignantDuFormulaire = '';
   rattrapage: RattrapageDto | null = null;
+  proposition = false;
   readonly statuts = STATUTS_SEANCE;
   readonly heure = heure;
   readonly groupes = groupesDe;
@@ -149,6 +151,7 @@ export class PlanningComponent implements OnInit {
     this.choisie = null;
     this.formulaire = null;
     this.rattrapage = null;
+    this.proposition = false;
   }
 
   choisir(seance: SeanceDto): void {
@@ -207,6 +210,24 @@ export class PlanningComponent implements OnInit {
           switchMap(() => this.service.rattraper(seance.id, { ...saisie, confirme: true }))), () => this.enregistree(1));
       },
     });
+  }
+
+  proposer(): void {
+    this.fermer();
+    this.proposition = true;
+  }
+
+  effacerBrouillons(): void {
+    const annee = this.annee;
+    if (!annee) return;
+    executer(
+      confirmer('Effacer les séances pas encore publiées ?', 'Effacer', `Toutes celles du semestre ${this.semestre} disparaissent, même celles que vous avez saisies. Les séances publiées restent.`).pipe(
+        switchMap(() => this.service.effacerBrouillons(annee.id, this.formationId, this.semestre))),
+      () => {
+        this.fermer();
+        this.charger();
+      }
+    );
   }
 
   publier(): void {
