@@ -16,6 +16,7 @@
             Une sauvegarde automatique (base et fichiers générés) est effectuée chaque nuit à 1h.
             Les sauvegardes de plus de 30 jours sont supprimées automatiquement.
           </p>
+          <p class="small mb-0" *ngIf="dernierEssai as e">Dernier essai de restauration : {{ e.debut | date: 'dd/MM/yyyy HH:mm' }}, {{ e.reussie ? 'réussi' : 'échoué' }}. {{ e.message }}</p>
         </div>
         <button type="button" class="btn-pill btn-pill--plein" [disabled]="declenchementEnCours" (click)="declencher()">
           <span class="spinner-border spinner-border-sm me-1" *ngIf="declenchementEnCours"></span>
@@ -50,9 +51,9 @@
               <td class="text-end">
                 <div ngbDropdown container="body" class="d-inline-block">
                   <button type="button" class="btn-plus" ngbDropdownToggle aria-label="Actions" title="Actions"
-                          [disabled]="restaurationEnCours === sauvegarde.horodatage">
-                    <span class="spinner-border spinner-border-sm" *ngIf="restaurationEnCours === sauvegarde.horodatage"></span>
-                    <i-feather name="more-vertical" class="icon-16" *ngIf="restaurationEnCours !== sauvegarde.horodatage"></i-feather>
+                          [disabled]="(restaurationEnCours || essaiEnCours) === sauvegarde.horodatage">
+                    <span class="spinner-border spinner-border-sm" *ngIf="(restaurationEnCours || essaiEnCours) === sauvegarde.horodatage"></span>
+                    <i-feather name="more-vertical" class="icon-16" *ngIf="(restaurationEnCours || essaiEnCours) !== sauvegarde.horodatage"></i-feather>
                   </button>
                   <div ngbDropdownMenu class="dropdown-menu-end">
                     <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible" (click)="telecharger(sauvegarde)">
@@ -60,6 +61,9 @@
                     </button>
                     <button ngbDropdownItem type="button" [disabled]="!sauvegarde.fichiersDisponibles" (click)="telechargerFichiers(sauvegarde)">
                       <i-feather name="download" class="icon-14 me-2"></i-feather> Télécharger les fichiers
+                    </button>
+                    <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible || !!essaiEnCours" (click)="tester(sauvegarde)">
+                      <i-feather name="check-circle" class="icon-14 me-2"></i-feather> Tester la restauration
                     </button>
                     <div class="dropdown-divider"></div>
                     <button ngbDropdownItem type="button" class="text-danger" [disabled]="!sauvegarde.baseDisponible" (click)="restaurer(sauvegarde)">

@@ -1,0 +1,48 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Bourses et remises</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Finances</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="statut" aria-label="État">
+          <option value="">Tous les états</option>
+          @for (s of codesStatut; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, matricule, organisme" aria-label="Rechercher">
+      </div>
+      <p class="text-muted">Pour en ajouter une, ouvrez la fiche d'<a routerLink="/universite/inscriptions">inscription</a> de l'étudiant. La personne qui l'a saisie ne peut pas la valider.</p>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Étudiant</th><th>Aide</th><th>Montant</th><th>Décision</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (r of affichees; track r.id) {
+              <tr>
+                <td><a [routerLink]="['/universite/inscriptions', r.inscriptionId]">{{ r.nom }} {{ r.prenom }}</a><br><small class="text-muted">{{ r.matricule }}, {{ r.formation }}, année {{ r.niveau }}</small></td>
+                <td>{{ types[r.type] }}@if (r.organisme) { <br><small class="text-muted">{{ r.organisme }}</small> }</td>
+                <td class="text-nowrap">{{ r.montant | number }} FCFA@if (r.pourcentage) { <br><small class="text-muted">{{ r.pourcentage }} % des frais</small> }</td>
+                <td>{{ r.motif }}<br><button type="button" class="btn btn-link p-0" (click)="finances.telechargerDecision(r)">Voir le document</button></td>
+                <td><span [class]="statuts[r.statut].badge">{{ statuts[r.statut].libelle }}</span><br>
+                  <small class="text-muted">Saisie par {{ r.saisiePar }} le {{ r.saisieLe | date: 'dd/MM/yyyy' }}@if (r.decideeLe) {, décidée par {{ r.decideePar }} le {{ r.decideeLe | date: 'dd/MM/yyyy' }}}@if (r.decisionMotif) {. {{ r.decisionMotif }}}</small></td>
+                <td class="text-end text-nowrap">
+                  @if (scolarite.peut('AIDES_VALIDER')) {
+                    @if (r.statut === 'A_VALIDER') {
+                      @if (r.mienne) { <small class="text-muted d-block">À valider par une autre personne</small> }
+                      @else { <button type="button" class="btn-pill btn-pill--plein me-1" (click)="valider(r)">Valider</button> }
+                      <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(r, 'refuser')">Refuser</button>
+                    } @else if (r.statut === 'VALIDEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(r, 'annuler')">Annuler</button> }
+                  }
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-4">@if (chargement) { <span class="spinner-border spinner-border-sm"></span> } @else { {{ statut === 'A_VALIDER' ? 'Rien à valider.' : 'Aucune bourse ni remise.' }} }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,150 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Rôles et droits</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/securite">Sécurité</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/journal">Journal des actions</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (vue && role; as r) {
+      <form #f="ngForm" class="carte-arrondie mb-4" (ngSubmit)="enregistrer()">
+        <p class="text-muted">Choisissez un rôle, puis cochez ce qu'il peut voir et faire. Un changement s'applique tout de suite. La direction garde tous les droits ; l'enseignant, l'étudiant et le bibliothécaire n'accèdent qu'à leur propre espace.</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          @for (x of vue!.roles; track x.id ?? x.base) {
+            <button type="button" class="btn-pill" [class.btn-pill--plein]="titre(x) === titre(r) && !nouveau" [class.btn-pill--contour]="titre(x) !== titre(r) || nouveau"
+                    [attr.aria-pressed]="titre(x) === titre(r)" (click)="choisir(x)">{{ titre(x) }} ({{ x.comptes }})</button>
+          }
+          <button type="button" class="btn-pill" [class.btn-pill--plein]="nouveau" [class.btn-pill--contour]="!nouveau" (click)="creer()">Nouveau rôle</button>
+        </div>
+        @if (r.nom !== null) {
+          <div class="row">
+            <div class="col-md-5 mb-3"><label class="form-label" for="nom">Nom du rôle *</label>
+              <input id="nom" name="nom" class="form-control" [(ngModel)]="r.nom" required maxlength="60" placeholder="Caissier"></div>
+            @if (!r.id) {
+              <div class="col-md-4 mb-3"><label class="form-label" for="base">Pour les comptes de type *</label>
+                <select id="base" name="base" class="form-select" [ngModel]="r.base" (ngModelChange)="partirDe($event)">
+                  @for (b of bases; track b) { <option [value]="b">{{ nomRole(b) }}</option> }
+                </select></div>
+            }
+          </div>
+        }
+        <div class="grille-droits">
+          @for (m of vue!.modules; track m.nom) {
+            <fieldset class="mb-3">
+              <legend class="h6 mb-1">{{ m.nom }}</legend>
+              @for (d of m.droits; track d.code) {
+                <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [name]="d.code" [ngModel]="choix.has(d.code)" (ngModelChange)="basculer(d)"> {{ d.libelle }}{{ d.toutUniversite ? ' *' : '' }}</label>
+              }
+            </fieldset>
+          }
+        </div>
+        <p class="text-muted">* Porte sur toute l'université : sans effet pour un compte limité à une faculté, un département ou une formation.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi || (!modifie && !nouveau && f.pristine)">Enregistrer</button>
+          @if (r.id) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="supprimer(r)">{{ r.nom === null ? 'Rendre les droits de départ' : 'Supprimer ce rôle' }}</button> }
+        </div>
+      </form>
+
+      <div class="carte-arrondie mb-4">
+        <h6>Comptes</h6>
+        <p class="text-muted">Par défaut, un compte voit toute l'université. Vous pouvez le limiter à des facultés, des départements ou des formations : il ne verra que leurs étudiants, leurs notes et leurs paiements.</p>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Nom</th><th class="d-none d-md-table-cell">Type de compte</th><th>Rôle</th><th>Périmètre</th></tr></thead>
+            <tbody>
+              @for (c of vue!.comptes; track c) {
+                <tr>
+                  <td>{{ c.nom }}<br><small class="text-muted">{{ c.login }}</small></td>
+                  <td class="d-none d-md-table-cell">{{ nomRole(c.base) }}</td>
+                  <td>
+                    <select class="form-select" style="max-width: 280px" [attr.aria-label]="'Rôle de ' + c.nom" [ngModel]="c.roleId ?? ''" (ngModelChange)="attribuer(c, $event)">
+                      <option value="">{{ nomRole(c.base) }}</option>
+                      @for (x of rolesDe(c); track x.id) { <option [value]="x.id">{{ x.nom }}</option> }
+                    </select>
+                  </td>
+                  <td>{{ perimetre(c) }}<br><button type="button" class="btn btn-link p-0" [attr.aria-label]="'Changer le périmètre de ' + c.nom" (click)="ouvrirPerimetre(c)">Changer</button></td>
+                </tr>
+                @if (limite?.id === c.id) {
+                  <tr>
+                    <td colspan="4">
+                      <form (ngSubmit)="limiter()">
+                        <p class="mb-2">Cochez ce que {{ c.nom }} peut voir. Une faculté comprend ses départements et leurs formations. Sans rien cocher, le compte voit toute l'université.</p>
+                        @for (u of sousUnites(null); track u.id) { <ng-container [ngTemplateOutlet]="unite" [ngTemplateOutletContext]="{ $implicit: u, inclus: false }"></ng-container> }
+                        <div class="mt-3">
+                          <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer le périmètre</button>
+                          <button type="button" class="btn btn-outline-secondary" (click)="limite = null">Annuler</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                }
+              } @empty { <tr><td colspan="4" class="text-center text-muted py-4">Aucun compte de scolarité ni de responsable pédagogique.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h6 class="mb-0 me-auto">Droits temporaires</h6>
+          @if (!temporaire && vue!.comptes.length) {
+            <button type="button" class="btn-pill btn-pill--contour" (click)="temporaire = { utilisateurId: '', droit: '', jusquAu: '', motif: '' }">Donner un droit</button>
+          }
+        </div>
+        <p class="text-muted">Pour un remplacement par exemple : le droit s'ajoute à ceux du compte et s'arrête seul après le dernier jour.</p>
+        @if (temporaire; as t) {
+          <form #g="ngForm" class="row align-items-end" (ngSubmit)="donner()">
+            <div class="col-md-6 col-xl-3 mb-3"><label class="form-label" for="compte">Compte *</label>
+              <select id="compte" name="compte" class="form-select" [(ngModel)]="t.utilisateurId" required>
+                <option value="" disabled>Choisir</option>
+                @for (c of vue!.comptes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+              </select></div>
+            <div class="col-md-6 col-xl-4 mb-3"><label class="form-label" for="droit">Droit *</label>
+              <select id="droit" name="droit" class="form-select" [(ngModel)]="t.droit" required>
+                <option value="" disabled>Choisir</option>
+                @for (m of vue!.modules; track m.nom) {
+                  <optgroup [label]="m.nom">@for (d of m.droits; track d.code) { <option [value]="d.code">{{ d.libelle }}</option> }</optgroup>
+                }
+              </select></div>
+            <div class="col-md-6 col-xl-2 mb-3"><label class="form-label" for="jusquAu">Dernier jour *</label>
+              <input id="jusquAu" name="jusquAu" type="date" class="form-control" [(ngModel)]="t.jusquAu" required [min]="min" [max]="max"></div>
+            <div class="col-md-6 col-xl-3 mb-3"><label class="form-label" for="motif">Motif *</label>
+              <input id="motif" name="motif" class="form-control" [(ngModel)]="t.motif" required maxlength="200" placeholder="Remplacement pendant un congé"></div>
+            <div class="col-12 mb-3">
+              <button type="submit" class="btn btn-primary me-2" [disabled]="g.invalid || envoi">Donner ce droit</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="temporaire = null">Annuler</button></div>
+          </form>
+        }
+        @if (vue!.temporaires.length) {
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0">
+              <thead><tr><th>Compte</th><th>Droit</th><th>Dernier jour</th><th>Motif</th><th></th></tr></thead>
+              <tbody>
+                @for (t of vue!.temporaires; track t.id) {
+                  <tr>
+                    <td>{{ t.nom }}</td><td>{{ t.droit }}</td>
+                    <td>{{ t.jusquAu | date: 'dd/MM/yyyy' }} @if (!t.enCours) { <span class="badge-statut badge-statut--gris">Terminé</span> }</td>
+                    <td class="text-break">{{ t.motif }}</td>
+                    <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" (click)="retirer(t)">Retirer</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<ng-template #unite let-u let-inclus="inclus">
+  <ng-container [ngTemplateOutlet]="ligne" [ngTemplateOutletContext]="{ $implicit: u, inclus }"></ng-container>
+  <div class="ps-4">
+    @for (d of sousUnites(u.id); track d.id) { <ng-container [ngTemplateOutlet]="unite" [ngTemplateOutletContext]="{ $implicit: d, inclus: inclus || coches.has(u.id) }"></ng-container> }
+    @for (f of formationsDe(u.id); track f.id) { <ng-container [ngTemplateOutlet]="ligne" [ngTemplateOutletContext]="{ $implicit: f, inclus: inclus || coches.has(u.id) }"></ng-container> }
+  </div>
+</ng-template>
+
+<ng-template #ligne let-x let-inclus="inclus">
+  <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [checked]="inclus || coches.has(x.id)" [disabled]="inclus" (change)="cocher(x.id)"> {{ x.intitule }}</label>
+</ng-template>

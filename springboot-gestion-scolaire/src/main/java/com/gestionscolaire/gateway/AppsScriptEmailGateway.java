@@ -65,7 +65,7 @@ public class AppsScriptEmailGateway implements EmailGateway {
                             "token", token,
                             "to", destinataire,
                             "subject", sujet,
-                            "html", contenu))
+                            "html", contenu.contains("<") ? contenu : contenu.replace("\n", "<br>")))
                     .retrieve()
                     .onStatus(status -> status.is3xxRedirection(), (req, res) -> { })
                     .toEntity(String.class);
@@ -93,5 +93,10 @@ public class AppsScriptEmailGateway implements EmailGateway {
             log.error("Échec de l'envoi de l'e-mail à {} via Apps Script : {}", destinataire, e.getMessage());
             return false;
         }
+    }
+
+    @Override
+    public boolean estConfiguree() {
+        return !url.isEmpty() && !token.isEmpty();
     }
 }

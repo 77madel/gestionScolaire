@@ -1,0 +1,55 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Réglages de la bibliothèque</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/bibliotheque">Catalogue</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/prets">Prêts et retours</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (reglage; as r) {
+      <form #f="ngForm" id="form-reglage" (ngSubmit)="enregistrer()">
+        <fieldset [disabled]="!scolarite.peutReglerBibliotheque">
+          <div class="carte-arrondie mb-3">
+            <h6>Étudiants</h6>
+            <div class="row">
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="quotaEtudiant">Livres à la fois *</label>
+                <input id="quotaEtudiant" name="quotaEtudiant" type="number" class="form-control" [(ngModel)]="r.quotaEtudiant" required min="0" max="50" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="dureeEtudiant">Durée d'un prêt (jours) *</label>
+                <input id="dureeEtudiant" name="dureeEtudiant" type="number" class="form-control" [(ngModel)]="r.dureeEtudiant" required min="1" max="365" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="prolongationsEtudiant">Prolongations possibles *</label>
+                <input id="prolongationsEtudiant" name="prolongationsEtudiant" type="number" class="form-control" [(ngModel)]="r.prolongationsEtudiant" required min="0" max="10" step="1"></div>
+            </div>
+          </div>
+          <div class="carte-arrondie mb-3">
+            <h6>Enseignants</h6>
+            <div class="row">
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="quotaEnseignant">Livres à la fois *</label>
+                <input id="quotaEnseignant" name="quotaEnseignant" type="number" class="form-control" [(ngModel)]="r.quotaEnseignant" required min="0" max="50" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="dureeEnseignant">Durée d'un prêt (jours) *</label>
+                <input id="dureeEnseignant" name="dureeEnseignant" type="number" class="form-control" [(ngModel)]="r.dureeEnseignant" required min="1" max="365" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="prolongationsEnseignant">Prolongations possibles *</label>
+                <input id="prolongationsEnseignant" name="prolongationsEnseignant" type="number" class="form-control" [(ngModel)]="r.prolongationsEnseignant" required min="0" max="10" step="1"></div>
+            </div>
+          </div>
+          <div class="carte-arrondie mb-3">
+            <h6>Réservations, rappels et retards</h6>
+            <div class="row">
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="reservations">Réservations en cours par lecteur *</label>
+                <input id="reservations" name="reservations" type="number" class="form-control" [(ngModel)]="r.reservations" required min="0" max="20" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="miseDeCoteJours">Un livre réservé attend son lecteur (jours) *</label>
+                <input id="miseDeCoteJours" name="miseDeCoteJours" type="number" class="form-control" [(ngModel)]="r.miseDeCoteJours" required min="1" max="30" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="rappelAvantJours">Rappel avant l'échéance (jours) *</label>
+                <input id="rappelAvantJours" name="rappelAvantJours" type="number" class="form-control" [(ngModel)]="r.rappelAvantJours" required min="1" max="30" step="1"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="relanceJours">Relance en cas de retard, tous les (jours) *</label>
+                <input id="relanceJours" name="relanceJours" type="number" class="form-control" [(ngModel)]="r.relanceJours" required min="1" max="60" step="1"></div>
+            </div>
+            <label class="d-block mt-1"><input type="checkbox" class="form-check-input me-1" name="retardBloque" [(ngModel)]="r.retardBloque"> Un lecteur en retard ne peut plus emprunter</label>
+          </div>
+        </fieldset>
+        <p class="text-muted">Ces règles valent pour les prochains prêts. Les livres déjà sortis gardent leur date de retour.</p>
+        @if (scolarite.peutReglerBibliotheque) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
+      </form>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

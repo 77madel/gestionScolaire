@@ -1,3 +1,5 @@
+import { ProfilEtablissement } from './profil.model';
+
 export interface EtablissementDto {
   id: string;
   nom: string;
@@ -43,6 +45,7 @@ export interface EtablissementDto {
   seuilAlerteAbsencesNonJustifiees: number;
   /** Nombre de retards non justifiés sur une période à partir duquel une alerte est levée pour un élève - cf. ABS-05. */
   seuilAlerteRetardsNonJustifies: number;
+  delaiInactiviteMinutes?: number;
 
   /**
    * Modèle de lettre d'avertissement pour absences répétées (null = modèle générique par défaut).
@@ -109,6 +112,7 @@ export interface PositionTableauMaquette {
 export interface EtablissementResumeDto {
   id: string;
   nom: string;
+  profil: ProfilEtablissement;
   statutActif: boolean;
   dateCreation: string;
   nombreUtilisateurs: number;
@@ -132,6 +136,8 @@ export interface PremierAdminDto {
 /** Payload de POST /api/etablissement/creer-avec-admin (réservé SUPER_ADMIN). */
 export interface EtablissementCreationDto {
   etablissement: { nom: string };
+  /** Obligatoire, verrouillé dès la première inscription. */
+  profil: ProfilEtablissement;
   premierAdmin: PremierAdminDto;
 }
 

@@ -1,0 +1,57 @@
+@import '../ecole/ui-ecole';
+
+.table-universite {
+  @extend .table-generique;
+}
+
+.ligne-departement td:first-child {
+  padding-left: 2.6rem;
+}
+
+.ligne-archivee {
+  opacity: 0.6;
+}
+
+.liste-taches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  li:last-child {
+    border-bottom: none;
+  }
+}
+
+.liste-rejets {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+/* Le thème cache les cases à cocher derrière leur libellé ; dans un tableau, la case est seule. */
+input[type='checkbox'].case-ligne {
+  position: static;
+  opacity: 1;
+  width: 1.1rem;
+  height: 1.1rem;
+  appearance: auto;
+  cursor: pointer;
+}
+
+// Modules de droits, sur autant de colonnes que l'écran le permet.
+.grille-droits {
+  columns: 340px;
+  column-gap: 2rem;
+
+  fieldset {
+    break-inside: avoid;
+  }
+}

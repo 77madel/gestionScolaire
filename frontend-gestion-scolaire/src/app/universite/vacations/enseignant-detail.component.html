@@ -1,0 +1,157 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ fiche?.enseignant?.nom ?? 'Enseignant' }}</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/vacations">Service et contrats</a></li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      @if (fiche && annee) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerService(fiche.enseignant, annee.id, false)">Fiche de service</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerHeures(fiche.enseignant, annee.id, false)">État des heures</button>
+      }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (fiche; as f) {
+      @let e = f.enseignant;
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h6 class="mb-0">Dossier</h6>
+          <span class="badge-statut badge-statut--bleu">{{ e.statut ? statuts[e.statut] : 'Statut à renseigner' }}</span>
+          @if (f.pieces && !dossier) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="modifierDossier()">{{ e.statut ? 'Modifier' : 'Renseigner' }}</button> }
+        </div>
+        @if (dossier; as d) {
+          <form #fd="ngForm" id="form-dossier" (ngSubmit)="enregistrerDossier()">
+            <div class="row">
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="statut">Statut *</label>
+                <select id="statut" name="statut" class="form-select" [(ngModel)]="d.statut" required>@for (s of codesStatut; track s) { <option [value]="s">{{ statuts[s] }}</option> }</select></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="grade">Grade</label>
+                <input id="grade" name="grade" class="form-control" [(ngModel)]="d.grade" maxlength="100" placeholder="Assistant, maître de conférences"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="diplome">Dernier diplôme</label>
+                <input id="diplome" name="diplome" class="form-control" [(ngModel)]="d.diplome" maxlength="200"></div>
+              @if (d.statut !== 'PERMANENT') {
+                <div class="col-md-4 mb-2"><label class="form-label mb-0" for="organisme">Employeur principal</label>
+                  <input id="organisme" name="organisme" class="form-control" [(ngModel)]="d.organisme" maxlength="150"></div>
+              }
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="adresse">Adresse</label>
+                <input id="adresse" name="adresse" class="form-control" [(ngModel)]="d.adresse" maxlength="200"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="paiement">À payer sur</label>
+                <input id="paiement" name="paiement" class="form-control" [(ngModel)]="d.paiement" maxlength="200" placeholder="Compte bancaire ou mobile money"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="heuresDues">Heures dues par an</label>
+                <input id="heuresDues" name="heuresDues" type="number" class="form-control" [(ngModel)]="d.heuresDues" min="0" max="2000" step="1" placeholder="Comme son statut"></div>
+              <div class="col-md-4 mb-2"><label class="form-label mb-0" for="heuresMax">Charge maximale par an</label>
+                <input id="heuresMax" name="heuresMax" type="number" class="form-control" [(ngModel)]="d.heuresMax" min="1" max="2000" step="1" placeholder="Comme son statut"></div>
+            </div>
+            <p class="text-muted small">Laissez les heures vides pour suivre la règle de son statut.</p>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="fd.invalid || envoi">Enregistrer</button>
+            <button type="button" class="btn btn-light" (click)="dossier = null">Annuler</button>
+          </form>
+        } @else {
+          <div class="row">
+            <div class="col-md-6">
+              <p class="mb-1">Matricule {{ e.matricule }}{{ e.specialite ? ', ' + e.specialite : '' }}</p>
+              <p class="mb-1">{{ e.telephone || 'Téléphone non renseigné' }}, {{ e.email || 'e-mail non renseigné' }}</p>
+              @if (e.grade) { <p class="mb-1">Grade : {{ e.grade }}</p> }
+            </div>
+            @if (f.dossier; as d) {
+              <div class="col-md-6">
+                @if (d.diplome) { <p class="mb-1">Dernier diplôme : {{ d.diplome }}</p> }
+                @if (d.organisme) { <p class="mb-1">Employeur principal : {{ d.organisme }}</p> }
+                @if (d.adresse) { <p class="mb-1">Adresse : {{ d.adresse }}</p> }
+                <p class="mb-1">À payer sur : {{ d.paiement || 'non renseigné' }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <h6>Service de l'année</h6>
+        <app-lignes-service [fiche]="f"></app-lignes-service>
+      </div>
+
+      @if (f.pieces) {
+        <div class="carte-arrondie mb-3">
+          <h6>Pièces du dossier</h6>
+          @if (e.manquantes?.length) { <div class="alert alert-warning py-2">Il manque : {{ manque(e.manquantes!) }}.</div> }
+          <ul class="liste-taches">
+            @for (p of f.pieces; track p.id) {
+              <li class="flex-wrap"><span>{{ pieces[p.type] }}&ngsp;<small class="text-muted">déposé le {{ p.deposeeLe | date: 'dd/MM/yyyy' }}</small><br>
+                <button type="button" class="btn btn-link p-0 text-start" (click)="service.telechargerPiece(p)">{{ p.nom }}</button></span>
+                <button type="button" class="btn-pill btn-pill--contour" (click)="retirerPiece(p)">Retirer</button></li>
+            } @empty { <li class="text-muted">Aucune pièce déposée.</li> }
+          </ul>
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+            <select class="form-select w-auto" [(ngModel)]="typePiece" aria-label="Type de pièce">@for (t of codesPiece; track t) { <option [value]="t">{{ pieces[t] }}</option> }</select>
+            <input #piece type="file" id="piece" class="form-control w-auto" accept=".pdf,.jpg,.jpeg,.png" aria-label="Fichier de la pièce" [disabled]="envoi" (change)="deposer(piece)">
+            <small class="text-muted">PDF ou photo, 5 Mo au plus.</small>
+          </div>
+        </div>
+      }
+
+      @if (f.contrats) {
+        <div class="carte-arrondie mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h6 class="mb-0">Contrats</h6>
+            @if (e.alerteContrat) { <span class="badge-statut badge-statut--orange">{{ e.alerteContrat }}</span> }
+            @if (!contrat && e.statut) { <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="nouveauContrat()">Nouveau contrat</button> }
+          </div>
+          @if (contrat; as c) {
+            <form #fc="ngForm" id="form-contrat" class="mb-3" (ngSubmit)="creerContrat()">
+              <div class="row">
+                <div class="col-12 mb-2"><label class="form-label mb-0" for="objet">Objet *</label>
+                  <input id="objet" name="objet" class="form-control" [(ngModel)]="c.objet" required maxlength="300" placeholder="Cours et TD d'algorithmique, première année"></div>
+                <div class="col-md-3 mb-2"><label class="form-label mb-0" for="debut">Début *</label><input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="c.debut" required></div>
+                <div class="col-md-3 mb-2"><label class="form-label mb-0" for="fin">Fin</label><input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="c.fin" [min]="c.debut"></div>
+                <div class="col-md-3 mb-2"><label class="form-label mb-0" for="heures">Heures au plus</label>
+                  <input id="heures" name="heures" type="number" class="form-control" [(ngModel)]="c.heures" min="1" max="5000" step="1"></div>
+                <div class="col-md-3 mb-2"><label class="form-label mb-0" for="taux">Prix de l'heure (FCFA)</label>
+                  <input id="taux" name="taux" type="number" class="form-control" [(ngModel)]="c.taux" min="1" max="1000000" step="1" placeholder="Celui du grade"></div>
+              </div>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="fc.invalid || envoi">Créer</button>
+              <button type="button" class="btn btn-light" (click)="contrat = null">Annuler</button>
+            </form>
+          }
+          @for (c of f.contrats; track c.id) {
+            <div class="border-top py-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong>{{ c.numero }}</strong> <span [class]="etat(c).badge">{{ etat(c).libelle }}</span>
+                <span class="ms-auto d-flex flex-wrap gap-1">
+                  <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerContrat(c, false)">Contrat à signer</button>
+                  @if (c.fichier) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.telechargerContratSigne(c)">Contrat signé</button> }
+                  <label class="btn-pill btn-pill--contour mb-0" role="button">{{ c.fichier ? 'Remplacer le signé' : 'Déposer le signé' }}
+                    <input #signe type="file" class="d-none" accept=".pdf,.jpg,.jpeg,.png" (change)="deposerContrat(c, signe)"></label>
+                  @if (c.enCours && !c.arreteLe) { <button type="button" class="btn-pill btn-pill--contour" (click)="arret = { contrat: c, dernierJour: '', motif: '' }">Arrêter</button> }
+                  @if (c.supprimable) { <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(c)">Supprimer</button> }
+                </span>
+              </div>
+              <p class="mb-0">{{ c.objet }}</p>
+              <small class="text-muted">Du {{ c.debut | date: 'dd/MM/yyyy' }} {{ c.fin ? 'au ' + (c.fin | date: 'dd/MM/yyyy') : 'sans date de fin' }}.
+                {{ c.heuresPayees | number }} h mises en paiement{{ c.heures ? ' sur ' + c.heures : '' }}.
+                {{ c.taux ? (c.taux | number) + ' FCFA l’heure.' : 'Prix de l’heure de son grade.' }}
+                @if (c.arreteLe) { Arrêté le {{ c.arreteLe | date: 'dd/MM/yyyy' }} : {{ c.motif }} }</small>
+              @if (arret?.contrat?.id === c.id && arret; as a) {
+                <form #fa="ngForm" id="form-arret" class="d-flex flex-wrap align-items-end gap-2 mt-2" (ngSubmit)="arreter()">
+                  <div><label class="form-label mb-0" for="dernierJour">Dernier jour *</label>
+                    <input id="dernierJour" name="dernierJour" type="date" class="form-control" [(ngModel)]="a.dernierJour" required [min]="c.debut" [max]="c.fin"></div>
+                  <div class="flex-grow-1"><label class="form-label mb-0" for="motifArret">Motif *</label>
+                    <input id="motifArret" name="motifArret" class="form-control" [(ngModel)]="a.motif" required maxlength="500"></div>
+                  <button type="submit" class="btn btn-primary" [disabled]="fa.invalid || envoi">Arrêter le contrat</button>
+                  <button type="button" class="btn btn-light" (click)="arret = null">Annuler</button>
+                </form>
+              }
+            </div>
+          } @empty { <p class="text-muted mb-0">{{ e.statut ? 'Aucun contrat.' : 'Renseignez d’abord son statut dans le dossier.' }}</p> }
+        </div>
+      }
+
+      @if (f.etats) {
+        <div class="carte-arrondie">
+          <h6>États de vacation de l'année</h6>
+          <app-liste-etats [etats]="f.etats"></app-liste-etats>
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

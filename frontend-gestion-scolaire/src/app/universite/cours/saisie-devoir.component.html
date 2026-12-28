@@ -1,0 +1,25 @@
+<form #f="ngForm" id="form-devoir" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+  <h6>{{ devoir ? 'Modifier le devoir' : 'Nouveau devoir' }}</h6>
+  <div class="row">
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="titre">Titre *</label>
+      <input id="titre" name="titre" class="form-control" [(ngModel)]="titre" required maxlength="150"></div>
+    <div class="col-md-6 mb-2"><app-choix-cible [(cible)]="cible" [groupes]="groupes" [nomActuel]="devoir?.cible ?? ''" [fige]="!!devoir?.depots"></app-choix-cible>
+      @if (devoir?.depots) { <small class="text-muted">Des travaux sont déjà remis : le groupe ne change plus.</small> }</div>
+    <div class="col-12 mb-2"><label class="form-label mb-0" for="consigne">Consigne</label>
+      <textarea id="consigne" name="consigne" class="form-control" style="height: 6rem" [(ngModel)]="consigne" maxlength="3000"></textarea></div>
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="sujet">{{ devoir?.nomFichier ? 'Remplacer ' + devoir?.nomFichier : 'Sujet' }}</label>
+      <input #champ id="sujet" type="file" class="form-control" [accept]="formats" (change)="fichier = champ.files?.[0] ?? null">
+      <small class="text-muted">{{ tailleMo }} Mo au plus. Écrivez la consigne, joignez le sujet, ou les deux.</small></div>
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="limite">Date limite *</label>
+      <input id="limite" name="limite" type="datetime-local" class="form-control" [(ngModel)]="limite" required>
+      <label class="d-block mt-1"><input type="checkbox" class="form-check-input me-1" name="retardAccepte" [(ngModel)]="retardAccepte"> Accepter les travaux en retard</label></div>
+    @if (!devoir?.publie) {
+      <div class="col-12 mb-2">
+        <label class="d-block"><input type="checkbox" class="form-check-input me-1" name="programme" [(ngModel)]="programme"> Publier plus tard</label>
+        @if (programme) { <input name="publieLe" type="datetime-local" class="form-control w-auto mt-1" aria-label="Date de publication" [(ngModel)]="publieLe" required> }</div>
+    }
+  </div>
+  <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !complet || envoi">
+    @if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }{{ devoir ? 'Enregistrer' : 'Donner ce devoir' }}</button>
+  <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="ferme.emit()">Annuler</button>
+</form>

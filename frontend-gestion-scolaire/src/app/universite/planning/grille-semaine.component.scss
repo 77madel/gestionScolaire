@@ -1,0 +1,115 @@
+.grille {
+  display: flex;
+  overflow-x: auto;
+
+  &__heures {
+    flex: 0 0 3rem;
+    padding-top: 2.5rem;
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+  }
+
+  &__jour {
+    flex: 1 0 8.5rem;
+    border-left: 1px solid var(--ui-border);
+  }
+
+  &__titre {
+    height: 2.5rem;
+    text-align: center;
+    color: var(--ui-text-muted);
+
+    &--courant {
+      color: var(--ui-brand);
+    }
+  }
+
+  &__corps {
+    position: relative;
+    background-image: linear-gradient(to bottom, var(--ui-border) 1px, transparent 1px);
+
+    &--cliquable {
+      cursor: pointer;
+    }
+
+    &--ferme {
+      background-color: var(--ui-surface-muted);
+    }
+  }
+
+  &__ferme,
+  &__blocage {
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  &__ferme {
+    display: block;
+    padding: 0.75rem 0.25rem;
+  }
+
+  &__blocage {
+    position: absolute;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    background: repeating-linear-gradient(45deg, var(--ui-surface-muted), var(--ui-surface-muted) 6px, var(--ui-border) 6px, var(--ui-border) 12px);
+  }
+
+  &__vide {
+    display: none;
+  }
+}
+
+.seance {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--ui-surface);
+  border-left: 4px solid currentColor;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &--cm { background: var(--ui-badge-bleu-bg); color: var(--ui-badge-bleu-text); }
+  &--td { background: var(--ui-badge-vert-bg); color: var(--ui-badge-vert-text); }
+  &--tp { background: var(--ui-badge-orange-bg); color: var(--ui-badge-orange-text); }
+
+  /* Pas encore publiée : seul le personnel la voit. */
+  &--brouillon { border: 1px dashed currentColor; border-left: 4px dashed currentColor; }
+  &--retiree { background: var(--ui-surface-muted); color: var(--ui-text-muted); .seance__cours { text-decoration: line-through; } }
+  &--choisie { outline: 2px solid var(--ui-brand); z-index: 1; }
+
+  &__alerte { color: var(--ui-badge-rouge-text); font-weight: 600; }
+}
+
+@media (max-width: 767px) {
+  .grille {
+    display: block;
+
+    &__heures,
+    &__blocage { display: none; }
+
+    &__jour { border-left: 0; margin-bottom: 1rem; }
+
+    &__titre { height: auto; padding-bottom: 0.25rem; text-align: left; }
+
+    &__corps { height: auto !important; background-image: none; }
+
+    &__vide { display: block; color: var(--ui-text-muted); }
+  }
+
+  .seance {
+    position: static;
+    width: 100% !important;
+    height: auto !important;
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+  }
+}

@@ -49,6 +49,10 @@ class DemandeTransfertEleveServiceImplTest {
     @Mock private SecurityService securityService;
     @Mock private JournalAuditService journalAuditService;
     @Mock private NotificationInterneService notificationInterneService;
+    /** Vraie règle de compatibilité ; sans inscription connue, toute destination est acceptée. */
+    @org.mockito.Spy private CompatibiliteTransfert compatibiliteTransfert = new CompatibiliteTransfert(
+            org.mockito.Mockito.mock(com.gestionscolaire.repository.InscriptionRepository.class),
+            org.mockito.Mockito.mock(com.gestionscolaire.repository.DecisionFinAnneeRepository.class));
 
     @InjectMocks
     private DemandeTransfertEleveServiceImpl demandeTransfertEleveService;

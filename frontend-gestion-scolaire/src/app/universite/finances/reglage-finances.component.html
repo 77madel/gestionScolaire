@@ -1,0 +1,85 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Réglages des finances</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Finances</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie mb-3">
+      <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Échéances de paiement</h6><app-choix-annee (annee)="choisirAnnee($event)"></app-choix-annee></div>
+      <p class="text-muted">Elles valent pour tous les étudiants de l'année, sauf ceux qui ont leur propre échéancier. Sans échéance, tout est dû à la fin de l'année.</p>
+      @if (tranches; as liste) {
+        <form #ft="ngForm" (ngSubmit)="enregistrerTranches()">
+          <fieldset [disabled]="!tranchesModifiables">
+            @for (t of liste; track t; let n = $index) {
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <input type="number" class="form-control w-auto" [name]="'part' + n" [(ngModel)]="t.part" required min="1" max="100" step="1" [attr.aria-label]="'Part ' + (n + 1)"> % avant le
+                <input type="date" class="form-control w-auto" [name]="'date' + n" [(ngModel)]="t.echeance" required [min]="annee?.dateDebut ?? ''" [max]="annee?.dateFin ?? ''" [attr.aria-label]="'Date ' + (n + 1)">
+                <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="liste.splice(n, 1)"><i-feather name="x" class="icon-16"></i-feather></button>
+              </div>
+            } @empty { <p>Aucune échéance.</p> }
+            @if (liste.length) { <p [class.text-danger]="totalParts !== 100">Total : {{ totalParts }} %</p> }
+            @if (tranchesModifiables) {
+              @if (liste.length < 24) { <button type="button" class="btn-pill btn-pill--contour me-2" (click)="ajouterTranche()"><i-feather name="plus" class="icon-16"></i-feather> Échéance</button> }
+              <button type="submit" class="btn btn-primary" [disabled]="ft.invalid || envoi || (liste.length > 0 && totalParts !== 100)">Enregistrer les échéances</button>
+            }
+          </fieldset>
+        </form>
+      }
+    </div>
+
+    @if (reglage; as r) {
+      <form #f="ngForm" (ngSubmit)="enregistrer()">
+        <fieldset [disabled]="!scolarite.estDirection">
+          <div class="carte-arrondie mb-3">
+            <h6>Statuts des étudiants</h6>
+            <p class="text-muted">Chaque statut a ses propres frais, à fixer dans l'<a routerLink="/universite/annees">année académique</a>.</p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              @for (s of r.statuts; track s) {
+                <span class="badge-statut badge-statut--bleu">{{ s }}
+                  @if (s !== normal && scolarite.estDirection) { <button type="button" class="btn btn-link p-0 ms-1" [attr.aria-label]="'Retirer ' + s" (click)="r.statuts.splice(r.statuts.indexOf(s), 1)">×</button> }</span>
+              }
+              @if (scolarite.estDirection && r.statuts.length < 15) {
+                <input name="nouveauStatut" class="form-control w-auto" [(ngModel)]="nouveauStatut" maxlength="60" placeholder="Ex. Étranger" aria-label="Nouveau statut" (keydown.enter)="ajouterStatut(); $event.preventDefault()">
+                <button type="button" class="btn-pill btn-pill--contour" [disabled]="!nouveauStatut.trim()" (click)="ajouterStatut()">Ajouter</button>
+              }
+            </div>
+          </div>
+
+          <div class="carte-arrondie mb-3">
+            <h6>Caisse</h6>
+            <label class="d-block"><input id="caisseExigee" name="caisseExigee" type="checkbox" class="form-check-input me-1" [(ngModel)]="r.caisseExigee"> Il faut une caisse ouverte pour recevoir des espèces</label>
+          </div>
+
+          <div class="carte-arrondie mb-3">
+            <h6>Relances des retards</h6>
+            <label class="d-block mb-3"><input id="relanceAuto" name="relanceAuto" type="checkbox" class="form-check-input me-1" [(ngModel)]="r.relanceAuto"> Relancer automatiquement, chaque matin à 8 h</label>
+            @if (r.relanceAuto) {
+              <div class="d-flex flex-wrap gap-3 mb-3">
+                <div><label class="form-label mb-0" for="delai">Première relance après (jours de retard) *</label>
+                  <input id="delai" name="delai" type="number" class="form-control" [(ngModel)]="r.relanceDelai" required min="0" max="365" step="1"></div>
+                <div><label class="form-label mb-0" for="frequence">Puis tous les (jours) *</label>
+                  <input id="frequence" name="frequence" type="number" class="form-control" [(ngModel)]="r.relanceFrequence" required min="1" max="365" step="1"></div>
+              </div>
+            }
+            <p class="mb-0">Le texte et les envois par courriel ou SMS se règlent dans les <a routerLink="/universite/reglages-messages">modèles de messages</a>.</p>
+          </div>
+
+          <div class="carte-arrondie mb-3">
+            <h6>Comptes pour l'export comptable</h6>
+            <div class="row">
+              @for (c of comptes; track c.cle) {
+                <div class="col-md-2 col-6 mb-2"><label class="form-label mb-0" [for]="c.cle">{{ c.titre }} *</label>
+                  <input [id]="c.cle" [name]="c.cle" class="form-control" [(ngModel)]="r[c.cle]" required [maxlength]="c.max"></div>
+              }
+            </div>
+          </div>
+        </fieldset>
+        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer les réglages</button> }
+        @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
+      </form>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

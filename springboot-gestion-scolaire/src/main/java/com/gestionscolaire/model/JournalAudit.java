@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import org.hibernate.annotations.Immutable;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -10,6 +11,8 @@ import java.util.UUID;
  * Traçabilité des actions sensibles effectuées dans le système.
  */
 @Entity
+// Une ligne écrite ne change plus : Hibernate ignore toute modification, et la base la refuse (V87).
+@Immutable
 @Table(name = "journal_audit")
 @Getter
 @Setter
@@ -49,4 +52,8 @@ public class JournalAudit extends EntiteEtablissement {
 
     @Column(name = "date_action", nullable = false)
     private LocalDateTime dateAction;
+
+    /** Adresse de connexion de l'auteur, relevée pour les universités seulement. */
+    @Column(length = 45)
+    private String adresse;
 }

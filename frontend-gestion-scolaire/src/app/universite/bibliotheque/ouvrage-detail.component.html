@@ -1,0 +1,87 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Ouvrage</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/bibliotheque">Catalogue</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/prets">Prêts et retours</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as d) {
+      @let o = d.ouvrage;
+      @if (modifie) { <app-saisie-ouvrage [ouvrage]="o" (enregistre)="montrer($event)" (ferme)="modifie = false"></app-saisie-ouvrage> }
+      @else {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">{{ o.titre }}</h6>
+            @if (o.archive) { <span class="badge-statut badge-statut--gris">Archivé</span> } @else { <span [class]="disponibilite(o).badge">{{ disponibilite(o).libelle }}</span> }</div>
+          <p class="mb-2">{{ o.auteurs }}<br><small class="text-muted">{{ genres[o.genre] }}, cote {{ o.cote }}{{ o.editeur ? ', ' + o.editeur : '' }}{{ o.annee ? ', ' + o.annee : '' }}{{ o.isbn ? ', ISBN ' + o.isbn : '' }}</small></p>
+          @if (o.sujets) { <p class="mb-2"><strong>Sujets :</strong> {{ o.sujets }}</p> }
+          @if (o.resume) { <p class="mb-2" style="white-space: pre-line">{{ o.resume }}</p> }
+          @if (o.surPlace) { <p class="mb-2">Se consulte sur place, ne s'emprunte pas.</p> }
+          @if (o.soutenu || o.nomFichier || o.lien) { <p class="mb-2"><strong>Accès :</strong> {{ nomAcces[o.diffusion] }}@if (o.lien) {<br><a [href]="o.lien" target="_blank" rel="noopener noreferrer">{{ o.lien }}</a>}</p> }
+          <div class="d-flex flex-wrap gap-2">
+            @if (o.telechargeable) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.fichier(o)"><i-feather name="download" class="icon-16"></i-feather> Télécharger</button> }
+            @if (!o.soutenu) {
+              <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> {{ o.nomFichier ? 'Remplacer le PDF' : 'Joindre un PDF' }}</button>
+              <input #champ type="file" hidden accept="application/pdf" (change)="joindre(champ)">
+            }
+            <button type="button" class="btn-pill btn-pill--contour" (click)="modifie = true"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</button>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="archiver()"><i-feather [name]="o.archive ? 'rotate-ccw' : 'archive'" class="icon-16"></i-feather> {{ o.archive ? 'Remettre au catalogue' : 'Archiver' }}</button>
+          </div>
+        </div>
+      }
+
+      @if (o.soutenu) {
+        <div class="carte-arrondie mb-3">
+          <h6><label for="accord" class="mb-0">Accord de l'auteur</label></h6>
+          <div class="d-flex flex-wrap gap-2">
+            <select id="accord" class="form-select w-auto" [(ngModel)]="accord">@for (a of acces; track a[0]) { <option [value]="a[0]">{{ a[1] }}</option> }</select>
+            <button type="button" class="btn btn-primary" [disabled]="accord === o.diffusion || envoi" (click)="changerAccord()">Changer</button>
+          </div>
+          <small class="text-muted">À changer seulement si l'auteur le demande : il reçoit un message.</small>
+        </div>
+      }
+
+      @if (o.genre !== 'NUMERIQUE') {
+        <div class="carte-arrondie mb-3">
+          <h6>Exemplaires</h6>
+          @if (d.exemplaires.length) {
+            <div class="table-responsive"><table class="table table-universite align-middle">
+              <thead><tr><th>Code</th><th>État</th><th>Lecteur</th><th class="text-end">Actions</th></tr></thead>
+              <tbody>
+                @for (e of d.exemplaires; track e.id) {
+                  <tr [class.ligne-archivee]="e.etat !== 'EN_SERVICE' && !e.pret">
+                    <td class="text-nowrap"><strong>{{ e.code }}</strong></td>
+                    <td><span [class]="etat(e).badge">{{ etat(e).libelle }}</span></td>
+                    <td>@if (e.pret; as p) { {{ p.lecteur?.nom }}, à rendre le {{ p.echeance | date: 'dd/MM/yyyy' }}@if (p.joursDeRetard) {&ngsp;<strong class="text-danger">({{ p.joursDeRetard }} j de retard)</strong>} }
+                      @else if (e.miseDeCote) { {{ e.miseDeCote.lecteur?.nom }}, jusqu'au {{ e.miseDeCote.jusquAu | date: 'dd/MM/yyyy' }} }</td>
+                    <td class="text-end">@if (!e.pret) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="changerEtat(e, e.etat === 'EN_SERVICE' ? 'RETIRE' : 'EN_SERVICE')">{{ e.etat === 'EN_SERVICE' ? 'Retirer' : 'Remettre en service' }}</button> }</td>
+                  </tr>
+                }
+              </tbody></table></div>
+          } @else { <p class="text-muted">Aucun exemplaire pour l'instant.</p> }
+          @if (!o.archive) {
+            <form #g="ngForm" id="form-exemplaire" class="d-flex flex-wrap align-items-end gap-2 mt-2" (ngSubmit)="ajouter()">
+              <div><label class="form-label mb-0" for="code">Code de l'étiquette</label><input id="code" name="code" class="form-control" [(ngModel)]="code" maxlength="40" placeholder="Vide : DoniSo le donne"></div>
+              @if (!code.trim()) { <div style="width: 7rem"><label class="form-label mb-0" for="nombre">Nombre *</label><input id="nombre" name="nombre" type="number" class="form-control" [(ngModel)]="nombre" required min="1" max="50" step="1"></div> }
+              <button type="submit" class="btn btn-primary" [disabled]="g.invalid || envoi">Ajouter</button>
+            </form>
+          }
+        </div>
+
+        @if (d.reservations.length || reservable(o)) {
+          <div class="carte-arrondie mb-3">
+            <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Réservations</h6>
+              @if (reservable(o)) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="reserver()"><i-feather name="bookmark" class="icon-16"></i-feather> Réserver pour un lecteur</button> }</div>
+            <ul class="liste-taches">
+              @for (r of d.reservations; track r.id) {
+                <li class="flex-wrap"><span>{{ r.lecteur?.nom }} <small class="text-muted">({{ r.lecteur?.matricule }})</small></span>
+                  <span class="d-flex flex-wrap align-items-center gap-2"><span [class]="etatReservation(r).badge">{{ etatReservation(r).libelle }}</span>
+                    <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(r)">Annuler</button></span></li>
+              } @empty { <li class="text-muted">Personne n'attend cet ouvrage.</li> }
+            </ul>
+          </div>
+        }
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

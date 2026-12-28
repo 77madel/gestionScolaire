@@ -54,6 +54,17 @@ export { DepenseService } from './service/depense.service';
 export { DemandeTransfertEleveService } from './service/demande-transfert-eleve.service';
 export { VitrineService } from './service/vitrine.service';
 export { VitrinePubliqueService } from './service/vitrine-publique.service';
+export { ProfilService } from './service/profil.service';
+export { ExamenNationalService } from './service/examen-national.service';
+export * from './models/api/examen.model';
+
+// profil d'établissement (étape 2 du plan profils)
+export { moduleGuard } from './guard/module.guard';
+export { SiModuleDirective } from './profil/si-module.directive';
+export { LibellePipe } from './profil/libelle.pipe';
+export * from './libelles/referentiel-niveaux';
+export * from './libelles/exemples-saisie';
+export * from './libelles/baremes';
 
 // models
 export { InConfiguration } from './models/config.interface';
@@ -68,6 +79,7 @@ export * from './models/api/annee-scolaire.model';
 export * from './models/api/sauvegarde.model';
 export * from './models/api/mon-compte.model';
 export * from './models/api/niveau.model';
+export * from './models/api/profil.model';
 export * from './models/api/matiere.model';
 export * from './models/api/utilisateur.model';
 export * from './models/api/inscription.model';

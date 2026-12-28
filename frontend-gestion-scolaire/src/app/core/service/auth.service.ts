@@ -47,8 +47,8 @@ export class AuthService {
     return !!this.sessionSubject.value?.token;
   }
 
-  login(login: string, motDePasse: string): Observable<LoginResponse> {
-    const requete: LoginRequest = { login, motDePasse };
+  login(login: string, motDePasse: string, code?: string): Observable<LoginResponse> {
+    const requete: LoginRequest = { login, motDePasse, code };
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, requete).pipe(
       tap((reponse) => this.enregistrerSession(reponse))
     );

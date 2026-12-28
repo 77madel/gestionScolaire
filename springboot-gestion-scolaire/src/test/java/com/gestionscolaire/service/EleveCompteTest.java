@@ -48,7 +48,7 @@ class EleveCompteTest {
     @Test
     void avecUnEmailLeCompteEstCreeEtLesIdentifiantsEnvoyesApresLEnregistrement() {
         when(utilisateurService.genererLoginUnique("Awa", "Traoré")).thenReturn("awa.traore");
-        when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> new CompteGenere(inv.getArgument(0), "Provisoire1!"));
+        when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> new CompteGenere(inv.getArgument(0)));
         when(eleveRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Eleve cree = service.create(eleve(), " awa@ecole.ml ");
@@ -61,7 +61,7 @@ class EleveCompteTest {
         assertThat(cree.getUtilisateur()).isSameAs(compte.getValue());
         InOrder ordre = inOrder(eleveRepository, utilisateurService);
         ordre.verify(eleveRepository).saveAndFlush(any());
-        ordre.verify(utilisateurService).envoyerIdentifiants(compte.getValue(), "Provisoire1!");
+        ordre.verify(utilisateurService).envoyerIdentifiants(compte.getValue());
     }
 
     @Test
@@ -69,7 +69,7 @@ class EleveCompteTest {
         when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         service.create(eleve(), "  ");
         verify(utilisateurService, never()).genererCompteSansEnvoi(any());
-        verify(utilisateurService, never()).envoyerIdentifiants(any(), any());
+        verify(utilisateurService, never()).envoyerIdentifiants(any());
     }
 
     @Test

@@ -1,0 +1,43 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Service et contrats des enseignants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Enseignement</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="statut" aria-label="Statut">
+          <option value="">Tous les statuts</option>
+          @for (s of codesStatut; track s) { <option [value]="s">{{ statuts[s] }}</option> }
+          <option value="SANS">Sans statut</option>
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, matricule, grade" aria-label="Rechercher">
+        <label class="mb-0"><input type="checkbox" class="form-check-input me-1" [(ngModel)]="aSuivre"> À compléter seulement</label>
+        @if (scolarite.peut('ETATS_PAYER')) { <a class="btn-pill btn-pill--contour ms-auto" routerLink="/universite/reglages-vacations">Règles et prix des heures</a> }
+      </div>
+      <p class="text-muted">Pour ajouter un enseignant ou changer ses contacts, ouvrez la liste des <a routerLink="/ecole/enseignants">enseignants</a>.</p>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Enseignant</th><th>Statut</th><th>Service prévu</th><th>Faites</th><th>Validées</th><th>Approuvées</th><th>À suivre</th></tr></thead>
+          <tbody>
+            @for (e of affiches; track e.id) {
+              <tr [class.ligne-archivee]="!e.actif">
+                <td><a [routerLink]="['/universite/vacations/enseignants', e.id]">{{ e.nom }}</a><br><small class="text-muted">{{ e.matricule }}{{ e.specialite ? ', ' + e.specialite : '' }}</small></td>
+                <td>{{ e.statut ? statuts[e.statut] : 'Non renseigné' }}@if (e.grade) { <br><small class="text-muted">{{ e.grade }}</small> }</td>
+                <td class="text-nowrap">{{ e.service | number }} h@if (e.heuresDues) { <br><small class="text-muted">{{ e.heuresDues }} h dues</small> }</td>
+                <td class="text-nowrap">{{ e.volumes.faites | number }} h</td>
+                <td class="text-nowrap">{{ e.volumes.validees | number }} h</td>
+                <td class="text-nowrap">{{ e.volumes.approuvees | number }} h</td>
+                <td>@for (a of alertes(e); track a) { <small class="d-block text-danger">{{ a }}</small> } @empty { <span class="badge-statut badge-statut--vert">Rien à signaler</span> }</td>
+              </tr>
+            } @empty { <tr><td colspan="7" class="text-center text-muted py-4">@if (chargement) { <span class="spinner-border spinner-border-sm"></span> } @else { Aucun enseignant à afficher. }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

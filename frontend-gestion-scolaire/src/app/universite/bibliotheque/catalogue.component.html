@@ -1,0 +1,40 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Catalogue de la bibliothèque</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (nouveau) { <app-saisie-ouvrage (enregistre)="ouvrir($event)" (ferme)="nouveau = false"></app-saisie-ouvrage> }
+
+    @if (memoires.length) {
+      <div class="carte-arrondie mb-3">
+        <h6>Mémoires à mettre au catalogue</h6>
+        <ul class="liste-taches">
+          @for (m of memoires; track m.id) {
+            <li class="flex-wrap"><span><strong>{{ m.theme }}</strong><br><small class="text-muted">{{ m.auteur }}, remis le {{ m.transmisLe | date: 'dd/MM/yyyy' }}. {{ acces[m.diffusion] }}</small></span>
+              @if (memoire?.id !== m.id) { <button type="button" class="btn-pill btn-pill--contour" (click)="choisir(m)">Donner une cote</button> }
+              @else {
+                <form #f="ngForm" id="form-memoire" class="d-flex flex-wrap gap-2" (ngSubmit)="cataloguer()">
+                  <input name="cote" class="form-control w-auto" [(ngModel)]="cote" required maxlength="50" placeholder="Cote *" aria-label="Cote">
+                  <input name="sujets" class="form-control w-auto" [(ngModel)]="sujets" maxlength="500" placeholder="Sujets" aria-label="Sujets">
+                  <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !cote.trim() || envoi">Mettre au catalogue</button>
+                </form>
+              }</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      @if (scolarite.tientBibliotheque) {
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+          <a routerLink="/universite/reglages-bibliotheque" class="btn-pill btn-pill--contour"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a>
+          <a routerLink="/universite/prets" class="btn-pill btn-pill--contour"><i-feather name="repeat" class="icon-16"></i-feather> Prêts et retours</a>
+          @if (!nouveau) { <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau = true"><i-feather name="plus" class="icon-16"></i-feather> Nouvel ouvrage</button> }
+        </div>
+      }
+      <app-liste-ouvrages [gestion]="scolarite.tientBibliotheque"></app-liste-ouvrages>
+    </div>
+  </div>
+</section>

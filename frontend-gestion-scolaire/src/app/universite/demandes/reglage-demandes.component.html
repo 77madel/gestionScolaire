@@ -1,0 +1,66 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Délais et circuits des demandes</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/demandes">Demandes des étudiants</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (reglage; as r) {
+      <form #f="ngForm" (ngSubmit)="enregistrer()">
+        <fieldset [disabled]="!scolarite.estDirection">
+          <div class="carte-arrondie mb-3">
+            <h6>Délais</h6>
+            <div class="row">
+              <div class="col-md-6 mb-2"><label class="form-label mb-0" for="contestation">Jours pour contester une note après la publication *</label>
+                <input id="contestation" name="contestation" type="number" class="form-control" [(ngModel)]="r.contestationJours" required min="1" max="365" step="1"></div>
+              <div class="col-md-6 mb-2"><label class="form-label mb-0" for="remontee">Jours sans réponse avant de remonter au responsable *</label>
+                <input id="remontee" name="remontee" type="number" class="form-control" [(ngModel)]="r.remonteeJours" required min="1" max="90" step="1"></div>
+            </div>
+          </div>
+
+          <p class="text-muted">Les services répondent dans l'ordre : chacun donne son avis, le dernier décide. Une demande déjà déposée garde son délai et son circuit.</p>
+          @for (t of r.types; track t; let n = $index) {
+            <div class="carte-arrondie mb-3" [class.ligne-archivee]="!t.actif">
+              <div class="row">
+                <div class="col-md-5 mb-2"><label class="form-label mb-0" [for]="'intitule' + n">Demande *</label>
+                  <input [id]="'intitule' + n" [name]="'intitule' + n" class="form-control" [(ngModel)]="t.intitule" required maxlength="100"></div>
+                <div class="col-md-4 mb-2"><label class="form-label mb-0" [for]="'nature' + n">Genre *</label>
+                  <select [id]="'nature' + n" [name]="'nature' + n" class="form-select" [(ngModel)]="t.nature" (ngModelChange)="changerNature(t)" [disabled]="!!t.id">
+                    @for (x of natures; track x[0]) { <option [ngValue]="x[0]">{{ x[1] }}</option> }
+                  </select></div>
+                <div class="col-md-3 mb-2"><label class="form-label mb-0" [for]="'delai' + n">Réponse sous (jours) *</label>
+                  <input [id]="'delai' + n" [name]="'delai' + n" type="number" class="form-control" [(ngModel)]="t.delaiJours" required min="1" max="180" step="1"></div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span>Services :</span>
+                @for (s of t.circuit; track s) {
+                  <span class="badge-statut badge-statut--bleu">{{ $index + 1 }}. {{ services[s] }}
+                    @if (scolarite.estDirection) { <button type="button" class="btn btn-link p-0 ms-1" [attr.aria-label]="'Retirer ' + services[s]" (click)="t.circuit.splice($index, 1)">×</button> }</span>
+                }
+                @if (scolarite.estDirection && ajoutables(t).length) {
+                  <select #liste class="form-select w-auto" aria-label="Ajouter un service" (change)="ajouterService(t, liste)">
+                    <option value="">+ Service</option>
+                    @for (s of ajoutables(t); track s) { <option [value]="s">{{ services[s] }}</option> }
+                  </select>
+                }
+              </div>
+              @if (erreurCircuit(t); as message) { <p class="text-danger mb-2">{{ message }}</p> }
+              <div class="d-flex flex-wrap align-items-end gap-3">
+                <div class="flex-grow-1"><label class="form-label mb-0" [for]="'piece' + n">Document exigé (vide : aucun)</label>
+                  <input [id]="'piece' + n" [name]="'piece' + n" class="form-control" [(ngModel)]="t.piece" maxlength="150"></div>
+                <label class="d-block mb-2"><input type="checkbox" class="form-check-input me-1" [name]="'actif' + n" [(ngModel)]="t.actif"> Ouverte aux étudiants</label>
+                @if (scolarite.estDirection && !t.utilise) { <button type="button" class="btn-icone btn-icone--rouge mb-1" title="Retirer cette demande" (click)="r.types.splice(n, 1)"><i-feather name="trash-2" class="icon-16"></i-feather></button> }
+              </div>
+            </div>
+          }
+        </fieldset>
+        @if (scolarite.estDirection) {
+          @if (r.types.length < 30) { <button type="button" class="btn-pill btn-pill--contour me-2" (click)="ajouterType()"><i-feather name="plus" class="icon-16"></i-feather> Autre demande</button> }
+          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !circuitsValides || envoi">Enregistrer</button>
+        } @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
+      </form>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

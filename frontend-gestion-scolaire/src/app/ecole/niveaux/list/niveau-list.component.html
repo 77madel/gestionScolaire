@@ -27,7 +27,7 @@
                   <span class="classe-cellule__nom">{{ niveau.libelle }}</span>
                 </div>
               </td>
-              <td>{{ niveau.cycle || '-' }}</td>
+              <td>{{ libellesCycle[niveau.cycle] || '-' }}</td>
               <td class="text-end">
                 <a [routerLink]="['/ecole/niveaux', niveau.id]" class="btn-icone" title="Modifier">
                   <i-feather name="edit-2" class="icon-16"></i-feather>

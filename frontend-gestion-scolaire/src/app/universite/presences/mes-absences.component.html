@@ -1,0 +1,24 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Absences</h5></li></ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as d) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Mes justificatifs</h6>
+          @if (!formulaire) { <button type="button" class="btn-pill btn-pill--plein" (click)="formulaire = true"><i-feather name="plus" class="icon-16"></i-feather> Justifier une absence</button> }
+          @else { <button type="button" class="btn-icone" title="Fermer" (click)="formulaire = false"><i-feather name="x" class="icon-16"></i-feather></button> }</div>
+        @if (formulaire) { <app-formulaire-justificatif class="d-block mb-3" [occupe]="envoi" (envoyer)="deposer($event)"></app-formulaire-justificatif> }
+        <ul class="liste-taches">
+          @for (j of d.justificatifs; track j.id) {
+            <li><span>{{ j.debut | date: 'dd/MM/yyyy' }}@if (j.fin !== j.debut) { au {{ j.fin | date: 'dd/MM/yyyy' }} }, {{ j.motif }}
+              @if (j.nomFichier) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="service.telechargerJustificatif(j, true)">Voir</button> }
+              @if (j.decisionMotif) { <br><small class="text-muted">{{ j.decisionMotif }}</small> }</span>
+              <span [class]="statuts[j.statut].badge">{{ j.statut === 'DEPOSE' ? 'En attente' : statuts[j.statut].libelle }}</span></li>
+          } @empty { <li class="text-muted">Aucun justificatif déposé.</li> }
+        </ul>
+      </div>
+
+      <app-bilan-absences [donnees]="d"></app-bilan-absences>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

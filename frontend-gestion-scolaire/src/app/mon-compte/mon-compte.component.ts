@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { MonCompteService, Role, UtilisateurDto } from '@core';
+import { MonCompteService, ProfilService, Role, UtilisateurDto } from '@core';
 import Swal from 'sweetalert2';
 
 /** Mêmes critères que ChangerMonMotDePasseDto côté backend (8 car. min, majuscule, chiffre, caractère spécial). */
@@ -41,6 +41,7 @@ export class MonCompteComponent implements OnInit, OnDestroy {
     [Role.ENSEIGNANT]: 'Enseignant',
     [Role.ELEVE]: 'Élève',
     [Role.PARENT]: 'Parent',
+    [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
     [Role.SUPER_ADMIN]: 'Super administrateur',
   };
 
@@ -54,7 +55,8 @@ export class MonCompteComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: UntypedFormBuilder,
-    private monCompteService: MonCompteService
+    private monCompteService: MonCompteService,
+    private profilService: ProfilService
   ) {}
 
   ngOnInit(): void {
@@ -71,6 +73,7 @@ export class MonCompteComponent implements OnInit, OnDestroy {
       confirmationMotDePasse: ['', Validators.required],
     });
 
+    this.profilService.charger().subscribe();
     this.charger();
   }
 
@@ -156,8 +159,14 @@ export class MonCompteComponent implements OnInit, OnDestroy {
     return this.formMotDePasse?.get('nouveauMotDePasse')?.value ?? '';
   }
 
+  /** Une université demande 12 caractères à son personnel ; le serveur applique la même règle. */
+  get longueurMinimale(): number {
+    const role = this.profil?.role;
+    return this.profilService.moduleActif('LMD') && role !== Role.ELEVE && role !== Role.PARENT ? 12 : 8;
+  }
+
   get critereLongueur(): boolean {
-    return this.valeurNouveauMotDePasse.length >= 8;
+    return this.valeurNouveauMotDePasse.length >= this.longueurMinimale;
   }
 
   get critereMajuscule(): boolean {

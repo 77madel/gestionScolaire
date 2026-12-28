@@ -96,6 +96,7 @@ public class DecisionFinAnneeController {
                 d.getTypeDecision(), d.getNiveauPropose() != null ? d.getNiveauPropose().getId() : null,
                 d.getNiveauValide() != null ? d.getNiveauValide().getId() : null,
                 d.getDateProposition(), d.getDateValidation(),
-                d.getValidePar() != null ? d.getValidePar().getId() : null, d.getStatut());
+                d.getValidePar() != null ? d.getValidePar().getId() : null, d.getStatut(),
+                d.getMotifSortie());
     }
 }

@@ -1,0 +1,52 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Avis des étudiants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Enseignement</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+      <a class="btn-pill btn-pill--contour ms-auto" routerLink="/universite/avis/reglage">Questionnaire</a>
+      @if (annee && annee.etat === 'OUVERTE' && !saisie) { <button type="button" class="btn btn-primary" (click)="nouvelle()">Nouvelle enquête</button> }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (saisie; as s) {
+      <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="creer()">
+        <h6>Nouvelle enquête</h6>
+        <p class="text-muted">Chaque étudiant donne son avis sur ses cours et ses enseignants. Il reçoit une notification le premier jour, puis un rappel la veille de la fin.</p>
+        <div class="row">
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="titre">Titre *</label><input id="titre" name="titre" class="form-control" [(ngModel)]="s.titre" required maxlength="100" pattern=".*\S.*" placeholder="Avis sur les cours du premier semestre"></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="formation">Formation</label>
+            <select id="formation" name="formation" class="form-select" [(ngModel)]="s.formation"><option [ngValue]="null">Toutes les formations</option>@for (x of formations; track x.id) { <option [ngValue]="x.id">{{ x.intitule }}</option> }</select></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="semestre">Cours</label>
+            <select id="semestre" name="semestre" class="form-select" [(ngModel)]="s.semestre"><option [ngValue]="null">Toute l'année</option><option [ngValue]="1">Premier semestre</option><option [ngValue]="2">Second semestre</option></select></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="debut">Premier jour *</label><input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="s.debut" required [min]="aujourdHui"></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="fin">Dernier jour *</label><input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="s.fin" required [min]="s.debut" [max]="finMax(s.debut)"></div>
+        </div>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Créer</button>
+        <button type="button" class="btn btn-light" (click)="saisie = null">Annuler</button>
+      </form>
+    }
+
+    <div class="carte-arrondie">
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Enquête</th><th>Dates</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (e of enquetes; track e.id) {
+              <tr>
+                <td><a [routerLink]="['/universite/avis', e.id]">{{ e.titre }}</a><br><small class="text-muted">{{ portee(e) }}</small></td>
+                <td class="text-nowrap">{{ e.debut | date: 'dd/MM/yyyy' }} au {{ e.fin | date: 'dd/MM/yyyy' }}</td>
+                <td><span [class]="etats[e.etat].badge">{{ etats[e.etat].libelle }}</span></td>
+                <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/avis', e.id]">{{ e.etat === 'TERMINEE' ? 'Résultats' : 'Ouvrir' }}</a></td>
+              </tr>
+            } @empty { <tr><td colspan="4" class="text-center text-muted py-4">@if (enquetes) { Aucune enquête pour cette année. } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

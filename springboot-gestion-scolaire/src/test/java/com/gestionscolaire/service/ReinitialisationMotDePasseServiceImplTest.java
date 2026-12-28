@@ -1,5 +1,9 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.security.Empreinte;
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
+import com.gestionscolaire.exception.LienExpireException;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.TokenReinitialisationMotDePasse;
@@ -9,6 +13,7 @@ import com.gestionscolaire.repository.TokenReinitialisationMotDePasseRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.impl.ReinitialisationMotDePasseServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -55,6 +60,8 @@ class ReinitialisationMotDePasseServiceImplTest {
     @Mock
     private EmailGateway emailGateway;
 
+    @Mock
+    private ObjectProvider<ExtensionSecurite> extensionSecurite;
     @InjectMocks
     private ReinitialisationMotDePasseServiceImpl service;
 
@@ -62,6 +69,7 @@ class ReinitialisationMotDePasseServiceImplTest {
     void configurerProprietes() {
         ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
         ReflectionTestUtils.setField(service, "expirationMinutes", 30L);
+        ReflectionTestUtils.setField(service, "activationExpirationHeures", 48L);
     }
 
     private Utilisateur utilisateur() {
@@ -125,12 +133,24 @@ class ReinitialisationMotDePasseServiceImplTest {
         assertThat(tokenEnregistre.getUtilise()).isFalse();
         assertThat(tokenEnregistre.getEtablissementId()).isEqualTo(u.getEtablissementId());
         // Le "#" est obligatoire : le frontend utilise HashLocationStrategy (cf. app.config.ts).
-        assertThat(contenuEmail.getValue()).contains("http://localhost:4200/#/authentication/reset?token=" + tokenEnregistre.getToken());
+        String envoye = contenuEmail.getValue().replaceAll("(?s).*http://localhost:4200/#/authentication/reset\\?token=(\\S+).*", "$1");
+        assertThat(tokenEnregistre.getToken()).isEqualTo(Empreinte.de(envoye)).isNotEqualTo(envoye);
+    }
+
+    @Test
+    void demander_neRemplitPasLaBoiteDUnAutre() {
+        Utilisateur u = utilisateur();
+        when(utilisateurRepository.findByLogin("compte.test")).thenReturn(Optional.of(u));
+        when(tokenRepository.countByUtilisateurIdAndDateCreationAfter(eq(u.getId()), any())).thenReturn(3L);
+
+        service.demander("compte.test");
+
+        verifyNoInteractions(emailGateway);
     }
 
     @Test
     void reinitialiser_devraitEchouer_siJetonIntrouvable() {
-        when(tokenRepository.findByToken("inconnu")).thenReturn(Optional.empty());
+        when(tokenRepository.findByToken(Empreinte.de("inconnu"))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.reinitialiser("inconnu", "nouveauMotDePasse123"))
                 .isInstanceOf(RegleGestionException.class);
@@ -141,7 +161,7 @@ class ReinitialisationMotDePasseServiceImplTest {
     void reinitialiser_devraitEchouer_siJetonDejaUtilise() {
         TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
                 .token("abc").utilise(true).dateExpiration(LocalDateTime.now().plusMinutes(10)).build();
-        when(tokenRepository.findByToken("abc")).thenReturn(Optional.of(token));
+        when(tokenRepository.findByToken(Empreinte.de("abc"))).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.reinitialiser("abc", "nouveauMotDePasse123"))
                 .isInstanceOf(RegleGestionException.class)
@@ -152,7 +172,7 @@ class ReinitialisationMotDePasseServiceImplTest {
     void reinitialiser_devraitEchouer_siJetonExpire() {
         TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
                 .token("abc").utilise(false).dateExpiration(LocalDateTime.now().minusMinutes(1)).build();
-        when(tokenRepository.findByToken("abc")).thenReturn(Optional.of(token));
+        when(tokenRepository.findByToken(Empreinte.de("abc"))).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.reinitialiser("abc", "nouveauMotDePasse123"))
                 .isInstanceOf(RegleGestionException.class)
@@ -166,7 +186,7 @@ class ReinitialisationMotDePasseServiceImplTest {
         u.setVerrouilleJusqua(LocalDateTime.now().plusMinutes(10));
         TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
                 .token("abc").utilise(false).dateExpiration(LocalDateTime.now().plusMinutes(10)).utilisateur(u).build();
-        when(tokenRepository.findByToken("abc")).thenReturn(Optional.of(token));
+        when(tokenRepository.findByToken(Empreinte.de("abc"))).thenReturn(Optional.of(token));
         when(passwordEncoder.encode("nouveauMotDePasse123")).thenReturn("hash");
 
         service.reinitialiser("abc", "nouveauMotDePasse123");
@@ -177,5 +197,43 @@ class ReinitialisationMotDePasseServiceImplTest {
         assertThat(u.getVerrouilleJusqua()).isNull();
         assertThat(token.getUtilise()).isTrue();
         verify(refreshTokenRepository).deleteByUtilisateurId(u.getId());
+    }
+
+    /** Étape 7 : lien d'activation à la création du compte, 48 h, même jeton que la réinitialisation. */
+    @Test
+    @Tag("etape-7")
+    void creerLienActivation_devraitEnregistrerUnJetonDe48hEtRenvoyerLeLienDeLaPageReset() {
+        Utilisateur u = utilisateur();
+        ArgumentCaptor<TokenReinitialisationMotDePasse> jeton = ArgumentCaptor.forClass(TokenReinitialisationMotDePasse.class);
+        when(tokenRepository.save(jeton.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        String lien = service.creerLienActivation(u);
+
+        TokenReinitialisationMotDePasse enregistre = jeton.getValue();
+        assertThat(lien).matches("http://localhost:4200/#/authentication/reset\\?token=[0-9a-f-]{36}&activation=1");
+        assertThat(enregistre.getToken()).isEqualTo(Empreinte.de(lien.replaceAll(".*token=|&.*", "")));
+        assertThat(enregistre.getUtilise()).isFalse();
+        assertThat(enregistre.getUtilisateur()).isSameAs(u);
+        assertThat(enregistre.getEtablissementId()).isEqualTo(u.getEtablissementId());
+        assertThat(enregistre.getDateExpiration())
+                .isAfter(LocalDateTime.now().plusHours(47))
+                .isBefore(LocalDateTime.now().plusHours(49));
+        verifyNoInteractions(emailGateway);
+    }
+
+    @Test
+    @Tag("etape-7")
+    void reinitialiser_unLienDejaUtiliseOuExpireEstUnLienPerimeRenvoyeEn410() {
+        when(tokenRepository.findByToken(Empreinte.de("utilise"))).thenReturn(Optional.of(TokenReinitialisationMotDePasse.builder()
+                .token("utilise").utilise(true).dateExpiration(LocalDateTime.now().plusHours(1)).build()));
+        when(tokenRepository.findByToken(Empreinte.de("expire"))).thenReturn(Optional.of(TokenReinitialisationMotDePasse.builder()
+                .token("expire").utilise(false).dateExpiration(LocalDateTime.now().minusSeconds(1)).build()));
+
+        assertThatThrownBy(() -> service.reinitialiser("utilise", "nouveauMotDePasse123")).isInstanceOf(LienExpireException.class);
+        assertThatThrownBy(() -> service.reinitialiser("expire", "nouveauMotDePasse123")).isInstanceOf(LienExpireException.class);
+        // Un jeton inconnu n'a jamais existé : il reste une simple règle de gestion (409).
+        when(tokenRepository.findByToken(Empreinte.de("inconnu"))).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.reinitialiser("inconnu", "nouveauMotDePasse123"))
+                .isInstanceOf(RegleGestionException.class).isNotInstanceOf(LienExpireException.class);
     }
 }

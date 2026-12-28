@@ -1,5 +1,7 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.dto.ChangerMonMotDePasseDto;
 import com.gestionscolaire.dto.ProfilUpdateDto;
 import com.gestionscolaire.dto.UtilisateurDto;
@@ -40,6 +42,7 @@ public class MonCompteController {
     private final UtilisateurService utilisateurService;
     private final PasswordEncoder passwordEncoder;
     private final StorageService storageService;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @GetMapping
     public UtilisateurDto consulter() {
@@ -71,6 +74,7 @@ public class MonCompteController {
         if (typeContenu == null || !TYPES_IMAGE_AUTORISES.contains(typeContenu.toLowerCase())) {
             throw new RegleGestionException("Format de photo non supporté (JPEG ou PNG uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         String extension = "image/png".equals(typeContenu.toLowerCase()) ? ".png" : ".jpg";
         byte[] contenu;
@@ -101,6 +105,10 @@ public class MonCompteController {
         Utilisateur utilisateur = utilisateurConnecte();
         if (!passwordEncoder.matches(dto.ancienMotDePasse(), utilisateur.getMotDePasseHash())) {
             throw new RegleGestionException("Le mot de passe actuel est incorrect.");
+        }
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.verifierMotDePasse(utilisateur, dto.nouveauMotDePasse());
         }
         utilisateur.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
         utilisateur.setMotDePasseAChanger(false);

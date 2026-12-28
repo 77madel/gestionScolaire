@@ -16,5 +16,6 @@ public record DecisionFinAnneeDto(
         LocalDate dateProposition,
         LocalDate dateValidation,
         UUID validateParId,
-        StatutDecision statut
+        StatutDecision statut,
+        com.gestionscolaire.model.enums.MotifSortie motifSortie
 ) {}

@@ -278,9 +278,9 @@ export class MainComponent implements OnInit {
         .findByAnneeScolaire(anneeScolaireId, { size: 1 })
         .pipe(catchError(() => of(null))),
       enseignants: this.enseignantService.findAll({ size: 1 }).pipe(catchError(() => of(null))),
-      decisions: this.decisionFinAnneeService
-        .findEnAttente(anneeScolaireId, { size: 5 })
-        .pipe(catchError(() => of(null))),
+      decisions: this.estDirection
+        ? this.decisionFinAnneeService.findEnAttente(anneeScolaireId, { size: 5 }).pipe(catchError(() => of(null)))
+        : of(null),
       derniersEleves: this.eleveService
         .findAll({ size: 5, sort: 'dateInscriptionInitiale,desc' })
         .pipe(catchError(() => of(null))),

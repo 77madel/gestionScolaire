@@ -1,0 +1,80 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Jours fériés et indisponibilités</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/emploi-du-temps">Emploi du temps</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    <div class="carte-arrondie mb-3">
+      <h6 class="mb-1">Jours fériés et congés</h6>
+      <p class="text-muted">Aucune séance ne peut être placée ces jours-là. Les séances déjà placées sont signalées « À déplacer ».</p>
+      <form *siDroit="'FERIES_GERER'" #f="ngForm" class="row align-items-end" (ngSubmit)="ajouterFerie()">
+        <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Nom *</label>
+          <input id="libelle" name="libelle" class="form-control" [(ngModel)]="ferie.libelle" required maxlength="100" placeholder="Ex. Fête de l'indépendance"></div>
+        <div class="col-md-3 mb-3"><label class="form-label" for="debut">Du *</label>
+          <input id="debut" name="debut" type="date" class="form-control" [min]="min" [max]="max" [(ngModel)]="ferie.debut" required></div>
+        <div class="col-md-3 mb-3"><label class="form-label" for="fin">Au (si plusieurs jours)</label>
+          <input id="fin" name="fin" type="date" class="form-control" [min]="ferie.debut || min" [max]="max" [(ngModel)]="ferie.fin"></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="f.invalid">Ajouter</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Nom</th><th>Dates</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (j of joursFeries; track j.id) {
+              <tr><td>{{ j.libelle }}</td>
+                <td>{{ j.debut | date: 'dd/MM/yyyy' }}@if (j.fin !== j.debut) { au {{ j.fin | date: 'dd/MM/yyyy' }} }</td>
+                <td class="text-end"><button *siDroit="'FERIES_GERER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer('jours-feries', j.id)">
+                  <i-feather name="trash-2" class="icon-16"></i-feather></button></td></tr>
+            } @empty { <tr><td colspan="3" class="text-center text-muted py-4">Aucun jour férié saisi.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="carte-arrondie">
+      <h6 class="mb-1">Indisponibilités des enseignants</h6>
+      <p class="text-muted">Sans heures, l'enseignant est indisponible toute la journée.</p>
+      <form *siDroit="'PLANNING_GERER'" #g="ngForm" class="row align-items-end" (ngSubmit)="ajouterIndisponibilite()">
+        <div class="col-md-4 mb-3"><label class="form-label" for="enseignant">Enseignant *</label>
+          <select id="enseignant" name="enseignant" class="form-select" [(ngModel)]="indisponibilite.enseignantId" required>
+            <option value="" disabled>Choisir</option>
+            @for (e of enseignants; track e.id) { <option [value]="e.id">{{ e.nom }} {{ e.prenom }}</option> }
+          </select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="jour">Jour *</label>
+          <select id="jour" name="jour" class="form-select" [(ngModel)]="indisponibilite.jour">
+            <option [ngValue]="null">Tous les jours</option>
+            @for (j of jours; track j) { <option [ngValue]="$index + 1">Chaque {{ j.toLowerCase() }}</option> }
+          </select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="motif">Motif</label>
+          <input id="motif" name="motif" class="form-control" [(ngModel)]="indisponibilite.motif" maxlength="200" placeholder="Ex. cours dans une autre université"></div>
+        <div class="col-md-3 mb-3"><label class="form-label" for="du">Du *</label>
+          <input id="du" name="du" type="date" class="form-control" [min]="min" [max]="max" [(ngModel)]="indisponibilite.debut" required></div>
+        <div class="col-md-3 mb-3"><label class="form-label" for="au">Au *</label>
+          <input id="au" name="au" type="date" class="form-control" [min]="indisponibilite.debut || min" [max]="max" [(ngModel)]="indisponibilite.fin" required></div>
+        <div class="col-md-2 mb-3"><label class="form-label" for="de">De</label>
+          <input id="de" name="de" type="time" class="form-control" [(ngModel)]="indisponibilite.heureDebut" [required]="!!indisponibilite.heureFin"></div>
+        <div class="col-md-2 mb-3"><label class="form-label" for="a">À</label>
+          <input id="a" name="a" type="time" class="form-control" [(ngModel)]="indisponibilite.heureFin" [required]="!!indisponibilite.heureDebut"></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="g.invalid">Ajouter</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Enseignant</th><th>Quand</th><th>Dates</th><th>Motif</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (i of indisponibilites; track i.id) {
+              <tr><td>{{ i.enseignant }}</td>
+                <td>{{ i.jour ? 'Chaque ' + jours[i.jour - 1].toLowerCase() : 'Tous les jours' }}{{ i.heureDebut ? ', de ' + i.heureDebut.slice(0, 5) + ' à ' + i.heureFin?.slice(0, 5) : '' }}</td>
+                <td>{{ i.debut | date: 'dd/MM/yyyy' }} au {{ i.fin | date: 'dd/MM/yyyy' }}</td><td>{{ i.motif }}</td>
+                <td class="text-end"><button *siDroit="'PLANNING_GERER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer('indisponibilites', i.id)">
+                  <i-feather name="trash-2" class="icon-16"></i-feather></button></td></tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucune indisponibilité saisie.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

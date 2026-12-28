@@ -44,6 +44,12 @@ public class SortieEleveServiceImpl implements SortieEleveService {
         if (sortieEleve.getDateSortie() != null && sortieEleve.getDateSortie().isAfter(java.time.LocalDate.now())) {
             throw new RegleGestionException("La date de sortie ne peut pas être dans le futur.");
         }
+        // Étape 7 : refus côté serveur, l'avertissement de l'interface ne suffit pas.
+        if (sortieEleve.getDateSortie() != null && eleve.getDateInscriptionInitiale() != null
+                && sortieEleve.getDateSortie().isBefore(eleve.getDateInscriptionInitiale())) {
+            throw new RegleGestionException("La date de sortie (" + sortieEleve.getDateSortie()
+                    + ") ne peut pas précéder l'inscription de l'élève (" + eleve.getDateInscriptionInitiale() + ").");
+        }
         if (sortieEleveRepository.findByEleveId(eleve.getId()).isPresent()) {
             throw new RegleGestionException(
                     "Une sortie a déjà été enregistrée pour l'élève " + eleve.getMatricule() + ".");
@@ -77,6 +83,7 @@ public class SortieEleveServiceImpl implements SortieEleveService {
         if (typeContenu == null || !TYPES_AUTORISES.contains(typeContenu.toLowerCase())) {
             throw new RegleGestionException("Format non supporté (PDF, JPEG ou PNG uniquement).");
         }
+        com.gestionscolaire.fichier.SignatureFichier.verifier(fichier, typeContenu);
 
         String extension = switch (typeContenu.toLowerCase()) {
             case "application/pdf" -> ".pdf";

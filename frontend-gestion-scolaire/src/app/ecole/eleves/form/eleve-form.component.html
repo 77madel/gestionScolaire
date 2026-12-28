@@ -74,7 +74,7 @@
           </div>
 
           <!-- Photo d'identité -->
-          <div class="mb-3">
+          <!--<div class="mb-3">
             <label class="form-label">Photo d'identité</label>
             <div class="d-flex align-items-center gap-3">
               <div class="eleve-photo-apercu">
@@ -94,7 +94,7 @@
                 </p>
               </div>
             </div>
-          </div>
+          </div>-->
 
           <div class="row" *ngIf="modeEdition">
             <div class="col-md-6 mb-3">
@@ -211,8 +211,8 @@
               <label class="form-label">Email</label>
               <input type="email" class="form-control" formControlName="email">
               <small class="text-muted">
-                Si renseigné, un compte de connexion (identifiant généré automatiquement + mot de
-                passe provisoire) sera créé pour ce tuteur et envoyé à cette adresse.
+                Si renseigné, un compte de connexion sera créé pour ce tuteur : il recevra à cette
+                adresse son identifiant et un lien (valable 48 h) pour choisir son mot de passe.
               </small>
             </div>
           </div>

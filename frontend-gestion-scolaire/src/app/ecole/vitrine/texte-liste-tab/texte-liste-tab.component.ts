@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable } from 'rxjs';
-import { VitrineService } from '@core';
+import { ProfilService, VitrineService } from '@core';
 import Swal from 'sweetalert2';
 
 interface ElementTexte {
@@ -38,29 +38,35 @@ export class TexteListeTabComponent implements OnInit {
   formulaireOuvert = false;
   enregistrement = false;
 
-  constructor(private fb: UntypedFormBuilder, private vitrineService: VitrineService) {}
+  constructor(
+    private fb: UntypedFormBuilder,
+    private vitrineService: VitrineService,
+    private profilService: ProfilService
+  ) {}
 
   get libelles() {
+    const exemples = this.profilService.exemples();
     return this.type === 'formations'
       ? {
           titre: 'Formations',
-          aide: 'Les formations mises en avant sur votre site (ex. DUT, Licence, Master), avec une courte description.',
+          aide: exemples.formationsAide,
           nouveau: 'Nouvelle formation',
-          placeholderTitre: 'Ex. Licence',
-          placeholderDescription: "Ex. Nous initions les étudiants à l'approche et à l'échange interdisciplinaire.",
+          placeholderTitre: exemples.formationTitre,
+          placeholderDescription: exemples.formationDescription,
           vide: 'Aucune formation créée : le site affichera vos niveaux et filières.',
         }
       : {
           titre: 'Pourquoi nous choisir ?',
           aide: 'Les points forts de votre établissement, affichés à côté de vos photos.',
           nouveau: 'Nouveau point fort',
-          placeholderTitre: 'Ex. Une expérience universitaire exemplaire',
+          placeholderTitre: exemples.pointFortTitre,
           placeholderDescription: 'Ex. Nous inculquons une culture de la qualité et de l’engagement…',
           vide: 'Aucun point fort créé.',
         };
   }
 
   ngOnInit(): void {
+    this.profilService.charger().subscribe();
     this.form = this.fb.group({
       titre: ['', Validators.required],
       description: [''],

@@ -1,9 +1,13 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.ChangementProfilDto;
 import com.gestionscolaire.dto.EtablissementAnnuaireDto;
 import com.gestionscolaire.dto.EtablissementCreationDto;
 import com.gestionscolaire.dto.EtablissementDto;
 import com.gestionscolaire.dto.EtablissementResumeDto;
+import com.gestionscolaire.dto.ProfilEtablissementDto;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
+import com.gestionscolaire.regles.ReglesCycleResolver;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
@@ -27,9 +31,12 @@ import java.util.UUID;
 public class EtablissementController {
 
     private final EtablissementService etablissementService;
+    private final ReglesCycleResolver reglesCycleResolver;
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
+    private final com.gestionscolaire.service.EleveService eleveService;
+    private final com.gestionscolaire.service.CompatibiliteTransfert compatibiliteTransfert;
 
     /**
      * Vue plateforme (rôle SUPER_ADMIN, cf. SecurityConfig) : tous les établissements, pour
@@ -41,6 +48,7 @@ public class EtablissementController {
                 .map(e -> new EtablissementResumeDto(
                         e.getId(),
                         e.getNom(),
+                        e.getProfil(),
                         e.isStatutActif(),
                         e.getDateCreation(),
                         utilisateurRepository.countByEtablissementIdAndRoleNot(e.getId(), Role.SUPER_ADMIN)))
@@ -52,9 +60,19 @@ public class EtablissementController {
      * de transfert - cf. DemandeTransfertEleveController. Accessible à tout ADMINISTRATEUR
      * (contrairement à /tous, réservé SUPER_ADMIN) : aucune donnée sensible exposée ici.
      */
+    /**
+     * Annuaire des autres établissements actifs. Avec eleveId : seulement ceux qui accueillent le
+     * cycle de cet élève, pour choisir une destination de transfert (S2, étape 6).
+     */
     @GetMapping("/annuaire")
-    public List<EtablissementAnnuaireDto> annuaire() {
+    public List<EtablissementAnnuaireDto> annuaire(@RequestParam(required = false) UUID eleveId) {
+        java.util.function.Predicate<com.gestionscolaire.model.Etablissement> accueille = e -> true;
+        if (eleveId != null) {
+            com.gestionscolaire.model.Eleve eleve = eleveService.findById(eleveId);
+            accueille = e -> compatibiliteTransfert.accepte(e, eleve);
+        }
         return etablissementService.findAutresActifs().stream()
+                .filter(accueille)
                 .map(e -> new EtablissementAnnuaireDto(e.getId(), e.getNom()))
                 .toList();
     }
@@ -89,8 +107,29 @@ public class EtablissementController {
      */
     @PostMapping("/creer-avec-admin")
     public ResponseEntity<EtablissementDto> creerAvecAdmin(@Valid @RequestBody EtablissementCreationDto dto) {
-        Etablissement cree = etablissementService.creerAvecPremierAdmin(toEntity(dto.etablissement()), dto.premierAdmin());
+        Etablissement aCreer = toEntity(dto.etablissement());
+        aCreer.setProfil(dto.profil());
+        Etablissement cree = etablissementService.creerAvecPremierAdmin(aCreer, dto.premierAdmin());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    /** Profil de l'établissement de la requête et cycles autorisés (tout rôle d'établissement). */
+    @GetMapping("/profil")
+    public ProfilEtablissementDto profil() {
+        Etablissement configuration = etablissementService.getConfiguration();
+        return versDto(configuration.getProfil(), configuration.getDelaiInactiviteMinutes());
+    }
+
+    /** Change le profil (SUPER_ADMIN) - refusé dès qu'une inscription existe, cf. EtablissementService.changerProfil. */
+    @PutMapping("/{id}/profil")
+    public ProfilEtablissementDto changerProfil(@PathVariable UUID id, @Valid @RequestBody ChangementProfilDto dto) {
+        Etablissement modifie = etablissementService.changerProfil(id, dto.profil());
+        return versDto(modifie.getProfil(), modifie.getDelaiInactiviteMinutes());
+    }
+
+    private ProfilEtablissementDto versDto(ProfilEtablissement profil, Integer delaiInactiviteMinutes) {
+        return new ProfilEtablissementDto(profil, profil.cyclesAutorises(), profil.modulesActifs(),
+                reglesCycleResolver.libellesDe(profil).enCarte(), delaiInactiviteMinutes);
     }
 
     /**
@@ -186,6 +225,8 @@ public class EtablissementController {
         e.setBulletinMaquettePositions(dto.bulletinMaquettePositions());
         e.setSeuilAlerteAbsencesNonJustifiees(dto.seuilAlerteAbsencesNonJustifiees() != null ? dto.seuilAlerteAbsencesNonJustifiees() : 3);
         e.setSeuilAlerteRetardsNonJustifies(dto.seuilAlerteRetardsNonJustifies() != null ? dto.seuilAlerteRetardsNonJustifies() : 3);
+        // null : conservé (mise à jour) ou 3 par défaut (création), cf. EtablissementServiceImpl.
+        e.setDelaiInactiviteMinutes(dto.delaiInactiviteMinutes());
         e.setLettreAvertissementModele(dto.lettreAvertissementModele());
         // Le contenu vitrine n'est jamais modifié depuis ce DTO "paramètres" (cf.
         // EtablissementServiceImpl.update, qui reporte les valeurs existantes) - vitrineActive est
@@ -210,7 +251,7 @@ public class EtablissementController {
                 e.getBulletinCoefDevoir(), e.getBulletinCoefExamen(), e.getBulletinCoefConduite(),
                 e.getBulletinConduiteNoteBase(), e.getBulletinConduitePenalite(),
                 e.getBulletinMaquettePdf(), e.getBulletinMaquettePositions(),
-                e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(),
+                e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(), e.getDelaiInactiviteMinutes(),
                 e.getLettreAvertissementModele(),
                 e.getVitrineSlogan(), e.getVitrineHoraires(), e.getVitrineFacebook(), e.getVitrineLinkedin(),
                 e.getVitrineX(), e.getVitrineInstagram(), e.getVitrineWhatsapp(), e.isVitrineActive(),

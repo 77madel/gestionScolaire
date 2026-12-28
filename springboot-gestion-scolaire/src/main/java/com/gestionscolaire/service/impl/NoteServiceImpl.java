@@ -41,6 +41,7 @@ public class NoteServiceImpl implements NoteService {
     private final EtablissementRepository etablissementRepository;
     private final EvaluationRepository evaluationRepository;
     private final SecurityService securityService;
+    private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
 
     @Override
     public Note saisir(Note note) {
@@ -143,7 +144,7 @@ public class NoteServiceImpl implements NoteService {
 
     /**
      * Moyenne d'un élève dans une matière/période : chaque évaluation est normalisée
-     * sur 20 puis pondérée par SON PROPRE coefficient (Devoir/Composition/Examen
+     * sur l'échelle du cycle de sa classe (sur 20, ou sur 10 en 1er cycle du fondamental) puis pondérée par SON PROPRE coefficient (Devoir/Composition/Examen
      * ne comptent plus à égalité - cf. correctif V4, la version précédente faisait
      * une simple moyenne arithmétique qui ignorait totalement ce poids), multiplié
      * par le poids Devoir/Examen configuré par l'établissement (cf. paramétrage bulletin).
@@ -161,9 +162,8 @@ public class NoteServiceImpl implements NoteService {
         for (Note note : notes) {
             BigDecimal bareme = note.getEvaluation().getBareme();
             BigDecimal coefficient = note.getEvaluation().getCoefficient().multiply(poidsType(note.getEvaluation().getTypeEvaluation(), etablissement));
-            BigDecimal normalisee = note.getValeur()
-                    .divide(bareme, 4, RoundingMode.HALF_UP)
-                    .multiply(BigDecimal.valueOf(20));
+            BigDecimal normalisee = reglesCycleResolver.pour(note.getEvaluation().getClasse())
+                    .normaliser(note.getValeur(), bareme);
             sommePonderee = sommePonderee.add(normalisee.multiply(coefficient));
             sommeCoefficients = sommeCoefficients.add(coefficient);
         }

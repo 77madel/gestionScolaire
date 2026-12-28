@@ -1,0 +1,131 @@
+<main class="page-candidature">
+  @if (chargement) {
+    <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+  } @else if (!accueil) {
+    <div class="carte-arrondie text-center">
+      <h1 class="h4">Candidatures</h1>
+      <p class="mb-0">{{ erreur || "Cette page n'est pas disponible." }}</p>
+    </div>
+  } @else {
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h4 mb-0">{{ accueil.universite }}</h1>
+        <div class="text-muted">Candidature en ligne</div>
+      </div>
+      @if (suivi) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="quitter()">
+          <i-feather name="log-out" class="icon-16"></i-feather> Quitter</button>
+      }
+    </header>
+
+    @if (nouvelAcces; as a) {
+      <div class="carte-arrondie">
+        <h2 class="h5">Votre dossier est ouvert</h2>
+        <p>Notez ce numéro et ce code, ou prenez-les en photo. Ils servent à reprendre votre dossier et à connaître la décision.
+          Le code ne sera plus affiché.</p>
+        <p class="mb-1">Numéro : <span class="code-acces">{{ a.numero }}</span></p>
+        <p>Code d'accès : <span class="code-acces">{{ a.code }}</span></p>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <button type="button" class="btn btn-primary" (click)="reprendre()" [disabled]="enCours">C'est noté, continuer</button>
+      </div>
+    } @else if (suivi) {
+      @let s = suivi;
+      <div class="carte-arrondie mb-3">
+        <h2 class="h5">{{ s.formation }}, année {{ s.niveau }} <span [class]="statuts[s.statut].badge">{{ s.statut === 'SOUMISE' ? 'Envoyé' : statuts[s.statut].libelle }}</span></h2>
+        <p class="text-muted">Dossier {{ s.numero }}</p>
+        @switch (s.statut) {
+          @case ('BROUILLON') {
+            @if (s.ouverte) {
+              <p>Complétez votre dossier et envoyez-le avant le {{ s.fin | date: 'dd/MM/yyyy' }}. Vos réponses s'enregistrent toutes seules.</p>
+            } @else {
+              <div class="alert alert-warning">Les candidatures sont closes : ce dossier ne peut plus être envoyé.</div>
+            }
+            @if (s.manques.length) { <div class="alert alert-warning"><strong>Il manque</strong> : {{ s.manques.join(', ') }}.</div> }
+            <button type="button" class="btn btn-primary" (click)="envoyer()" [disabled]="s.manques.length || !s.ouverte">Envoyer mon dossier</button>
+          }
+          @case ('SOUMISE') { <p class="mb-0">L'université examine votre dossier. Revenez ici pour connaître la décision. Si une pièce est rejetée, remplacez-la ci-dessous.</p> }
+          @case ('ADMISE') { <div class="alert alert-success mb-0">Vous êtes admis(e). Présentez-vous au service de la scolarité pour votre inscription.</div> }
+          @case ('LISTE_ATTENTE') { <div class="alert alert-warning mb-0">Vous êtes en liste d'attente. Motif : {{ s.motifDecision }}</div> }
+          @case ('REFUSEE') { <div class="alert alert-danger mb-0">Votre candidature n'a pas été retenue. Motif : {{ s.motifDecision }}</div> }
+        }
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <h2 class="h6 mb-3">Mes pièces</h2>
+        <ul class="liste-taches">
+          @for (p of s.pieces; track p.pieceId) {
+            <li class="flex-wrap">
+              <span>{{ p.intitule }}{{ p.obligatoire ? ' *' : '' }}
+                @if (p.etat) { <span class="ms-1" [class]="etatsPiece[p.etat].badge">{{ p.etat === 'DEPOSEE' ? 'Déposée' : etatsPiece[p.etat].libelle }}</span> }
+                @if (p.nomFichier) { <small class="d-block text-muted">{{ p.nomFichier }}</small> }
+                @if (p.motif) { <small class="d-block text-danger">{{ p.motif }}</small> }
+              </span>
+              @if (peutDeposer(p)) {
+                <input #champ type="file" class="d-none" accept="application/pdf,image/jpeg,image/png" (change)="deposer(p, champ)" [attr.aria-label]="'Fichier : ' + p.intitule">
+                <button type="button" class="btn-pill btn-pill--contour" (click)="champ.click()">{{ p.nomFichier ? 'Remplacer' : 'Déposer' }}</button>
+              }
+            </li>
+          } @empty { <li class="text-muted">Aucune pièce demandée.</li> }
+        </ul>
+        <p class="text-muted font-13 mt-2 mb-0">PDF, JPEG ou PNG, 5 Mo au plus. Une photo nette prise avec un téléphone convient.</p>
+      </div>
+
+      <div class="carte-arrondie">
+        <h2 class="h6 mb-3">Mon dossier</h2>
+        <form #f="ngForm" (input)="modifie()" (change)="modifie()" (ngSubmit)="modifie()">
+          <fieldset [disabled]="!modifiable">
+            <app-champs-dossier [dossier]="dossier"></app-champs-dossier>
+          </fieldset>
+        </form>
+        @if (erreur) { <div class="alert alert-danger mb-0">Non enregistré : {{ erreur }}</div> }
+        @else if (etatSaisie === 'en-attente') { <p class="text-muted mb-0">Enregistrement…</p> }
+        @else if (etatSaisie === 'enregistre') { <p class="text-success mb-0">Enregistré.</p> }
+      </div>
+    } @else if (ouverture) {
+      @let o = ouverture;
+      <div class="carte-arrondie">
+        <h2 class="h5">{{ campagne?.formation }}, année {{ campagne?.niveau }}</h2>
+        <p class="text-muted">Commencez par vos coordonnées. Vous recevrez un numéro et un code pour reprendre plus tard.</p>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #fo="ngForm" (ngSubmit)="ouvrir()">
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="nom">Nom *</label>
+              <input id="nom" name="nom" class="form-control" [(ngModel)]="o.nom" required maxlength="100" autocomplete="family-name"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="prenom">Prénom *</label>
+              <input id="prenom" name="prenom" class="form-control" [(ngModel)]="o.prenom" required maxlength="100" autocomplete="given-name"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="telephone">Téléphone *</label>
+              <input id="telephone" name="telephone" type="tel" class="form-control" [(ngModel)]="o.telephone" required maxlength="30" placeholder="8 chiffres, ou + et l'indicatif" autocomplete="tel"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="email">E-mail</label>
+              <input id="email" name="email" type="email" class="form-control" [(ngModel)]="o.email" maxlength="150" autocomplete="email">
+              <small class="text-muted">Pour recevoir votre code et la décision.</small></div>
+          </div>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="fo.invalid || enCours">Ouvrir mon dossier</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="ouverture = null; erreur = ''">Retour</button>
+        </form>
+      </div>
+    } @else {
+      <div class="carte-arrondie mb-3">
+        <h2 class="h5">Formations ouvertes</h2>
+        @for (c of accueil.campagnes; track c.id) {
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 border-top">
+            <div><strong>{{ c.formation }}</strong>, année {{ c.niveau }} ({{ c.annee }})
+              <div class="text-muted">Jusqu'au {{ c.fin | date: 'dd/MM/yyyy' }}.@if (c.pieces.length) { À préparer : {{ c.pieces.join(', ') }}. }</div></div>
+            <button type="button" class="btn-pill btn-pill--plein" (click)="choisir(c)">Déposer ma candidature</button>
+          </div>
+        } @empty { <p class="text-muted mb-0">Aucune formation n'accepte de candidature en ligne en ce moment.</p> }
+      </div>
+      <div class="carte-arrondie">
+        <h2 class="h5">Reprendre ou suivre mon dossier</h2>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #fr="ngForm" class="row align-items-end" (ngSubmit)="reprendre()">
+          <div class="col-md-5 mb-3"><label class="form-label" for="numero">Numéro de dossier</label>
+            <input id="numero" name="numero" class="form-control" [(ngModel)]="acces.numero" required maxlength="20" autocomplete="off" placeholder="Ex. C-2026-00012"></div>
+          <div class="col-md-5 mb-3"><label class="form-label" for="code">Code d'accès</label>
+            <input id="code" name="code" class="form-control" [(ngModel)]="acces.code" required maxlength="20" autocomplete="off"></div>
+          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="fr.invalid || enCours">Ouvrir</button></div>
+        </form>
+        <p class="text-muted mb-0">Code perdu ? Demandez-en un nouveau au service de la scolarité.</p>
+      </div>
+    }
+  }
+</main>

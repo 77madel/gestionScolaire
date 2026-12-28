@@ -1,0 +1,86 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Affectations et volumes horaires</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/emploi-du-temps">Emploi du temps</a></li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+        @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+      </select>
+      <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+        @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+      </select>
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (donnees; as d) {
+      @if (!d.ecs.length) {
+        <div class="alert alert-warning">Aucun cours pour ce semestre : il faut une <a routerLink="/universite/maquettes">maquette validée</a>.</div>
+      } @else if (!d.groupes.length) {
+        <div class="alert alert-warning">Créez d'abord les <a routerLink="/universite/groupes">groupes</a> de ce semestre.</div>
+      } @else {
+        @if (modifiable) {
+          <div class="carte-arrondie mb-3">
+            <h6 class="mb-3">Affecter un enseignant</h6>
+            <div class="row">
+              <div class="col-md-6 mb-3"><label class="form-label" for="ec">Cours *</label>
+                <select id="ec" class="form-select" [(ngModel)]="ecId" (ngModelChange)="groupeIds.clear()">
+                  <option value="" disabled>Choisir</option>
+                  @for (e of d.ecs; track e.id) { <option [value]="e.id">{{ e.code }} {{ e.intitule }}</option> }
+                </select></div>
+              <div class="col-md-6 mb-3"><label class="form-label" for="enseignant">Enseignant *</label>
+                <select id="enseignant" class="form-select" [(ngModel)]="enseignantId">
+                  <option value="" disabled>Choisir</option>
+                  @for (e of d.enseignants; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }
+                </select></div>
+            </div>
+            @if (ecId) {
+              <div class="d-flex flex-wrap gap-3 mb-3">
+                @for (g of groupesPossibles; track g.id) {
+                  <label class="d-flex align-items-center gap-2 mb-0"><input type="checkbox" class="case-ligne" [checked]="groupeIds.has(g.id)" (change)="basculer(g.id)"> {{ nommer(g.type, [g.code]) }}</label>
+                } @empty { <span class="text-muted">Aucun groupe de ce semestre ne correspond aux heures prévues pour ce cours.</span> }
+              </div>
+            }
+            <button type="button" class="btn btn-primary" [disabled]="!enseignantId || !groupeIds.size" (click)="affecter()">Affecter</button>
+          </div>
+        }
+
+        <div class="carte-arrondie">
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0">
+              <thead><tr><th>Cours</th><th>Groupe</th><th>Enseignant</th><th>Prévu</th><th>Planifié</th><th>Fait</th><th>Suivi</th></tr></thead>
+              <tbody>
+                @for (l of lignes; track l.ec.id + l.groupe.id) {
+                  <tr>
+                    <td><strong>{{ l.ec.code }}</strong> {{ l.ec.intitule }}</td>
+                    <td>{{ nommer(l.groupe.type, [l.groupe.code]) }}</td>
+                    <td>
+                      @for (a of l.affectations; track a.id) {
+                        <span class="d-block text-nowrap">{{ a.enseignant }}
+                          @if (modifiable) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="retirer(a)">
+                            <i-feather name="x" class="icon-16"></i-feather></button> }</span>
+                      } @empty { <span class="badge-statut badge-statut--orange">À affecter</span> }
+                    </td>
+                    <td class="text-nowrap">{{ l.volume.prevues | number }} h</td>
+                    <td class="text-nowrap">{{ l.volume.planifiees | number }} h</td>
+                    <td class="text-nowrap">{{ l.volume.faites | number }} h</td>
+                    <td>
+                      @if (l.volume.planifiees > l.volume.prevues) { <span class="badge-statut badge-statut--rouge">Dépassé de {{ l.volume.planifiees - l.volume.prevues | number }} h</span> }
+                      @else if (l.volume.planifiees < l.volume.prevues) { <span class="badge-statut badge-statut--orange">Il manque {{ l.volume.prevues - l.volume.planifiees | number }} h</span> }
+                      @else { <span class="badge-statut badge-statut--vert">Complet</span> }
+                      @if (l.volume.aDeclarer) { <span class="badge-statut badge-statut--rouge ms-1">{{ l.volume.aDeclarer | number }} h passées à déclarer</span> }
+                    </td>
+                  </tr>
+                } @empty { <tr><td colspan="7" class="text-center text-muted py-4">Les groupes créés ne correspondent à aucune heure prévue par la maquette.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    } @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

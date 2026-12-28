@@ -1,0 +1,138 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Inscription</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/inscriptions">Inscriptions</a></li>
+    <li class="breadcrumb-item">{{ inscription?.matricule }}</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    } @else if (!inscription) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    }
+
+    @if (inscription; as i) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <div>
+            <h5 class="mb-1">{{ i.prenom }} {{ i.nom }} <span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span>
+              @if (i.situation !== 'PRESENT') { <span [class]="situations[i.situation].badge">{{ situations[i.situation].libelle }}</span> }</h5>
+            <div class="text-muted">Matricule {{ i.matricule }}. {{ i.formationIntitule }}, année {{ i.niveau }}, {{ i.annee }}.</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            @if (modifiable && i.statut === 'EN_ATTENTE' && i.situation === 'PRESENT') {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="valider(i)" [disabled]="!peutValider"
+                      [title]="peutValider ? '' : prerequisBloque ? 'Il manque un prérequis' : 'Le minimum n\'est pas encore versé'">
+                <i-feather name="check" class="icon-16"></i-feather> Valider</button>
+            }
+            @if (i.statut === 'VALIDEE') {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="scolarite.telechargerCertificat(i)">
+                <i-feather name="file-text" class="icon-16"></i-feather> Certificat</button>
+            }
+            @if (scolarite.peut('DEPARTS_GERER') && (i.statut !== 'ANNULEE' || i.situation !== 'PRESENT')) {
+              <a class="btn-pill btn-pill--contour" routerLink="/universite/departs" [queryParams]="{ matricule: i.matricule }">
+                <i-feather name="log-out" class="icon-16"></i-feather> {{ i.situation === 'PRESENT' ? 'Sortie ou suspension' : 'Voir le départ' }}</a>
+            }
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER') && i.statut !== 'ANNULEE') {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="annuler(i)">
+                <i-feather name="x" class="icon-16"></i-feather> Annuler l'inscription</button>
+            }
+          </div>
+        </div>
+        <p class="mb-1">{{ types[i.type] }} du {{ i.dateInscription | date: 'dd/MM/yyyy' }}, né(e) le {{ i.dateNaissance | date: 'dd/MM/yyyy' }}@if (i.telephone) {, téléphone {{ i.telephone }}}. Maquette de la promotion {{ i.promotionMaquette }}.
+          @if (i.candidatureId) { <a [routerLink]="['/universite/candidatures', i.candidatureId]">Voir la candidature</a> }</p>
+        @if (nationalite === null) {
+          <p class="mb-1">Nationalité : {{ i.nationalite ?? 'non renseignée' }}.
+            @if (scolarite.peut('INSCRIPTIONS_GERER')) { <button type="button" class="btn btn-link p-0 align-baseline" (click)="nationalite = i.nationalite ?? ''">Modifier</button> }</p>
+        } @else {
+          <form class="d-flex flex-wrap align-items-end gap-2 mb-2" (ngSubmit)="enregistrerNationalite(i)">
+            <div><label class="form-label mb-0" for="nationalite">Nationalité</label>
+              <input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="nationalite" maxlength="60" placeholder="Malienne"></div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="nationalite = null">Annuler</button>
+          </form>
+        }
+        @if (i.justification) { <p class="mb-1">Décision : {{ i.justification }}</p> }
+        @if (i.valideeLe) { <p class="text-muted mb-1">Validée par {{ i.valideePar }} le {{ i.valideeLe | date: 'dd/MM/yyyy' }}.</p> }
+        @if (i.motifAnnulation) { <p class="text-danger mb-0">Annulée : {{ i.motifAnnulation }}</p> }
+      </div>
+
+      @if (i.statut === 'EN_ATTENTE' || i.derogationMotif) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap">
+            <h6 class="mb-0">Versement avant validation : {{ i.minimum | number }} FCFA</h6>
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER') && i.statut === 'EN_ATTENTE' && i.compte.verse < i.minimum && !derogation) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirDerogation()">Accorder une dérogation</button>
+            }
+          </div>
+          @if (i.derogationMotif) {
+            <p class="mb-2">Dérogation accordée par {{ i.derogationPar }} jusqu'au {{ i.derogationEcheance | date: 'dd/MM/yyyy' }} : {{ i.derogationMotif }}
+              @if (!derogationValable) { <strong>(échéance dépassée)</strong> }</p>
+          }
+          @if (derogation; as d) {
+            <form #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerDerogation(i)">
+              <div class="flex-grow-1"><label class="form-label mb-0" for="motif">Motif de la dérogation *</label>
+                <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" required maxlength="500"></div>
+              <div><label class="form-label mb-0" for="echeance">À régler avant le *</label>
+                <input id="echeance" name="echeance" type="date" class="form-control" [min]="jour" [max]="i.anneeFin" [(ngModel)]="d.echeance" required></div>
+              <button type="submit" class="btn btn-primary" [disabled]="fo.invalid">Accorder</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="derogation = null">Annuler</button>
+            </form>
+          }
+        </div>
+      }
+
+      <app-compte-etudiant class="d-block mb-3" [inscription]="i" (modifiee)="inscription = $event"></app-compte-etudiant>
+
+      @if (uesInterdites.length) {
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>Il manque un prérequis à cet étudiant, et sa formation l'exige. Sans autorisation de la direction, {{ i.statut === 'EN_ATTENTE' && prerequisBloque ? "l'inscription ne peut pas être validée." : 'il ne peut pas choisir les UE signalées ci-dessous.' }}</span>
+          @if (scolarite.peut('INSCRIPTIONS_DEROGER')) { <button type="button" class="btn-pill btn-pill--plein" (click)="autoriserSansPrerequis(i)">Autoriser</button> }
+        </div>
+      }
+      @if (i.prerequisMotif) { <div class="alert alert-info">Autorisé à suivre ses UE sans tous les prérequis par {{ i.prerequisPar }} le {{ i.prerequisLe | date: 'dd/MM/yyyy' }} : {{ i.prerequisMotif }}</div> }
+      @if (i.statut !== 'ANNULEE') { <app-equivalences [inscriptionId]="i.id" (modifiees)="recharger(i)"></app-equivalences> }
+
+      <div class="row">
+        @for (s of i.semestres; track s.numero) {
+          <div class="col-lg-6 mb-3">
+            <div class="carte-arrondie h-100">
+              <div class="carte-arrondie__entete">
+                <h6 class="mb-0">UE du semestre {{ s.numero }}</h6>
+                <span class="badge-statut" [class.badge-statut--vert]="s.credits === s.creditsAttendus" [class.badge-statut--orange]="s.credits !== s.creditsAttendus">{{ s.credits }} / {{ s.creditsAttendus }} crédits</span>
+              </div>
+              @if (s.credits !== s.creditsAttendus) { <p class="text-muted font-13">Choisissez une UE dans chaque groupe d'options.</p> }
+              <ul class="liste-taches">
+                @for (u of s.ues; track u.ueId) {
+                  <li>
+                    <span>{{ u.code }} {{ u.intitule }}
+                      @if (!u.obligatoire) { <span class="text-muted">(option {{ u.groupeOption }})</span> }
+                      @for (p of u.prerequis; track p.code) { <br><span [class]="prerequis[p.etat].badge">{{ prerequis[p.etat].libelle }} : {{ p.code }}</span> }</span>
+                    <span class="d-flex align-items-center gap-2 text-nowrap">
+                      @if (u.reconnue) { <span class="badge-statut badge-statut--bleu">Reconnue</span> }
+                      @if (!u.obligatoire && u.suivie) { <span class="badge-statut badge-statut--vert">Choisie</span> }
+                      @if (!u.obligatoire && !u.suivie && modifiable) {
+                        <button type="button" class="btn-pill btn-pill--contour" [attr.aria-label]="'Choisir ' + u.intitule" (click)="choisirOption(i, s.numero, u)">Choisir</button>
+                      }
+                      {{ u.credits }} crédits</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (i.statut === 'VALIDEE') {
+        <div class="carte-arrondie">
+          <h6 class="mb-2">Groupes</h6>
+          @for (g of i.groupes; track g.id) { <span class="badge-statut badge-statut--bleu me-2">Semestre {{ g.semestre }} : {{ g.type }} {{ g.code }}</span> }
+          @empty { <span class="text-muted">Aucun groupe.</span> }
+          <a class="ms-2" routerLink="/universite/groupes">Gérer les groupes</a>
+        </div>
+      }
+    }
+  </div>
+</section>

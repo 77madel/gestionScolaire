@@ -10,7 +10,9 @@ import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.model.enums.TypeInscription;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.impl.DecisionFinAnneeServiceImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,6 +55,12 @@ class DecisionFinAnneeServiceImplTest {
     @Mock private ClasseRepository classeRepository;
     @Mock private InscriptionService inscriptionService;
     @Mock private SecurityService securityService;
+    @Mock private com.gestionscolaire.regles.ExamensFinDeCycle examensFinDeCycle;
+    @Mock private com.gestionscolaire.repository.ResultatExamenNationalRepository resultatExamenRepository;
+
+    /** Vraies règles par cycle (pas de mock) : le calcul testé est celui de production. */
+    @org.mockito.Spy
+    private com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver = com.gestionscolaire.regles.ReglesCycleResolver.parDefaut();
 
     @InjectMocks
     private DecisionFinAnneeServiceImpl decisionFinAnneeService;
@@ -63,13 +71,50 @@ class DecisionFinAnneeServiceImplTest {
     private Niveau niveauSuperieur;
     private Utilisateur administrateur;
 
+    private static final UUID ETABLISSEMENT_ID = UUID.randomUUID();
+
     @BeforeEach
     void setUp() {
+        TenantContext.set(ETABLISSEMENT_ID);
         eleve = Eleve.builder().id(UUID.randomUUID()).statutScolarite(StatutScolarite.ACTIF).build();
         anneeScolaire = AnneeScolaire.builder().id(UUID.randomUUID()).build();
         niveauActuel = Niveau.builder().id(UUID.randomUUID()).libelle("Première année").ordre(1).build();
         niveauSuperieur = Niveau.builder().id(UUID.randomUUID()).libelle("Deuxième année").ordre(2).build();
         administrateur = Utilisateur.builder().id(UUID.randomUUID()).build();
+    }
+
+    @AfterEach
+    void nettoyer() {
+        TenantContext.clear();
+    }
+
+    /**
+     * Non-régression : le niveau supérieur proposé doit être cherché dans l'établissement de la
+     * requête. Avant correction, la recherche portait sur tous les établissements de la plateforme.
+     */
+    @Test
+    void proposer_devraitChercherLeNiveauSuperieurDansLEtablissementCourantUniquement() {
+        stubberProposer();
+        Classe classe = Classe.builder().id(UUID.randomUUID()).niveau(niveauActuel).build();
+        Inscription inscription = Inscription.builder().eleve(eleve).classe(classe).build();
+        Periode periodeFinale = Periode.builder().id(UUID.randomUUID()).periodeFinale(true).build();
+        Bulletin bulletin = Bulletin.builder().moyenneGenerale(new BigDecimal("14.00"))
+                .statut(StatutBulletin.PUBLIE).dateGeneration(LocalDateTime.now()).build();
+        Etablissement etablissement = Etablissement.builder().seuilPassage(new BigDecimal("10.00")).build();
+
+        when(inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaire.getId()))
+                .thenReturn(Optional.of(inscription));
+        when(periodeRepository.findByAnneeScolaireIdAndPeriodeFinaleTrue(anneeScolaire.getId()))
+                .thenReturn(Optional.of(periodeFinale));
+        when(bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()))
+                .thenReturn(Optional.of(bulletin));
+        when(etablissementRepository.findById(any())).thenReturn(Optional.of(etablissement));
+        when(niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), ETABLISSEMENT_ID))
+                .thenReturn(Optional.of(niveauSuperieur));
+
+        decisionFinAnneeService.proposer(eleve, anneeScolaire.getId());
+
+        verify(niveauRepository).findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), ETABLISSEMENT_ID);
     }
 
     /** Stubs communs à tous les tests de proposer() - factorisés ici pour éviter la répétition. */
@@ -96,7 +141,7 @@ class DecisionFinAnneeServiceImplTest {
         when(bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()))
                 .thenReturn(Optional.of(bulletin));
         when(etablissementRepository.findById(any())).thenReturn(Optional.of(etablissement));
-        when(niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(niveauActuel.getOrdre()))
+        when(niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), ETABLISSEMENT_ID))
                 .thenReturn(Optional.of(niveauSuperieur));
 
         decisionFinAnneeService.proposer(eleve, anneeScolaire.getId());
@@ -142,7 +187,7 @@ class DecisionFinAnneeServiceImplTest {
         when(bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()))
                 .thenReturn(Optional.of(bulletin));
         when(etablissementRepository.findById(any())).thenReturn(Optional.of(etablissement));
-        when(niveauRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(niveauActuel.getOrdre()))
+        when(niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), ETABLISSEMENT_ID))
                 .thenReturn(Optional.of(niveauSuperieur));
 
         DecisionFinAnnee decision = decisionFinAnneeService.proposer(eleve, anneeScolaire.getId());

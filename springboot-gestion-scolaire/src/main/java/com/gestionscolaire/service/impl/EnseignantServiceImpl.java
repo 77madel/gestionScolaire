@@ -63,7 +63,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 
         enseignant.setUtilisateur(compteGenere.utilisateur());
         Enseignant enregistre = enseignantRepository.saveAndFlush(enseignant);
-        utilisateurService.envoyerIdentifiants(compteGenere.utilisateur(), compteGenere.motDePasseClair());
+        utilisateurService.envoyerIdentifiants(compteGenere.utilisateur());
         return enregistre;
     }
 

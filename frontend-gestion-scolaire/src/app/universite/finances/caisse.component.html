@@ -1,0 +1,74 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Caisse</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Finances</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (mienne; as m) {
+      <div class="carte-arrondie mb-3">
+        @if (m.ouverte; as d) {
+          <div class="carte-arrondie__entete flex-wrap">
+            <h6 class="mb-0">Ma caisse du {{ d.caisse.jour | date: 'dd/MM/yyyy' }} <span class="badge-statut badge-statut--vert">Ouverte</span></h6>
+            @if (!fermeture) { <button *siDroit="'PAIEMENTS_ENCAISSER'" type="button" class="btn-pill btn-pill--plein" (click)="fermeture = { compte: null, explication: '' }"><i-feather name="lock" class="icon-16"></i-feather> Fermer la caisse</button> }
+          </div>
+          @if (d.caisse.jour !== jour) { <div class="alert alert-warning">Cette caisse n'a pas été fermée. Comptez-la et fermez-la avant de recevoir des espèces aujourd'hui.</div> }
+          <p>Au départ {{ d.caisse.fond | number }} FCFA. Il doit y avoir <strong>{{ d.caisse.attendu | number }} FCFA</strong> en espèces.
+            @for (t of d.caisse.totaux; track t.mode) { <span class="badge-statut badge-statut--bleu me-1">{{ modes[t.mode] }} : {{ t.montant | number }} FCFA</span> }</p>
+          @if (fermeture; as f) {
+            <form #ff="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="fermer(d.caisse)">
+              <div><label class="form-label mb-0" for="compte">Espèces comptées (FCFA) *</label>
+                <input id="compte" name="compte" type="number" class="form-control" [(ngModel)]="f.compte" required min="0" [max]="montantMax" step="1"></div>
+              @if (f.compte !== null && ecart(d.caisse) !== 0) {
+                <div class="flex-grow-1"><label class="form-label mb-0" for="explication">{{ ecart(d.caisse) > 0 ? 'Il y a ' : 'Il manque ' }}{{ (ecart(d.caisse) > 0 ? ecart(d.caisse) : -ecart(d.caisse)) | number }} FCFA{{ ecart(d.caisse) > 0 ? ' de trop' : '' }} : pourquoi ? *</label>
+                  <input id="explication" name="explication" class="form-control" [(ngModel)]="f.explication" required maxlength="500"></div>
+              }
+              <button type="submit" class="btn btn-primary" [disabled]="ff.invalid || envoi">Fermer</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="fermeture = null">Annuler</button>
+              <small class="text-muted w-100">Une caisse fermée ne se rouvre pas.</small>
+            </form>
+          }
+          <app-lignes-caisse [lignes]="d.lignes"></app-lignes-caisse>
+        } @else if (m.fermeeAujourdhui) {
+          <h6>Ma caisse</h6><p class="mb-0">Votre caisse d'aujourd'hui est fermée. Vous pourrez en ouvrir une autre demain.</p>
+        } @else {
+          <h6>Ouvrir ma caisse</h6>
+          <p class="text-muted">{{ m.exigee ? "Une caisse ouverte est nécessaire pour recevoir des espèces." : "La caisse est facultative dans cette université." }}</p>
+          <form *siDroit="'PAIEMENTS_ENCAISSER'" #fo="ngForm" class="d-flex flex-wrap align-items-end gap-3" (ngSubmit)="ouvrir()">
+            <div><label class="form-label mb-0" for="fond">Espèces déjà dans la caisse (FCFA) *</label>
+              <input id="fond" name="fond" type="number" class="form-control" [(ngModel)]="fond" required min="0" [max]="montantMax" step="1"></div>
+            <button type="submit" class="btn btn-primary" [disabled]="fo.invalid || envoi">Ouvrir la caisse</button>
+          </form>
+        }
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Caisses</h6>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          du <input type="date" class="form-control w-auto" [(ngModel)]="debut" (ngModelChange)="lister()" [max]="fin" aria-label="Du">
+          au <input type="date" class="form-control w-auto" [(ngModel)]="fin" (ngModelChange)="lister()" [min]="debut" [max]="jour" aria-label="Au"></div></div>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Jour</th><th>Caissier</th><th>Espèces attendues</th><th>Comptées</th><th>Écart</th><th></th></tr></thead>
+          <tbody>
+            @for (c of caisses; track c.id) {
+              <tr><td>{{ c.jour | date: 'dd/MM/yyyy' }}</td><td>{{ c.caissier }}</td><td class="text-nowrap">{{ c.attendu | number }}</td>
+                <td class="text-nowrap">@if (c.fermeeLe) { {{ c.compte | number }} } @else { <span class="badge-statut badge-statut--vert">Ouverte</span> }</td>
+                <td>@if (c.ecart) { <strong class="text-danger text-nowrap">{{ c.ecart | number }}</strong><br><small class="text-muted">{{ c.explication }}</small> } @else if (c.fermeeLe) { Aucun }</td>
+                <td class="text-end text-nowrap"><button type="button" class="btn-pill btn-pill--contour me-1" (click)="voir(c)">Voir</button>
+                  @if (c.fermeeLe) { <button type="button" class="btn-icone" title="État de caisse en PDF" (click)="finances.telechargerCaisse(c)"><i-feather name="download" class="icon-16"></i-feather></button> }</td></tr>
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-4">{{ caisses ? 'Aucune caisse sur cette période.' : 'Chargement…' }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+      @if (detail; as d) {
+        <div class="d-flex align-items-center justify-content-between mt-4 mb-2"><h6 class="mb-0">Caisse du {{ d.caisse.jour | date: 'dd/MM/yyyy' }}, {{ d.caisse.caissier }}</h6>
+          <button type="button" class="btn-icone" title="Fermer ce détail" (click)="detail = null"><i-feather name="x" class="icon-16"></i-feather></button></div>
+        <app-lignes-caisse [lignes]="d.lignes"></app-lignes-caisse>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,233 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style hors-impression">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Maquette</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/maquettes">Maquettes LMD</a></li>
+    <li class="breadcrumb-item">{{ maquette?.formation?.code }}</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    } @else if (!maquette) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    }
+
+    @if (maquette; as m) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <div>
+            <h5 class="mb-1">{{ m.formation.intitule }} <span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span></h5>
+            <div class="text-muted">{{ m.formation.uniteIntitule }}, promotion {{ m.regles.promotion }}, version {{ m.version }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 hors-impression">
+            @if (modifiable) {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="soumettre(m)" [disabled]="m.anomalies.length"
+                      [title]="m.anomalies.length ? 'Corrigez d\'abord les points signalés' : ''">
+                <i-feather name="send" class="icon-16"></i-feather> Soumettre</button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(m)">
+                <i-feather name="trash-2" class="icon-16"></i-feather> Supprimer</button>
+            }
+            @if (universite.peutValider && m.statut === 'SOUMISE') {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="valider(m)">
+                <i-feather name="check" class="icon-16"></i-feather> Valider</button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="retourner(m)">
+                <i-feather name="corner-up-left" class="icon-16"></i-feather> Renvoyer</button>
+            }
+            @if (universite.peutComposer) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="dupliquer(m)">
+                <i-feather name="copy" class="icon-16"></i-feather> Dupliquer</button>
+            }
+            @if (universite.peutValider && m.statut === 'VALIDEE') {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="archiver(m)">
+                <i-feather name="archive" class="icon-16"></i-feather> Archiver</button>
+            }
+            <button type="button" class="btn-pill btn-pill--contour" (click)="imprimer()">
+              <i-feather name="printer" class="icon-16"></i-feather> Imprimer</button>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="programmes.livret(m.id, m.formation.code)">
+              <i-feather name="book-open" class="icon-16"></i-feather> Programmes (PDF)</button>
+          </div>
+        </div>
+
+        <div class="regles">
+          <span><strong>{{ m.creditsTotal }}</strong> crédits, <strong>{{ m.heuresTotal }}</strong> h au total</span>
+          <span>Contrôle continu <strong>{{ m.regles.evaluation.poidsControleContinu }} %</strong>, examen <strong>{{ m.regles.evaluation.poidsExamen }} %</strong></span>
+          <span>Seuil de validation <strong>{{ m.regles.evaluation.seuilValidation }}/20</strong></span>
+          <span>Note éliminatoire <strong>{{ m.regles.evaluation.noteEliminatoire === null ? 'aucune' : m.regles.evaluation.noteEliminatoire + '/20' }}</strong></span>
+          <span>Compensation entre UE <strong>{{ m.regles.evaluation.compensationEntreUe ? 'oui' : 'non' }}</strong></span>
+          <span>Prérequis manquant <strong>{{ m.regles.evaluation.prerequisBloquants ? 'bloquant' : 'signalé' }}</strong></span>
+          @if (modifiable) {
+            <button type="button" class="btn btn-link p-0 hors-impression" (click)="ouvrirRegles(m.regles)">Modifier les règles</button>
+          } @else if (reglesDecidables) {
+            <button type="button" class="btn btn-link p-0 hors-impression" (click)="ouvrirRegles(m.regles)">Changer les règles de calcul</button>
+          }
+        </div>
+        @if (m.valideePar) {
+          <p class="text-muted mb-0 mt-2">Validée par {{ m.valideePar }} le {{ m.valideeLe | date: 'dd/MM/yyyy' }}, soumise par {{ m.soumisePar }}.</p>
+        } @else if (m.statut === 'SOUMISE') {
+          <p class="text-muted mb-0 mt-2">Soumise par {{ m.soumisePar }} le {{ m.soumiseLe | date: 'dd/MM/yyyy' }}. Une autre personne doit la valider.</p>
+        }
+
+        @if (saisieRegles; as r) {
+          <form #fr="ngForm" class="mt-3 hors-impression" (ngSubmit)="enregistrerRegles()">
+            @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+            <div class="row">
+              @if (modifiable) {
+                <div class="col-md-3 mb-3"><label class="form-label" for="promotion">Promotion *</label>
+                  <input id="promotion" name="promotion" class="form-control" [(ngModel)]="r.promotion" required maxlength="40"></div>
+              } @else {
+                <div class="col-12 mb-3"><label class="form-label" for="motifRegles">Motif de cette décision *</label>
+                  <input id="motifRegles" name="motifRegles" class="form-control" [(ngModel)]="motifRegles" required maxlength="500" placeholder="Ex. décision du conseil pédagogique du 3 mars">
+                  <small class="text-muted">Les moyennes des étudiants de cette maquette sont recalculées avec les nouvelles règles. Le motif et votre nom sont conservés.</small></div>
+              }
+            </div>
+            <app-champs-regles [regles]="r.evaluation" [creditsFixes]="!modifiable"></app-champs-regles>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || enregistrement">Enregistrer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+          </form>
+        }
+      </div>
+
+      @if (m.motifRetour && m.statut === 'BROUILLON') {
+        <div class="alert alert-warning hors-impression">Renvoyée par la direction : {{ m.motifRetour }}</div>
+      }
+      @if (m.anomalies.length && m.statut === 'BROUILLON') {
+        <div class="alert alert-info hors-impression">
+          <strong>Avant de soumettre cette maquette :</strong>
+          <ul class="mb-0">@for (a of m.anomalies; track a) { <li>{{ a }}</li> }</ul>
+        </div>
+      }
+
+      @if (programmesManquants) {
+        <p class="text-muted hors-impression">{{ programmesManquants }} EC {{ programmesManquants > 1 ? "n'ont" : "n'a" }} pas encore de programme détaillé. Pour l'écrire, cliquez sur le livre à droite de l'EC.</p>
+      }
+
+      @for (s of m.semestres; track s.numero) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete">
+            <h6 class="mb-0">Semestre {{ s.numero }}
+              <span class="badge-statut ms-2" [class.badge-statut--vert]="s.credits === m.regles.evaluation.creditsParSemestre"
+                    [class.badge-statut--orange]="s.credits !== m.regles.evaluation.creditsParSemestre">{{ s.credits }} / {{ m.regles.evaluation.creditsParSemestre }} crédits</span>
+              <span class="text-muted ms-2 font-13">{{ s.heuresTotal }} h</span></h6>
+            @if (modifiable) {
+              <button type="button" class="btn-pill btn-pill--contour hors-impression" (click)="ouvrirUe(s.numero)">
+                <i-feather name="plus" class="icon-16"></i-feather> Ajouter une UE</button>
+            }
+          </div>
+
+          @if (saisieUe && saisieUe.semestre === s.numero) {
+            <form #fu="ngForm" class="mb-3 hors-impression" (ngSubmit)="enregistrerUe()">
+              @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+              <div class="row">
+                <div class="col-md-2 mb-3"><label class="form-label" for="ueCode">Code UE *</label>
+                  <input id="ueCode" name="ueCode" class="form-control" [(ngModel)]="saisieUe.code" required maxlength="20" placeholder="Ex. INF101"></div>
+                <div class="col-md-4 mb-3"><label class="form-label" for="ueIntitule">Intitulé *</label>
+                  <input id="ueIntitule" name="ueIntitule" class="form-control" [(ngModel)]="saisieUe.intitule" required maxlength="150"></div>
+                <div class="col-md-2 mb-3"><label class="form-label" for="ueCredits">Crédits *</label>
+                  <input id="ueCredits" name="ueCredits" type="number" class="form-control" [(ngModel)]="saisieUe.credits" required min="1" max="60"></div>
+                <div class="col-md-2 mb-3"><label class="form-label" for="ueNature">Nature *</label>
+                  <select id="ueNature" name="ueNature" class="form-select" [(ngModel)]="saisieUe.nature" required>
+                    @for (n of natures; track n) { <option [value]="n">{{ libellesNature[n] }}</option> }
+                  </select></div>
+                @if (saisieUe.nature === 'OPTIONNELLE') {
+                  <div class="col-md-2 mb-3"><label class="form-label" for="ueGroupe">Groupe d'options *</label>
+                    <input id="ueGroupe" name="ueGroupe" class="form-control" [(ngModel)]="saisieUe.groupeOption" required maxlength="40" placeholder="Ex. Langue"></div>
+                }
+              </div>
+              @if (saisieUe.nature === 'OPTIONNELLE') {
+                <p class="text-muted font-13">L'étudiant choisit une seule UE parmi celles du même groupe.</p>
+              }
+              @if (uesPrecedentes(s.numero); as precedentes) {
+                @if (precedentes.length) {
+                  <fieldset class="mb-3"><legend class="form-label fs-6">Prérequis : UE à avoir acquises avant celle-ci</legend>
+                    <div class="d-flex flex-wrap gap-3">
+                      @for (p of precedentes; track p.id) {
+                        <label [title]="p.intitule"><input type="checkbox" class="form-check-input me-1" [checked]="saisieUe.prerequis.includes(p.id!)" (change)="basculerPrerequis(saisieUe, p.id!)"> {{ p.code }} {{ p.intitule }}</label>
+                      }
+                    </div></fieldset>
+                }
+              }
+              <button type="submit" class="btn btn-primary me-2" [disabled]="fu.invalid || enregistrement">Enregistrer l'UE</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+            </form>
+          }
+
+          @if (s.ues.length) {
+            <div class="table-responsive">
+              <table class="table table-universite align-middle mb-0">
+                <thead><tr><th>UE et EC</th><th>Nature</th><th class="nombre">Crédits</th><th class="nombre">Coef.</th>
+                  <th class="nombre">CM</th><th class="nombre">TD</th><th class="nombre">TP</th><th class="nombre">TPE</th><th class="hors-impression"></th></tr></thead>
+                <tbody>
+                  @for (d of s.ues; track d.ue.id) {
+                    <tr class="ligne-ue">
+                      <td><strong>{{ d.ue.code }}</strong> {{ d.ue.intitule }}@if (d.ue.prerequis.length) { <br><small class="text-muted">Prérequis : {{ codes(d.ue.prerequis) }}</small> }</td>
+                      <td>{{ libellesNature[d.ue.nature] }}@if (d.ue.groupeOption) { ({{ d.ue.groupeOption }}) }</td>
+                      <td class="nombre"><strong>{{ d.ue.credits }}</strong></td>
+                      <td></td>
+                      <td class="nombre text-muted" colspan="4">{{ d.heuresTotal }} h</td>
+                      <td class="text-end text-nowrap hors-impression">
+                        @if (modifiable) {
+                          <button type="button" class="btn-icone" title="Ajouter un EC" (click)="ouvrirEc(d.ue.id!)"><i-feather name="plus" class="icon-16"></i-feather></button>
+                          <button type="button" class="btn-icone" title="Modifier l'UE" (click)="ouvrirUe(s.numero, d.ue)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                          <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer l'UE" (click)="supprimerUe(d.ue)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+                        }
+                      </td>
+                    </tr>
+                    @for (ec of d.ecs; track ec.id) {
+                      <tr class="ligne-ec">
+                        <td>{{ ec.code }} {{ ec.intitule }}@if (ec.poidsControleContinu !== null) { <small class="text-muted">(contrôle continu {{ ec.poidsControleContinu }} %)</small> }</td><td></td><td></td>
+                        <td class="nombre">{{ ec.coefficient }}</td>
+                        <td class="nombre">{{ ec.heuresCm }}</td><td class="nombre">{{ ec.heuresTd }}</td>
+                        <td class="nombre">{{ ec.heuresTp }}</td><td class="nombre">{{ ec.heuresTpe }}</td>
+                        <td class="text-end text-nowrap hors-impression">
+                          <button type="button" class="btn-icone" [class.text-muted]="!ec.syllabus" [title]="ec.syllabus ? 'Programme détaillé' : 'Programme détaillé, pas encore écrit'" [attr.aria-expanded]="programmeOuvert === ec.id" (click)="ouvrirProgramme(ec)"><i-feather [name]="ec.syllabus ? 'book-open' : 'book'" class="icon-16"></i-feather></button>
+                          @if (modifiable) {
+                            <button type="button" class="btn-icone" title="Modifier l'EC" (click)="ouvrirEc(d.ue.id!, ec)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                            <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer l'EC" (click)="supprimerEc(ec)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+                          }
+                        </td>
+                      </tr>
+                      @if (programmeOuvert === ec.id) {
+                        <tr class="hors-impression"><td colspan="9" class="programme-ec"><app-syllabus [ecId]="ec.id!" (enregistre)="noterProgramme(ec, $event)"></app-syllabus></td></tr>
+                      }
+                    }
+                    @if (saisieEc && saisieEc.ueId === d.ue.id) {
+                      <tr class="hors-impression"><td colspan="9">
+                        <form #fe="ngForm" (ngSubmit)="enregistrerEc()">
+                          @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+                          <div class="row">
+                            <div class="col-md-2 mb-2"><label class="form-label" for="ecCode">Code EC *</label>
+                              <input id="ecCode" name="ecCode" class="form-control" [(ngModel)]="saisieEc.ec.code" required maxlength="20"></div>
+                            <div class="col-md-4 mb-2"><label class="form-label" for="ecIntitule">Intitulé *</label>
+                              <input id="ecIntitule" name="ecIntitule" class="form-control" [(ngModel)]="saisieEc.ec.intitule" required maxlength="150"></div>
+                            <div class="col-md-2 mb-2"><label class="form-label" for="ecCoef">Coefficient *</label>
+                              <input id="ecCoef" name="ecCoef" type="number" class="form-control" [(ngModel)]="saisieEc.ec.coefficient" required min="0.01" max="999" step="any"></div>
+                            <div class="col-md-1 mb-2"><label class="form-label" for="cm">CM (h)</label>
+                              <input id="cm" name="cm" type="number" class="form-control" [(ngModel)]="saisieEc.ec.heuresCm" required min="0" max="1000"></div>
+                            <div class="col-md-1 mb-2"><label class="form-label" for="td">TD (h)</label>
+                              <input id="td" name="td" type="number" class="form-control" [(ngModel)]="saisieEc.ec.heuresTd" required min="0" max="1000"></div>
+                            <div class="col-md-1 mb-2"><label class="form-label" for="tp">TP (h)</label>
+                              <input id="tp" name="tp" type="number" class="form-control" [(ngModel)]="saisieEc.ec.heuresTp" required min="0" max="1000"></div>
+                            <div class="col-md-1 mb-2"><label class="form-label" for="tpe" title="Travail personnel de l'étudiant">TPE (h)</label>
+                              <input id="tpe" name="tpe" type="number" class="form-control" [(ngModel)]="saisieEc.ec.heuresTpe" required min="0" max="1000"></div>
+                          </div>
+                          <div class="row"><div class="col-md-4 mb-2"><label class="form-label" for="ecCc">Contrôle continu de cet EC (%)</label>
+                            <input id="ecCc" name="ecCc" type="number" class="form-control" [(ngModel)]="saisieEc.ec.poidsControleContinu" min="0" max="100" step="1" [placeholder]="m.regles.evaluation.poidsControleContinu + ', comme la maquette'">
+                            <small class="text-muted">À remplir seulement s'il est différent. 100 : pas d'examen, par exemple pour un TP ou un stage.</small></div></div>
+                          <button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="fe.invalid || enregistrement">Enregistrer l'EC</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fermer()">Annuler</button>
+                        </form>
+                      </td></tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="text-muted mb-0">Aucune UE dans ce semestre.</p>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

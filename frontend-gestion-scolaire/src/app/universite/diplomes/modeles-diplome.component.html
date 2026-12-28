@@ -1,0 +1,86 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (parametres; as p) {
+  @if (!scolarite.estDirection) { <p class="text-muted">Seule la direction peut modifier ces règles et ces modèles.</p> }
+  <form #r="ngForm" class="carte-arrondie mb-3" (ngSubmit)="enregistrerRegles()">
+    <fieldset [disabled]="!scolarite.estDirection">
+      <h6>Avant d'éditer un document</h6>
+      <p>Les crédits, la date et le lieu de naissance sont toujours vérifiés. Vous choisissez le reste.</p>
+      <label class="mb-3"><input type="checkbox" class="form-check-input me-1" name="solde" [(ngModel)]="p.reglage.soldeExige"> Tous les frais d'inscription doivent être payés</label>
+      <label class="form-label d-block" for="mService">Services qui donnent un quitus</label>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        @for (s of p.reglage.quitus; track s) {
+          <span class="badge-statut badge-statut--bleu">{{ s }}@if (scolarite.estDirection) { <button type="button" class="btn btn-link p-0 ms-1 align-baseline" [attr.aria-label]="'Retirer ' + s" (click)="p.reglage.quitus.splice($index, 1)">×</button> }</span>
+        } @empty { <span class="text-muted">Aucun</span> }
+        @if (scolarite.estDirection && p.reglage.quitus.length < 10) {
+          <input id="mService" name="service" class="form-control w-auto" [(ngModel)]="service" maxlength="80" placeholder="Laboratoire, internat…" (keydown.enter)="$event.preventDefault(); ajouterService()">
+          <button type="button" class="btn-pill btn-pill--contour" [disabled]="!service.trim()" (click)="ajouterService()">Ajouter</button>
+        }
+      </div>
+      <h6>Mentions</h6>
+      <div class="mb-3"><label class="form-label" for="mMoyenne">Moyenne qui donne la mention</label>
+        <select id="mMoyenne" name="moyenneSur" class="form-select w-auto" [(ngModel)]="p.reglage.moyenneSur"><option value="FORMATION">Tous les semestres de la formation</option><option value="DERNIERE_ANNEE">Les semestres de la dernière année</option></select></div>
+      @for (m of p.reglage.mentions; track m) {
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <input class="form-control w-auto" [name]="'nom' + $index" [(ngModel)]="m.nom" required maxlength="40" aria-label="Mention">
+          <span>à partir de</span>
+          <input type="number" class="form-control" style="width: 6rem" [name]="'seuil' + $index" [(ngModel)]="m.seuil" required min="0" max="20" step="0.01" aria-label="Moyenne">
+          @if (scolarite.estDirection) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="p.reglage.mentions.splice($index, 1)"><i-feather name="x" class="icon-16"></i-feather></button> }
+        </div>
+      }
+      @if (scolarite.estDirection) {
+        @if (p.reglage.mentions.length < 10) { <button type="button" class="btn-pill btn-pill--contour" (click)="p.reglage.mentions.push({ nom: '', seuil: null })">Ajouter une mention</button> }
+        <div class="mt-3"><button type="submit" class="btn btn-primary" [disabled]="r.invalid">Enregistrer les règles</button></div>
+      }
+    </fieldset>
+  </form>
+
+  <div class="carte-arrondie">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h6 class="mb-0 me-2">Modèles</h6>
+      @for (m of p.modeles; track m.type) {
+        <button type="button" class="btn-pill" [class.btn-pill--plein]="modele === m" [class.btn-pill--contour]="modele !== m" [attr.aria-pressed]="modele === m" (click)="modele = m">{{ types[m.type] }}{{ m.valideLe ? '' : ' (à valider)' }}</button>
+      }
+    </div>
+    @if (modele; as m) {
+      <p>@if (m.valideLe) { Validé le {{ m.valideLe | date: 'dd/MM/yyyy' }}@if (m.validePar) { par {{ m.validePar }}}. Les documents déjà édités gardent leur texte. }
+        @else { DoniSo propose une mise en page. Ajoutez le signataire, adaptez le reste, puis validez. }</p>
+      <form #f="ngForm" (ngSubmit)="valider()">
+        <fieldset [disabled]="!scolarite.estDirection">
+          @if (m.type !== 'SUPPLEMENT' && (m.maquette || scolarite.estDirection)) {
+            <app-maquette-document [modele]="m" [(maquette)]="m.maquette" [signatures]="signatures" [mots]="motsMaquette" [modifiable]="scolarite.estDirection"></app-maquette-document>
+          }
+          @if (!m.maquette) {
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="mEntete">En-tête</label>
+              <textarea id="mEntete" name="entete" class="form-control" rows="3" maxlength="500" [(ngModel)]="m.entete" placeholder="Pays, devise, ministère…"></textarea>
+              <small class="text-muted">Le nom et le logo de l'université s'ajoutent tout seuls.</small></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="mTitre">Titre *</label>
+              <input id="mTitre" name="titre" class="form-control mb-2" [(ngModel)]="m.titre" required maxlength="100">
+              @if (m.type !== 'SUPPLEMENT') { <label><input type="checkbox" class="form-check-input me-1" name="paysage" [(ngModel)]="m.paysage"> Feuille en largeur</label> }</div>
+          </div>
+          <div class="mb-3"><label class="form-label" for="mCorps">{{ m.type === 'SUPPLEMENT' ? 'Introduction *' : 'Texte *' }}</label>
+            <textarea #corps id="mCorps" name="corps" class="form-control" rows="11" maxlength="3000" [(ngModel)]="m.corps" required></textarea>
+            @if (scolarite.estDirection && m.type !== 'SUPPLEMENT') {
+              <div class="d-flex flex-wrap gap-1 mt-2">@for (mot of p.mots; track mot) { <button type="button" class="btn btn-sm btn-light" (click)="inserer(corps, mot)">{{ '{' + mot + '}' }}</button> }</div>
+            }
+            <small class="text-muted">@if (m.type === 'SUPPLEMENT') { Le parcours, les crédits et les compétences s'ajoutent tout seuls. }
+              @else { DoniSo remplace les mots entre accolades. Une ligne dont l'information manque ne s'imprime pas. Une ligne qui commence par # s'écrit en grand. }</small></div>
+          }
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="mSignataire">Signataire *</label><input id="mSignataire" name="signataire" class="form-control" [(ngModel)]="m.signataire" required maxlength="120"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="mFonction">Sa fonction *</label><input id="mFonction" name="fonction" class="form-control" [(ngModel)]="m.fonction" required maxlength="120" placeholder="Le Recteur"></div>
+            @if (scolarite.estDirection) { <app-signature class="col-12 mb-3" [titulaire]="m.signataire" [signature]="m.signatureId" (signatureChange)="signer(m, 1, $event)" (imageChange)="montrer(1, $event)"></app-signature> }
+            <div class="col-md-6 mb-3"><label class="form-label" for="mSecond">Second signataire</label><input id="mSecond" name="second" class="form-control" [(ngModel)]="m.secondSignataire" maxlength="120"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="mSeconde">Sa fonction</label><input id="mSeconde" name="seconde" class="form-control" [(ngModel)]="m.secondeFonction" maxlength="120"></div>
+            @if (scolarite.estDirection && (m.secondSignataire || m.secondeSignatureId)) { <app-signature class="col-12 mb-3" [titulaire]="m.secondSignataire ?? ''" [signature]="m.secondeSignatureId" (signatureChange)="signer(m, 2, $event)" (imageChange)="montrer(2, $event)"></app-signature> }
+          </div>
+          @if (scolarite.estDirection) {
+            <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid">Valider ce modèle</button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="f.invalid" (click)="apercu()">Voir un exemple</button>
+            @if (m.maquette) { <button type="button" class="btn btn-link" (click)="retirerMaquette(m)">Revenir à la mise en page de DoniSo</button> }
+          }
+        </fieldset>
+      </form>
+    }
+  </div>
+} @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

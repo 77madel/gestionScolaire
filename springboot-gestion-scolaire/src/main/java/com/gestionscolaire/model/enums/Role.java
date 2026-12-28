@@ -8,6 +8,8 @@ public enum Role {
     ENSEIGNANT,
     PARENT,
     ELEVE,
+    /** Tient la bibliothèque d'une université, et n'accède à rien d'autre. N'existe pas dans une école. */
+    BIBLIOTHECAIRE,
     /**
      * Rôle plateforme, au-dessus des établissements (pas un rôle d'établissement) - seul rôle
      * habilité à déclencher/lister/télécharger les sauvegardes de la base partagée

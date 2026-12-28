@@ -1,0 +1,121 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Stage et mémoire</h5></li></ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as d) {
+      @if (theme; as t) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete"><h6 class="mb-0">Proposer un thème</h6>
+            <button type="button" class="btn-icone" title="Fermer" (click)="theme = null"><i-feather name="x" class="icon-16"></i-feather></button></div>
+          <form #f="ngForm" id="form-theme" (ngSubmit)="proposer()">
+            <div class="row">
+              <div class="col-md-4 mb-3"><label class="form-label" for="genre">Travail *</label>
+                <select id="genre" name="genre" class="form-select" [(ngModel)]="t.genre" required>@for (g of genres; track g[0]) { <option [ngValue]="g[0]">{{ g[1] }}</option> }</select></div>
+              <div class="col-md-8 mb-3"><label class="form-label" for="directeur">Directeur souhaité</label>
+                <select id="directeur" name="directeur" class="form-select" [(ngModel)]="t.directeurSouhaiteId">
+                  <option [ngValue]="null">Pas de préférence</option>
+                  @for (e of d.encadreurs; track e.id) { <option [ngValue]="e.id">{{ e.nom }}</option> }
+                </select></div>
+            </div>
+            <div class="mb-3"><label class="form-label" for="theme">Thème *</label><input id="theme" name="theme" class="form-control" [(ngModel)]="t.theme" required maxlength="300"></div>
+            <div class="mb-3"><label class="form-label" for="resume">Résumé : problème, méthode, résultat attendu *</label>
+              <textarea id="resume" name="resume" rows="4" class="form-control" [(ngModel)]="t.resume" required maxlength="3000"></textarea></div>
+            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !t.theme.trim() || !t.resume.trim() || envoi">Envoyer</button>
+          </form>
+        </div>
+      }
+
+      @if (d.dossier; as x) {
+        @let m = x.memoire;
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">{{ m.theme }}</h6><span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span></div>
+          <p class="text-muted mb-2">{{ nomGenre[m.genre] }}, {{ m.annee }}{{ m.directeur ? ', dirigé par ' + m.directeur : m.directeurSouhaite ? ', directeur souhaité : ' + m.directeurSouhaite : '' }}</p>
+          @if (m.decisionMotif) { <p class="mb-2"><strong>{{ m.statut === 'REFUSE' ? 'À corriger' : 'Remarque' }} :</strong> {{ m.decisionMotif }}</p> }
+          @if (x.proches.length) {
+            <div class="alert alert-warning">Ton thème ressemble à « {{ x.proches[0].theme }} » ({{ x.proches[0].annee }}). Il peut être refusé : précise ce qui le rend différent.</div>
+          }
+          @if (d.peutProposer && !theme) { <button type="button" class="btn-pill btn-pill--contour" (click)="saisir()"><i-feather name="edit-2" class="icon-16"></i-feather> {{ m.statut === 'REFUSE' || m.statut === 'PROPOSE' ? 'Corriger ma proposition' : 'Proposer un nouveau thème' }}</button> }
+          @if (m.statut === 'AUTORISE' && !m.soutenance) { <p class="mb-0">Ta soutenance est autorisée. La date, la salle et le jury arrivent bientôt.</p> }
+          @if (m.soutenance; as s) {
+            <h6 class="mt-3">Soutenance</h6>
+            <p class="mb-1">Le {{ s.debut | date: 'dd/MM/yyyy' }}, de {{ s.debut | date: 'HH:mm' }} à {{ s.fin | date: 'HH:mm' }}, salle {{ s.salle }}.</p>
+            <ul class="mb-1">@for (j of s.jury; track $index) { <li>{{ fonctions[j.fonction] }} : {{ j.nom }}</li> }</ul>
+            @if (s.note !== null) { <p class="mb-0"><strong>{{ s.note | number: '1.0-2' }} / 20</strong>{{ s.mention ? ', mention ' + s.mention : '' }}@if (s.observations) {. {{ s.observations }}}</p> }
+          }
+        </div>
+
+        @if (m.statut === 'SOUTENU') {
+          <div class="carte-arrondie mb-3">
+            <h6>Accord pour la bibliothèque</h6>
+            @if (m.transmisLe) { <p class="mb-0">Ton mémoire est à la bibliothèque depuis le {{ m.transmisLe | date: 'dd/MM/yyyy' }}. Accord : {{ nomDiffusion[m.diffusion!] }}.</p> }
+            @else {
+              <p class="mb-2">Dis à la bibliothèque ce qu'elle peut faire de ton mémoire.</p>
+              @for (c of diffusions; track c[0]) { <label class="d-block"><input type="radio" class="me-1" style="position: static; opacity: 1" name="diffusion" [value]="c[0]" [(ngModel)]="diffusion"> {{ c[1] }}</label> }
+              <button type="button" class="btn btn-primary mt-2" [disabled]="!diffusion || diffusion === m.diffusion || envoi" (click)="accorder()">{{ m.diffusion ? 'Changer mon accord' : 'Donner mon accord' }}</button>
+            }
+          </div>
+        }
+
+        @if (m.directeur) {
+          <div class="row">
+            <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+              <h6>Manuscrit</h6>
+              <ul class="liste-taches">
+                @for (v of x.versions; track v.id) {
+                  <li><span><strong>Version {{ v.numero }}{{ v.finale ? ' finale' : '' }}</strong>, le {{ v.deposeeLe | date: 'dd/MM/yyyy HH:mm' }}@if (v.commentaire) { <br><small>{{ v.commentaire }}</small> }</span>
+                    <button type="button" class="btn-icone" title="Télécharger" (click)="service.version(null, v)"><i-feather name="download" class="icon-16"></i-feather></button></li>
+                } @empty { <li class="text-muted">Rien n'est encore déposé.</li> }
+              </ul>
+              @if (m.avis; as a) { <p class="mt-2"><strong>Avis {{ a.favorable ? 'favorable' : 'défavorable' }}</strong> de ton directeur sur la version {{ a.version }}@if (a.commentaire) {. {{ a.commentaire }}}</p> }
+              @if (peutDeposer) {
+                <form id="form-version" class="mt-3" (ngSubmit)="deposer(champ)">
+                  <label class="form-label mb-0" for="fichier">{{ m.statut === 'SOUTENU' ? 'Version finale corrigée' : 'Nouvelle version' }} (PDF, 15 Mo au plus) *</label>
+                  <input #champ id="fichier" type="file" class="form-control mb-2" accept="application/pdf" (change)="fichier = champ.files?.[0] ?? null">
+                  <label class="form-label mb-0" for="commentaire">Ce qui a changé</label>
+                  <input id="commentaire" name="commentaire" class="form-control mb-2" [(ngModel)]="commentaire" maxlength="500">
+                  <button type="submit" class="btn-pill btn-pill--plein" [disabled]="!fichier || envoi">Déposer</button>
+                </form>
+              }
+            </div></div>
+            <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+              @if (x.conditions.length) {
+                <h6>Pour pouvoir soutenir</h6>
+                <ul class="liste-taches mb-3">
+                  @for (c of x.conditions; track c.libelle) {
+                    <li><span><strong>{{ c.libelle }}</strong><br><small class="text-muted">{{ c.detail }}</small></span><span class="badge-statut" [class.badge-statut--vert]="c.remplie" [class.badge-statut--orange]="!c.remplie">{{ c.remplie ? 'Rempli' : 'Manque' }}</span></li>
+                  }
+                </ul>
+              }
+              <h6>Rendez-vous avec ton directeur</h6>
+              <ul class="liste-taches">
+                @for (r of x.rendezVous; track r.id) {
+                  <li><span><strong>{{ r.jour | date: 'dd/MM/yyyy' }}</strong><br><span style="white-space: pre-line">{{ r.compteRendu }}</span>
+                    @if (r.prochain) { <br><small class="text-muted">Prochain rendez-vous le {{ r.prochain | date: 'dd/MM/yyyy' }}</small> }</span></li>
+                } @empty { <li class="text-muted">Aucun rendez-vous noté.</li> }
+              </ul>
+            </div></div>
+          </div>
+        }
+      } @else if (!theme) {
+        <div class="carte-arrondie mb-3"><h6>Mémoire</h6>
+          @if (d.peutProposer) { <p>Tu n'as pas encore proposé de thème.</p>
+            <button type="button" class="btn-pill btn-pill--plein" (click)="saisir()"><i-feather name="plus" class="icon-16"></i-feather> Proposer un thème</button> }
+          @else { <p class="mb-0 text-muted">Il faut une inscription validée dans l'année ouverte pour proposer un thème.</p> }
+        </div>
+      }
+
+      <div class="carte-arrondie">
+        <h6>Stages</h6>
+        <ul class="liste-taches">
+          @for (s of d.stages; track s.id) {
+            <li class="align-items-start"><span><strong>{{ s.entreprise }}</strong>, du {{ s.debut | date: 'dd/MM/yyyy' }} au {{ s.fin | date: 'dd/MM/yyyy' }}<br>{{ s.sujet }}<br>
+              <small class="text-muted">Maître de stage : {{ s.maitre }}{{ s.maitreTelephone ? ' (' + s.maitreTelephone + ')' : '' }}{{ s.encadreur ? '. Encadreur : ' + s.encadreur : '' }}</small>
+              @if (s.motifAnnulation) { <br><strong>Annulé :</strong> {{ s.motifAnnulation }} }
+              @if (!s.annuleLe) { <br><button type="button" class="btn-pill btn-pill--contour mt-1" (click)="service.convention(s, !!s.nomFichier, true)"><i-feather name="download" class="icon-16"></i-feather> {{ s.nomFichier ? 'Convention signée' : s.signee ? 'Convention' : 'Convention à signer' }}</button> }</span>
+              <span class="text-nowrap" [class]="etatStage(s).badge">{{ etatStage(s).libelle }}</span></li>
+          } @empty { <li class="text-muted">Aucun stage enregistré. La scolarité prépare ta convention quand tu as trouvé une entreprise.</li> }
+        </ul>
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

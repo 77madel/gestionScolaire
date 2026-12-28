@@ -1,0 +1,28 @@
+<form #f="ngForm" id="form-cahier" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+  <h6>{{ page ? 'Modifier la page' : 'Remplir le cahier de textes' }}</h6>
+  <div class="row">
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="seance">Séance *</label>
+      <select id="seance" name="seance" class="form-select" [(ngModel)]="seanceId">
+        @if (seanceAbsente) { <option [value]="page!.seanceId">{{ page!.cible }}</option> }
+        @for (s of seances; track s.id) { <option [value]="s.id">{{ nom(s) }}</option> }
+        <option value="">Autre jour, hors emploi du temps</option>
+      </select></div>
+    @if (!seanceId) {
+      <div class="col-md-3 mb-2"><label class="form-label mb-0" for="jour">Jour *</label><input id="jour" name="jour" type="date" class="form-control" [(ngModel)]="jour" required></div>
+      <div class="col-md-3 mb-2"><label class="form-label mb-0" for="groupe">Groupe *</label>
+        <select id="groupe" name="groupe" class="form-select" [(ngModel)]="groupeId"><option value="">Tout le cours</option>
+          @if (groupeAbsent) { <option [value]="page!.groupeId">{{ page!.cible }}</option> }
+          @for (g of espace.groupes; track g.id) { <option [value]="g.id">{{ g.nom }}</option> }</select></div>
+    }
+    <div class="col-12 mb-2"><label class="form-label mb-0" for="contenu">Contenu traité *</label>
+      <textarea id="contenu" name="contenu" class="form-control" style="height: 6rem" [(ngModel)]="contenu" required maxlength="3000"></textarea></div>
+    <div class="col-md-8 mb-2"><label class="form-label mb-0" for="travail">Travail demandé</label>
+      <textarea id="travail" name="travail" class="form-control" style="height: 4.5rem" [(ngModel)]="travail" maxlength="2000"></textarea></div>
+    @if (travail.trim()) {
+      <div class="col-md-4 mb-2"><label class="form-label mb-0" for="travailPour">Pour le *</label>
+        <input id="travailPour" name="travailPour" type="date" class="form-control" [(ngModel)]="travailPour" required [min]="debut"></div>
+    }
+  </div>
+  <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !contenu.trim() || envoi">Enregistrer</button>
+  <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="ferme.emit()">Annuler</button>
+</form>

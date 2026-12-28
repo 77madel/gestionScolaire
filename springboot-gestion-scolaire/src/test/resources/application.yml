@@ -6,13 +6,15 @@ spring:
     password: test
 
 jwt:
-  secret: dGVzdC1zZWNyZXQtcG91ci1sZXMtdGVzdHMtdW5pcXVlbWVudC1uZS1qYW1haXMtdXRpbGlzZXItZW4tcHJvZA==
   expiration-ms: 900000
   refresh-expiration-ms: 604800000
 
 app:
+  # Aucun envoi automatique pendant les tests : il prendrait les messages qu'un test attend encore.
+  messages:
+    depart: PT12H
   storage:
-    dir: ./storage-test
+    dir: ./target/storage-test
   backup:
     dir: ./backups-test
     retention-jours: 30
@@ -21,8 +23,18 @@ app:
     # Filet de sécurité indépendant de tout test individuel : aucun test ne doit pouvoir arrêter
     # la JVM de Maven (cf. BackupService.restaurer / planifierRedemarrageSiActive).
     restart-after-restore: false
+  # Requis par ReinitialisationMotDePasseServiceImpl (lien de réinitialisation) : sans cette clé,
+  # aucun test @SpringBootTest ne pouvait démarrer le contexte.
+  frontend-url: http://localhost:4200
   mail:
     from: test@ecole.test
+    gas-url: ""
+    gas-token: ""
+  securite:
+    tentatives-max-connexion: 5
+    duree-verrouillage-minutes: 15
+    reinitialisation-expiration-minutes: 30
+    activation-expiration-heures: 48
   sms:
     api-url: ""
     api-key: ""

@@ -1,0 +1,120 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et notes</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/evaluations">Tous les cours</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (detail; as d) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">{{ d.cours.intitule }}</h6>
+        <p class="text-muted mb-0">{{ d.cours.code }}, UE {{ d.cours.ue }}, semestre {{ d.cours.semestre }}, {{ d.cours.formation }}, {{ d.cours.annee }}.
+          {{ d.cours.etudiants }} étudiant{{ d.cours.etudiants > 1 ? 's' : '' }}@if (d.cours.enseignants.length) {, {{ d.cours.enseignants.join(', ') }}}.<br>
+          @if (d.poidsControleContinu === 100) { Noté par le seul contrôle continu. }
+          @else if (d.poidsControleContinu === 0) { Noté par le seul examen. }
+          @else { Le contrôle continu compte pour {{ d.poidsControleContinu }} %, l'examen pour {{ 100 - d.poidsControleContinu }} %. }</p>
+      </div>
+
+      @for (s of sessions; track s.numero) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete flex-wrap">
+            <h6 class="mb-0">{{ s.titre }} <span class="ms-1" [class]="statuts[s.etat.statut].badge">{{ statuts[s.etat.statut].libelle }}</span></h6>
+            @if (d.modifiable && s.etat.statut === 'SAISIE' && !saisie) {
+              @if (s.numero === 1) { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrir()"><i-feather name="plus" class="icon-16"></i-feather> Ajouter une épreuve</button> }
+              @else if (!s.epreuves.length && d.aRattraper) { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirRattrapage()"><i-feather name="plus" class="icon-16"></i-feather> Créer l'épreuve de rattrapage</button> }
+            }
+          </div>
+          @if (s.etat.motifRenvoi && s.etat.statut === 'SAISIE') { <div class="alert alert-warning">À reprendre : {{ s.etat.motifRenvoi }}</div> }
+          @if (s.numero === 2) {
+            <p>@if (d.aRattraper === null) { La liste de rattrapage sera connue quand les notes des autres EC seront verrouillées. }
+              @else if (d.aRattraper === 0) { Aucun étudiant ne repasse cet EC. }
+              @else { {{ d.aRattraper }} étudiant{{ d.aRattraper > 1 ? 's repassent' : ' repasse' }} cet EC. }</p>
+          }
+
+          @if (saisie; as e) {
+            @if ((e.type === 'RATTRAPAGE') === (s.numero === 2)) {
+              <form #f="ngForm" class="mb-3" (ngSubmit)="enregistrer()">
+                @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+                <div class="row">
+                  @if (e.type !== 'RATTRAPAGE') {
+                    <div class="col-md-3 mb-3"><label class="form-label" for="type">Type *</label>
+                      <select id="type" name="type" class="form-select" [ngModel]="e.type" (ngModelChange)="changerType($event)" [disabled]="!!e.id">
+                        @for (t of (e.id ? [e.type] : typesPossibles); track t) { <option [value]="t">{{ types[t] }}</option> }
+                      </select></div>
+                  }
+                  @if (e.type === 'REMPLACEMENT') {
+                    <div class="col-md-3 mb-3"><label class="form-label" for="remplace">Épreuve remplacée *</label>
+                      <select id="remplace" name="remplace" class="form-select" [(ngModel)]="e.remplaceId" [disabled]="!!e.id" required>
+                        @for (x of (e.id ? d.epreuves : remplacables); track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+                      </select></div>
+                  }
+                  <div class="col-md-3 mb-3"><label class="form-label" for="intitule">Nom *</label>
+                    <input id="intitule" name="intitule" class="form-control" [(ngModel)]="e.intitule" required maxlength="100"></div>
+                  <div class="col-md-2 mb-3"><label class="form-label" for="date">Date *</label>
+                    <input id="date" name="date" type="date" class="form-control" [(ngModel)]="e.date" required [min]="dates?.debut ?? null" [max]="dates?.fin ?? null">
+                    @if (dates; as p) { <small class="text-muted">Du {{ p.debut | date: 'dd/MM/yyyy' }} au {{ p.fin | date: 'dd/MM/yyyy' }}</small> }</div>
+                  @if (e.type !== 'REMPLACEMENT' && e.type !== 'RATTRAPAGE') {
+                    <div class="col-md-2 mb-3"><label class="form-label" for="poids">Poids (%) *</label>
+                      <input id="poids" name="poids" type="number" class="form-control" [(ngModel)]="e.poids" required min="1" [max]="reste(e.type)" step="1">
+                      <small class="text-muted">{{ e.type === 'EXAMEN' ? "De l'examen" : 'Du contrôle continu' }}, {{ reste(e.type) }} % au plus</small></div>
+                  }
+                  <div class="col-md-2 mb-3"><label class="form-label" for="bareme">Notée sur *</label>
+                    <input id="bareme" name="bareme" type="number" class="form-control" [(ngModel)]="e.bareme" required min="1" max="100" step="0.5"></div>
+                </div>
+                @if (e.type === 'REMPLACEMENT') { <p class="text-muted">Pour les étudiants absents à cette épreuve avec un justificatif. Leur note prend le poids de l'épreuve remplacée.</p> }
+                <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+              </form>
+            }
+          }
+
+          @if (s.epreuves.length) {
+            <div class="table-responsive">
+              <table class="table table-universite align-middle">
+                <thead><tr><th>Épreuve</th><th>Date</th><th>Poids</th><th>Sur</th><th>Notes saisies</th><th></th></tr></thead>
+                <tbody>
+                  @for (e of s.epreuves; track e.id) {
+                    <tr>
+                      <td>@if (e.passee) { <a [routerLink]="['/ecole/evaluations/notes', e.id]">{{ e.intitule }}</a> } @else { {{ e.intitule }} }@if (e.intitule !== types[e.type]) { <br><small class="text-muted">{{ types[e.type] }}</small> }</td>
+                      <td>{{ e.date | date: 'dd/MM/yyyy' }}</td>
+                      <td>@if (e.poids) { {{ e.poids }} % {{ e.type === 'EXAMEN' ? "de l'examen" : 'du contrôle continu' }} }</td>
+                      <td>{{ virgule(e.bareme) }}</td>
+                      <td>@if (e.passee) { {{ e.remplies }} sur {{ e.etudiants }} } @else { <span class="text-muted">Pas encore passée</span> }</td>
+                      <td class="text-end text-nowrap">
+                        @if (d.modifiable && s.etat.statut === 'SAISIE') {
+                          <button type="button" class="btn-icone" title="Modifier" (click)="ouvrir(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                          <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(e)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+                        }
+                        @if (e.passee) { <a class="btn-pill btn-pill--contour" [routerLink]="['/ecole/evaluations/notes', e.id]">{{ d.peutSaisir && s.etat.statut === 'SAISIE' ? 'Saisir les notes' : 'Voir les notes' }}</a> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (s.numero === 1 && !saisie) { <p class="text-muted">Aucune épreuve. Créez les contrôles et l'examen de ce cours : leurs poids doivent faire 100 % dans chaque partie.</p> }
+
+          @if (s.numero === 1 || s.epreuves.length) {
+            @if (s.etat.statut !== 'VERROUILLE' && s.etat.manques.length) {
+              <p class="mb-1">Avant de {{ d.peutVerrouiller ? 'verrouiller' : 'transmettre' }} ces notes :</p>
+              <ul class="mb-0">@for (m of s.etat.manques; track m) { <li>{{ m }}</li> }</ul>
+            }
+            @if (s.etat.transmisPar && s.etat.statut !== 'SAISIE') { <p class="text-muted mb-1">Transmises par {{ s.etat.transmisPar }} le {{ s.etat.transmisLe | date: "dd/MM/yyyy 'à' HH:mm" }}.</p> }
+            @if (s.etat.statut === 'VERROUILLE') { <p class="text-muted mb-1">Verrouillées par {{ s.etat.verrouillePar }} le {{ s.etat.verrouilleLe | date: "dd/MM/yyyy 'à' HH:mm" }}.</p> }
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              @if (d.peutSaisir && !d.peutVerrouiller && s.etat.statut === 'SAISIE' && !s.etat.manques.length) {
+                <button type="button" class="btn btn-primary" (click)="transmettre(s.numero)">Transmettre au responsable</button> }
+              @if (d.peutVerrouiller && s.etat.statut !== 'VERROUILLE' && !s.etat.manques.length) {
+                <button type="button" class="btn btn-primary" (click)="verrouiller(s.numero)">Verrouiller les notes</button> }
+              @if (d.peutVerrouiller && s.etat.statut === 'TRANSMIS') {
+                <button type="button" class="btn-pill btn-pill--contour" (click)="renvoyer(s.numero, false)">Renvoyer à l'enseignant</button> }
+              @if (d.modifiable && d.peutVerrouiller && scolarite.peut('JURYS_ROUVRIR') && s.etat.statut === 'VERROUILLE' && (s.numero === 2 || !sessions[1].epreuves.length)) {
+                <button type="button" class="btn-pill btn-pill--contour" (click)="renvoyer(s.numero, true)">Rouvrir la saisie</button> }
+            </div>
+          }
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

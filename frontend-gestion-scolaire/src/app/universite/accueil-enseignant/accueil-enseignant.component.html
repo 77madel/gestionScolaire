@@ -1,0 +1,75 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Tableau de bord</h5></li>
+    @if (accueil; as a) {
+      <li class="breadcrumb-item">{{ a.enseignant }}{{ a.specialite ? ', ' + a.specialite : '' }}</li>
+      @if (a.annee) { <li class="breadcrumb-item ms-auto"><span class="badge-annee">Année académique {{ a.annee }}</span></li> }
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @else if (accueil) {
+      @let a = accueil;
+      <div class="row">
+        @for (c of cartes; track c.titre) {
+          <div class="col-xl-3 col-6 mb-3">
+            <a class="kpi-carte text-decoration-none" [routerLink]="c.lien">
+              <div class="kpi-carte__icone" [style.background]="c.fond" [style.color]="c.couleur"><i-feather [name]="c.icone" class="icon-22"></i-feather></div>
+              <div><div class="kpi-carte__valeur">{{ c.valeur }}</div><div class="kpi-carte__titre">{{ c.titre }}</div></div>
+            </a>
+          </div>
+        }
+      </div>
+
+      <div class="row">
+        <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+          <h6>{{ a.seancesAujourdhui ? 'Mes séances' : "Pas de cours aujourd'hui : mes prochaines séances" }}</h6>
+          <ul class="liste-taches">
+            @for (p of a.prochaines; track p.seance.id) {
+              <li class="flex-wrap">
+                <span><strong>{{ p.seance.ecIntitule }}</strong>&ngsp;<small class="text-muted">{{ groupes(p.seance) }}, {{ p.seance.salle }}</small><br>
+                  {{ p.seance.debut | date: 'EEEE dd/MM' }}, {{ p.seance.debut | date: 'HH:mm' }} à {{ p.seance.fin | date: 'HH:mm' }}</span>
+                @if (p.appel) { <span class="badge-statut badge-statut--vert">Appel fait</span> }
+                @else if (p.appel === false) { <a class="btn-pill btn-pill--plein" [routerLink]="['/ecole/appel', p.seance.id]">Faire l'appel</a> }
+              </li>
+            } @empty { <li class="text-muted">Aucune séance publiée dans les trois prochaines semaines.</li> }
+          </ul>
+        </div></div>
+        <div class="col-lg-6 mb-3"><div class="carte-arrondie h-100">
+          <h6>À faire</h6>
+          <ul class="liste-taches">
+            @for (t of taches; track t.texte) {
+              <li class="flex-wrap"><span>{{ t.texte }}@if (t.urgente) {&ngsp;<span class="badge-statut badge-statut--rouge">Pressé</span>}</span>
+                <a class="btn-pill btn-pill--contour" [routerLink]="t.lien">{{ t.action }}</a></li>
+            } @empty { <li class="text-muted">Rien en attente.</li> }
+          </ul>
+        </div></div>
+      </div>
+
+      <div class="carte-arrondie">
+        <h6>Mes cours et mes groupes</h6>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Cours</th><th>Groupes</th><th>Étudiants</th><th>Heures faites</th><th>Présence</th><th>Moyenne</th><th>Notes saisies</th></tr></thead>
+            <tbody>
+              @for (c of a.cours; track c.anneeId + c.ecId) {
+                <tr>
+                  <td><a [routerLink]="['/universite/cours', c.anneeId, c.ecId]"><strong>{{ c.intitule }}</strong></a><br><small class="text-muted">{{ c.formation }}, semestre {{ c.semestre }}</small></td>
+                  <td>{{ c.groupes.join(', ') }}</td>
+                  <td>{{ c.etudiants }}</td>
+                  <td>{{ heures(c.minutesFaites) }}<br><small class="text-muted">sur {{ heures(c.minutesPrevues) }} au planning</small></td>
+                  <td>@if (c.presence !== null) { {{ c.presence }} % } @else { <span class="text-muted">Pas d'appel</span> }
+                    @if (c.sansAppel) { <br><small class="text-muted">{{ c.sansAppel }} sans appel</small> }</td>
+                  <td>@if (c.moyenne !== null) { {{ c.moyenne | number: '1.1-1' }} sur 20 } @else { <span class="text-muted">Pas de note</span> }</td>
+                  <td>@if (c.notesAttendues) { {{ c.notesSaisies }} sur {{ c.notesAttendues }}@if (c.notesEnRetard) { <br><span class="badge-statut badge-statut--rouge">En retard</span> } }
+                    @else { <span class="text-muted">Aucune attendue</span> }</td>
+                </tr>
+              } @empty { <tr><td colspan="7" class="text-center text-muted py-4">Aucun cours ne vous est confié pour l'instant. La scolarité le fait depuis Affectations.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else { <div class="text-center py-5"><span class="spinner-border" role="status"></span></div> }
+  </div>
+</section>

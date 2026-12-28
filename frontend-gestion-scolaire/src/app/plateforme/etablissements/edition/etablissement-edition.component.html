@@ -23,6 +23,15 @@
                      [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
             </div>
             <div class="col-md-6 mb-3">
+              <label class="form-label">Profil de l'établissement *</label>
+              <select class="form-select" formControlName="profil"
+                      [class.is-invalid]="form.get('profil')?.invalid && form.get('profil')?.touched">
+                <option [ngValue]="null" disabled>Choisir un profil</option>
+                <option *ngFor="let p of profils" [ngValue]="p">{{ libellesProfil[p] }}</option>
+              </select>
+              <small class="text-muted">Ne peut plus être modifié dès la première inscription d'élève.</small>
+            </div>
+            <div class="col-md-6 mb-3">
               <label class="form-label">Adresse</label>
               <input type="text" class="form-control" formControlName="adresse">
             </div>

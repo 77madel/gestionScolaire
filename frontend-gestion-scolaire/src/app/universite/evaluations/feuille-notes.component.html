@@ -1,0 +1,122 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Notes</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/evaluations">Tous les cours</a></li>
+    @if (feuille; as f) { <li class="breadcrumb-item"><a [routerLink]="['/ecole/evaluations', f.cours.anneeId, f.cours.ecId]">{{ f.cours.intitule }}</a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (feuille; as f) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">{{ f.epreuve.intitule }} <span class="ms-1" [class]="statuts[f.statut].badge">{{ statuts[f.statut].libelle }}</span></h6>
+        <p class="text-muted">{{ f.cours.intitule }}, le {{ f.epreuve.date | date: 'dd/MM/yyyy' }}. Notée sur {{ virgule(f.epreuve.bareme) }}.</p>
+        @if (f.anonyme) { <div class="alert alert-info">Copies anonymes : vous notez des numéros. Les noms reviennent quand les notes sont verrouillées.</div> }
+        @if (f.raison) { <div class="alert alert-info">{{ f.raison }}</div> }
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          @if (groupes.length > 1) {
+            <select class="form-select w-auto" [(ngModel)]="groupe" aria-label="Groupe"><option value="">Tous les groupes</option>
+              @for (g of groupes; track g) { <option [value]="g">{{ g }}</option> }</select>
+          }
+          @if (f.saisissable && remplies < cases.length) {
+            <button type="button" class="btn-pill" [class.btn-pill--plein]="videsSeuls" [class.btn-pill--contour]="!videsSeuls" [attr.aria-pressed]="videsSeuls" (click)="videsSeuls = !videsSeuls">Cases vides seulement</button> }
+          @if (f.saisissable && cases.length) {
+            <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="telechargerModele()"><i-feather name="download" class="icon-16"></i-feather> Modèle Excel</button>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="fichier.click()"><i-feather name="upload" class="icon-16"></i-feather> Importer</button>
+            <input #fichier type="file" accept=".xlsx" class="d-none" aria-label="Classeur des notes" (change)="choisir(fichier)">
+          }
+        </div>
+
+        @if (import; as i) {
+          <div class="alert" [class.alert-danger]="i.rapport.anomalies.length" [class.alert-info]="!i.rapport.anomalies.length">
+            @if (i.rapport.anomalies.length) {
+              <strong>Rien n'est enregistré : corrigez ces lignes dans le classeur, puis importez-le à nouveau.</strong>
+              <ul class="mb-0 liste-rejets">@for (a of i.rapport.anomalies; track $index) { <li>Ligne {{ a.ligne }}@if (a.matricule) {, {{ a.matricule }}} : {{ a.message }}</li> }</ul>
+            } @else {
+              Le classeur contient {{ i.rapport.nouvelles }} nouvelle{{ i.rapport.nouvelles > 1 ? 's' : '' }} note{{ i.rapport.nouvelles > 1 ? 's' : '' }}@if (i.rapport.modifiees) { et en change {{ i.rapport.modifiees }} déjà saisie{{ i.rapport.modifiees > 1 ? 's' : '' }}}.
+              @if (i.rapport.vides) { {{ i.rapport.vides }} case{{ i.rapport.vides > 1 ? 's vides sont ignorées' : ' vide est ignorée' }}. }
+              <div class="d-flex gap-2 mt-2">
+                @if (i.rapport.nouvelles + i.rapport.modifiees) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="importer(i.fichier, true)">Enregistrer ces notes</button> }
+                <button type="button" class="btn-pill btn-pill--contour" (click)="import = null">Annuler</button></div>
+            }
+          </div>
+        }
+
+        @for (c of affichees; track c.ligne.inscriptionId) {
+          <div class="ligne-note">
+            <div class="ligne-note__etudiant"><strong>{{ nommer(c) }}</strong><br>
+              <small class="text-muted">{{ f.anonyme ? 'Copie anonyme' : c.ligne.matricule }}@if (c.ligne.groupes.length) {, {{ c.ligne.groupes.join(', ') }}}</small>
+              @if (c.ligne.justificatif) { <span class="badge-statut badge-statut--vert ms-1">Justificatif accepté ce jour-là</span> }</div>
+            @if (f.saisissable) {
+              <div class="ligne-note__saisie">
+                @if (c.etat === 'NOTE') {
+                  <input type="text" inputmode="decimal" autocomplete="off" data-note class="form-control" [class.is-invalid]="c.erreur" [(ngModel)]="c.texte" (blur)="enregistrer(c)" (keydown.enter)="suivante($event)"
+                    [attr.aria-label]="'Note de ' + nommer(c) + ' sur ' + virgule(f.epreuve.bareme)">
+                }
+                <select class="form-select" [ngModel]="c.etat" (ngModelChange)="changerEtat(c, $event)" [attr.aria-label]="'Situation de ' + nommer(c)">
+                  @for (e of etats; track e.valeur) { <option [value]="e.valeur">{{ e.libelle }}</option> }</select>
+              </div>
+              <div class="ligne-note__etat" [class.ligne-note__etat--large]="c.refusee" aria-live="polite">
+                @if (c.erreur) {
+                  <span class="text-danger">{{ c.erreur }}</span>
+                  @if (c.refusee) { <button type="button" class="btn btn-link p-0 ms-2 align-baseline" (click)="maintenir(c)">Garder ma saisie</button>
+                    <button type="button" class="btn btn-link p-0 ms-2 align-baseline" (click)="abandonner(c)">L'abandonner</button> }
+                } @else if (c.enAttente) { <span class="text-muted">{{ locales.coupure ? 'Gardée ici' : 'Envoi…' }}</span> }
+                @else if (c.ligne.etat) { <span class="text-muted"><i-feather name="check" class="icon-16"></i-feather> Enregistrée</span> }
+                @else { <span class="text-muted">Vide</span> }
+              </div>
+            } @else {
+              <div><strong>{{ c.ligne.etat ? decrire(c.ligne.etat, c.ligne.valeur) : '' }}</strong>@if (!c.ligne.etat) { <span class="text-muted">Vide</span> }</div>
+              @if (c.refusee) { <span class="text-danger">Votre saisie ({{ decrire(c.etat, null) === 'noté' ? c.texte : decrire(c.etat, null) }}) n'a pas été acceptée.
+                <button type="button" class="btn btn-link p-0 align-baseline" (click)="abandonner(c)">L'abandonner</button></span> }
+              @if (f.statut === 'VERROUILLE' && f.epreuve.passee) {
+                @if (c.ligne.correction) { <span class="badge-statut badge-statut--orange">Correction demandée</span> }
+                @else { <button type="button" class="btn-pill btn-pill--contour" (click)="corriger(c)">Demander une correction</button> }
+              }
+            }
+            @if (correction?.case === c) {
+              @if (correction; as k) {
+                <form #fc="ngForm" class="row w-100 mt-2" (ngSubmit)="demander()">
+                  <div class="col-md-3 mb-2"><label class="form-label" for="kEtat">Situation</label>
+                    <select id="kEtat" name="kEtat" class="form-select" [(ngModel)]="k.etat">@for (e of etats; track e.valeur) { <option [value]="e.valeur">{{ e.libelle }}</option> }</select></div>
+                  @if (k.etat === 'NOTE') {
+                    <div class="col-md-2 mb-2"><label class="form-label" for="kNote">Nouvelle note *</label>
+                      <input id="kNote" name="kNote" inputmode="decimal" autocomplete="off" class="form-control" [(ngModel)]="k.texte" required>
+                      @if (erreurCorrection) { <small class="text-danger">{{ erreurCorrection }}</small> }</div>
+                  }
+                  <div class="col-md-7 mb-2"><label class="form-label" for="kMotif">Motif *</label>
+                    <input id="kMotif" name="kMotif" class="form-control" maxlength="500" [(ngModel)]="k.motif" required placeholder="Ex. une page de la copie n'était pas corrigée"></div>
+                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="fc.invalid || !!erreurCorrection || !k.motif.trim()">Envoyer la demande</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="correction = null">Annuler</button></div>
+                </form>
+              }
+            }
+          </div>
+        } @empty { <p class="text-muted mb-0">{{ cases.length ? 'Aucun étudiant pour ce choix.' : 'Aucun étudiant ne passe cette épreuve.' }}</p> }
+
+        @if (f.saisissable && cases.length) {
+          <div class="resume-saisie">
+            <strong>{{ remplies }} sur {{ cases.length }}</strong>
+            @if (enErreur) { <span class="text-danger ms-2">{{ enErreur }} à corriger</span> }
+            @if (enAttente && locales.coupure) { <span class="text-danger ms-2">Pas de connexion : {{ enAttente }} note{{ enAttente > 1 ? 's sont gardées' : ' est gardée' }} sur cet appareil, et partir{{ enAttente > 1 ? 'ont toutes seules' : 'a toute seule' }}.</span> }
+            @else if (!enErreur && !enAttente) { <span class="text-muted ms-2">Chaque note s'enregistre dès que vous passez à la suivante.</span> }
+          </div>
+        }
+      </div>
+
+      @if (f.corrections.length) {
+        <div class="carte-arrondie">
+          <h6>Corrections demandées</h6>
+          <ul class="liste-taches">
+            @for (k of f.corrections; track k.id) {
+              <li><span>{{ k.etudiant }} : {{ decrire(k.ancienEtat, k.ancienneValeur) }} à remplacer par {{ decrire(k.nouvelEtat, k.nouvelleValeur) }}<br>
+                <small class="text-muted">{{ k.motif }}. Demandée par {{ k.demandeePar }} le {{ k.demandeeLe | date: 'dd/MM/yyyy' }}@if (k.decideePar) {, décidée par {{ k.decideePar }} le {{ k.decideeLe | date: 'dd/MM/yyyy' }}}@if (k.decisionMotif) { : {{ k.decisionMotif }}}.</small></span>
+                <span [class]="statutsCorrection[k.statut].badge">{{ statutsCorrection[k.statut].libelle }}</span></li>
+            }
+          </ul>
+        </div>
+      }
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

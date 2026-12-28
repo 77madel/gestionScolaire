@@ -1,0 +1,103 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Annonces</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Messages</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="charger($event)"></app-choix-annee>
+      @if (annee && annee.etat !== 'CLOTUREE' && !saisie) { <button type="button" class="btn btn-primary ms-auto" (click)="nouvelle()">Nouvelle annonce</button> }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (saisie; as s) {
+      <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="verifier()" (input)="apercu = null" (change)="apercu = null">
+        <h6>Nouvelle annonce</h6>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label" for="cible">À qui *</label>
+            <select id="cible" name="cible" class="form-select" [ngModel]="s.cible" (ngModelChange)="viser($event)">
+              @if (!limite) { <option value="UNIVERSITE">Toute l'université</option> }
+              <option value="UNITE">Une faculté ou un département</option>
+              <option value="FORMATION">Une formation</option>
+              <option value="GROUPE">Un groupe</option>
+            </select></div>
+          @if (s.cible === 'UNITE') {
+            <div class="col-md-6 mb-3"><label class="form-label" for="unite">Faculté ou département *</label>
+              <select id="unite" name="unite" class="form-select" [(ngModel)]="s.uniteId" required>
+                <option [ngValue]="null" disabled>Choisir</option>
+                @for (u of unites; track u.id) { <option [ngValue]="u.id">{{ u.intitule }}</option> }
+              </select></div>
+          }
+          @if (s.cible === 'FORMATION' || s.cible === 'GROUPE') {
+            <div class="col-md-6 mb-3"><label class="form-label" for="formation">Formation *</label>
+              <select id="formation" name="formation" class="form-select" [ngModel]="s.formationId" (ngModelChange)="choisirFormation($event)" required>
+                <option [ngValue]="null" disabled>Choisir</option>
+                @for (x of formations; track x.id) { <option [ngValue]="x.id">{{ x.intitule }}</option> }
+              </select></div>
+          }
+          @if (s.cible === 'FORMATION' && s.formationId) {
+            <div class="col-md-6 mb-3"><label class="form-label" for="niveau">Année d'études</label>
+              <select id="niveau" name="niveau" class="form-select" [(ngModel)]="s.niveau">
+                <option [ngValue]="null">Toutes</option>
+                @for (n of niveaux; track n) { <option [ngValue]="n">Année {{ n }}</option> }
+              </select></div>
+          }
+          @if (s.cible === 'GROUPE' && s.formationId) {
+            <div class="col-md-6 mb-3"><label class="form-label" for="groupe">Groupe *</label>
+              <select id="groupe" name="groupe" class="form-select" [(ngModel)]="s.groupeId" required>
+                <option [ngValue]="null" disabled>{{ groupesDeLaFormation.length ? 'Choisir' : 'Aucun groupe cette année' }}</option>
+                @for (g of groupesDeLaFormation; track g.id) { <option [ngValue]="g.id">Semestre {{ g.semestre }}, {{ g.type }} {{ g.code }}</option> }
+              </select></div>
+          }
+          <div class="col-md-6 mb-3"><span class="form-label d-block">Destinataires *</span>
+            <label class="me-3"><input type="checkbox" class="form-check-input me-1" name="etudiants" [(ngModel)]="s.etudiants"> Étudiants</label>
+            <label><input type="checkbox" class="form-check-input me-1" name="enseignants" [(ngModel)]="s.enseignants"> Enseignants</label></div>
+          <div class="col-md-6 mb-3"><span class="form-label d-block">Envoyer aussi par</span>
+            <label class="me-3"><input type="checkbox" class="form-check-input me-1" name="parEmail" [(ngModel)]="s.parEmail"> Courriel</label>
+            <label><input type="checkbox" class="form-check-input me-1" name="parSms" [(ngModel)]="s.parSms"> SMS</label>
+            <small class="d-block text-muted">L'annonce s'affiche toujours dans l'application de ceux qui ont un compte.</small></div>
+          <div class="col-12 mb-3"><label class="form-label" for="titre">Titre *</label>
+            <input id="titre" name="titre" class="form-control" [(ngModel)]="s.titre" required maxlength="100" pattern=".*\S.*" placeholder="Réunion de rentrée"></div>
+          <div class="col-12 mb-3"><label class="form-label" for="texte">Message *</label>
+            <textarea id="texte" name="texte" class="form-control" style="min-height: 140px" [(ngModel)]="s.texte" required maxlength="1500"></textarea></div>
+        </div>
+        @if (apercu; as a) {
+          <div class="alert alert-light border">
+            <strong>{{ a.cible }}</strong> : {{ a.etudiants }} étudiant(s), {{ a.enseignants }} enseignant(s).
+            @if (s.parEmail) { {{ a.emails }} courriel(s). }
+            @if (s.parSms) { {{ a.sms }} SMS@if (a.smsRestants !== null) {, sur {{ a.smsRestants }} qui restent ce mois-ci}. }
+            @if (a.nonJoints) { <div class="text-danger">{{ a.nonJoints }} personne(s) ne recevront rien : elles n'ont pas de compte, ni d'adresse connue pour les envois choisis.</div> }
+            @if (a.message; as m) {
+              @if (s.parEmail) { <hr><div class="text-muted">Courriel</div><strong>{{ m.objet }}</strong><div style="white-space: pre-line">{{ m.texte }}</div> }
+              @if (s.parSms) { <hr><div class="text-muted">SMS</div><div style="white-space: pre-line">{{ m.texteSms }}</div> }
+            }
+          </div>
+          <button type="button" class="btn btn-primary me-2" [disabled]="envoi || a.etudiants + a.enseignants === 0" (click)="publier()">Publier l'annonce</button>
+        } @else {
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi || !complete">Vérifier avant de publier</button>
+        }
+        <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+      </form>
+    }
+
+    @for (a of annonces; track a.id) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-start gap-2">
+          <div class="me-auto"><h6 class="mb-1">{{ a.titre }} @if (a.retireeLe) { <span class="badge-statut badge-statut--gris">Retirée</span> }</h6>
+            <small class="text-muted">{{ a.cible }} · {{ a.publieeLe | date: 'dd/MM/yyyy HH:mm' }}@if (a.auteur) { · {{ a.auteur }} }</small></div>
+          @if (a.modifiable && !a.retireeLe) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(a)">Retirer</button> }
+        </div>
+        <p class="my-2 text-break" style="white-space: pre-line">{{ a.texte }}</p>
+        <div>{{ a.destinataires }} destinataire(s)
+          @if (a.parEmail || a.parSms) {
+            · {{ a.envoyes }} {{ a.parEmail && a.parSms ? 'courriels et SMS' : a.parEmail ? 'courriel(s)' : 'SMS' }} envoyé(s)@if (a.enAttente) {, {{ a.enAttente }} en attente}@if (a.nonRemis) {, <span class="text-danger">{{ a.nonRemis }} non remis</span>}
+            @if (droits.peut('MESSAGES_VOIR')) { · <a routerLink="/universite/messages" [queryParams]="{ annonce: a.id }">Voir le détail</a> }
+          }</div>
+      </div>
+    } @empty {
+      <div class="carte-arrondie text-center text-muted py-4">@if (annonces) { Aucune annonce pour cette année. } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</div>
+    }
+  </div>
+</section>

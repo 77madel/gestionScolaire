@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { RestaurationResultat, SauvegardeDto } from '../models/api/sauvegarde.model';
+import { ExecutionSauvegarde, RestaurationResultat, SauvegardeDto } from '../models/api/sauvegarde.model';
 
 @Injectable({ providedIn: 'root' })
 export class SauvegardeService {
@@ -40,6 +40,15 @@ export class SauvegardeService {
         window.URL.revokeObjectURL(objectUrl);
       },
     });
+  }
+
+  tester(horodatage: string): Observable<ExecutionSauvegarde> {
+    return this.http.post<ExecutionSauvegarde>(`${this.base}/${horodatage}/tester`, null);
+  }
+
+  /** Null s'il n'y en a pas encore eu. */
+  dernierTest(): Observable<ExecutionSauvegarde | null> {
+    return this.http.get<ExecutionSauvegarde | null>(`${this.base}/dernier-test`);
   }
 
   /** Écrase les données actuelles de tous les établissements (base partagée) - cf. BackupService.restaurer. */

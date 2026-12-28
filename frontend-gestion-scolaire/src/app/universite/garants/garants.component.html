@@ -1,0 +1,89 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Garants</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Étudiants</li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    <div class="carte-arrondie mb-3">
+      <h6>Relier un garant à un étudiant</h6>
+      @if (saisie && etudiant) {
+        <form #f="ngForm" (ngSubmit)="creer()">
+          <p>Étudiant : <strong>{{ etudiant.etudiant }}</strong> ({{ etudiant.matricule }})</p>
+          <div class="row">
+            <div class="col-md-4 mb-3"><label class="form-label" for="prenom">Prénom du garant *</label><input id="prenom" name="prenom" class="form-control" [(ngModel)]="saisie.prenom" required maxlength="100" pattern=".*\S.*"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="nom">Nom du garant *</label><input id="nom" name="nom" class="form-control" [(ngModel)]="saisie.nom" required maxlength="100" pattern=".*\S.*"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="lien">Lien avec l'étudiant *</label>
+              <select id="lien" name="lien" class="form-select" [(ngModel)]="saisie.lien" required><option [ngValue]="null" disabled>Choisir</option>@for (l of codesLiens; track l) { <option [ngValue]="l">{{ liens[l] }}</option> }</select></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="email">E-mail *</label><input id="email" name="email" type="email" email class="form-control" [(ngModel)]="saisie.email" required maxlength="150">
+              <small class="text-muted">Le garant y reçoit le lien pour choisir son mot de passe.</small></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="telephone">Téléphone</label><input id="telephone" name="telephone" class="form-control" [(ngModel)]="saisie.telephone" maxlength="30"></div>
+          </div>
+          @if (etudiant.majeurLe) {
+            <p>L'étudiant est mineur : jusqu'au {{ etudiant.majeurLe | date: 'dd/MM/yyyy' }}, son garant voit ses résultats, ses paiements et ses absences.</p>
+          } @else {
+            <p class="mb-1">L'étudiant est majeur : son garant ne voit que ce qu'il accepte de montrer. Il le choisit dans son espace. Si vous avez déjà son accord écrit, cochez ce qu'il autorise.</p>
+            <div class="mb-3">@for (p of parts; track p.code) { <label class="me-3"><input type="checkbox" class="form-check-input me-1" [name]="p.code" [(ngModel)]="saisie.accord[p.code]"> {{ p.libelle }}</label> }</div>
+          }
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Relier le garant</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+        </form>
+      } @else {
+        <form #m="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="chercher()">
+          <div><label class="form-label" for="matricule">Matricule de l'étudiant</label><input id="matricule" name="matricule" class="form-control" [(ngModel)]="matricule" required maxlength="50" pattern=".*\S.*"></div>
+          <button type="submit" class="btn btn-primary" [disabled]="m.invalid || envoi">Continuer</button>
+        </form>
+      }
+    </div>
+
+    <div class="carte-arrondie mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h6 class="mb-0 me-auto">Comptes des garants</h6>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Étudiant, matricule, garant" aria-label="Rechercher un garant">
+      </div>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Étudiant</th><th>Garant</th><th>Compte</th><th>Peut voir</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (g of affiches; track g.id) {
+              <tr>
+                <td>{{ g.etudiant }}<br><small class="text-muted">{{ g.matricule }}</small></td>
+                <td>{{ g.garant }}<br><small class="text-muted">{{ liens[g.lien] }}@if (g.telephone) {, {{ g.telephone }}}</small></td>
+                <td><span [class]="'badge-statut badge-statut--' + (g.active ? 'vert' : 'orange')">{{ g.active ? 'Ouvert' : 'Pas encore activé' }}</span><br><small class="text-muted text-break">{{ g.email }}</small></td>
+                <td>
+                  @if (modifie === g.id) {
+                    @for (p of parts; track p.code) { <label class="d-block"><input type="checkbox" class="form-check-input me-1" [name]="p.code + g.id" [(ngModel)]="accord[p.code]"> {{ p.libelle }}</label> }
+                    <button type="button" class="btn-pill btn-pill--plein mt-1 me-1" [disabled]="envoi" (click)="enregistrerAccord(g)">Enregistrer</button>
+                    <button type="button" class="btn-pill btn-pill--contour mt-1" (click)="modifie = ''">Annuler</button>
+                  } @else if (g.majeurLe) { Tout<br><small class="text-muted">Étudiant mineur jusqu'au {{ g.majeurLe | date: 'dd/MM/yyyy' }}</small> }
+                  @else {
+                    {{ decrire(g.accord) }}<br>
+                    <small class="text-muted">@if (g.accordLe) { {{ g.accordPar ? 'Accord écrit reçu par ' + g.accordPar : "Choix de l'étudiant" }}, le {{ g.accordLe | date: 'dd/MM/yyyy' }} } @else { L'étudiant n'a pas encore choisi }</small>
+                  }
+                </td>
+                <td class="text-end">
+                  @if (!g.majeurLe && modifie !== g.id) { <button type="button" class="btn-pill btn-pill--contour m-1" (click)="modifier(g)">Accord écrit</button> }
+                  @if (!g.active) { <button type="button" class="btn-pill btn-pill--contour m-1" [disabled]="envoi" (click)="renvoyer(g)">Renvoyer le lien</button> }
+                  <button type="button" class="btn-pill btn-pill--contour m-1" [disabled]="envoi" (click)="retirer(g)">Retirer</button>
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">@if (garants) { {{ recherche ? 'Aucun garant trouvé.' : 'Aucun compte garant.' }} } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (majorite !== null) {
+      <form #r="ngForm" class="carte-arrondie" (ngSubmit)="regler()">
+        <h6>Âge de la majorité</h6>
+        <p class="text-muted">Avant cet âge, le garant voit tout sans demander l'accord de l'étudiant.</p>
+        <div class="d-flex flex-wrap align-items-end gap-2">
+          <div><label class="form-label" for="majorite">Âge (ans)</label><input id="majorite" name="majorite" type="number" class="form-control" [(ngModel)]="majorite" required min="15" max="25" step="1"></div>
+          <button type="submit" class="btn btn-primary" [disabled]="r.invalid || envoi">Enregistrer</button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

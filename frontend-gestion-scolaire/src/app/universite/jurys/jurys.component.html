@@ -1,0 +1,119 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ enseignant ? 'Jurys' : 'Jurys et relevés' }}</h5></li>
+    @if (!enseignant) {
+      <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+      <li class="breadcrumb-item">Évaluations</li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (!enseignant) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+          @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+        </select>
+        <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+          @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+        </select>
+      </div>
+    }
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @for (j of affiches; track j.anneeId + j.formationId + j.semestre + j.session) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-start gap-2">
+          <div class="flex-grow-1">
+            <h6 class="mb-1">@if (enseignant) { {{ j.formation }}, semestre {{ j.semestre }}, {{ nomSession(j.session).toLowerCase() }} <small class="text-muted">{{ j.annee }}</small> } @else { {{ nomSession(j.session) }} }</h6>
+            @if (j.id) { <div>Président : {{ j.president }}. Membres : {{ j.membres.join(', ') }}.</div> }
+          </div>
+          @if (j.id) { <span [class]="statuts[j.statut].badge">{{ statuts[j.statut].libelle }}</span> } @else { <span class="badge-statut badge-statut--gris">À constituer</span> }
+        </div>
+
+        @if (formulaire?.jury === j) {
+          <ng-container [ngTemplateOutlet]="composition"></ng-container>
+        } @else {
+          @if (j.motifReouverture) { <div class="alert alert-info py-2 mt-2 mb-0">Délibération rouverte : {{ j.motifReouverture }}</div> }
+          @if (j.manques.length) {
+            <div class="alert alert-warning mt-2 mb-0"><strong>Le jury ne peut pas encore s'ouvrir.</strong>
+              <ul class="mb-0">@for (m of j.manques; track m) { <li>{{ m }}</li> }</ul></div>
+          }
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            @if (j.statut === 'PREPARE' && scolarite.peut('JURYS_CONSTITUER')) {
+              <button type="button" class="btn-pill" [class.btn-pill--plein]="!j.id" [class.btn-pill--contour]="j.id" (click)="constituer(j)">{{ j.id ? 'Modifier le jury' : 'Constituer le jury' }}</button>
+            }
+            @if (j.preside && j.statut === 'PREPARE' && !j.manques.length) { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrir(j)">Ouvrir la délibération</button> }
+            @if (j.siege && j.statut === 'OUVERT') { <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/jurys', j.id]">Délibérer</a> }
+          </div>
+          @if (j.id && j.statut === 'PREPARE' && !j.preside && !j.manques.length) { <p class="text-muted mt-2 mb-0">Tout est prêt : {{ j.president }} peut ouvrir la délibération.</p> }
+          @if (!j.siege && j.statut === 'OUVERT') { <p class="text-muted mt-2 mb-0">Le jury délibère. Les résultats apparaîtront ici une fois le procès-verbal signé.</p> }
+
+          @for (pv of j.pvs; track pv.id) {
+            <div class="mt-3 pt-3 border-top">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="flex-grow-1"><strong>{{ pv.numero }}</strong>, signé le {{ pv.signeLe | date: 'd MMMM yyyy' }} par {{ pv.signePar }}
+                  @if (!pv.enVigueur) { <span class="badge-statut badge-statut--gris ms-1">Remplacé</span> }
+                  @if (pv.motif) { <br><small class="text-muted">Après réouverture : {{ pv.motif }}</small> }
+                  @if (pv.enVigueur) { <br><small class="text-muted">
+                    @if (pv.publie) { Résultats publiés le {{ pv.publicationLe | date: "d MMMM yyyy 'à' HH:mm" }}. }
+                    @else if (pv.publicationLe) { Publication prévue le {{ pv.publicationLe | date: "d MMMM yyyy 'à' HH:mm" }}. }
+                    @else { Les étudiants ne voient pas encore leurs résultats. }</small> }</span>
+                <button type="button" class="btn-pill btn-pill--contour" (click)="telechargerPv(pv)"><i-feather name="download" class="icon-16"></i-feather> Procès-verbal</button>
+                @if (pv.enVigueur && !enseignant) {
+                  @if (!pv.publie && scolarite.peut('JURYS_CONSTITUER')) { <button type="button" class="btn-pill" [class.btn-pill--plein]="!pv.publicationLe" [class.btn-pill--contour]="pv.publicationLe" (click)="preparerPublication(j)">{{ pv.publicationLe ? 'Changer la date' : 'Publier les résultats' }}</button> }
+                  @if (pv.publie) { <button type="button" class="btn-pill btn-pill--plein" [attr.aria-expanded]="releves === pv.id" (click)="releves = releves === pv.id ? '' : pv.id">Relevés de notes</button> }
+                  @if (scolarite.peut('JURYS_ROUVRIR')) { <button type="button" class="btn-pill btn-pill--contour" (click)="rouvrir(j)">Rouvrir</button> }
+                }
+              </div>
+              @if (publication?.jury === j && pv.enVigueur) { <ng-container [ngTemplateOutlet]="date"></ng-container> }
+              @if (releves === pv.id) { <app-releves [pvId]="pv.id" [semestre]="j.semestre"></app-releves> }
+            </div>
+          }
+        }
+      </div>
+    } @empty {
+      @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+      @else if (enseignant && jurys) { <div class="carte-arrondie"><p class="text-muted mb-0">Vous ne siégez dans aucun jury cette année.</p></div> }
+    }
+  </div>
+</section>
+
+<ng-template #composition>
+  @if (formulaire; as f) {
+    <form class="mt-3" (ngSubmit)="enregistrer()">
+      <div class="row">
+        <div class="col-md-5 mb-3"><label class="form-label" for="jPresident">Président *</label>
+          <select id="jPresident" name="president" class="form-select" [ngModel]="f.presidentId" (ngModelChange)="changerPresident($event)">
+            <option value="" disabled>Choisir</option>
+            @for (c of comptes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select>
+          <small class="text-muted">Il ouvre la délibération et signe le procès-verbal.</small></div>
+        <div class="col-md-7 mb-3"><label class="form-label" for="jMembre">Membres *</label>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            @for (id of f.membreIds; track id) {
+              <span class="badge-statut badge-statut--bleu">{{ nom(id) }} <button type="button" class="btn btn-link p-0 ms-1 align-baseline" [attr.aria-label]="'Retirer ' + nom(id)" (click)="f.membreIds.splice($index, 1)">×</button></span>
+            }
+            <select #choix id="jMembre" class="form-select w-auto" (change)="ajouterMembre(choix)"><option value="">Ajouter</option>
+              @for (c of comptesLibres; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select>
+          </div>
+          <small class="text-muted">Seules ces personnes verront la délibération.</small></div>
+      </div>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="!f.presidentId || !f.membreIds.length || occupe">Enregistrer</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="formulaire = null">Annuler</button>
+    </form>
+  }
+</ng-template>
+
+<ng-template #date>
+  @if (publication; as p) {
+    <form class="mt-3" (ngSubmit)="publier()">
+      <div class="d-flex flex-wrap align-items-end gap-2">
+        <div><label class="form-label" for="pQuand">Les étudiants voient leurs résultats</label>
+          <select id="pQuand" name="quand" class="form-select w-auto" [(ngModel)]="p.quand"><option value="maintenant">Tout de suite</option><option value="date">À une date choisie</option></select></div>
+        @if (p.quand === 'date') { <div><label class="form-label" for="pLe">Date et heure *</label><input id="pLe" name="le" type="datetime-local" class="form-control" [(ngModel)]="p.le"></div> }
+        <button type="submit" class="btn btn-primary" [disabled]="p.quand === 'date' && !p.le">{{ p.quand === 'date' ? 'Enregistrer' : 'Publier' }}</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="publication = null">Annuler</button>
+      </div>
+    </form>
+  }
+</ng-template>

@@ -133,6 +133,18 @@
       "submenu": []
     },
     {
+      "path": "/ecole/examens",
+      "title": "Examens nationaux",
+      "iconType": "feather",
+      "icon": "award",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "modules": ["EXAMEN_DEF", "EXAMEN_BAC"],
+      "submenu": []
+    },
+    {
       "path": "/ecole/sorties-eleves",
       "title": "Sorties d'élèves",
       "iconType": "feather",

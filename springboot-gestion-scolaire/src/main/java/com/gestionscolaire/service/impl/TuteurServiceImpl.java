@@ -45,7 +45,7 @@ public class TuteurServiceImpl implements TuteurService {
         tuteur.setUtilisateur(compte != null ? compte.utilisateur() : null);
         Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
         if (compte != null) {
-            utilisateurService.envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+            utilisateurService.envoyerIdentifiants(compte.utilisateur());
         }
         return enregistre;
     }
@@ -72,7 +72,7 @@ public class TuteurServiceImpl implements TuteurService {
         }
         Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
         if (compte != null) {
-            utilisateurService.envoyerIdentifiants(compte.utilisateur(), compte.motDePasseClair());
+            utilisateurService.envoyerIdentifiants(compte.utilisateur());
         }
         return enregistre;
     }

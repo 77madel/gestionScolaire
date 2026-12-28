@@ -1,3 +1,4 @@
+import { providersDeTest } from '../../../testing/providers-de-test';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Page404Component } from './page404.component';
@@ -8,6 +9,7 @@ describe('Page404Component', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: providersDeTest,
     imports: [Page404Component]
 })
     .compileComponents();

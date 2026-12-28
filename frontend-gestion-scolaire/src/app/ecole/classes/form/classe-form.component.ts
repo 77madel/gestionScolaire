@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto } from '@core';
+import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto, ProfilService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -28,6 +28,11 @@ export class ClasseFormComponent implements OnInit {
    */
   anneeActiveManquante = false;
 
+  /** La filière (série, parcours) ne concerne que les établissements universitaires. */
+  get afficherFiliere(): boolean {
+    return this.profilService.profil()?.profil === 'UNIVERSITE';
+  }
+
   constructor(
     private fb: UntypedFormBuilder,
     private classeService: ClasseService,
@@ -36,10 +41,12 @@ export class ClasseFormComponent implements OnInit {
     private filiereService: FiliereService,
     private anneeScolaireService: AnneeScolaireService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    readonly profilService: ProfilService
   ) {}
 
   ngOnInit(): void {
+    this.profilService.charger().subscribe();
     this.form = this.fb.group({
       nom: ['', Validators.required],
       niveauId: ['', Validators.required],
@@ -86,15 +93,15 @@ export class ClasseFormComponent implements OnInit {
   }
 
   enregistrer(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
-      return;
-    }
     if (!this.anneeScolaireId) {
       this.erreur = this.anneeActiveManquante
         ? "Aucune année scolaire active : activez une année dans « Années scolaires » avant de créer une classe."
         : "L'année scolaire est encore en cours de chargement, réessayez dans un instant.";
+      return;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
       return;
     }
     this.enregistrement = true;
@@ -103,7 +110,7 @@ export class ClasseFormComponent implements OnInit {
     const payload = {
       ...this.form.value,
       professeurPrincipalId: this.form.value.professeurPrincipalId || null,
-      filiereId: this.form.value.filiereId || null,
+      filiereId: this.afficherFiliere ? this.form.value.filiereId || null : null,
       anneeScolaireId: this.anneeScolaireId,
     };
 

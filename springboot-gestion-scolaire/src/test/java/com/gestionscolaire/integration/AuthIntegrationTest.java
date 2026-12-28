@@ -2,16 +2,10 @@ package com.gestionscolaire.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.dto.LoginRequestDto;
+import com.gestionscolaire.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,26 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * exécute les migrations réelles (V1 à V3), puis on vérifie le flux complet
  * login -> jeton -> accès à une route protégée -> refus sans jeton.
  *
- * Nécessite Docker en cours d'exécution sur la machine qui lance les tests
- * (`mvn test` échouera sinon avec une erreur explicite de Testcontainers).
+ * Base fournie par BaseIntegrationTest : Testcontainers (Docker) par défaut, ou la base désignée
+ * par la variable d'environnement TEST_DB_URL sur un poste sans Docker.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers
-class AuthIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
-            .withDatabaseName("gestion_scolaire_test")
-            .withUsername("postgres")
-            .withPassword("postgres");
-
-    @DynamicPropertySource
-    static void proprietes(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-    }
+class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

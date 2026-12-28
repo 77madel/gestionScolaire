@@ -26,10 +26,11 @@ public class RefreshTokenService {
     @Value("${jwt.refresh-expiration-ms}")
     private long refreshExpirationMs;
 
-    public RefreshToken creer(Utilisateur utilisateur) {
+    public String creer(Utilisateur utilisateur) {
+        String jeton = UUID.randomUUID() + "." + UUID.randomUUID();
         RefreshToken refreshToken = RefreshToken.builder()
                 .utilisateur(utilisateur)
-                .token(UUID.randomUUID().toString() + "." + UUID.randomUUID())
+                .token(Empreinte.de(jeton))
                 .dateExpiration(LocalDateTime.now().plusNanos(refreshExpirationMs * 1_000_000))
                 .revoque(Boolean.FALSE)
                 .dateCreation(LocalDateTime.now())
@@ -38,13 +39,14 @@ public class RefreshTokenService {
         // posé (c'est justement ce jeton qui va permettre d'en poser un sur les requêtes suivantes),
         // donc on reprend directement l'établissement de l'utilisateur qui se connecte.
         refreshToken.setEtablissementId(utilisateur.getEtablissementId());
-        return refreshTokenRepository.save(refreshToken);
+        refreshTokenRepository.save(refreshToken);
+        return jeton;
     }
 
     /** Valide le jeton (existe, non révoqué, non expiré) et renvoie l'utilisateur associé. */
     @Transactional(readOnly = true)
     public Utilisateur valider(String token) {
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(token)
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(Empreinte.de(token))
                 .orElseThrow(() -> new RegleGestionException("Jeton de rafraîchissement invalide."));
 
         if (Boolean.TRUE.equals(refreshToken.getRevoque())) {
@@ -58,7 +60,7 @@ public class RefreshTokenService {
 
     /** Révoque un jeton précis (déconnexion explicite). */
     public void revoquer(String token) {
-        refreshTokenRepository.findByToken(token).ifPresent(rt -> {
+        refreshTokenRepository.findByToken(Empreinte.de(token)).ifPresent(rt -> {
             rt.setRevoque(Boolean.TRUE);
             refreshTokenRepository.save(rt);
         });
@@ -71,7 +73,7 @@ public class RefreshTokenService {
     }
 
     /** Rotation : révoque l'ancien jeton et en émet un nouveau pour le même utilisateur. */
-    public RefreshToken rotation(String ancienToken, Utilisateur utilisateur) {
+    public String rotation(String ancienToken, Utilisateur utilisateur) {
         revoquer(ancienToken);
         return creer(utilisateur);
     }

@@ -1,34 +1,54 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription, fromEvent, merge, of, timer } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { Observable, Subscription, fromEvent, merge, of, timer } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { ProfilService } from './profil.service';
 import Swal from 'sweetalert2';
 
-/** Déconnexion après ce délai sans activité souris/clavier (15 à 30 minutes conseillées). */
-const DELAI_INACTIVITE_MS = 15 * 60 * 1000;
+/** Délai utilisé tant que le réglage de l'établissement n'est pas connu (valeur historique). */
+export const DELAI_INACTIVITE_DEFAUT_MINUTES = 15;
+
+/** L'avertissement « Vous allez être déconnecté » s'affiche ce temps avant la déconnexion. */
+export const AVERTISSEMENT_AVANT_MS = 60 * 1000;
 
 const EVENEMENTS_ACTIVITE = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 
 /**
- * Déconnecte automatiquement l'utilisateur après 15 minutes sans activité souris/clavier, pour
- * protéger un poste resté ouvert sans surveillance - indépendant de la durée de vie du jeton JWT
- * (cf. jwt.expiration-ms/refresh-expiration-ms, rafraîchis silencieusement par ErrorInterceptor
- * tant que l'utilisateur est réellement actif). Ne surveille que pendant une session connectée :
- * aucun effet sur l'écran de connexion ni sur la vitrine publique.
+ * Déconnecte automatiquement l'utilisateur après le délai d'inactivité réglé par l'établissement
+ * (15 minutes par défaut, 15 à 30 conseillées), avec un avertissement 60 secondes avant, pour protéger un
+ * poste resté ouvert sans surveillance. Indépendant de la durée de vie du jeton JWT (rafraîchi
+ * silencieusement par ErrorInterceptor tant que l'utilisateur est actif). Ne surveille que pendant
+ * une session connectée : aucun effet sur l'écran de connexion ni sur la vitrine publique.
  */
 @Injectable({ providedIn: 'root' })
 export class InactiviteService {
   private abonnementActivite: Subscription | null = null;
+  private avertissementAffiche = false;
 
-  constructor(private authService: AuthService, private router: Router, private zone: NgZone) {
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private zone: NgZone,
+    private profilService: ProfilService
+  ) {
     this.authService.session$.subscribe((session) => {
       if (session) {
         this.demarrerSurveillance();
+        // Le réglage de l'établissement remplace le délai par défaut dès qu'il est connu.
+        this.profilService.charger().subscribe(() => {
+          if (this.authService.estConnecte) this.demarrerSurveillance();
+        });
       } else {
         this.arreterSurveillance();
       }
     });
+  }
+
+  /** Délai effectif en millisecondes. */
+  get delaiMs(): number {
+    const minutes = this.profilService.profil()?.delaiInactiviteMinutes ?? DELAI_INACTIVITE_DEFAUT_MINUTES;
+    return Math.max(1, minutes) * 60 * 1000;
   }
 
   private demarrerSurveillance(): void {
@@ -38,9 +58,43 @@ export class InactiviteService {
     this.zone.runOutsideAngular(() => {
       const activite$ = merge(...EVENEMENTS_ACTIVITE.map((evenement) => fromEvent(document, evenement)));
       this.abonnementActivite = merge(of(0), activite$)
-        .pipe(switchMap(() => timer(DELAI_INACTIVITE_MS)))
+        .pipe(
+          tap(() => this.fermerAvertissement()),
+          switchMap(() => this.compteARebours(this.delaiMs))
+        )
         .subscribe(() => this.zone.run(() => this.deconnecterPourInactivite()));
     });
+  }
+
+  /** Attend le délai, en affichant l'avertissement 60 s avant la fin (si le délai le permet). */
+  private compteARebours(delaiMs: number): Observable<number> {
+    if (delaiMs <= AVERTISSEMENT_AVANT_MS) {
+      return timer(delaiMs);
+    }
+    return timer(delaiMs - AVERTISSEMENT_AVANT_MS).pipe(
+      tap(() => this.zone.run(() => this.avertir())),
+      switchMap(() => timer(AVERTISSEMENT_AVANT_MS))
+    );
+  }
+
+  private avertir(): void {
+    this.avertissementAffiche = true;
+    Swal.fire({
+      icon: 'warning',
+      title: 'Vous allez être déconnecté',
+      text: 'Sans activité de votre part, vous serez déconnecté dans 60 secondes. Bougez la souris ou appuyez sur une touche pour rester connecté.',
+      timer: AVERTISSEMENT_AVANT_MS,
+      timerProgressBar: true,
+      showConfirmButton: true,
+      confirmButtonText: 'Rester connecté',
+    });
+  }
+
+  private fermerAvertissement(): void {
+    if (this.avertissementAffiche) {
+      this.avertissementAffiche = false;
+      this.zone.run(() => Swal.close());
+    }
   }
 
   private arreterSurveillance(): void {
@@ -50,12 +104,14 @@ export class InactiviteService {
 
   private deconnecterPourInactivite(): void {
     this.arreterSurveillance();
+    this.avertissementAffiche = false;
     if (!this.authService.estConnecte) return;
+    const minutes = Math.round(this.delaiMs / 60000);
     this.authService.logout();
     Swal.fire({
       icon: 'info',
       title: 'Déconnecté pour inactivité',
-      text: 'Vous avez été déconnecté après 15 minutes sans activité, pour protéger votre compte.',
+      text: `Vous avez été déconnecté après ${minutes} minute${minutes > 1 ? 's' : ''} sans activité, pour protéger votre compte.`,
     });
     this.router.navigate(['/authentication/signin']);
   }

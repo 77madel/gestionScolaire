@@ -1,0 +1,212 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Année {{ detail?.annee?.libelle }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/annees">Années académiques</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    } @else if (!detail) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    }
+
+    @if (detail; as d) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <div>
+            <h5 class="mb-1">{{ d.annee.libelle }} <span [class]="etats[d.annee.etat].badge">{{ etats[d.annee.etat].libelle }}</span>
+              @if (d.annee.courante) { <span class="badge-annee ms-1">Année courante</span> }</h5>
+            <div class="text-muted">Du {{ d.annee.dateDebut | date: 'dd/MM/yyyy' }} au {{ d.annee.dateFin | date: 'dd/MM/yyyy' }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'OUVERTE') {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="changer(d.annee, 'ouvrir')" [disabled]="d.annee.etat === 'PREPARATION' && d.manques.length"
+                      [title]="d.annee.etat === 'PREPARATION' && d.manques.length ? 'Voir les points signalés ci-dessous' : ''">
+                <i-feather name="unlock" class="icon-16"></i-feather> {{ d.annee.etat === 'CLOTUREE' ? "Rouvrir l'année" : "Ouvrir l'année" }}</button>
+            }
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat === 'OUVERTE') {
+              @if (!d.annee.courante) {
+                <button type="button" class="btn-pill btn-pill--contour" (click)="changer(d.annee, 'courante')">
+                  <i-feather name="star" class="icon-16"></i-feather> Année courante</button>
+              }
+              <button type="button" class="btn-pill btn-pill--contour" (click)="changer(d.annee, 'cloturer')">
+                <i-feather name="lock" class="icon-16"></i-feather> Clôturer</button>
+            }
+            @if (modifiable) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirSaisieAnnee(d.annee)">
+                <i-feather name="edit-2" class="icon-16"></i-feather> Modifier les dates</button>
+            }
+            @if (modifiable && d.annee.etat === 'PREPARATION' && !d.annee.courante) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(d.annee)">
+                <i-feather name="trash-2" class="icon-16"></i-feather> Supprimer</button>
+            }
+          </div>
+        </div>
+
+        @if (saisieAnnee; as a) {
+          <form #fa="ngForm" class="mt-2" (ngSubmit)="enregistrerAnnee()">
+            @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+            <div class="row">
+              <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Année *</label>
+                <input id="libelle" name="libelle" class="form-control" [(ngModel)]="a.libelle" required pattern="\d{4}-\d{4}"></div>
+              <div class="col-md-4 mb-3"><label class="form-label" for="dateDebut">Début *</label>
+                <input id="dateDebut" name="dateDebut" type="date" class="form-control" [attr.min]="bornes?.debut?.min" [attr.max]="bornes?.debut?.max" [disabled]="!bornes" [(ngModel)]="a.dateDebut" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label" for="dateFin">Fin *</label>
+                <input id="dateFin" name="dateFin" type="date" class="form-control" [attr.min]="bornes?.fin?.min" [attr.max]="bornes?.fin?.max" [disabled]="!bornes" [(ngModel)]="a.dateFin" required></div>
+            </div>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="fa.invalid || enregistrement">Enregistrer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+          </form>
+        }
+
+        @if (d.annee.etat !== 'CLOTUREE') {
+          @if (d.manques.length) {
+            <div class="alert alert-danger mt-3 mb-0"><strong>{{ d.annee.etat === 'OUVERTE' ? 'À corriger' : "À compléter avant l'ouverture" }}</strong>
+              <ul class="mb-0">@for (m of d.manques; track m) { <li>{{ m }}</li> }</ul></div>
+          }
+          @if (d.avertissements.length) {
+            <div class="alert alert-warning mt-3 mb-0"><strong>À prévoir</strong> (n'empêche pas l'ouverture)
+              <ul class="mb-0">@for (m of d.avertissements; track m) { <li>{{ m }}</li> }</ul></div>
+          }
+          @if (!d.manques.length && !d.avertissements.length) {
+            <div class="alert alert-success mt-3 mb-0">Tout est prêt : calendrier, maquettes et frais.</div>
+          }
+        }
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <h6 class="mb-0">Calendrier</h6>
+          @if (modifiable && formationsAuCalendrierCommun.length) {
+            <select #sf class="form-select w-auto" aria-label="Donner un calendrier propre à une formation" (change)="choisirFormation(sf)">
+              <option value="">Dates propres à une formation…</option>
+              @for (f of formationsAuCalendrierCommun; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+            </select>
+          }
+        </div>
+
+        @if (saisieCalendrier; as c) {
+          <form #fc="ngForm" class="mb-4" (ngSubmit)="enregistrerCalendrier()">
+            <h6>{{ c.titre }}</h6>
+            @if (erreurSaisie) { <div class="alert alert-danger">{{ erreurSaisie }}</div> }
+            <div class="row">
+              @for (s of [1, 2]; track s) {
+                <div class="col-lg-6">
+                  <p class="text-muted mb-2">Semestre {{ s }}</p>
+                  @for (p of c.periodes; track $index) {
+                    @if (p.semestre === s) {
+                      <div class="row align-items-end mb-2">
+                        <div class="col-sm-4">{{ periodes[p.type] }}{{ p.type === 'RATTRAPAGE' ? '' : ' *' }}</div>
+                        <div class="col-6 col-sm-4"><label class="form-label mb-0" [for]="'debut' + $index">Du</label>
+                          <input type="date" class="form-control" [id]="'debut' + $index" [name]="'debut' + $index" [min]="d.annee.dateDebut" [max]="d.annee.dateFin" [(ngModel)]="p.debut"></div>
+                        <div class="col-6 col-sm-4"><label class="form-label mb-0" [for]="'fin' + $index">Au</label>
+                          <input type="date" class="form-control" [id]="'fin' + $index" [name]="'fin' + $index" [min]="p.debut || d.annee.dateDebut" [max]="d.annee.dateFin" [(ngModel)]="p.fin"></div>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+            <button type="submit" class="btn btn-primary me-2 mt-2" [disabled]="fc.pristine || enregistrement">Enregistrer</button>
+            <button type="button" class="btn btn-outline-secondary mt-2" (click)="fermer()">Annuler</button>
+          </form>
+        }
+
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Calendrier</th><th>Semestre</th><th>Cours</th><th>Session normale</th><th>Rattrapage</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (c of d.calendriers; track c.formationId) {
+                @for (s of [1, 2]; track s) {
+                  <tr>
+                    <td>@if (s === 1) { <strong>{{ c.formationIntitule || 'Commun à toutes les formations' }}</strong> }</td>
+                    <td>{{ s }}</td>
+                    @for (t of $any(['COURS', 'SESSION_NORMALE', 'RATTRAPAGE']); track t) {
+                      <td>@if (periode(c, s, t); as p) { <span [class.text-danger]="p.debut < d.annee.dateDebut || p.fin > d.annee.dateFin">{{ p.debut | date: 'dd/MM/yy' }} au {{ p.fin | date: 'dd/MM/yy' }}</span> } @else { <span class="text-muted">à saisir</span> }</td>
+                    }
+                    <td class="text-end text-nowrap">
+                      @if (s === 1 && modifiable) {
+                        <button type="button" class="btn-icone" title="Modifier le calendrier" (click)="ouvrirCalendrier(c.formationId, c.formationIntitule || 'Calendrier commun')">
+                          <i-feather name="edit-2" class="icon-16"></i-feather></button>
+                        @if (c.formationId) {
+                          <button type="button" class="btn-icone btn-icone--rouge" title="Revenir au calendrier commun" (click)="retirerCalendrier(d.annee.id, c)">
+                            <i-feather name="trash-2" class="icon-16"></i-feather></button>
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      @if (scolarite.personnel) {
+        <div class="carte-arrondie">
+          <div class="carte-arrondie__entete flex-wrap">
+            <div class="d-flex flex-wrap align-items-center gap-2"><h6 class="mb-0">Frais d'inscription</h6>
+              @if (statuts.length > 1) {
+                <select class="form-select w-auto" [(ngModel)]="statut" (ngModelChange)="afficherTarifs()" aria-label="Statut de l'étudiant">
+                  @for (s of statuts; track s) { <option [value]="s">Statut {{ s }}</option> }
+                </select>
+              }</div>
+            @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'CLOTUREE' && autresAnnees.length) {
+              <div class="d-flex gap-2">
+                <select class="form-select w-auto" [(ngModel)]="anneeSource" aria-label="Année à reprendre">
+                  <option value="">Reprendre d'une autre année…</option>
+                  @for (a of autresAnnees; track a.id) { <option [value]="a.id">{{ a.libelle }}</option> }
+                </select>
+                <button type="button" class="btn-pill btn-pill--contour" [disabled]="!anneeSource" (click)="reconduire(d.annee)">Reprendre frais et groupes</button>
+              </div>
+            }
+          </div>
+          <p class="text-muted">Changer un montant ne touche pas les inscriptions déjà faites.@if (scolarite.estDirection) { D'autres statuts (étranger, professionnel…) s'ajoutent dans les <a routerLink="/universite/reglages-finances">réglages des finances</a>.}</p>
+          <div class="table-responsive">
+            <table class="table table-universite align-middle mb-0">
+              <thead><tr><th>Formation</th><th>Niveau</th><th>Montant de l'année</th><th>À verser avant validation</th><th class="text-end">Actions</th></tr></thead>
+              <tbody>
+                @for (l of lignesTarif; track l.formation.id + '-' + l.niveau) {
+                  @if (saisieTarif && saisieTarif.formationId === l.formation.id && saisieTarif.niveau === l.niveau) {
+                    <tr><td colspan="5">
+                      <form #ft="ngForm" class="d-flex flex-wrap align-items-end gap-3" (ngSubmit)="enregistrerTarif()">
+                        <strong class="align-self-center">{{ l.formation.intitule }}, année {{ l.niveau }}</strong>
+                        <div><label class="form-label mb-0" for="montant">Montant (FCFA) *</label>
+                          <input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="saisieTarif.montant" required min="0" step="1"></div>
+                        <div><label class="form-label mb-0" for="minimum">Minimum à verser (FCFA) *</label>
+                          <input id="minimum" name="minimum" type="number" class="form-control" [(ngModel)]="saisieTarif.minimum" required min="0" step="1"></div>
+                        <button type="submit" class="btn btn-primary" [disabled]="ft.invalid || enregistrement">Enregistrer</button>
+                        <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+                      </form>
+                      @if (erreurSaisie) { <div class="alert alert-danger mt-2 mb-0">{{ erreurSaisie }}</div> }
+                    </td></tr>
+                  } @else {
+                    <tr>
+                      <td>{{ l.formation.intitule }}</td>
+                      <td>Année {{ l.niveau }}</td>
+                      @if (l.tarif) {
+                        <td>{{ l.tarif.montant | number }} FCFA</td><td>{{ l.tarif.minimum | number }} FCFA</td>
+                      } @else {
+                        <td colspan="2" class="text-muted">à fixer</td>
+                      }
+                      <td class="text-end">
+                        @if (scolarite.peut('ANNEES_OUVRIR') && d.annee.etat !== 'CLOTUREE') {
+                          <button type="button" class="btn-icone" title="Fixer les frais" (click)="ouvrirTarif(l)">
+                            <i-feather name="edit-2" class="icon-16"></i-feather></button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                } @empty {
+                  <tr><td colspan="5" class="text-center text-muted py-4">Créez d'abord une <a routerLink="/universite/formations">formation</a>.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>

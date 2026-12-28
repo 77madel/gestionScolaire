@@ -43,8 +43,11 @@
             <label class="form-label">Établissement de destination *</label>
             <select class="form-select champ-arrondi" [(ngModel)]="etablissementDestinationId">
               <option value="" disabled>Choisir...</option>
-              <option *ngFor="let e of annuaire" [value]="e.id">{{ e.nom }}</option>
+              <option *ngFor="let e of destinations" [value]="e.id">{{ e.nom }}</option>
             </select>
+            <small class="text-muted" *ngIf="eleveSelectionne && !destinations.length">
+              Aucun établissement de la plateforme n'accueille le cycle de cet élève.
+            </small>
           </div>
           <div class="col-md-7 mb-2">
             <label class="form-label">Motif (facultatif)</label>

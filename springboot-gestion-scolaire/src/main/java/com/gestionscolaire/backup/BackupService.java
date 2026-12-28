@@ -1,5 +1,14 @@
 package com.gestionscolaire.backup;
 
+import java.util.UUID;
+import java.util.Optional;
+import java.util.ArrayList;
+import java.sql.Statement;
+import java.sql.SQLException;
+import java.sql.ResultSet;
+import java.sql.DriverManager;
+import java.sql.Connection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.gestionscolaire.dto.RestaurationResultDto;
 import com.gestionscolaire.dto.SauvegardeDto;
 import com.gestionscolaire.exception.RegleGestionException;
@@ -112,6 +121,19 @@ public class BackupService {
      * l'écran d'administration, et comme filet de sécurité automatique juste avant une restauration.
      */
     public SauvegardeDto creerSauvegarde() {
+        LocalDateTime debut = LocalDateTime.now();
+        try {
+            SauvegardeDto sauvegarde = sauvegarder();
+            boolean complete = sauvegarde.fichiersDisponibles() || !Files.exists(Paths.get(storageDir));
+            noter(ExecutionSauvegarde.Type.SAUVEGARDE, debut, true, complete ? "Base et fichiers sauvegardés." : "Base sauvegardée, sans les fichiers.");
+            return sauvegarde;
+        } catch (RuntimeException e) {
+            noter(ExecutionSauvegarde.Type.SAUVEGARDE, debut, false, String.valueOf(e.getMessage()));
+            throw e;
+        }
+    }
+
+    private SauvegardeDto sauvegarder() {
         String horodatage = genererHorodatage();
         Path dossier = Paths.get(backupDir);
         try {
@@ -310,7 +332,7 @@ public class BackupService {
         fermerPoolConnexions();
 
         try {
-            lancerPgRestore(dumpCible);
+            lancerPgRestore(dumpCible, dbName, "--clean", "--if-exists");
         } catch (RegleGestionException e) {
             planifierRedemarrageSiActive();
             return new RestaurationResultDto(false,
@@ -339,24 +361,95 @@ public class BackupService {
                 securite.horodatage(), restartAfterRestore);
     }
 
+    // --- Suivi et restauration de test ---
+
+    /** Dernière exécution de ce type, réussie ou non. */
+    public Optional<ExecutionSauvegarde> derniere(ExecutionSauvegarde.Type type) {
+        return new JdbcTemplate(dataSource).query("SELECT debut, fin, reussie, message FROM execution_sauvegarde WHERE type = ? ORDER BY debut DESC LIMIT 1",
+                (r, i) -> new ExecutionSauvegarde(type, r.getTimestamp(1).toLocalDateTime(), r.getTimestamp(2).toLocalDateTime(), r.getBoolean(3), r.getString(4)), type.name())
+                .stream().findFirst();
+    }
+
+    /** Un suivi impossible à écrire ne fait jamais échouer une sauvegarde. */
+    private void noter(ExecutionSauvegarde.Type type, LocalDateTime debut, boolean reussie, String message) {
+        try {
+            new JdbcTemplate(dataSource).update("INSERT INTO execution_sauvegarde (type, debut, fin, reussie, message) VALUES (?, ?, ?, ?, ?)",
+                    type.name(), debut, LocalDateTime.now(), reussie, message.substring(0, Math.min(message.length(), 500)));
+        } catch (RuntimeException e) {
+            log.warn("Résultat de la sauvegarde non enregistré", e);
+        }
+    }
+
+    /**
+     * Restaure la sauvegarde dans une base temporaire, la relit, puis supprime cette base : les données de
+     * l'application ne sont ni lues ni modifiées.
+     */
+    public ExecutionSauvegarde testerRestauration(String horodatage) {
+        Path dump = resoudreDansDossierSauvegardes(nomFichierDump(horodatage), NOM_DUMP_VALIDE);
+        LocalDateTime debut = LocalDateTime.now();
+        // Nom fabriqué ici : la seule base que cette méthode crée, et la seule qu'elle supprime.
+        String essai = "doniso_essai_" + UUID.randomUUID().toString().replace("-", "");
+        boolean creee = false;
+        boolean reussie = false;
+        String message;
+        try {
+            executerHorsTransaction("CREATE DATABASE " + essai);
+            creee = true;
+            lancerPgRestore(dump, essai, "--no-owner", "--no-privileges");
+            message = relire(essai);
+            reussie = true;
+        } catch (RegleGestionException e) {
+            message = e.getMessage();
+        } catch (SQLException e) {
+            log.error("Échec de la restauration de test de {}", horodatage, e);
+            message = creee ? "La base restaurée n'a pas pu être relue." : "La base temporaire n'a pas pu être créée : le compte de la base n'en a peut-être pas le droit.";
+        } finally {
+            if (creee) {
+                try {
+                    executerHorsTransaction("DROP DATABASE IF EXISTS " + essai);
+                } catch (SQLException e) {
+                    log.error("Base temporaire {} à supprimer à la main", essai, e);
+                }
+            }
+        }
+        noter(ExecutionSauvegarde.Type.TEST_RESTAURATION, debut, reussie, message);
+        return new ExecutionSauvegarde(ExecutionSauvegarde.Type.TEST_RESTAURATION, debut, LocalDateTime.now(), reussie, message);
+    }
+
+    private void executerHorsTransaction(String sql) throws SQLException {
+        try (Connection connexion = dataSource.getConnection(); Statement ordre = connexion.createStatement()) {
+            ordre.execute(sql);
+        }
+    }
+
+    private String relire(String base) throws SQLException {
+        String url;
+        try (Connection connexion = dataSource.getConnection()) {
+            url = connexion.getMetaData().getURL().replaceFirst("/" + Pattern.quote(dbName) + "(?=\\?|$)", "/" + base);
+        }
+        try (Connection connexion = DriverManager.getConnection(url, dbUser, dbPassword); Statement ordre = connexion.createStatement();
+             ResultSet r = ordre.executeQuery("SELECT current_database(), (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'), "
+                     + "(SELECT count(*) FROM etablissement), (SELECT count(*) FROM utilisateur)")) {
+            r.next();
+            if (!base.equals(r.getString(1)) || r.getLong(2) == 0) {
+                throw new RegleGestionException("La base restaurée est vide.");
+            }
+            return r.getLong(2) + " tables, " + r.getLong(3) + " établissement(s) et " + r.getLong(4) + " compte(s) relus.";
+        }
+    }
+
     private void fermerPoolConnexions() {
         if (dataSource instanceof HikariDataSource hikari && !hikari.isClosed()) {
             hikari.close();
         }
     }
 
-    private void lancerPgRestore(Path dump) {
+    private void lancerPgRestore(Path dump, String base, String... options) {
         try {
-            ProcessBuilder pb = new ProcessBuilder(
-                    pgRestorePath,
-                    "--host=" + dbHost,
-                    "--port=" + dbPort,
-                    "--username=" + dbUser,
-                    "--dbname=" + dbName,
-                    "--clean",
-                    "--if-exists",
-                    dump.toAbsolutePath().toString()
-            );
+            List<String> commande = new ArrayList<>(List.of(pgRestorePath, "--host=" + dbHost, "--port=" + dbPort, "--username=" + dbUser, "--dbname=" + base));
+            commande.addAll(List.of(options));
+            commande.add(dump.toAbsolutePath().toString());
+            ProcessBuilder pb = new ProcessBuilder(commande);
             pb.environment().put("PGPASSWORD", dbPassword);
             pb.redirectErrorStream(true);
 

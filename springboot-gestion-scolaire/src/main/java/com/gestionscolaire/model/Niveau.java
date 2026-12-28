@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.Cycle;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.UUID;
@@ -21,14 +22,19 @@ public class Niveau extends EntiteEtablissement {
     @Column(updatable = false, nullable = false)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, length = 50)
     private String libelle;
 
     /** Ordre de progression, utilisé pour déterminer le niveau supérieur lors du passage. */
     @Column(nullable = false)
     private Integer ordre;
 
-    /** Ex. Primaire, Collège, Lycée. */
-    @Column(length = 50)
-    private String cycle;
+    /**
+     * Cycle d'enseignement du niveau : détermine les règles de notation, de période et de fin
+     * d'année qui s'appliquent à ses classes. Doit appartenir au profil de l'établissement.
+     * (L'ancien texte libre est conservé en base dans niveau.cycle_libelle - cf. V56.)
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Cycle cycle;
 }

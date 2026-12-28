@@ -1,0 +1,122 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Sorties et suspensions</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/inscriptions">Inscriptions</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (scolarite.peut('DEPARTS_GERER')) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">Enregistrer un départ</h6>
+        <p class="text-muted">Une sortie est définitive ; une suspension est provisoire. Les inscriptions et les versements restent au dossier.</p>
+        <form #fm="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="chercher()">
+          <div><label class="form-label mb-0" for="matricule">Matricule de l'étudiant *</label>
+            <input id="matricule" name="matricule" class="form-control" [(ngModel)]="matricule" required maxlength="20"></div>
+          <button type="submit" class="btn btn-outline-primary" [disabled]="fm.invalid">Chercher</button>
+        </form>
+        @if (erreurRecherche) { <div class="alert alert-danger mt-3 mb-0">{{ erreurRecherche }}</div> }
+
+        @if (etudiant; as e) {
+          <p class="mt-3 mb-2"><strong>{{ e.prenom }} {{ e.nom }}</strong> <span [class]="situations[e.situation].badge">{{ situations[e.situation].libelle }}</span>
+            @if (e.formation) { <br>{{ e.formation }}, année {{ e.niveau }}, {{ e.annee }} }</p>
+          @if (e.situation !== 'PRESENT') {
+            <div class="alert alert-warning mb-0">Cet étudiant est déjà parti : son départ figure dans la liste ci-dessous.</div>
+          } @else if (!e.dateMin) {
+            <div class="alert alert-warning mb-0">Cet étudiant n'a aucune inscription : il n'y a rien à arrêter.</div>
+          }
+          @if (saisie; as s) {
+            <form #f="ngForm" (ngSubmit)="enregistrer(e)">
+              <div class="row">
+                <div class="col-md-3 mb-3"><label class="form-label" for="type">Départ *</label>
+                  <select id="type" name="type" class="form-select" [(ngModel)]="s.type" (ngModelChange)="changerType()" required>
+                    <option [ngValue]="null" disabled>Choisir</option>
+                    <option value="SORTIE">Sortie définitive</option>
+                    <option value="SUSPENSION">Suspension d'études</option>
+                  </select></div>
+                @if (s.type === 'SORTIE') {
+                  <div class="col-md-3 mb-3"><label class="form-label" for="motif">Motif *</label>
+                    <select id="motif" name="motif" class="form-select" [(ngModel)]="s.motif" required>
+                      <option [ngValue]="null" disabled>Choisir</option>
+                      @for (m of motifsPossibles; track m) { <option [value]="m">{{ motifs[m] }}</option> }
+                    </select></div>
+                }
+                <div class="col-md-3 mb-3"><label class="form-label" for="dateEffet">{{ s.type === 'SUSPENSION' ? 'À partir du' : 'Date de sortie' }} *</label>
+                  <input id="dateEffet" name="dateEffet" type="date" class="form-control" [min]="e.dateMin" [max]="jour" [(ngModel)]="s.dateEffet" required></div>
+                @if (s.type === 'SUSPENSION') {
+                  <div class="col-md-3 mb-3"><label class="form-label" for="retourPrevu">Retour prévu le *</label>
+                    <input id="retourPrevu" name="retourPrevu" type="date" class="form-control" [min]="retourMin" [max]="retourMax" [(ngModel)]="s.retourPrevu" required></div>
+                }
+                <div class="col-12 mb-3"><label class="form-label" for="decision">Document ou décision qui le justifie *</label>
+                  <input id="decision" name="decision" class="form-control" [(ngModel)]="s.decision" required maxlength="500" placeholder="Ex. lettre de l'étudiant du 3 mars"></div>
+              </div>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
+            </form>
+          }
+        }
+      </div>
+    }
+
+    @if (retour; as r) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">Réintégrer {{ r.depart.prenom }} {{ r.depart.nom }}</h6>
+        <p class="text-muted">Il faudra lui redonner une place dans les groupes{{ r.depart.type === 'SORTIE' ? ' et imprimer une nouvelle carte' : '' }}.</p>
+        <form #fr="ngForm" class="row align-items-end" (ngSubmit)="reintegrer()">
+          <div class="col-md-3 mb-3"><label class="form-label" for="dateRetour">Date de retour *</label>
+            <input id="dateRetour" name="dateRetour" type="date" class="form-control" [min]="r.depart.dateEffet" [max]="jour" [(ngModel)]="r.date" required></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="decisionRetour">Décision *</label>
+            <input id="decisionRetour" name="decisionRetour" class="form-control" [(ngModel)]="r.decision" required maxlength="500" placeholder="Ex. accord du recteur du 2 octobre"></div>
+          <div class="col-md-3 mb-3 text-nowrap"><button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || enregistrement">Réintégrer</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="retour = null">Annuler</button></div>
+        </form>
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+        <select class="form-select w-auto" [(ngModel)]="tous" aria-label="Départs affichés">
+          <option [ngValue]="false">Départs en cours</option>
+          <option [ngValue]="true">Tous, avec les retours</option>
+        </select>
+      </div>
+      @if (chargement && !departs.length) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Étudiant</th><th>Départ</th><th>Décision</th><th>Retour</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (d of lignes; track d.id) {
+                <tr>
+                  <td><strong>{{ d.nom }}</strong> {{ d.prenom }}<div class="text-muted">{{ d.matricule }}</div></td>
+                  <td>{{ d.motif ? motifs[d.motif] : 'Suspension' }}<div class="text-muted">Le {{ d.dateEffet | date: 'dd/MM/yyyy' }}</div></td>
+                  <td>{{ d.decision }}@if (d.saisiPar) { <div class="text-muted">Saisi par {{ d.saisiPar }}</div> }</td>
+                  <td>
+                    @if (d.dateRetour) { <span class="badge-statut badge-statut--vert">Réintégré le {{ d.dateRetour | date: 'dd/MM/yyyy' }}</span>
+                      <div class="text-muted">{{ d.retourDecision }}</div>
+                    } @else if (d.retourPrevu) {
+                      <span class="badge-statut" [class.badge-statut--rouge]="aDecider(d)" [class.badge-statut--orange]="!aDecider(d)">
+                        {{ aDecider(d) ? 'Retour à décider' : 'Suspendu' }}</span>
+                      <div class="text-muted">Prévu le {{ d.retourPrevu | date: 'dd/MM/yyyy' }}</div>
+                    } @else { <span class="badge-statut badge-statut--gris">Sorti</span> }
+                  </td>
+                  <td class="text-end">
+                    @if (scolarite.peut('DEPARTS_DECIDER') && !d.dateRetour) {
+                      <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRetour(d)">Réintégrer</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center text-muted py-4">{{ departs.length ? 'Aucun départ ne correspond.' : 'Aucun départ enregistré.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

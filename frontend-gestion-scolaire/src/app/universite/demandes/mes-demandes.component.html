@@ -1,0 +1,81 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Demandes et réclamations</h5></li></ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as m) {
+      @if (formulaire) {
+        <div class="carte-arrondie mb-3">
+          <div class="carte-arrondie__entete"><h6 class="mb-0">Nouvelle demande</h6>
+            <button type="button" class="btn-icone" title="Fermer" (click)="formulaire = false"><i-feather name="x" class="icon-16"></i-feather></button></div>
+          <form #f="ngForm" (ngSubmit)="deposer()">
+            <div class="row">
+              <div class="col-md-6 mb-3"><label class="form-label" for="type">Que demandes-tu ? *</label>
+                <select id="type" name="type" class="form-select" [(ngModel)]="saisie.type" (ngModelChange)="choisirSeulResultat()" required>
+                  <option [ngValue]="null" disabled>Choisir</option>
+                  @for (t of m.types; track t.id) { <option [ngValue]="t">{{ t.intitule }}</option> }
+                </select>
+                @if (saisie.type; as t) { <small class="text-muted">Réponse sous {{ t.delaiJours }} jour{{ t.delaiJours > 1 ? 's' : '' }} au plus.</small> }</div>
+              @if (saisie.type?.nature === 'CHANGEMENT_FILIERE') {
+                <div class="col-md-6 mb-3"><label class="form-label" for="formation">Formation voulue *</label>
+                  <select id="formation" name="formation" class="form-select" [(ngModel)]="saisie.formationId" required>
+                    <option [ngValue]="null" disabled>Choisir</option>
+                    @for (x of m.formations; track x.id) { <option [ngValue]="x.id">{{ x.intitule }}</option> }
+                  </select></div>
+              }
+              @if (saisie.type?.nature === 'TRANSFERT') {
+                <div class="col-md-6 mb-3"><label class="form-label" for="accueil">Établissement d'accueil *</label>
+                  <input id="accueil" name="accueil" class="form-control" [(ngModel)]="saisie.etablissementAccueil" required maxlength="150" placeholder="Nom et ville"></div>
+              }
+            </div>
+            @if (saisie.type?.nature === 'CONTESTATION') {
+              @if (resultatsOuverts.length) {
+                <div class="row">
+                  <div class="col-md-6 mb-3"><label class="form-label" for="resultat">Résultats *</label>
+                    <select id="resultat" name="resultat" class="form-select" [(ngModel)]="saisie.pvId" (ngModelChange)="saisie.ecId = null" required>
+                      <option [ngValue]="null" disabled>Choisir</option>
+                      @for (r of resultatsOuverts; track r.pvId) { <option [ngValue]="r.pvId">Semestre {{ r.semestre }}, {{ nomSession(r.session).toLowerCase() }}, {{ r.annee }}</option> }
+                    </select>
+                    @if (resultat; as r) { <small class="text-muted">Contestation possible jusqu'au {{ r.limite | date: 'dd/MM/yyyy' }}.</small> }</div>
+                  <div class="col-md-6 mb-3"><label class="form-label" for="note">Note contestée *</label>
+                    <select id="note" name="note" class="form-select" [(ngModel)]="saisie.ecId" required [disabled]="!resultat">
+                      <option [ngValue]="null" disabled>Choisir</option>
+                      @for (n of resultat?.notes ?? []; track n.ecId) { <option [ngValue]="n.ecId" [disabled]="n.contestee">{{ n.intitule }} : {{ n.moyenne === null ? 'sans note' : (n.moyenne | number: '1.2-2') }}{{ n.contestee ? ' (déjà contestée)' : '' }}</option> }
+                    </select></div>
+                </div>
+              } @else {
+                <div class="alert alert-info">@if (dernierFerme; as r) { Le délai pour contester les notes du semestre {{ r.semestre }} est passé depuis le {{ r.limite | date: 'dd/MM/yyyy' }}. } @else { Aucun résultat n'est encore publié. }</div>
+              }
+            }
+            @if (saisie.type && (saisie.type.nature !== 'CONTESTATION' || resultatsOuverts.length)) {
+              <div class="mb-3"><label class="form-label" for="message">{{ saisie.type.nature === 'SIMPLE' ? 'Précise ta demande' : 'Explique pourquoi' }} *</label>
+                <textarea id="message" name="message" rows="3" class="form-control" [(ngModel)]="saisie.message" required maxlength="2000"></textarea></div>
+              <div class="mb-3"><label class="form-label" for="fichier">{{ saisie.type.piece ?? 'Document à joindre' }} (PDF ou photo, 5 Mo au plus) {{ saisie.type.piece ? '*' : '' }}</label>
+                <input #champ id="fichier" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="saisie.fichier = champ.files?.[0] ?? null"></div>
+              <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !complete || envoi">Envoyer</button>
+            }
+          </form>
+        </div>
+      }
+      <div class="carte-arrondie">
+        <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Mes demandes</h6>
+          @if (!formulaire) { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrir()"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle demande</button> }</div>
+        <ul class="liste-taches">
+          @for (d of m.demandes; track d.id) {
+            <li class="align-items-start"><span><strong>{{ d.type }}</strong>&ngsp;<small class="text-muted">{{ d.numero }}, déposée le {{ d.deposeeLe | date: 'dd/MM/yyyy' }}</small>
+              @if (d.cible) { <br>{{ d.cible }} }
+              <br><small>{{ d.message }}</small>
+              @if (d.nomFichier) { &ngsp;<button type="button" class="btn btn-link p-0 align-baseline" (click)="service.telecharger(d, 'fichier', true)"><small>Voir le document joint</small></button> }
+              @if (estOuverte(d)) {
+                <br><small class="text-muted">Réponse prévue au plus tard le {{ d.echeance | date: 'dd/MM/yyyy' }}.
+                  @for (e of d.etapes; track e.service) { {{ $first ? '' : '→' }} {{ services[e.service] }}{{ e.faite ? ' ✓' : e.enCours ? ' (en ce moment)' : '' }} }</small>
+              }
+              @if (d.reponse) { <br><strong>Réponse :</strong> {{ d.reponse }} }
+              @if (d.nomReponse) { <br><button type="button" class="btn-pill btn-pill--contour mt-1" (click)="service.telecharger(d, 'reponse', true)"><i-feather name="download" class="icon-16"></i-feather> {{ d.nomReponse }}</button> }</span>
+              <span class="text-end text-nowrap"><span [class]="statuts[d.statut].badge">{{ statuts[d.statut].libelle }}</span>
+                @if (estOuverte(d)) { <br><button type="button" class="btn btn-link p-0 mt-1" (click)="retirer(d)">Retirer</button> }</span></li>
+          } @empty { <li class="text-muted">Aucune demande pour l'instant.</li> }
+        </ul>
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

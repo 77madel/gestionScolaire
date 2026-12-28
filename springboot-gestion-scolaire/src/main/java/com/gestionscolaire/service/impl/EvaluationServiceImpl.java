@@ -27,11 +27,13 @@ public class EvaluationServiceImpl implements EvaluationService {
     private final SecurityService securityService;
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journalAuditService;
+    private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
 
     @Override
     public Evaluation create(Evaluation evaluation) {
         verifierAffectation(evaluation);
         verifierDateDansPeriode(evaluation);
+        verifierBareme(evaluation);
         return evaluationRepository.save(evaluation);
     }
 
@@ -43,6 +45,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         verifierAffectation(existante);
         verifierAffectation(evaluation);
         verifierDateDansPeriode(evaluation);
+        verifierBareme(evaluation);
         evaluation.setId(id);
         // Une dérogation déjà accordée par la direction n'est jamais effacée par une modification
         // ordinaire de l'évaluation (seul accorderDerogation() la fait évoluer) - cf. NOT-05.
@@ -55,6 +58,11 @@ public class EvaluationServiceImpl implements EvaluationService {
                 evaluation.getEnseignant() != null ? evaluation.getEnseignant().getId() : null,
                 evaluation.getClasse() != null ? evaluation.getClasse().getId() : null,
                 evaluation.getMatiere() != null ? evaluation.getMatiere().getId() : null);
+    }
+
+    /** Le barème ne dépasse pas la note maximale du cycle de la classe (10 en 1er cycle du fondamental). */
+    private void verifierBareme(Evaluation evaluation) {
+        reglesCycleResolver.pour(evaluation.getClasse()).verifierBaremeEvaluation(evaluation.getBareme());
     }
 
     /** La date de l'évaluation doit tomber dans la période à laquelle elle est rattachée. */

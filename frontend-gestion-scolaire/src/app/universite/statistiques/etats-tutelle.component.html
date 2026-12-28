@@ -1,0 +1,59 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">États de la tutelle</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/statistiques">Statistiques</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="text-muted">Composez les tableaux d'effectifs que demande le ministère, puis sortez-les en PDF ou en Excel.</span>
+      @if (scolarite.peut('ETATS_TUTELLE_GERER') && !saisie) { <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="nouveau()">Nouvel état</button> }
+    </div>
+
+    @if (saisie; as s) {
+      <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+        <h6>{{ s.id ? "Modifier l'état" : 'Nouvel état' }}</h6>
+        <div class="row">
+          <div class="col-md-8 mb-2"><label class="form-label mb-0" for="titre">Titre *</label><input id="titre" name="titre" class="form-control" [(ngModel)]="s.titre" required pattern=".*\S.*" maxlength="150"></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="unite">Étudiants comptés</label>
+            <select id="unite" name="unite" class="form-select" [(ngModel)]="s.unite"><option [ngValue]="null">Toute l'université</option>@for (u of unites; track u.id) { <option [ngValue]="u.id">{{ u.intitule }}</option> }</select></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="lignes">Une ligne par *</label>
+            <select id="lignes" name="lignes" class="form-select" [(ngModel)]="s.lignes" required>@for (a of autres(s.sousLignes, s.colonnes); track a.code) { <option [ngValue]="a.code">{{ a.libelle }}</option> }</select></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="sousLignes">Puis par</label>
+            <select id="sousLignes" name="sousLignes" class="form-select" [(ngModel)]="s.sousLignes"><option [ngValue]="null">Rien d'autre</option>@for (a of autres(s.lignes, s.colonnes); track a.code) { <option [ngValue]="a.code">{{ a.libelle }}</option> }</select></div>
+          <div class="col-md-4 mb-2"><label class="form-label mb-0" for="colonnes">Une colonne par *</label>
+            <select id="colonnes" name="colonnes" class="form-select" [(ngModel)]="s.colonnes" required>@for (a of enColonnes; track a.code) { <option [ngValue]="a.code">{{ a.libelle }}</option> }</select></div>
+          <div class="col-12 mb-3"><label class="form-label mb-0" for="entete">En-tête du document</label>
+            <textarea id="entete" name="entete" class="form-control" style="min-height: 80px" [(ngModel)]="s.entete" maxlength="500" placeholder="Ministère, direction, référence du formulaire"></textarea></div>
+        </div>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+      </form>
+    }
+
+    <div class="carte-arrondie">
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>État</th><th>Lignes</th><th>Colonnes</th><th>Étudiants comptés</th><th></th></tr></thead>
+          <tbody>
+            @for (e of etats; track e.id) {
+              <tr>
+                <td><a [routerLink]="['/universite/statistiques/etats', e.id]">{{ e.titre }}</a></td>
+                <td>{{ libelle(e.lignes) }}@if (e.sousLignes) {, puis {{ libelle(e.sousLignes) }}}</td>
+                <td>{{ libelle(e.colonnes) }}</td>
+                <td>{{ unite(e.unite) }}</td>
+                <td class="text-end text-nowrap">
+                  @if (scolarite.peut('ETATS_TUTELLE_GERER')) {
+                    <button type="button" class="btn-pill btn-pill--contour me-2" (click)="modifier(e)">Modifier</button>
+                    <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(e)">Supprimer</button>
+                  }
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">@if (etats) { Aucun état pour le moment. } @else { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

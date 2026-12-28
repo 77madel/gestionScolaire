@@ -1,0 +1,48 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Réglages des stages et des mémoires</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/stages">Stages</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/memoires">Mémoires</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (reglage; as r) {
+      <form #f="ngForm" id="form-reglage" (ngSubmit)="enregistrer()">
+        <fieldset [disabled]="!scolarite.estDirection">
+          <div class="carte-arrondie mb-3">
+            <h6>Thèmes et encadrement</h6>
+            <div class="row">
+              <div class="col-md-6 mb-2"><label class="form-label mb-0" for="plafond">Étudiants par directeur et par an, au plus *</label>
+                <input id="plafond" name="plafond" type="number" class="form-control" [(ngModel)]="r.plafond" required min="1" max="100" step="1"></div>
+              <div class="col-md-6 mb-2"><label class="form-label mb-0" for="ressemblance">Signaler deux thèmes à partir de (% de mots communs) *</label>
+                <input id="ressemblance" name="ressemblance" type="number" class="form-control" [(ngModel)]="r.ressemblance" required min="30" max="100" step="1"></div>
+            </div>
+          </div>
+          <div class="carte-arrondie mb-3">
+            <h6>Conditions pour soutenir</h6>
+            <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" name="avisExige" [(ngModel)]="r.avisExige"> Avis favorable du directeur sur la dernière version</label>
+            <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" name="fraisExiges" [(ngModel)]="r.fraisExiges"> Aucun retard de paiement</label>
+            <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" name="creditsExiges" [(ngModel)]="r.creditsExiges"> Crédits des semestres précédents acquis</label>
+            <div class="row mt-2">
+              @if (r.creditsExiges) {
+                <div class="col-md-6 mb-2"><label class="form-label mb-0" for="manquants">Crédits qui peuvent encore manquer *</label>
+                  <input id="manquants" name="manquants" type="number" class="form-control" [(ngModel)]="r.creditsManquants" required min="0" max="60" step="1"></div>
+              }
+              <div class="col-md-6 mb-2"><label class="form-label mb-0" for="jury">Membres du jury, au moins *</label>
+                <input id="jury" name="jury" type="number" class="form-control" [(ngModel)]="r.juryMinimum" required min="1" max="7" step="1"></div>
+            </div>
+            <small class="text-muted">La direction peut autoriser une soutenance malgré une condition manquante, en donnant le motif.</small>
+          </div>
+          <div class="carte-arrondie mb-3">
+            <h6><label for="convention" class="mb-0">Texte de la convention de stage</label></h6>
+            <textarea id="convention" name="convention" class="form-control" style="height: 22rem" [(ngModel)]="r.convention" required maxlength="6000"></textarea>
+            <small class="text-muted">Mots remplacés pour chaque stage : {{ mots }}</small>
+          </div>
+        </fieldset>
+        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
+      </form>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

@@ -7,6 +7,7 @@ import com.gestionscolaire.model.enums.StatutAnneeScolaire;
 import com.gestionscolaire.repository.PeriodeRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.PeriodeServiceImpl;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /** La date limite de saisie des notes peut dépasser la fin de la période, pas l'année scolaire. */
+@Tag("etape-7")
 @ExtendWith(MockitoExtension.class)
 class PeriodeServiceImplTest {
 

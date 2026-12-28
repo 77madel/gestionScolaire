@@ -93,7 +93,7 @@ class DepenseServiceImplTest {
                 .thenReturn("depenses/genere.pdf");
         when(depenseRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        MockMultipartFile fichier = new MockMultipartFile("fichier", "facture.pdf", "application/pdf", "contenu".getBytes());
+        MockMultipartFile fichier = new MockMultipartFile("fichier", "facture.pdf", "application/pdf", "%PDF-1.4 contenu".getBytes());
 
         Depense resultat = depenseService.uploaderJustificatif(id, fichier);
 

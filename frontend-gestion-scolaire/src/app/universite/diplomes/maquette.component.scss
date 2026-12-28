@@ -1,0 +1,110 @@
+.feuille {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--ui-border);
+  overflow: hidden;
+  user-select: none;
+
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .fond-pale {
+    opacity: 0.35;
+  }
+}
+
+.zone {
+  position: absolute;
+  outline: 1px dashed rgba(60, 90, 200, 0.45);
+  cursor: move;
+  touch-action: none;
+
+  &--choisie {
+    outline: 2px solid #3c5ac8;
+    z-index: 2;
+  }
+
+  &--fixe {
+    cursor: pointer;
+  }
+}
+
+.texte {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &--une {
+    white-space: pre;
+  }
+}
+
+.qr {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-conic-gradient(#d5d9e2 0% 25%, #fff 0% 50%) 0 0 / 20% 20%;
+  color: #222;
+  font-size: 1.8cqw;
+  font-weight: 600;
+}
+
+.signature {
+  aspect-ratio: 2.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  font-size: 1.4cqw;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.poignee {
+  position: absolute;
+  top: calc(50% - 12px);
+  right: -8px;
+  width: 16px;
+  height: 24px;
+  border-radius: 4px;
+  background: #3c5ac8;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.milieu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid #d6336c;
+  z-index: 1;
+}
+
+.nombre {
+  width: 6rem;
+}
+
+.nom-fond {
+  overflow-wrap: anywhere;
+}
+
+.mot {
+  padding: 0.1rem 0.4rem;
+}
+
+.depot {
+  padding: 1rem;
+  border: 1px dashed var(--ui-border);
+  border-radius: 12px;
+}

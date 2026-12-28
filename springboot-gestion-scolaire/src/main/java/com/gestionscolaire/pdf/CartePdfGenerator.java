@@ -3,19 +3,26 @@ package com.gestionscolaire.pdf;
 import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.regles.ModeleCarte;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import javax.imageio.ImageIO;
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Génère le PDF de la carte scolaire en reproduisant fidèlement la carte telle
@@ -33,6 +40,9 @@ public final class CartePdfGenerator {
     private static final float HAUTEUR = LARGEUR / 1.45f;
     private static final float CQW = LARGEUR / 100f; // 1cqw = 1% de la largeur, comme dans le CSS (container-type: inline-size)
 
+    /** Au-delà de cette taille (octets), la photo est réduite avant d'entrer dans le PDF. */
+    private static final long PHOTO_LOURDE = 200 * 1024;
+
     private static final Color NAVY_DEFAUT = new Color(11, 37, 69);
     private static final Color GOLD_DEFAUT = new Color(201, 162, 39);
     private static final Color GRIS_PHOTO = new Color(217, 221, 229);
@@ -49,7 +59,22 @@ public final class CartePdfGenerator {
 
     public static byte[] generer(CarteEleve carte, Etablissement etablissement, String nomClasse, String libelleNiveau,
                                   String cheminPhotoAbsolu, String cheminLogoAbsolu) {
-        Eleve eleve = carte.getEleve();
+        return generer(carte, etablissement, nomClasse, libelleNiveau, cheminPhotoAbsolu, cheminLogoAbsolu,
+                ModeleCarte.SCOLAIRE_FONDAMENTAL);
+    }
+
+    /** Carte selon le modèle du cycle (étape 6) : seule la qualité du porteur change (élève, lycéen, étudiant). */
+    public static byte[] generer(CarteEleve carte, Etablissement etablissement, String nomClasse, String libelleNiveau,
+                                  String cheminPhotoAbsolu, String cheminLogoAbsolu, ModeleCarte modele) {
+        return genererLot(List.of(new Porteur(carte, nomClasse, libelleNiveau, cheminPhotoAbsolu)), etablissement, cheminLogoAbsolu, modele);
+    }
+
+    /** Ce qui change d'une carte à l'autre dans un même lot. */
+    public record Porteur(CarteEleve carte, String nomClasse, String libelleNiveau, String cheminPhotoAbsolu) {
+    }
+
+    /** Un seul document pour plusieurs porteurs : le recto puis le verso de chacun, prêts pour l'imprimante à cartes. */
+    public static byte[] genererLot(List<Porteur> porteurs, Etablissement etablissement, String cheminLogoAbsolu, ModeleCarte modele) {
         String nomEtablissement = etablissement != null && etablissement.getNom() != null
                 ? etablissement.getNom() : "ÉTABLISSEMENT SCOLAIRE";
 
@@ -61,25 +86,28 @@ public final class CartePdfGenerator {
                 ? etablissement.getCartePiedDePage() : "ASSIDUITÉ • RESPECT • DISCIPLINE • EXCELLENCE", 70);
         boolean afficherPhoto = etablissement == null || etablissement.isCarteAfficherPhoto();
         boolean afficherQrCode = etablissement == null || etablissement.isCarteAfficherQrCode();
-        String libelleAnnee = carte.getAnneeScolaire() != null ? carte.getAnneeScolaire().getLibelle() : "-";
 
         try (PDDocument document = new PDDocument()) {
-            PDPage recto = new PDPage(new PDRectangle(LARGEUR, HAUTEUR));
-            document.addPage(recto);
+            PDImageXObject logo = image(document, cheminLogoAbsolu);
+            for (Porteur porteur : porteurs) {
+                CarteEleve carte = porteur.carte();
+                String libelleAnnee = (modele != null ? modele.libelleAnnee() : "Année scolaire") + " "
+                        + (carte.getAnneeScolaire() != null ? carte.getAnneeScolaire().getLibelle() : "-");
+                PDPage recto = new PDPage(new PDRectangle(LARGEUR, HAUTEUR));
+                document.addPage(recto);
+                try (PDPageContentStream cs = new PDPageContentStream(document, recto)) {
+                    dessinerEntete(cs, nomEtablissement, titre, libelleAnnee, couleurPrimaire, couleurSecondaire, logo);
+                    dessinerVague(cs, couleurPrimaire, couleurSecondaire);
+                    dessinerCorps(document, cs, porteur, modele, couleurPrimaire, couleurSecondaire, afficherPhoto, afficherQrCode);
+                    dessinerPied(cs, carte.getEleve(), couleurPrimaire, couleurSecondaire);
+                    dessinerSlogan(cs, piedDePage, couleurPrimaire, couleurSecondaire);
+                }
 
-            try (PDPageContentStream cs = new PDPageContentStream(document, recto)) {
-                dessinerEntete(document, cs, nomEtablissement, titre, libelleAnnee, couleurPrimaire, couleurSecondaire, cheminLogoAbsolu);
-                dessinerVague(cs, couleurPrimaire, couleurSecondaire);
-                dessinerCorps(document, cs, eleve, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire,
-                        afficherPhoto, afficherQrCode, cheminPhotoAbsolu);
-                dessinerPied(cs, eleve, couleurPrimaire, couleurSecondaire);
-                dessinerSlogan(cs, piedDePage, couleurPrimaire, couleurSecondaire);
-            }
-
-            PDPage verso = new PDPage(new PDRectangle(LARGEUR, HAUTEUR));
-            document.addPage(verso);
-            try (PDPageContentStream cs = new PDPageContentStream(document, verso)) {
-                dessinerVerso(document, cs, etablissement, nomEtablissement, couleurPrimaire, couleurSecondaire, piedDePage, cheminLogoAbsolu);
+                PDPage verso = new PDPage(new PDRectangle(LARGEUR, HAUTEUR));
+                document.addPage(verso);
+                try (PDPageContentStream cs = new PDPageContentStream(document, verso)) {
+                    dessinerVerso(cs, etablissement, nomEtablissement, couleurPrimaire, couleurSecondaire, piedDePage, logo);
+                }
             }
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -88,6 +116,41 @@ public final class CartePdfGenerator {
         } catch (IOException e) {
             throw new UncheckedIOException("Erreur lors de la génération du PDF de la carte", e);
         }
+    }
+
+    /** Image du disque, ou null si elle est absente ou illisible : la carte sort alors sans elle. */
+    private static PDImageXObject image(PDDocument document, String cheminAbsolu) {
+        if (cheminAbsolu == null || cheminAbsolu.isBlank() || !new File(cheminAbsolu).exists()) {
+            return null;
+        }
+        try {
+            return PDImageXObject.createFromFile(cheminAbsolu, document);
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Photo du porteur. Une photo d'appareil est réduite à la taille utile, pour qu'un lot de cartes reste léger. */
+    private static PDImageXObject photo(PDDocument document, String cheminAbsolu) {
+        PDImageXObject photo = null;
+        try {
+            if (cheminAbsolu != null && new File(cheminAbsolu).length() > PHOTO_LOURDE) {
+                BufferedImage source = ImageIO.read(new File(cheminAbsolu));
+                if (source != null) {
+                    double echelle = Math.min(1, 700.0 / Math.min(source.getWidth(), source.getHeight()));
+                    BufferedImage reduite = new BufferedImage(Math.max(1, (int) (source.getWidth() * echelle)),
+                            Math.max(1, (int) (source.getHeight() * echelle)), BufferedImage.TYPE_INT_RGB);
+                    Graphics2D g = reduite.createGraphics();
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    g.drawImage(source, 0, 0, reduite.getWidth(), reduite.getHeight(), Color.WHITE, null);
+                    g.dispose();
+                    photo = JPEGFactory.createFromImage(document, reduite, 0.85f);
+                }
+            }
+        } catch (IOException e) {
+            // Réduction impossible : la photo est reprise telle quelle ci-dessous.
+        }
+        return photo != null ? photo : image(document, cheminAbsolu);
     }
 
     /** Parse une couleur hexadécimale (#RRGGBB) issue du paramétrage ; retombe sur la couleur par défaut si absente/invalide. */
@@ -102,9 +165,9 @@ public final class CartePdfGenerator {
 
     // ---------- .ce-entete : logo, nom établissement, titre, année scolaire, badge ----------
 
-    private static void dessinerEntete(PDDocument document, PDPageContentStream cs, String nomEtablissement, String titre,
+    private static void dessinerEntete(PDPageContentStream cs, String nomEtablissement, String titre,
                                         String libelleAnnee, Color couleurPrimaire, Color couleurSecondaire,
-                                        String cheminLogoAbsolu) throws IOException {
+                                        PDImageXObject logo) throws IOException {
         float yBas = HAUTEUR - HAUTEUR_ENTETE;
         remplir(cs, 0, yBas, LARGEUR, HAUTEUR_ENTETE, couleurPrimaire);
 
@@ -112,23 +175,14 @@ public final class CartePdfGenerator {
         float logoTaille = 11f * CQW;
         float xTexte = padH;
 
-        if (cheminLogoAbsolu != null && !cheminLogoAbsolu.isBlank()) {
-            File fichierLogo = new File(cheminLogoAbsolu);
-            if (fichierLogo.exists()) {
-                try {
-                    PDImageXObject logo = PDImageXObject.createFromFile(fichierLogo.getAbsolutePath(), document);
-                    float yLogo = yBas + (HAUTEUR_ENTETE - logoTaille) / 2;
-                    cs.drawImage(logo, padH, yLogo, logoTaille, logoTaille);
-                    xTexte = padH + logoTaille + 3f * CQW;
-                } catch (IOException ignored) {
-                    // Logo illisible : on se contente du texte, sans décaler.
-                }
-            }
+        if (logo != null) {
+            cs.drawImage(logo, padH, yBas + (HAUTEUR_ENTETE - logoTaille) / 2, logoTaille, logoTaille);
+            xTexte = padH + logoTaille + 3f * CQW;
         }
 
         texte(cs, PDType1Font.HELVETICA_BOLD, 13, Color.WHITE, xTexte, HAUTEUR - 15, tronquer(nomEtablissement, 24));
         texte(cs, PDType1Font.HELVETICA_OBLIQUE, 5.4f, couleurSecondaire, xTexte, HAUTEUR - 25, tronquer(titre, 42));
-        texte(cs, PDType1Font.HELVETICA_BOLD, 7, couleurSecondaire, xTexte, HAUTEUR - 35, "Année scolaire " + libelleAnnee);
+        texte(cs, PDType1Font.HELVETICA_BOLD, 7, couleurSecondaire, xTexte, HAUTEUR - 35, libelleAnnee);
 
         dessinerBadge(cs, "CARTE VALIDE", couleurSecondaire, yBas);
     }
@@ -159,9 +213,12 @@ public final class CartePdfGenerator {
 
     // ---------- .ce-corps : photo, identité (classe/niveau/naissance/validité), QR code ----------
 
-    private static void dessinerCorps(PDDocument document, PDPageContentStream cs, Eleve eleve, String nomClasse, String libelleNiveau,
-                                       CarteEleve carte, Color couleurPrimaire, Color couleurSecondaire,
-                                       boolean afficherPhoto, boolean afficherQrCode, String cheminPhotoAbsolu) throws IOException {
+    private static void dessinerCorps(PDDocument document, PDPageContentStream cs, Porteur porteur, ModeleCarte modele,
+                                       Color couleurPrimaire, Color couleurSecondaire,
+                                       boolean afficherPhoto, boolean afficherQrCode) throws IOException {
+        CarteEleve carte = porteur.carte();
+        Eleve eleve = carte.getEleve();
+        String qualite = modele != null ? modele.qualite() : "ÉLÈVE";
         float corpsHaut = HAUTEUR - HAUTEUR_ENTETE - HAUTEUR_VAGUE;
         float corpsBas = HAUTEUR_SLOGAN + HAUTEUR_PIED;
         float padH = 4f * CQW;
@@ -174,15 +231,15 @@ public final class CartePdfGenerator {
             float hauteurPhoto = 28f * CQW;
             float xPhoto = padH;
             float yPhoto = corpsBas + (HAUTEUR_CORPS - hauteurPhoto) / 2;
-            dessinerPhoto(document, cs, eleve, cheminPhotoAbsolu, couleurPrimaire, xPhoto, yPhoto, largeurPhoto, hauteurPhoto);
+            dessinerPhoto(document, cs, eleve, porteur.cheminPhotoAbsolu(), couleurPrimaire, xPhoto, yPhoto, largeurPhoto, hauteurPhoto);
             xInfos = xPhoto + largeurPhoto + gap;
         }
 
-        float largeurQr = afficherQrCode ? 15f * CQW : 0;
+        float largeurQr = afficherQrCode ? tailleQrCode(carte) : 0;
         float xQr = LARGEUR - padH - largeurQr;
         float largeurInfos = (afficherQrCode ? xQr - gap : LARGEUR - padH) - xInfos;
 
-        dessinerIdentite(cs, eleve, nomClasse, libelleNiveau, carte, couleurPrimaire, couleurSecondaire, xInfos, largeurInfos, corpsHaut);
+        dessinerIdentite(cs, eleve, qualite, porteur.nomClasse(), porteur.libelleNiveau(), carte, couleurPrimaire, couleurSecondaire, xInfos, largeurInfos, corpsHaut);
 
         if (afficherQrCode) {
             dessinerQrCode(document, cs, carte, couleurSecondaire, couleurPrimaire, xQr, largeurQr, corpsBas);
@@ -199,20 +256,18 @@ public final class CartePdfGenerator {
         cs.addRect(x, y, largeur, hauteur);
         cs.stroke();
 
-        boolean photoAffichee = false;
-        if (cheminPhotoAbsolu != null && !cheminPhotoAbsolu.isBlank()) {
-            File fichierPhoto = new File(cheminPhotoAbsolu);
-            if (fichierPhoto.exists()) {
-                try {
-                    PDImageXObject image = PDImageXObject.createFromFile(fichierPhoto.getAbsolutePath(), document);
-                    cs.drawImage(image, x + 2, y + 2, largeur - 4, hauteur - 4);
-                    photoAffichee = true;
-                } catch (IOException ignored) {
-                    // Photo illisible : on retombe sur le cadre vide ci-dessous.
-                }
-            }
-        }
-        if (!photoAffichee) {
+        PDImageXObject photo = photo(document, cheminPhotoAbsolu);
+        if (photo != null) {
+            // Comme à l'écran, la photo remplit le cadre sans être déformée : ce qui dépasse est coupé.
+            float echelle = Math.max((largeur - 4) / photo.getWidth(), (hauteur - 4) / photo.getHeight());
+            float l = photo.getWidth() * echelle;
+            float h = photo.getHeight() * echelle;
+            cs.saveGraphicsState();
+            cs.addRect(x + 2, y + 2, largeur - 4, hauteur - 4);
+            cs.clip();
+            cs.drawImage(photo, x + (largeur - l) / 2, y + (hauteur - h) / 2, l, h);
+            cs.restoreGraphicsState();
+        } else {
             String initiales = (chaine(eleve.getPrenom()).isEmpty() ? "" : chaine(eleve.getPrenom()).substring(0, 1))
                     + (chaine(eleve.getNom()).isEmpty() ? "" : chaine(eleve.getNom()).substring(0, 1));
             texteCentre(cs, PDType1Font.HELVETICA_BOLD, 16, couleurPrimaire, x + largeur / 2, y + hauteur / 2 - 5, initiales.toUpperCase());
@@ -223,15 +278,17 @@ public final class CartePdfGenerator {
         return valeur != null ? valeur : "";
     }
 
-    private static void dessinerIdentite(PDPageContentStream cs, Eleve eleve, String nomClasse, String libelleNiveau, CarteEleve carte,
+    private static void dessinerIdentite(PDPageContentStream cs, Eleve eleve, String qualite, String nomClasse, String libelleNiveau, CarteEleve carte,
                                           Color couleurPrimaire, Color couleurSecondaire, float x, float largeur, float corpsHaut) throws IOException {
         float y = corpsHaut - 7.68f - 11;
-        texte(cs, PDType1Font.HELVETICA_BOLD, 15, couleurPrimaire, x, y,
-                tronquer((eleve.getPrenom() + " " + eleve.getNom()).toUpperCase(), (int) (largeur / 5)));
+        // Un nom long est écrit plus petit, pour ne pas passer sous le QR code.
+        String nom = (eleve.getPrenom() + " " + eleve.getNom()).toUpperCase();
+        float tailleNom = Math.max(8, Math.min(15, 15 * largeur / largeurTexte(PDType1Font.HELVETICA_BOLD, 15, nom)));
+        texte(cs, PDType1Font.HELVETICA_BOLD, tailleNom, couleurPrimaire, x, y, ajuster(PDType1Font.HELVETICA_BOLD, tailleNom, nom, largeur));
 
         y -= 11;
-        String role = "ÉLÈVE — " + (nomClasse != null && !nomClasse.isBlank() ? nomClasse : "-");
-        texte(cs, PDType1Font.HELVETICA_BOLD, 8.5f, couleurSecondaire, x, y, tronquer(role, (int) (largeur / 4)));
+        String role = qualite + " — " + (nomClasse != null && !nomClasse.isBlank() ? nomClasse : "-");
+        texte(cs, PDType1Font.HELVETICA_BOLD, 8.5f, couleurSecondaire, x, y, ajuster(PDType1Font.HELVETICA_BOLD, 8.5f, role, largeur));
 
         y -= 10;
         cs.setStrokingColor(new Color(185, 190, 201));
@@ -241,7 +298,8 @@ public final class CartePdfGenerator {
         cs.stroke();
 
         y -= 12;
-        y = ligneInfo(cs, x, y, "NIVEAU", libelleNiveau != null && !libelleNiveau.isBlank() ? libelleNiveau : "-", couleurPrimaire);
+        y = ligneInfo(cs, x, y, "NIVEAU", ajuster(PDType1Font.HELVETICA, 8,
+                libelleNiveau != null && !libelleNiveau.isBlank() ? libelleNiveau : "-", largeur), couleurPrimaire);
         y = ligneInfo(cs, x, y, "NÉ(E) LE", eleve.getDateNaissance() != null ? eleve.getDateNaissance().format(DATE_FR) : "-", couleurPrimaire);
         ligneInfo(cs, x, y, "VALIDITÉ", carte.getDateValidite() != null ? carte.getDateValidite().format(DATE_FR) : "-", couleurPrimaire);
     }
@@ -250,6 +308,15 @@ public final class CartePdfGenerator {
         texte(cs, PDType1Font.HELVETICA_BOLD, 6.5f, couleur, x, y, label);
         texte(cs, PDType1Font.HELVETICA, 8, couleur, x, y - 9, valeur);
         return y - 20;
+    }
+
+    /** Un lien demande un QR code plus dense qu'un matricule : il est imprimé plus grand pour rester lisible par un téléphone. */
+    private static float tailleQrCode(CarteEleve carte) {
+        return (estLien(carte) ? 20f : 15f) * CQW;
+    }
+
+    private static boolean estLien(CarteEleve carte) {
+        return carte.getQrCodeValeur().startsWith("http");
     }
 
     private static void dessinerQrCode(PDDocument document, PDPageContentStream cs, CarteEleve carte, Color couleurSecondaire,
@@ -265,7 +332,8 @@ public final class CartePdfGenerator {
         cs.addRect(x, yImage, largeur, largeur);
         cs.stroke();
 
-        byte[] qrPng = QrCodeGenerator.genererPng(carte.getQrCodeValeur(), 220);
+        byte[] qrPng = estLien(carte) ? QrCodeGenerator.genererPng(carte.getQrCodeValeur(), 600, 1)
+                : QrCodeGenerator.genererPng(carte.getQrCodeValeur(), 220);
         PDImageXObject qrImage = PDImageXObject.createFromByteArray(document, qrPng, "qr-" + carte.getId());
         cs.drawImage(qrImage, x + 2, yImage + 2, largeur - 4, largeur - 4);
 
@@ -311,9 +379,9 @@ public final class CartePdfGenerator {
 
     // ---------- Verso : logo en grand + coordonnées de l'établissement ----------
 
-    private static void dessinerVerso(PDDocument document, PDPageContentStream cs, Etablissement etablissement,
+    private static void dessinerVerso(PDPageContentStream cs, Etablissement etablissement,
                                        String nomEtablissement, Color couleurPrimaire, Color couleurSecondaire,
-                                       String piedDePage, String cheminLogoAbsolu) throws IOException {
+                                       String piedDePage, PDImageXObject logo) throws IOException {
         cs.setStrokingColor(couleurPrimaire);
         cs.setLineWidth(1.5f);
         cs.addRect(1, 1, LARGEUR - 2, HAUTEUR - 2);
@@ -325,20 +393,9 @@ public final class CartePdfGenerator {
         float tailleLogo = 90;
         float yLogo = HAUTEUR - 24 - tailleLogo;
 
-        boolean logoAffiche = false;
-        if (cheminLogoAbsolu != null && !cheminLogoAbsolu.isBlank()) {
-            File fichierLogo = new File(cheminLogoAbsolu);
-            if (fichierLogo.exists()) {
-                try {
-                    PDImageXObject logo = PDImageXObject.createFromFile(fichierLogo.getAbsolutePath(), document);
-                    cs.drawImage(logo, centreX - tailleLogo / 2, yLogo, tailleLogo, tailleLogo);
-                    logoAffiche = true;
-                } catch (IOException ignored) {
-                    // Logo illisible : on retombe sur le nom de l'établissement en grand.
-                }
-            }
-        }
-        if (!logoAffiche) {
+        if (logo != null) {
+            cs.drawImage(logo, centreX - tailleLogo / 2, yLogo, tailleLogo, tailleLogo);
+        } else {
             texteCentre(cs, PDType1Font.HELVETICA_BOLD, 16, couleurPrimaire, centreX, yLogo + tailleLogo / 2, tronquer(nomEtablissement, 30));
         }
 
@@ -388,13 +445,25 @@ public final class CartePdfGenerator {
         cs.beginText();
         cs.setFont(police, taille);
         cs.newLineAtOffset(x, y);
-        cs.showText(contenu != null ? contenu : "");
+        cs.showText(TextePdf.imprimable(contenu));
         cs.endText();
     }
 
     private static void texteCentre(PDPageContentStream cs, PDType1Font police, float taille, Color couleur, float centreX, float y, String contenu) throws IOException {
-        float largeurTexte = police.getStringWidth(contenu) / 1000 * taille;
-        texte(cs, police, taille, couleur, centreX - largeurTexte / 2, y, contenu);
+        texte(cs, police, taille, couleur, centreX - largeurTexte(police, taille, contenu) / 2, y, contenu);
+    }
+
+    private static float largeurTexte(PDType1Font police, float taille, String contenu) throws IOException {
+        return police.getStringWidth(TextePdf.imprimable(contenu)) / 1000 * taille;
+    }
+
+    /** Coupe la fin d'un texte qui dépasse la largeur disponible. */
+    private static String ajuster(PDType1Font police, float taille, String contenu, float largeur) throws IOException {
+        String resultat = contenu;
+        for (int fin = contenu.length() - 1; fin > 0 && largeurTexte(police, taille, resultat) > largeur; fin--) {
+            resultat = contenu.substring(0, fin).stripTrailing() + "…";
+        }
+        return resultat;
     }
 
     private static String tronquer(String texte, int max) {

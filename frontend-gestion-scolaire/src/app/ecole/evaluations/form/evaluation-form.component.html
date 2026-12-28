@@ -83,8 +83,11 @@
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Barème *</label>
-              <input type="number" class="form-control" formControlName="bareme" min="1"
+              <input type="number" class="form-control" formControlName="bareme" min="1" [max]="baremeMax"
                      [class.is-invalid]="form.get('bareme')?.invalid && form.get('bareme')?.touched">
+              <div class="invalid-feedback d-block" *ngIf="form.get('bareme')?.errors?.['max']">
+                Dans ce cycle, une évaluation est notée sur {{ baremeMax }} au plus.
+              </div>
               <small class="text-muted">Pré-rempli selon le paramétrage niveau/matière (cf. NOT-02) si défini, modifiable au cas par cas.</small>
             </div>
           </div>

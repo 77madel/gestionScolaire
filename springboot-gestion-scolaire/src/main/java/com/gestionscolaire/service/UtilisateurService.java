@@ -26,8 +26,11 @@ public interface UtilisateurService {
      * jamais (cf. envoyerIdentifiants).
      */
     CompteGenere genererCompteSansEnvoi(Utilisateur utilisateur);
-    /** Envoie l'e-mail d'identifiants d'un compte déjà créé via genererCompteSansEnvoi(). */
-    void envoyerIdentifiants(Utilisateur utilisateur, String motDePasseClair);
+    /**
+     * Envoie l'identifiant et un lien d'activation (usage unique, 48 h) d'un compte déjà créé via
+     * genererCompteSansEnvoi() - jamais de mot de passe en clair (étape 7).
+     */
+    void envoyerIdentifiants(Utilisateur utilisateur);
     /**
      * Génère un identifiant de connexion unique à partir du nom/prénom (ex. "jdupont", "jdupont2"
      * si déjà pris) - évite de devoir en inventer et en vérifier l'unicité manuellement à chaque

@@ -11,7 +11,10 @@ import com.gestionscolaire.security.JwtAuthenticationEntryPoint;
 import com.gestionscolaire.security.JwtAuthenticationFilter;
 import com.gestionscolaire.security.JwtService;
 import com.gestionscolaire.security.SecurityConfig;
+import com.gestionscolaire.security.CleApplication;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +33,7 @@ import static org.mockito.Mockito.lenient;
  * voit ses deux repositories mockés ici.
  */
 @Import({
+        ControllerTestSupport.CleDeTest.class,
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
         JwtAuthenticationEntryPoint.class,
@@ -38,6 +42,15 @@ import static org.mockito.Mockito.lenient;
         JwtService.class
 })
 public abstract class ControllerTestSupport {
+
+    @TestConfiguration
+    static class CleDeTest {
+
+        @Bean
+        CleApplication cleApplication() {
+            return new CleApplication("Y2xlIGRlcyB0ZXN0cywgamFtYWlzIHV0aWxpc2VlIGFpbGxldXJzIHF1ZSBkYW5zIGNlIHByb2pldA==", null);
+        }
+    }
 
     @Autowired
     protected MockMvc mockMvc;

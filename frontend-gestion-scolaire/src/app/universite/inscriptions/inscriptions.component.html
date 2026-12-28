@@ -1,0 +1,117 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Inscriptions</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Étudiants</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <div class="d-flex flex-wrap gap-2 ms-auto">
+        @if (annee) {
+          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter()" title="Étudiants présents dont l'inscription est validée, selon la formation et le niveau choisis">
+            <i-feather name="download" class="icon-16"></i-feather> Liste nominative (Excel)</button>
+        }
+        @if (scolarite.peut('INSCRIPTIONS_GERER') && annee?.etat === 'OUVERTE') {
+          <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null; importOuvert = !importOuvert">
+            <i-feather name="upload" class="icon-16"></i-feather> Importer (Excel)</button>
+          <a class="btn-pill btn-pill--contour" routerLink="/universite/inscriptions/en-ligne">
+            <i-feather name="globe" class="icon-16"></i-feather> Réinscriptions en ligne</a>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirReinscription()">
+            <i-feather name="repeat" class="icon-16"></i-feather> Réinscrire un étudiant</button>
+          <a class="btn-pill btn-pill--plein" routerLink="/universite/admissions">
+            <i-feather name="user-plus" class="icon-16"></i-feather> Inscrire un admis</a>
+        }
+      </div>
+    </div>
+    @if (annee && annee.etat !== 'OUVERTE') {
+      <div class="alert alert-warning">L'année {{ annee.libelle }} n'est pas ouverte : aucune inscription n'est possible.
+        <a [routerLink]="['/universite/annees', annee.id]">Voir l'année</a></div>
+    }
+
+    @if (importOuvert && cibleImport) {
+      <app-import-classeur [cible]="cibleImport" (change)="charger()" (fermer)="importOuvert = false"></app-import-classeur>
+    }
+
+    @if (saisie; as r) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">Réinscrire un étudiant pour {{ annee?.libelle }}</h6>
+        <p class="text-muted">L'année d'études doit suivre sa dernière inscription : passage, redoublement ou équivalence.</p>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #f="ngForm" (ngSubmit)="reinscrire()">
+          <div class="row">
+            <div class="col-md-3 mb-3"><label class="form-label" for="matricule">Matricule *</label>
+              <input id="matricule" name="matricule" class="form-control" [(ngModel)]="r.matricule" required maxlength="20"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="formation">Formation *</label>
+              <select id="formation" name="formation" class="form-select" [(ngModel)]="r.formationId" required>
+                <option value="" disabled>Choisir</option>
+                @for (x of formations; track x.id) { @if (!x.archivee) { <option [value]="x.id">{{ x.intitule }}</option> } }
+              </select></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="niveau">Année d'études *</label>
+              <select id="niveau" name="niveau" class="form-select" [(ngModel)]="r.niveau" required>
+                @for (n of niveauxDe(r.formationId); track n) { <option [ngValue]="n">Année {{ n }}</option> }
+              </select></div>
+            <div class="col-md-9 mb-3"><label class="form-label" for="justification">Décision qui l'autorise *</label>
+              <input id="justification" name="justification" class="form-control" [(ngModel)]="r.justification" required maxlength="500" placeholder="Ex. PV du jury du 12 juillet"></div>
+            @if (scolarite.peut('INSCRIPTIONS_DEROGER')) {
+              <div class="col-md-3 mb-3 d-flex align-items-end"><div class="form-check">
+                <input id="equivalence" name="equivalence" type="checkbox" class="form-check-input" [(ngModel)]="r.equivalence">
+                <label class="form-check-label" for="equivalence">C'est une équivalence</label></div></div>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Réinscrire</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+        </form>
+      </div>
+    } @else if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="niveau = null; filtrer()" aria-label="Formation">
+          <option value="">Toutes les formations</option>
+          @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+        </select>
+        @if (formationId) {
+          <select class="form-select w-auto" [(ngModel)]="niveau" (ngModelChange)="filtrer()" aria-label="Année d'études">
+            <option [ngValue]="null">Toutes les années d'études</option>
+            @for (n of niveauxDe(formationId); track n) { <option [ngValue]="n">Année {{ n }}</option> }
+          </select>
+        }
+        <select class="form-select w-auto" [(ngModel)]="statut" (ngModelChange)="filtrer()" aria-label="État">
+          <option value="">Tous les états</option>
+          @for (s of codes; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
+        </select>
+      </div>
+      @if (chargement && !lignes.length) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Matricule</th><th>Étudiant</th><th>Formation</th><th>Type</th><th>Versé</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (i of lignes; track i.id) {
+                <tr [class.ligne-archivee]="i.statut === 'ANNULEE'">
+                  <td>{{ i.matricule }}</td>
+                  <td><strong>{{ i.nom }}</strong> {{ i.prenom }}</td>
+                  <td>{{ i.formationIntitule }}, année {{ i.niveau }}</td>
+                  <td>{{ types[i.type] }}</td>
+                  <td class="text-nowrap">{{ i.compte.verse | number }} / {{ i.compte.du | number }}@if (i.compte.retard) { <br><small class="text-danger">{{ i.compte.retard | number }} en retard</small> }</td>
+                  <td><span [class]="statuts[i.statut].badge">{{ statuts[i.statut].libelle }}</span>
+                    @if (i.situation !== 'PRESENT') { <span [class]="situations[i.situation].badge">{{ situations[i.situation].libelle }}</span> }</td>
+                  <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', i.id]">Ouvrir</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="text-center text-muted py-4">{{ recherche || formationId || statut ? 'Aucune inscription ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pages [page]="page" [total]="total" (aller)="aller($event)"></app-pages>
+      }
+    </div>
+  </div>
+</section>

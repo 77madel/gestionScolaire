@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { EtablissementService } from '@core';
+import { EtablissementService, LIBELLES_PROFIL, PROFILS } from '@core';
 import Swal from 'sweetalert2';
 
 /** Inscription d'un nouvel établissement et de son premier compte administrateur (SUPER_ADMIN). */
@@ -16,6 +16,8 @@ export class EtablissementFormComponent {
   form: UntypedFormGroup;
   enregistrement = false;
   erreur = '';
+  readonly profils = PROFILS;
+  readonly libellesProfil = LIBELLES_PROFIL;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -24,6 +26,8 @@ export class EtablissementFormComponent {
   ) {
     this.form = this.fb.group({
       nomEtablissement: ['', Validators.required],
+      // Choix obligatoire : il détermine les niveaux, règles de calcul et modules de l'établissement.
+      profil: [null, Validators.required],
       adminNom: ['', Validators.required],
       adminPrenom: ['', Validators.required],
       adminLogin: ['', Validators.required],
@@ -46,6 +50,7 @@ export class EtablissementFormComponent {
     this.etablissementService
       .creerAvecAdmin({
         etablissement: { nom: v.nomEtablissement },
+        profil: v.profil,
         premierAdmin: {
           nom: v.adminNom,
           prenom: v.adminPrenom,

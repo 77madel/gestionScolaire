@@ -6,7 +6,7 @@
         Chiffres clés
         <span class="vt-entete__compteur" *ngIf="!chargement">{{ chiffresCles.length }}</span>
       </h5>
-      <p class="vt-entete__aide">Les statistiques de la bande bleue, avec un compteur animé (ex. 1200+ étudiants, 94 % de réussite).</p>
+      <p class="vt-entete__aide">{{ profilService.exemples().chiffresClesAide }}</p>
     </div>
     <button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()" *ngIf="!formulaireOuvert">
       <i-feather name="plus" class="icon-16"></i-feather> Nouveau chiffre clé
@@ -23,7 +23,7 @@
     <div class="row g-3">
       <div class="col-md-5">
         <label class="form-label">Libellé *</label>
-        <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Étudiants"
+        <input type="text" class="form-control" formControlName="libelle" [placeholder]="profilService.exemples().chiffreCleLibelle"
                [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
       </div>
       <div class="col-6 col-md-2">

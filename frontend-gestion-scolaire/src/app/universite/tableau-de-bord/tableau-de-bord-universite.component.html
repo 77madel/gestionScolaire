@@ -1,0 +1,68 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ donnees?.universite || 'Tableau de bord' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Tableau de bord de l'université</li>
+    @if (donnees?.anneeAcademique) {
+      <li class="breadcrumb-item ms-auto"><span class="badge-annee">Année académique {{ donnees?.anneeAcademique }}</span></li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    } @else if (!donnees) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    } @else {
+      @if (droits.perimetre().length) { <p class="text-muted">Votre compte est limité à : <strong>{{ droits.perimetre().join(', ') }}</strong>.</p> }
+      <div class="row">
+        @for (carte of cartes; track carte.titre) {
+          <div class="col-xl-4 col-md-6 mb-3">
+            @if (ouvert(carte.lien)) {
+              <a class="kpi-carte text-decoration-none" [routerLink]="carte.lien"><ng-container [ngTemplateOutlet]="contenu"></ng-container></a>
+            } @else {
+              <div class="kpi-carte"><ng-container [ngTemplateOutlet]="contenu"></ng-container></div>
+            }
+            <ng-template #contenu>
+              <div class="kpi-carte__icone" [style.background]="carte.fond" [style.color]="carte.couleur">
+                <i-feather [name]="carte.icone" class="icon-22"></i-feather>
+              </div>
+              <div>
+                <div class="kpi-carte__valeur">{{ carte.valeur }}</div>
+                <div class="kpi-carte__titre">{{ carte.titre }}</div>
+              </div>
+            </ng-template>
+          </div>
+        }
+      </div>
+
+      <div class="row">
+        <div class="col-lg-7 mb-3">
+          <div class="carte-arrondie h-100">
+            <h6 class="mb-3">À faire</h6>
+            <ul class="liste-taches">
+              @for (t of taches; track $index) {
+                <li><span>@if (t.debut) { <strong>{{ t.debut }}</strong> } {{ t.texte }}</span>
+                  <a [routerLink]="t.lien" [queryParams]="t.filtre" class="btn-pill btn-pill--contour">{{ t.bouton }}</a></li>
+              } @empty { <li class="text-muted">Rien en attente.</li> }
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-lg-5 mb-3">
+          <div class="carte-arrondie h-100">
+            <h6 class="mb-3">Formations par diplôme</h6>
+            @for (d of donnees.formationsParDiplome; track d.diplome) {
+              <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1"><span>{{ diplomes[d.diplome] }}</span><strong>{{ d.nombre }}</strong></div>
+                <div class="progress" style="height: 8px"><div class="progress-bar" [style.width.%]="part(d.nombre)"></div></div>
+              </div>
+            } @empty {
+              <p class="text-muted mb-0">Aucune formation créée.</p>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>

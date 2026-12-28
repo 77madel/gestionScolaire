@@ -1,0 +1,39 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Mémoires et soutenances</h5></li>
+    @if (!enseignant) { <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        @if (!enseignant) { <app-choix-annee (annee)="charger($event.id)"></app-choix-annee> }
+        <select class="form-select w-auto" [(ngModel)]="statut" aria-label="Étape">
+          <option value="">Toutes les étapes</option>
+          @for (e of etapes; track e[0]) { <option [value]="e[0]">{{ e[1].libelle }}</option> }
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, thème ou directeur" aria-label="Rechercher">
+        @if (!enseignant) { <a routerLink="/universite/reglages-stages" class="btn-pill btn-pill--contour ms-auto"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a> }
+      </div>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Étudiant</th><th>Thème</th><th>Directeur</th><th>Étape</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (m of lignes; track m.id) {
+              <tr>
+                <td><strong>{{ m.etudiant }}</strong><br><small class="text-muted">{{ m.matricule }}, {{ m.formation }}@if (enseignant) {, {{ m.annee }}}</small></td>
+                <td style="min-width: 14rem">{{ m.theme }}<br><small class="text-muted">{{ genres[m.genre] }}</small></td>
+                <td>{{ m.directeur ?? '' }}</td>
+                <td><span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span>
+                  @if (m.soutenance; as s) { <br><small class="text-muted">{{ s.note !== null ? (s.note | number: '1.0-2') + ' / 20' : (s.debut | date: 'dd/MM/yyyy HH:mm') }}</small> }
+                  @if (m.transmisLe) { <br><small class="text-muted">À la bibliothèque</small> }</td>
+                <td class="text-end"><a [routerLink]="['/universite/memoires', m.id]" class="btn-pill btn-pill--contour">Ouvrir</a></td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ memoires ? 'Aucun mémoire.' : 'Chargement…' }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

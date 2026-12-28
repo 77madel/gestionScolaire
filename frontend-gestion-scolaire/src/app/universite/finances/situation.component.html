@@ -1,0 +1,71 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Paiements et impayés</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Finances</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><app-choix-annee (annee)="charger($event)"></app-choix-annee></div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+    @if (annee && donnees; as d) {
+      <div class="row">
+        @for (t of [
+          { titre: 'À payer', valeur: d.total.du, note: d.total.remises ? 'après bourses et remises' : '' },
+          { titre: 'Versé', valeur: d.total.verse, note: d.total.avance ? 'avances comprises' : '' },
+          { titre: 'Reste', valeur: d.total.reste, note: '' },
+          { titre: 'En retard', valeur: d.total.retard, note: '' }]; track t.titre) {
+          <div class="col-xl-3 col-6 mb-3"><div class="carte-arrondie h-100">
+            <div class="text-muted">{{ t.titre }}</div><div class="h5 mb-0 text-nowrap">{{ t.valeur | number }} FCFA</div><small class="text-muted">{{ t.note }}</small></div></div>
+        }
+      </div>
+
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <select class="form-select w-auto" [(ngModel)]="filtre" (ngModelChange)="filtrer()" aria-label="Affichage">
+            <option value="TOUS">Tous les étudiants</option><option value="RETARD">En retard</option><option value="RESTE">Pas encore soldés</option><option value="AVANCE">Avec une avance</option>
+          </select>
+          @if (formations.length > 1) {
+            <select class="form-select w-auto" [(ngModel)]="formation" (ngModelChange)="filtrer()" aria-label="Formation">
+              <option value="">Toutes les formations</option>
+              @for (f of formations; track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }
+            </select>
+          }
+          <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerSituation(annee, filtre === 'RETARD')">
+            <i-feather name="download" class="icon-16"></i-feather> {{ filtre === 'RETARD' ? 'Excel des impayés' : 'Excel' }}</button>
+          @if (choisies.length) {
+            <button *siDroit="'FRAIS_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="envoi || choisies.length > relancesMax" (click)="relancer()">
+              <i-feather name="send" class="icon-16"></i-feather> Relancer {{ choisies.length }}</button>
+            @if (choisies.length > relancesMax) { <small class="text-danger">{{ relancesMax }} au plus par envoi</small> }
+          }
+        </div>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr>
+              <th>@if (d.total.retard) { <input type="checkbox" class="form-check-input" [checked]="pageCochee" (change)="cocherTous()" aria-label="Choisir tous les retards de cette page"> }</th>
+              <th>Étudiant</th><th>Formation</th><th>À payer</th><th>Versé</th><th>Reste</th><th>Retard</th><th></th></tr></thead>
+            <tbody>
+              @for (l of lignes; track l.inscriptionId) {
+                <tr>
+                  <td>@if (relancable(l)) { <input type="checkbox" class="form-check-input" [checked]="coches.has(l.inscriptionId)" (change)="cocher(l.inscriptionId)" [attr.aria-label]="'Choisir ' + l.nom + ' ' + l.prenom"> }</td>
+                  <td>{{ l.nom }} {{ l.prenom }}<br><small class="text-muted">{{ l.matricule }}</small>
+                    @if (l.situation !== 'PRESENT') { <span [class]="situations[l.situation].badge">{{ situations[l.situation].libelle }}</span> }</td>
+                  <td>{{ l.formation }}, année {{ l.niveau }}</td>
+                  <td class="text-nowrap">{{ l.compte.du | number }}@if (l.compte.remises) { <br><small class="text-muted">remise {{ l.compte.remises | number }}</small> }</td>
+                  <td class="text-nowrap">{{ l.compte.verse | number }}@if (l.compte.avance) { <br><small class="text-muted">avance {{ l.compte.avance | number }}</small> }</td>
+                  <td class="text-nowrap">{{ l.compte.reste | number }}</td>
+                  <td>@if (l.compte.retard) { <strong class="text-danger text-nowrap">{{ l.compte.retard | number }}</strong><br><small class="text-muted">depuis le {{ l.retardDepuis | date: 'dd/MM/yyyy' }}</small> }
+                    @if (l.derniereRelance) { <br><small class="text-muted">relancé le {{ l.derniereRelance | date: 'dd/MM/yyyy' }}{{ l.relances > 1 ? ' (' + l.relances + ' fois)' : '' }}</small> }</td>
+                  <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', l.inscriptionId]">Ouvrir</a></td>
+                </tr>
+              } @empty { <tr><td colspan="8" class="text-center text-muted py-4">{{ recherche || formation || filtre !== 'TOUS' ? 'Aucun étudiant ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        <app-pages [page]="page" [total]="d.nombre" (aller)="aller($event)"></app-pages>
+      </div>
+    }
+  </div>
+</section>

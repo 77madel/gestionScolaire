@@ -1,5 +1,7 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
@@ -23,10 +25,12 @@ import java.util.UUID;
 public class JournalAuditServiceImpl implements JournalAuditService {
 
     private final JournalAuditRepository journalAuditRepository;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @Override
     public JournalAudit tracer(Utilisateur auteur, String action, String entiteConcernee, UUID idEntite,
                                 String ancienneValeur, String nouvelleValeur) {
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
         JournalAudit entree = JournalAudit.builder()
                 .utilisateur(auteur)
                 .action(action)
@@ -35,6 +39,7 @@ public class JournalAuditServiceImpl implements JournalAuditService {
                 .ancienneValeur(ancienneValeur)
                 .nouvelleValeur(nouvelleValeur)
                 .dateAction(LocalDateTime.now())
+                .adresse(extension == null ? null : extension.adresseAJournaliser(auteur))
                 .build();
         return journalAuditRepository.save(entree);
     }

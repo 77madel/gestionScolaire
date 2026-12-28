@@ -28,6 +28,7 @@
           <thead>
             <tr>
               <th>Établissement</th>
+              <th>Profil</th>
               <th>Statut</th>
               <th>Date de création</th>
               <th>Comptes</th>
@@ -37,6 +38,7 @@
           <tbody>
             <tr *ngFor="let etablissement of etablissements">
               <td>{{ etablissement.nom }}</td>
+              <td>{{ libellesProfil[etablissement.profil] }}</td>
               <td>
                 <span class="badge" [ngClass]="etablissement.statutActif ? 'bg-success' : 'bg-danger'">
                   {{ etablissement.statutActif ? 'Actif' : 'Désactivé' }}
@@ -46,7 +48,8 @@
               <td>{{ etablissement.nombreUtilisateurs }}</td>
               <td class="text-end">
                 <a class="btn-icone" title="Modifier"
-                   [routerLink]="['/plateforme/etablissements', etablissement.id]">
+                   [routerLink]="['/plateforme/etablissements', etablissement.id]"
+                   [queryParams]="{ profil: etablissement.profil }">
                   <i-feather name="edit-2" class="icon-16"></i-feather>
                 </a>
                 <button
@@ -70,7 +73,7 @@
               </td>
             </tr>
             <tr *ngIf="!etablissements.length">
-              <td colspan="5" class="text-center text-muted py-4">Aucun établissement créé.</td>
+              <td colspan="6" class="text-center text-muted py-4">Aucun établissement créé.</td>
             </tr>
           </tbody>
         </table>

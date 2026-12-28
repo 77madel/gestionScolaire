@@ -38,6 +38,11 @@ public class DecisionFinAnnee extends EntiteEtablissement {
     @Column(name = "type_decision", nullable = false, length = 20)
     private TypeDecision typeDecision;
 
+    /** Motif d'une sortie proposée : DIPLOME (admis au BAC), ORIENTE_LYCEE (admis au DEF sans lycée sur place). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motif_sortie", length = 20)
+    private com.gestionscolaire.model.enums.MotifSortie motifSortie;
+
     /** Niveau suggéré automatiquement par le système à partir du bulletin final. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "niveau_propose_id")

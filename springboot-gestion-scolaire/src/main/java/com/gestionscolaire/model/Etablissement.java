@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.ProfilEtablissement;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -24,6 +25,14 @@ public class Etablissement {
 
     @Column(nullable = false, length = 150)
     private String nom;
+
+    /**
+     * Profil choisi à la création (cycles que l'établissement peut ouvrir). Non modifiable dès
+     * qu'une inscription existe - cf. EtablissementService.changerProfil.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ProfilEtablissement profil;
 
     @Column(length = 255)
     private String logo;
@@ -139,6 +148,13 @@ public class Etablissement {
     @Column(name = "seuil_alerte_retards_non_justifies", nullable = false)
     @Builder.Default
     private Integer seuilAlerteRetardsNonJustifies = 3;
+
+    /** Minutes sans activité avant déconnexion automatique de l'interface (étape 7, plan profils). */
+    @Column(name = "delai_inactivite_minutes", nullable = false)
+    @Builder.Default
+    private Integer delaiInactiviteMinutes = DELAI_INACTIVITE_DEFAUT_MINUTES;
+
+    public static final int DELAI_INACTIVITE_DEFAUT_MINUTES = 15;
 
     /**
      * Deux périodes d'une même année scolaire peuvent-elles se chevaucher ? Refusé par défaut ;

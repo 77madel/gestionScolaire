@@ -1,0 +1,31 @@
+.btn-statut--gris.btn-statut--actif {
+  background: #546e7a;
+  border-color: #546e7a;
+  color: #fff;
+}
+
+.appel-ligne--a-remplir {
+  box-shadow: inset 3px 0 0 var(--ui-brand);
+  padding-left: 0.75rem;
+}
+
+/* Le bouton reste sous le pouce, même avec cent étudiants. */
+.appel-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-border);
+  padding: 0.75rem 0;
+}
+
+@media (max-width: 575px) {
+  .appel-ligne__statuts {
+    width: 100%;
+  }
+
+  .appel-ligne__statuts .btn-statut {
+    flex: 1;
+    padding: 0.55rem 0.25rem;
+  }
+}

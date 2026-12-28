@@ -1,0 +1,75 @@
+.exemple-regles {
+  background: var(--ui-surface-sunken);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.ligne-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--ui-border);
+
+  &__etudiant {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  &__saisie {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input {
+      width: 5.5rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    select {
+      width: 10.5rem;
+    }
+  }
+
+  &__etat {
+    flex: 0 0 8.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+.ligne-note__etat--large {
+  flex: 1 1 100%;
+}
+
+/* Le résumé reste visible pendant la saisie. */
+.resume-saisie {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-border);
+  padding: 0.75rem 0;
+}
+
+.moyennes td,
+.moyennes th {
+  white-space: nowrap;
+}
+
+@media (max-width: 575px) {
+  .ligne-note__etudiant,
+  .ligne-note__saisie {
+    flex: 1 1 100%;
+  }
+
+  .ligne-note__saisie select {
+    flex: 1;
+  }
+
+  .ligne-note__etat {
+    flex: 1 1 100%;
+  }
+}

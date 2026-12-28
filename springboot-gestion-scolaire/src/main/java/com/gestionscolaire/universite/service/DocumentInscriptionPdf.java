@@ -1,0 +1,99 @@
+package com.gestionscolaire.universite.service;
+
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.pdf.TextePdf;
+import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Certificat d'inscription (EF-INS-09), établi à partir des données enregistrées. */
+final class DocumentInscriptionPdf {
+
+    private static final float MARGE = 50f;
+    private static final float LARGEUR = PDRectangle.A4.getWidth();
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private DocumentInscriptionPdf() {
+    }
+
+    static byte[] certificat(Etablissement etablissement, InscriptionDto i) {
+        Map<String, String> lignes = new LinkedHashMap<>();
+        lignes.put("Étudiant(e)", i.prenom() + " " + i.nom());
+        lignes.put("Matricule", i.matricule());
+        lignes.put("Date de naissance", i.dateNaissance().format(DATE));
+        lignes.put("Formation", i.formationIntitule());
+        lignes.put("Niveau", "Année " + i.niveau());
+        lignes.put("Année académique", i.annee());
+        lignes.put("Inscription validée le", i.valideeLe().format(DATE));
+        return page(etablissement, "CERTIFICAT D'INSCRIPTION",
+                "L'université certifie que la personne ci-dessous est régulièrement inscrite.", lignes);
+    }
+
+    private static byte[] page(Etablissement etablissement, String titre, String introduction, Map<String, String> lignes) {
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(document, page)) {
+                float y = PDRectangle.A4.getHeight() - 60;
+                texte(cs, etablissement.getNom(), MARGE, y, PDType1Font.HELVETICA_BOLD, 14);
+                if (etablissement.getAdresse() != null) {
+                    y -= 16;
+                    texte(cs, etablissement.getAdresse(), MARGE, y, PDType1Font.HELVETICA, 10);
+                }
+                y -= 60;
+                float largeurTitre = PDType1Font.HELVETICA_BOLD.getStringWidth(titre) / 1000 * 18;
+                texte(cs, titre, (LARGEUR - largeurTitre) / 2, y, PDType1Font.HELVETICA_BOLD, 18);
+                y -= 45;
+                texte(cs, introduction, MARGE, y, PDType1Font.HELVETICA, 11);
+                y -= 35;
+                for (Map.Entry<String, String> ligne : lignes.entrySet()) {
+                    texte(cs, ligne.getKey(), MARGE, y, PDType1Font.HELVETICA_BOLD, 11);
+                    y = paragraphe(cs, ligne.getValue(), MARGE + 160, y) - 22;
+                }
+                y -= 30;
+                texte(cs, "Fait le " + LocalDate.now().format(DATE), MARGE, y, PDType1Font.HELVETICA, 11);
+                texte(cs, "Signature et cachet", LARGEUR - MARGE - 130, y, PDType1Font.HELVETICA, 11);
+            }
+            document.save(sortie);
+            return sortie.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Erreur lors de la génération du document", e);
+        }
+    }
+
+    /** Écrit une valeur en revenant à la ligne ; renvoie la hauteur de la dernière ligne écrite. */
+    private static float paragraphe(PDPageContentStream cs, String contenu, float x, float y) throws IOException {
+        StringBuilder ligne = new StringBuilder();
+        for (String mot : TextePdf.imprimable(contenu).split(" ")) {
+            String essai = ligne.isEmpty() ? mot : ligne + " " + mot;
+            if (!ligne.isEmpty() && PDType1Font.HELVETICA.getStringWidth(essai) / 1000 * 11 > LARGEUR - MARGE - x) {
+                texte(cs, ligne.toString(), x, y, PDType1Font.HELVETICA, 11);
+                y -= 15;
+                ligne = new StringBuilder(mot);
+            } else {
+                ligne = new StringBuilder(essai);
+            }
+        }
+        texte(cs, ligne.toString(), x, y, PDType1Font.HELVETICA, 11);
+        return y;
+    }
+
+    private static void texte(PDPageContentStream cs, String contenu, float x, float y, PDType1Font police, float taille) throws IOException {
+        cs.beginText();
+        cs.setFont(police, taille);
+        cs.newLineAtOffset(x, y);
+        cs.showText(TextePdf.imprimable(contenu));
+        cs.endText();
+    }
+}

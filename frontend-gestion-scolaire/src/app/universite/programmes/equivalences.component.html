@@ -1,0 +1,72 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (donnees; as d) {
+  @if (d.equivalences.length || d.creditsAnnonces || peutReconnaitre) {
+    <div class="carte-arrondie mb-3">
+      <div class="carte-arrondie__entete flex-wrap">
+        <h6 class="mb-0">UE reconnues</h6>
+        @if (peutReconnaitre && !saisie && d.possibles.length) {
+          <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(d)"><i-feather name="plus" class="icon-16"></i-feather> Enregistrer une équivalence</button>
+        }
+      </div>
+      @if (d.creditsAnnonces) {
+        <div class="alert" [class.alert-info]="d.credits === d.creditsAnnonces" [class.alert-warning]="d.credits !== d.creditsAnnonces">
+          L'admission a annoncé {{ d.creditsAnnonces }} crédits reconnus@if (d.decision) { ({{ d.decision }})}. {{ d.credits }} {{ d.credits > 1 ? 'sont enregistrés' : 'est enregistré' }} ici.</div>
+      } @else if (d.decision) { <p class="mb-2">Décision : {{ d.decision }}</p> }
+
+      @if (saisie; as s) {
+        <form #f="ngForm" class="mb-3" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-5 mb-3"><label class="form-label" for="eqOrigine">Études faites *</label>
+              <input id="eqOrigine" name="eqOrigine" class="form-control" [(ngModel)]="s.origine" required maxlength="200" pattern=".*\S.*" placeholder="Ex. Université de Ségou, Licence 1 d'informatique"></div>
+            <div class="col-md-4 mb-3"><label class="form-label" for="eqReference">Référence de la décision *</label>
+              <input id="eqReference" name="eqReference" class="form-control" [(ngModel)]="s.reference" required maxlength="200" pattern=".*\S.*" placeholder="Ex. Décision n° 12/2026"></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="eqDate">Date de la décision *</label>
+              <input id="eqDate" name="eqDate" type="date" class="form-control" [(ngModel)]="s.decideeLe" required [max]="jour"></div>
+            <div class="col-md-5 mb-3"><label class="form-label" for="eqFichier">Décision numérisée (PDF ou photo)</label>
+              <input #champ id="eqFichier" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="fichier = champ.files?.[0] ?? null"></div>
+            <div class="col-md-7 mb-3"><label class="form-label" for="eqCommentaire">Commentaire</label>
+              <input id="eqCommentaire" name="eqCommentaire" class="form-control" [(ngModel)]="s.commentaire" maxlength="500"></div>
+          </div>
+          <p class="text-muted font-13">Cochez les UE reconnues. La note sur 20 est facultative : sans elle, l'UE donne ses crédits mais ne compte pas dans la moyenne.</p>
+          @for (c of s.choix; track c.semestre) {
+            <div class="table-responsive mb-2">
+              <table class="table table-universite align-middle mb-0">
+                <thead><tr><th><button type="button" class="btn btn-link p-0" (click)="basculer(c)">Semestre {{ c.semestre }} : tout cocher ou décocher</button></th><th class="text-end">Crédits</th><th style="width: 8rem">Note sur 20</th></tr></thead>
+                <tbody>
+                  @for (l of c.ues; track l.ue.ueId) {
+                    <tr><td><label><input type="checkbox" class="form-check-input me-1" [name]="'eq-' + l.ue.code" [(ngModel)]="l.choisie"> {{ l.ue.code }} {{ l.ue.intitule }}</label></td>
+                      <td class="text-end">{{ l.ue.credits }}</td>
+                      <td>@if (l.choisie) { <input type="number" class="form-control" [name]="'note-' + l.ue.code" [(ngModel)]="l.moyenne" min="0" max="20" step="0.01" [attr.aria-label]="'Note de ' + l.ue.intitule"> }</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !credits(s.choix) || envoi">Reconnaître {{ credits(s.choix) }} crédits</button>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="saisie = null">Annuler</button>
+        </form>
+      }
+
+      @for (e of d.equivalences; track e.id) {
+        <div class="mb-2">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <p class="mb-1"><strong>{{ e.origine }}</strong>, {{ e.nature === 'JURY' ? 'procès-verbal ' : '' }}{{ e.reference }}, le {{ e.decideeLe | date: 'dd/MM/yyyy' }} : {{ e.credits }} crédits.
+              @if (e.nature === 'JURY') { <br><small class="text-muted">Il ne repasse pas ces UE. S'il veut en reprendre une, retirez-la.</small> }
+              @if (e.commentaire) { <br><small class="text-muted">{{ e.commentaire }}</small> }</p>
+            <span class="d-flex gap-2 align-self-start">
+              @if (e.nomFichier) { <button type="button" class="btn-icone" title="Télécharger la décision" (click)="service.telechargerDecision(inscriptionId, e)"><i-feather name="download" class="icon-16"></i-feather></button> }
+              @if (peutReconnaitre) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer toute la décision" [disabled]="envoi" (click)="retirer(e)"><i-feather name="trash-2" class="icon-16"></i-feather></button> }
+            </span>
+          </div>
+          <ul class="liste-taches">
+            @for (ue of e.ues; track ue.id) {
+              <li><span>{{ ue.code }} {{ ue.intitule }} <span class="text-muted">(semestre {{ ue.semestre }})</span></span>
+                <span class="d-flex align-items-center gap-2 text-nowrap">{{ ue.moyenne === null ? 'sans note' : (ue.moyenne | number: '1.2-2') + '/20' }}, {{ ue.credits }} crédits
+                  @if (peutReconnaitre && e.ues.length > 1) { <button type="button" class="btn-icone" [title]="'Retirer ' + ue.intitule" [disabled]="envoi" (click)="retirerUe(e, ue)"><i-feather name="x" class="icon-16"></i-feather></button> }</span></li>
+            }
+          </ul>
+        </div>
+      } @empty { @if (!saisie) { <p class="text-muted mb-0">Aucune UE reconnue : l'étudiant suit toutes celles de son année.</p> } }
+    </div>
+  }
+}

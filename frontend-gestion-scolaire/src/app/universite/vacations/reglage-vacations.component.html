@@ -1,0 +1,75 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Règles et prix des heures</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/vacations">Service et contrats</a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/etats-vacation">États de vacation</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie mb-3">
+      <h6>Prix de l'heure</h6>
+      <p class="text-muted">Une séance se paie au prix en vigueur ce jour-là. Pour une augmentation, ajoutez un nouveau prix avec sa date. Le prix d'un grade passe avant le prix commun.</p>
+      @if (scolarite.estDirection) {
+        <form #ft="ngForm" id="form-taux" class="row align-items-end mb-2" (ngSubmit)="ajouter()">
+          <div class="col-md-3 mb-2"><label class="form-label mb-0" for="grade">Grade</label><input id="grade" name="grade" class="form-control" [(ngModel)]="nouveau.grade" maxlength="100" placeholder="Tous les grades"></div>
+          <div class="col-md-2 mb-2"><label class="form-label mb-0" for="type">Type</label>
+            <select id="type" name="type" class="form-select" [(ngModel)]="nouveau.type"><option [ngValue]="null">Tous</option>@for (t of types; track t) { <option [ngValue]="t">{{ t }}</option> }</select></div>
+          <div class="col-md-3 mb-2"><label class="form-label mb-0" for="montant">Prix (FCFA) *</label><input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="nouveau.montant" required min="1" max="1000000" step="1"></div>
+          <div class="col-md-2 mb-2"><label class="form-label mb-0" for="depuis">À partir du *</label><input id="depuis" name="depuis" type="date" class="form-control" [(ngModel)]="nouveau.depuis" required></div>
+          <div class="col-md-2 mb-2"><button type="submit" class="btn btn-primary w-100" [disabled]="ft.invalid || envoi">Ajouter</button></div>
+        </form>
+      }
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Grade</th><th>Type</th><th>Prix de l'heure</th><th>À partir du</th><th></th></tr></thead>
+          <tbody>
+            @for (t of taux; track t.id) {
+              <tr><td>{{ t.grade ?? 'Tous les grades' }}</td><td>{{ t.type ?? 'CM, TD et TP' }}</td><td class="text-nowrap">{{ t.montant | number }} FCFA</td><td>{{ t.depuis | date: 'dd/MM/yyyy' }}</td>
+                <td class="text-end">@if (scolarite.estDirection) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(t)">Retirer</button> }</td></tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun prix : les heures ne peuvent pas encore être payées.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (reglage; as r) {
+      <form #f="ngForm" id="form-reglage" (ngSubmit)="enregistrer()">
+        <fieldset [disabled]="!scolarite.estDirection">
+          @for (s of r.statuts; track s.statut) {
+            <div class="carte-arrondie mb-3">
+              <h6>{{ statuts[s.statut] }}</h6>
+              <div class="row">
+                <div class="col-md-4 mb-2"><label class="form-label mb-0" [for]="'dues' + s.statut">Heures dues par an</label>
+                  <input [id]="'dues' + s.statut" [name]="'dues' + s.statut" type="number" class="form-control" [(ngModel)]="s.heuresDues" min="0" max="2000" step="1" placeholder="À fixer"></div>
+                <div class="col-md-4 mb-2"><label class="form-label mb-0" [for]="'max' + s.statut">Charge maximale par an</label>
+                  <input [id]="'max' + s.statut" [name]="'max' + s.statut" type="number" class="form-control" [(ngModel)]="s.heuresMax" min="1" max="2000" step="1" placeholder="Sans limite"></div>
+                <div class="col-md-4 mb-2"><label class="form-label mb-0" [for]="'retenue' + s.statut">Retenue sur le montant (%) *</label>
+                  <input [id]="'retenue' + s.statut" [name]="'retenue' + s.statut" type="number" class="form-control" [(ngModel)]="s.retenue" required min="0" max="99" step="0.01"></div>
+              </div>
+              <label class="d-block mb-2"><input type="checkbox" class="form-check-input me-1" [name]="'contrat' + s.statut" [(ngModel)]="s.contratExige"> Payer seulement les heures couvertes par un contrat</label>
+              <p class="mb-1">Pièces demandées</p>
+              <div class="d-flex flex-wrap gap-3">
+                @for (p of codesPiece; track p) {
+                  @if (p !== 'AUTRE') { <label class="mb-0"><input type="checkbox" class="form-check-input me-1" [checked]="s.pieces.includes(p)" (change)="basculer(s, p)"> {{ pieces[p] }}</label> }
+                }
+              </div>
+            </div>
+          }
+          <div class="carte-arrondie mb-3">
+            <h6>Calcul du service</h6>
+            <p class="text-muted">Ce que vaut une heure donnée dans le service de l'enseignant. À 150 %, deux heures de cours comptent pour trois. Le montant payé ne change pas.</p>
+            <div class="row">
+              <div class="col-md-3 mb-2"><label class="form-label mb-0" for="poidsCm">Une heure de CM (%) *</label><input id="poidsCm" name="poidsCm" type="number" class="form-control" [(ngModel)]="r.poidsCm" required min="1" max="300" step="1"></div>
+              <div class="col-md-3 mb-2"><label class="form-label mb-0" for="poidsTd">Une heure de TD (%) *</label><input id="poidsTd" name="poidsTd" type="number" class="form-control" [(ngModel)]="r.poidsTd" required min="1" max="300" step="1"></div>
+              <div class="col-md-3 mb-2"><label class="form-label mb-0" for="poidsTp">Une heure de TP (%) *</label><input id="poidsTp" name="poidsTp" type="number" class="form-control" [(ngModel)]="r.poidsTp" required min="1" max="300" step="1"></div>
+              <div class="col-md-3 mb-2"><label class="form-label mb-0" for="alerteJours">Alerte avant la fin d'un contrat (jours) *</label><input id="alerteJours" name="alerteJours" type="number" class="form-control" [(ngModel)]="r.alerteJours" required min="1" max="365" step="1"></div>
+            </div>
+          </div>
+        </fieldset>
+        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @else { <p class="text-muted">Seule la direction change ces règles.</p> }
+      </form>
+    }
+  </div>
+</section>

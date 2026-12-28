@@ -21,7 +21,7 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Nom de la classe *</label>
-              <input type="text" class="form-control" formControlName="nom" placeholder="Ex. L1-A"
+              <input type="text" class="form-control" formControlName="nom" [placeholder]="profilService.exemples().classe"
                      [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
             </div>
             <div class="col-md-6 mb-3">
@@ -52,7 +52,7 @@
                 </option>
               </select>
             </div>
-            <div class="col-md-4 mb-3">
+            <div class="col-md-4 mb-3" *ngIf="afficherFiliere">
               <label class="form-label">Filière</label>
               <select class="form-select" formControlName="filiereId">
                 <option value="">Aucune (niveau sans filière)</option>

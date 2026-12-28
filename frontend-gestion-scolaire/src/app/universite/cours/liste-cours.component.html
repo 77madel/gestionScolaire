@@ -1,0 +1,53 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ personnel ? 'Cours et cahiers de textes' : 'Mes cours' }}</h5></li>
+    @if (personnel) { <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (personnel) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+          @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+        </select>
+        <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+          @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+        </select>
+        @if (direction) { <a class="btn-pill btn-pill--contour ms-auto" routerLink="/universite/cours/reglage"><i-feather name="sliders" class="icon-16"></i-feather> Réglages</a> }
+      </div>
+    }
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    <div class="carte-arrondie">
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Cours</th><th>{{ enseignant ? 'Groupes' : 'Enseignant' }}</th><th>Documents</th>
+            @if (!etudiant) { <th>Cahier de textes</th> }<th>Devoirs</th><th></th></tr></thead>
+          <tbody>
+            @for (c of cours; track c.anneeId + c.ecId) {
+              <tr>
+                <td><strong>{{ c.intitule }}</strong><br><small class="text-muted">{{ c.code }}, semestre {{ c.semestre }}@if (enseignant) {, {{ c.formation }}, {{ c.annee }}}</small></td>
+                <td>{{ (enseignant ? c.groupes : c.enseignants).join(', ') || 'Aucun' }}</td>
+                <td>{{ c.supports || 'Aucun' }}</td>
+                @if (!etudiant) {
+                  <td>@if (c.seances) { <span [class]="'badge-statut badge-statut--' + (c.remplies >= c.seances ? 'vert' : 'orange')">{{ c.remplies }} séance{{ c.remplies > 1 ? 's' : '' }} sur {{ c.seances }}</span> }
+                    @else { <span class="text-muted">Pas encore de séance</span> }</td>
+                }
+                <td>{{ c.devoirs || 'Aucun' }}
+                  @if (c.aRemettre) { <br><span class="badge-statut badge-statut--orange">{{ c.aRemettre }} à remettre</span> }</td>
+                <td class="text-end"><a class="btn-pill btn-pill--plein" [routerLink]="lien(c)">Ouvrir</a></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-4">
+                @if (chargement) { <span class="spinner-border spinner-border-sm"></span> }
+                @else if (etudiant) { Aucun cours pour l'instant. Ils apparaissent quand ton inscription est validée. }
+                @else if (enseignant) { Aucun cours ne vous est confié pour l'instant. La scolarité le fait depuis Affectations. }
+                @else { Aucun cours pour ce choix. Il faut des étudiants inscrits, ou un enseignant affecté. }</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

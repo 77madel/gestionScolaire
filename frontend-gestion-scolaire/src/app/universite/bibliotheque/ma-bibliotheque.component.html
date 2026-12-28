@@ -1,0 +1,32 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Bibliothèque</h5></li></ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (fiche; as f) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap"><h6 class="mb-0">Mes livres</h6><small class="text-muted">{{ f.prets.length }} sur {{ f.quota }}</small></div>
+        @if (f.empechement) { <div class="alert alert-warning">{{ f.empechement }}</div> }
+        <ul class="liste-taches">
+          @for (p of f.prets; track p.id) {
+            <li class="flex-wrap"><span><strong>{{ p.titre }}</strong><br><span [class]="etat(p).badge">{{ etat(p).libelle }}</span>
+                @if (p.refusProlongation && !p.perduLe && !p.joursDeRetard) { <br><small class="text-muted">{{ p.refusProlongation }}</small> }</span>
+              @if (!p.refusProlongation) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="prolonger(p)"><i-feather name="refresh-cw" class="icon-16"></i-feather> Prolonger</button> }</li>
+          }
+          @for (r of f.reservations; track r.id) {
+            <li class="flex-wrap"><span><strong>{{ r.titre }}</strong><br><small class="text-muted">Réservé</small>&ngsp;<span [class]="etatReservation(r).badge">{{ etatReservation(r).libelle }}</span></span>
+              <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="envoi" (click)="annuler(r)">Annuler</button></li>
+          }
+          @if (!f.prets.length && !f.reservations.length) { <li class="text-muted">Tu n'as aucun livre en ce moment.</li> }
+        </ul>
+        @if (f.rendus.length) {
+          <details class="mt-2"><summary>Derniers livres rendus</summary>
+            <ul class="mb-0">@for (p of f.rendus; track p.id) { <li>{{ p.titre }}, rendu le {{ p.renduLe | date: 'dd/MM/yyyy' }}</li> }</ul></details>
+        }
+      </div>
+    }
+    <div class="carte-arrondie">
+      <h6>Catalogue</h6>
+      <app-liste-ouvrages [lecteur]="true" [dejaPris]="dejaPris" (reserver)="reserver($event)"></app-liste-ouvrages>
+    </div>
+  </div>
+</section>

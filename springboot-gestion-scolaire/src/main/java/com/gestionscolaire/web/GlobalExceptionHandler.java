@@ -11,8 +11,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * Convertit les exceptions métier en réponses HTTP cohérentes pour tous les contrôleurs.
  */
+@lombok.extern.slf4j.Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /** Module non activé par le profil : 404 sans détail, comme une route inexistante. */
+    @ExceptionHandler(com.gestionscolaire.exception.ModuleInactifException.class)
+    public ResponseEntity<ApiError> handleModuleInactif(com.gestionscolaire.exception.ModuleInactifException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(404, "Ressource introuvable", ex.getMessage()));
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
@@ -44,6 +52,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiError.of(403, "Accès refusé", "Vous n'êtes pas autorisé à accéder à cette ressource."));
+    }
+
+    /** 428 : l'écran de connexion demande alors le code de la double authentification. */
+    @ExceptionHandler(com.gestionscolaire.security.ConnexionIncompleteException.class)
+    public ResponseEntity<com.gestionscolaire.security.EtapeConnexion> handleConnexionIncomplete(com.gestionscolaire.security.ConnexionIncompleteException ex) {
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(ex.getEtape());
+    }
+
+    @ExceptionHandler(com.gestionscolaire.exception.LienExpireException.class)
+    public ResponseEntity<ApiError> handleLienExpire(com.gestionscolaire.exception.LienExpireException ex) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(ApiError.of(410, "Lien expiré ou déjà utilisé", ex.getMessage()));
     }
 
     @ExceptionHandler(RegleGestionException.class)
@@ -133,9 +153,23 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(400, "Validation échouée", message));
     }
 
+    /** Adresse inconnue, méthode non prévue, type de contenu refusé... : le code HTTP de Spring, pas un 500. */
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotAcceptableException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    public ResponseEntity<ApiError> handleRequeteInconnue(Exception ex) {
+        int statut = ((org.springframework.web.ErrorResponse) ex).getStatusCode().value();
+        return ResponseEntity.status(statut)
+                .body(ApiError.of(statut, "Requête refusée", "Cette adresse n'existe pas ou ne s'utilise pas ainsi."));
+    }
+
+    /** Le détail technique reste dans le journal du serveur : il renseignerait un attaquant (OWASP). */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneric(Exception ex) {
+        log.error("Erreur non prévue", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiError.of(500, "Erreur interne", ex.getMessage()));
+                .body(ApiError.of(500, "Erreur interne", "Une erreur est survenue. Réessayez dans un instant."));
     }
 }

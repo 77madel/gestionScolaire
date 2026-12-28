@@ -1,0 +1,112 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Réinscriptions en ligne</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/inscriptions">Inscriptions</a></li>
+  </ul>
+
+  <div class="section-body">
+    <div class="mb-3"><app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee></div>
+    @if (annee && annee.etat !== 'OUVERTE') {
+      <div class="alert alert-warning">L'année {{ annee.libelle }} n'est pas ouverte : aucune réinscription n'est possible.
+        <a [routerLink]="['/universite/annees', annee.id]">Voir l'année</a></div>
+    }
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (adresse) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-1">Adresse à donner aux étudiants</h6>
+        <p class="text-muted mb-2">Choisissez des étudiants, enregistrez la décision, puis remettez à chacun son code. Il confirme avec son matricule et ce code.</p>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a [href]="adresse" target="_blank" rel="noopener" class="text-break">{{ adresse }}</a>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="copier()">
+            <i-feather name="copy" class="icon-16"></i-feather> {{ copiee ? 'Copiée' : 'Copier' }}</button>
+        </div>
+      </div>
+    }
+
+    @if (choisis.size) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <h6 class="mb-0">{{ choisis.size }} étudiant(s) choisi(s)</h6>
+          @if (decidees.length) {
+            <button type="button" class="btn-pill btn-pill--plein" (click)="telechargerCodes()">
+              <i-feather name="download" class="icon-16"></i-feather> Codes d'accès (Excel) : {{ decidees.length }}</button>
+          }
+        </div>
+        <form #f="ngForm" class="row align-items-end" (ngSubmit)="autoriser()">
+          <div class="col-md-3 mb-3"><label class="form-label" for="passage">Décision *</label>
+            <select id="passage" name="passage" class="form-select" [(ngModel)]="saisie.passage" required>
+              <option [ngValue]="null" disabled>Choisir</option>
+              <option [ngValue]="true">Passage en année suivante</option>
+              <option [ngValue]="false">Redoublement</option>
+            </select></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="decision">Document qui l'autorise *</label>
+            <input id="decision" name="decision" class="form-control" [(ngModel)]="saisie.decision" required maxlength="500" placeholder="Ex. PV du jury du 12 juillet"></div>
+          <div class="col-md-3 mb-3"><label class="form-label" for="limite">À confirmer avant le *</label>
+            <input id="limite" name="limite" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="saisie.limite" required></div>
+          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="f.invalid || enregistrement">Enregistrer</button></div>
+        </form>
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="filtrer()" aria-label="Formation">
+          <option value="">Toutes les formations</option>
+          @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+        </select>
+        <select class="form-select w-auto" [(ngModel)]="etat" (ngModelChange)="filtrer()" aria-label="État">
+          <option value="">Tous les états</option>
+          @for (c of codesEtat; track c) { <option [value]="c">{{ etats[c].libelle }}</option> }
+        </select>
+      </div>
+      @if (chargement && !attendus.length) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr>
+              @if (modifiable) {
+                <th><input type="checkbox" class="case-ligne" [checked]="tousChoisis" (change)="basculerTous()" aria-label="Choisir tous les étudiants affichés"></th>
+              }
+              <th>Étudiant</th><th>L'an dernier</th><th>Décision</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (a of lignes; track a.eleveId + a.formationId) {
+                @let e = etatDe(a);
+                <tr>
+                  @if (modifiable) {
+                    <td><input type="checkbox" class="case-ligne" [checked]="choisis.has(a)" [disabled]="!selectionnable(a)" (change)="basculer(a)"
+                               [attr.aria-label]="'Choisir ' + a.prenom + ' ' + a.nom"></td>
+                  }
+                  <td><strong>{{ a.nom }}</strong> {{ a.prenom }}<div class="text-muted">{{ a.matricule }}</div></td>
+                  <td>{{ a.formationIntitule }}, année {{ a.dernierNiveau }} ({{ a.derniereAnnee }})
+                    @if (a.derniereAnneeDuCycle) { <div class="text-muted">Dernière année de la formation</div> }</td>
+                  <td>@if (a.reinscriptionId) {
+                    {{ a.niveau! > a.dernierNiveau ? 'Passage' : 'Redoublement' }} : année {{ a.niveau }}
+                    <div class="text-muted" [title]="a.decision">Avant le {{ a.limite | date: 'dd/MM/yyyy' }}</div> }</td>
+                  <td><span [class]="etats[e].badge">{{ etats[e].libelle }}</span></td>
+                  <td class="text-end text-nowrap">
+                    @if (a.inscriptionId) { <a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', a.inscriptionId]">Ouvrir</a> }
+                    @if (scolarite.peut('INSCRIPTIONS_GERER') && a.reinscriptionId && e !== 'A_DECIDER' && e !== 'INSCRIT') {
+                      <button type="button" class="btn-icone" title="Donner un code" (click)="nouveauCode(a)">
+                        <i-feather name="key" class="icon-16"></i-feather></button>
+                      @if (!a.confirmee) {
+                        <button type="button" class="btn-icone btn-icone--rouge" title="Retirer la décision" (click)="retirer(a)">
+                          <i-feather name="trash-2" class="icon-16"></i-feather></button>
+                      }
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="modifiable ? 6 : 5" class="text-center text-muted py-4">
+                  {{ attendus.length ? 'Aucun étudiant ne correspond.' : "Aucun étudiant n'a d'inscription validée dans une année précédente." }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,46 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <input class="form-control" style="max-width: 24rem" [(ngModel)]="texte" (ngModelChange)="chercher()" placeholder="Titre, auteur, sujet ou cote" aria-label="Rechercher dans le catalogue">
+  <select class="form-select w-auto" [(ngModel)]="genre" (ngModelChange)="chercher()" aria-label="Genre">
+    <option value="">Tout le catalogue</option>
+    @for (g of genres; track g[0]) { <option [value]="g[0]">{{ g[1] }}</option> }
+  </select>
+  @if (gestion) { <label class="d-block"><input type="checkbox" class="form-check-input me-1" [(ngModel)]="archives" (ngModelChange)="chercher()"> Ouvrages archivés</label> }
+  @if (catalogue; as c) { <span class="ms-auto text-muted">{{ c.total }} résultat{{ c.total > 1 ? 's' : '' }}</span> }
+</div>
+
+<div class="table-responsive">
+  <table class="table table-universite align-middle mb-0">
+    <thead><tr><th>Ouvrage</th><th>Cote</th><th>Disponibilité</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+      @for (o of catalogue?.ouvrages ?? []; track o.id) {
+        <tr>
+          <td><strong>{{ o.titre }}</strong><br><small class="text-muted">{{ o.auteurs }}{{ o.annee ? ', ' + o.annee : '' }}, {{ nomGenre[o.genre].toLowerCase() }}</small></td>
+          <td class="text-nowrap">{{ o.cote }}</td>
+          <td><span [class]="disponibilite(o).badge">{{ disponibilite(o).libelle }}</span>
+            @if (o.enAttente) { <br><small class="text-muted">{{ o.enAttente }} en attente</small> }</td>
+          <td><div class="actions-ligne">
+            @if (o.telechargeable) { <button type="button" class="btn-pill btn-pill--contour" (click)="service.fichier(o)"><i-feather name="download" class="icon-16"></i-feather> Télécharger</button> }
+            @if (o.lien) { <a class="btn-pill btn-pill--contour" [href]="o.lien" target="_blank" rel="noopener noreferrer"><i-feather name="external-link" class="icon-16"></i-feather> Lire en ligne</a> }
+            @if (lecteur && reservable(o) && !dejaPris.includes(o.id)) { <button type="button" class="btn-pill btn-pill--contour" (click)="reserver.emit(o)"><i-feather name="bookmark" class="icon-16"></i-feather> Réserver</button> }
+            @if (gestion) { <a class="btn-pill btn-pill--contour" [routerLink]="['/universite/bibliotheque', o.id]">Ouvrir</a> }
+            @else if (o.resume || o.sujets) { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvert = ouvert === o.id ? null : o.id">{{ ouvert === o.id ? 'Fermer' : 'Détails' }}</button> }
+          </div></td>
+        </tr>
+        @if (ouvert === o.id) {
+          <tr><td colspan="4">
+            @if (o.sujets) { <p class="mb-1"><strong>Sujets :</strong> {{ o.sujets }}</p> }
+            @if (o.resume) { <p class="mb-0" style="white-space: pre-line">{{ o.resume }}</p> }
+          </td></tr>
+        }
+      } @empty { <tr><td colspan="4" class="text-center text-muted py-4">{{ catalogue ? 'Aucun ouvrage trouvé.' : 'Chargement…' }}</td></tr> }
+    </tbody>
+  </table>
+</div>
+@if (pages > 1) {
+  <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+    <button type="button" class="btn-icone" title="Page précédente" [disabled]="page === 0" (click)="aller(-1)"><i-feather name="chevron-left" class="icon-16"></i-feather></button>
+    <span>Page {{ page + 1 }} sur {{ pages }}</span>
+    <button type="button" class="btn-icone" title="Page suivante" [disabled]="page + 1 >= pages" (click)="aller(1)"><i-feather name="chevron-right" class="icon-16"></i-feather></button>
+  </div>
+}

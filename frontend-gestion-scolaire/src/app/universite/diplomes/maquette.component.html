@@ -1,0 +1,77 @@
+<input #fichier type="file" class="d-none" accept="application/pdf,image/jpeg,image/png" aria-label="Fichier de la maquette" (change)="importer(fichier)">
+@if (maquette; as m) {
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <strong class="nom-fond">{{ m.fond?.nom }}</strong>
+    <span class="text-muted">{{ m.fond?.largeur }} × {{ m.fond?.hauteur }} mm</span>
+    @if (modifiable) {
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="fichier.click()">{{ envoi ? 'Envoi…' : 'Changer le fichier' }}</button>
+      <button type="button" class="btn-pill btn-pill--plein" [disabled]="m.zones.length >= 40" (click)="ajouter()">Ajouter un texte</button>
+    }
+  </div>
+  @if (modifiable) { <p class="text-muted mb-2">Faites glisser chaque texte à sa place. Tirez son bord droit pour l'élargir. Les flèches du clavier le déplacent d'un demi-millimètre.</p> }
+  <div class="row">
+    <div class="col-xl-8 mb-3">
+      <div #feuille class="feuille" [style.aspect-ratio]="(m.fond?.largeur ?? 210) + ' / ' + (m.fond?.hauteur ?? 297)" (pointerdown)="choisie = null">
+        @if (image) { <img [src]="image" alt="Maquette importée" [class.fond-pale]="!m.imprimerFond" draggable="false"> }
+        @else { <div class="text-center pt-5"><span class="spinner-border spinner-border-sm"></span></div> }
+        @if (auMilieu) { <div class="milieu"></div> }
+        @for (z of m.zones; track z) {
+          <div class="zone" role="button" tabindex="0" [class.zone--choisie]="choisie === z" [class.zone--fixe]="!modifiable" [attr.aria-label]="z.qr ? 'QR code' : z.signature ? 'Signature' : z.texte" [attr.aria-pressed]="choisie === z"
+            [style.left.%]="(z.x / m.fond!.largeur) * 100" [style.top.%]="(z.y / m.fond!.hauteur) * 100" [style.width.%]="(z.largeur / m.fond!.largeur) * 100"
+            (focus)="choisie = z" (keydown)="touche($event, z)" (pointerdown)="saisir($event, z, feuille)" (pointermove)="glisser($event)" (pointerup)="lacher()" (pointercancel)="lacher()">
+            @if (z.qr) { <div class="qr">QR code</div> }
+            @else if (z.signature) {
+              <div class="signature">@if (signatures[z.signature - 1]; as s) { <img [src]="s" alt="" draggable="false"> } @else { Signature }</div>
+            }
+            @else {
+              <div class="texte" [class.texte--une]="z.uneLigne" [style.font-family]="familles[z.police]" [style.font-size]="corps(z) + 'cqw'" [style.line-height]="corps(z) * 1.25 + 'cqw'"
+                [style.font-weight]="z.gras ? 700 : 400" [style.font-style]="z.italique ? 'italic' : 'normal'" [style.color]="z.couleur"
+                [style.text-align]="z.alignement === 'GAUCHE' ? 'left' : z.alignement === 'DROITE' ? 'right' : 'center'">{{ exemple(z.texte) || ' ' }}</div>
+            }
+            @if (modifiable && choisie === z) { <span class="poignee" (pointerdown)="saisir($event, z, feuille, true)" (pointermove)="glisser($event)" (pointerup)="lacher()" (pointercancel)="lacher()"></span> }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="col-xl-4 mb-3" (keydown.enter)="valider($event)">
+      @if (choisie; as z) {
+        <h6>{{ z.qr ? 'QR code' : z.signature ? 'Signature de ' + (z.signature === 1 ? modele.signataire : modele.secondSignataire) : 'Texte choisi' }}</h6>
+        @if (!z.qr && !z.signature) {
+          <textarea #texte class="form-control mb-2" rows="3" maxlength="1000" aria-label="Texte" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.texte"></textarea>
+          @if (modifiable) {
+            <div class="d-flex flex-wrap gap-1 mb-3">@for (mot of mots; track mot) { <button type="button" class="btn btn-sm btn-light mot" (click)="inserer(texte, mot)">{{ '{' + mot + '}' }}</button> }</div>
+          }
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <label>Police<select class="form-select" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.police"><option value="TIMES">Times</option><option value="HELVETICA">Arial</option><option value="COURIER">Courier</option></select></label>
+            <label>Taille<input type="number" class="form-control nombre" min="5" max="120" step="0.5" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.taille"></label>
+            <label>Couleur<input type="color" class="form-control form-control-color" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.couleur"></label>
+            <label>Alignement<select class="form-select" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.alignement"><option value="GAUCHE">À gauche</option><option value="CENTRE">Au centre</option><option value="DROITE">À droite</option></select></label>
+          </div>
+          <label class="d-block"><input type="checkbox" class="form-check-input me-1" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.gras"> Gras</label>
+          <label class="d-block"><input type="checkbox" class="form-check-input me-1" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.italique"> Italique</label>
+          <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" [ngModelOptions]="{ standalone: true }" [(ngModel)]="z.uneLigne"> Garder sur une ligne, en réduisant s'il le faut</label>
+        }
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <label>Gauche (mm)<input type="number" class="form-control nombre" step="0.5" [ngModelOptions]="{ standalone: true, updateOn: 'blur' }" [ngModel]="z.x" (ngModelChange)="placer(z, { x: $event })"></label>
+          <label>Haut (mm)<input type="number" class="form-control nombre" step="0.5" [ngModelOptions]="{ standalone: true, updateOn: 'blur' }" [ngModel]="z.y" (ngModelChange)="placer(z, { y: $event })"></label>
+          <label>{{ z.qr ? 'Côté' : 'Largeur' }} (mm)<input type="number" class="form-control nombre" step="0.5" [ngModelOptions]="{ standalone: true, updateOn: 'blur' }" [ngModel]="z.largeur" (ngModelChange)="placer(z, { largeur: $event })"></label>
+        </div>
+        @if (modifiable) {
+          <button type="button" class="btn-pill btn-pill--contour me-2" (click)="centrer(z)">Centrer sur la feuille</button>
+          @if (!z.qr && !z.signature) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(z)">Retirer ce texte</button> }
+        }
+      } @else {
+        <h6>Impression</h6>
+        <label><input type="checkbox" class="form-check-input me-1" [ngModelOptions]="{ standalone: true }" [(ngModel)]="m.imprimerFond"> Imprimer aussi le dessin</label>
+        <p class="text-muted">Décochez si vos feuilles sont déjà imprimées : DoniSo n'écrira que les textes.</p>
+        <p class="text-muted">Touchez un texte sur la feuille pour changer ses mots, sa police ou sa place. DoniSo n'imprime pas une ligne dont l'information manque.</p>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="depot mb-3">
+    <p class="mb-2">Vous avez déjà votre propre {{ modele.type === 'DIPLOME' ? 'diplôme' : 'attestation' }} ? Importez son dessin, sans les informations de l'étudiant, puis placez les textes dessus.</p>
+    <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="fichier.click()">{{ envoi ? 'Envoi…' : 'Importer notre maquette' }}</button>
+    <small class="text-muted d-block mt-2">Une page en PDF, JPEG ou PNG, 5 Mo au plus. Depuis Word, enregistrez-la en PDF.</small>
+  </div>
+}

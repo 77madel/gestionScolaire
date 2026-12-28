@@ -11,13 +11,24 @@
       <div class="card-body">
         <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+          <div class="row" *ngIf="!modeEdition && referentiel.length">
+            <div class="col-md-5 mb-3">
+              <label class="form-label" for="referentiel">Choisir dans le référentiel</label>
+              <select id="referentiel" class="form-select" #choix (change)="choisirReferentiel(choix.value)">
+                <option value="">Saisie libre</option>
+                <optgroup *ngFor="let groupe of referentiel" [label]="libellesCycle[groupe.cycle]">
+                  <option *ngFor="let n of groupe.niveaux" [value]="groupe.cycle + '|' + n.libelle">{{ n.libelle }}</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
           <div class="row">
-            <div class="col-md-6 mb-3">
+            <div class="col-md-5 mb-3">
               <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control" formControlName="libelle" placeholder="Ex. Première année"
+              <input type="text" class="form-control" formControlName="libelle" [placeholder]="exempleLibelle"
                      [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
             </div>
-            <div class="col-md-3 mb-3">
+            <div class="col-md-2 mb-3">
               <label class="form-label">Ordre *</label>
               <input type="number" class="form-control" formControlName="ordre" min="1"
                      [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
@@ -26,9 +37,16 @@
                 <span *ngIf="form.get('ordre')?.errors?.['min']">L'ordre doit être un nombre positif (1 ou plus).</span>
               </div>
             </div>
-            <div class="col-md-3 mb-3">
-              <label class="form-label">Cycle</label>
-              <input type="text" class="form-control" formControlName="cycle" placeholder="Ex. Supérieur">
+            <div class="col-md-5 mb-3">
+              <label class="form-label">Cycle *</label>
+              <select class="form-select" formControlName="cycle"
+                      [class.is-invalid]="form.get('cycle')?.invalid && form.get('cycle')?.touched">
+                <option [ngValue]="null" disabled>Choisir un cycle</option>
+                <option *ngFor="let c of cyclesAutorises" [ngValue]="c">{{ libellesCycle[c] }}</option>
+              </select>
+              <div class="invalid-feedback d-block" *ngIf="form.get('cycle')?.invalid && form.get('cycle')?.touched">
+                Le cycle est obligatoire.
+              </div>
             </div>
           </div>
           <div class="mt-3">

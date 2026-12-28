@@ -33,10 +33,13 @@ RUN apt-get update \
 
 RUN useradd --no-create-home --shell /usr/sbin/nologin appuser
 COPY --from=build /build/target/*.jar app.jar
+# Les fins de ligne Windows empêcheraient le script de démarrer.
+COPY demarrer.sh demarrer.sh
+RUN sed -i 's/\r$//' demarrer.sh && chmod 755 demarrer.sh
 RUN mkdir -p /app/backups /app/storage \
     && chown appuser:appuser app.jar /app/backups /app/storage
 USER appuser
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["/app/demarrer.sh"]

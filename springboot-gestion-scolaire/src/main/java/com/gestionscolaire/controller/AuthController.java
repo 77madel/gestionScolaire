@@ -1,16 +1,19 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.security.ConnexionIncompleteException;
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.dto.DemandeReinitialisationDto;
 import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.dto.LoginResponseDto;
 import com.gestionscolaire.dto.RefreshRequestDto;
 import com.gestionscolaire.dto.ReinitialisationMotDePasseDto;
 import com.gestionscolaire.exception.RegleGestionException;
-import com.gestionscolaire.model.RefreshToken;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.JwtService;
 import com.gestionscolaire.security.RefreshTokenService;
+import com.gestionscolaire.security.TentativeConnexionListener;
 import com.gestionscolaire.service.ReinitialisationMotDePasseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,11 +38,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthController {
 
+    private final TentativeConnexionListener tentativeConnexionListener;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UtilisateurRepository utilisateurRepository;
     private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
+    private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
     @PostMapping("/login")
     public LoginResponseDto login(@Valid @RequestBody LoginRequestDto dto) {
@@ -48,6 +53,13 @@ public class AuthController {
 
         Utilisateur utilisateur = utilisateurRepository.findByLogin(dto.login())
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable après authentification"));
+
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.avantOuverture(utilisateur, dto.code()).ifPresent(etape -> {
+                throw new ConnexionIncompleteException(etape);
+            });
+        }
 
         // Un seul appareil connecté à la fois : cette connexion ouvre une nouvelle session, ce qui
         // invalide aussitôt les jetons d'accès des autres appareils (cf. JwtAuthenticationFilter),
@@ -58,9 +70,14 @@ public class AuthController {
         refreshTokenService.revoquerTous(utilisateur);
 
         String accessToken = jwtService.genererToken(utilisateur);
-        RefreshToken refreshToken = refreshTokenService.creer(utilisateur);
+        String refreshToken = refreshTokenService.creer(utilisateur);
+        if (extension != null) {
+            extension.sessionOuverte(utilisateur);
+        }
 
-        return LoginResponseDto.bearer(accessToken, refreshToken.getToken(),
+        tentativeConnexionListener.tracerReussite(utilisateur);
+
+        return LoginResponseDto.bearer(accessToken, refreshToken,
                 utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
     }
 
@@ -76,10 +93,14 @@ public class AuthController {
         if (!Boolean.TRUE.equals(utilisateur.getStatutActif())) {
             throw new RegleGestionException("Votre compte a été désactivé.");
         }
-        RefreshToken nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
+        ExtensionSecurite extension = extensionSecurite.getIfAvailable();
+        if (extension != null) {
+            extension.avantProlongation(utilisateur);
+        }
+        String nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
         String accessToken = jwtService.genererToken(utilisateur);
 
-        return LoginResponseDto.bearer(accessToken, nouveauRefreshToken.getToken(),
+        return LoginResponseDto.bearer(accessToken, nouveauRefreshToken,
                 utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
     }
 

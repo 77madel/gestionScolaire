@@ -1,0 +1,49 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Mon avis sur les cours</h5></li></ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (cours && enquete) {
+      <form class="carte-arrondie" (ngSubmit)="envoyer()">
+        <h6>{{ cours.ecIntitule }}, {{ cours.enseignant }}</h6>
+        <p class="text-muted">Ton nom n'est pas gardé avec tes réponses. Une fois envoyées, elles ne se modifient plus.</p>
+        @for (q of enquete.questions; track $index; let i = $index) {
+          <fieldset class="border-top py-2">
+            <legend class="fs-6 mb-1">{{ i + 1 }}. {{ q }}</legend>
+            <div class="d-flex flex-wrap gap-3">
+              @for (r of reponses; track r; let n = $index) {
+                <label class="mb-0"><input type="radio" class="me-1" style="position: static; opacity: 1" [name]="'question' + i" [value]="n + 1" [(ngModel)]="notes[i]"> {{ r }}</label>
+              }
+            </div>
+          </fieldset>
+        }
+        @if (enquete.commentaires) {
+          <div class="border-top py-2">
+            <label class="form-label mb-0" for="commentaire">Commentaire (facultatif)</label>
+            <textarea id="commentaire" name="commentaire" class="form-control" style="min-height: 90px" maxlength="1000" [(ngModel)]="commentaire"></textarea>
+            <small class="text-muted">L'enseignant lira ce texte tel quel. N'écris rien qui permette de te reconnaître.</small>
+          </div>
+        }
+        <button type="submit" class="btn btn-primary me-2 mt-2" [disabled]="!complet || envoi">Envoyer</button>
+        <button type="button" class="btn btn-light mt-2" (click)="cours = null">Annuler</button>
+        @if (!complet) { <span class="text-muted ms-2">Réponds à toutes les questions.</span> }
+      </form>
+    } @else {
+      @for (e of enquetes; track e.id) {
+        <div class="carte-arrondie mb-3">
+          <h6>{{ e.titre }}</h6>
+          <p class="text-muted">Jusqu'au {{ e.fin | date: 'dd/MM/yyyy' }}. Tes réponses sont anonymes : personne ne voit qui a répondu quoi, et un résultat ne s'affiche qu'à la fin, à partir de {{ e.minimum }} réponses.</p>
+          @for (c of e.cours; track c.ecCode + c.enseignantId) {
+            <div class="d-flex flex-wrap align-items-center gap-2 border-top py-2">
+              <span>{{ c.ecIntitule }}<br><small class="text-muted">{{ c.enseignant }}</small></span>
+              @if (c.fait) { <span class="badge-statut badge-statut--vert ms-auto">Avis donné</span> }
+              @else { <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="choisir(e, c)">Donner mon avis</button> }
+            </div>
+          }
+        </div>
+      } @empty {
+        @if (enquetes) { <div class="carte-arrondie text-center text-muted py-4">Rien à remplir pour le moment. Tu recevras une notification à la prochaine enquête.</div> }
+        @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+      }
+    }
+  </div>
+</section>

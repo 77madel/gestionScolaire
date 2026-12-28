@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { EtablissementResumeDto, EtablissementService } from '@core';
+import { EtablissementResumeDto, EtablissementService, LIBELLES_PROFIL } from '@core';
 import Swal from 'sweetalert2';
 
 /** Écran plateforme (rôle SUPER_ADMIN) : inscription et pilotage de tous les établissements. */
@@ -17,6 +17,7 @@ export class EtablissementListComponent implements OnInit {
   etablissements: EtablissementResumeDto[] = [];
   chargement = true;
   erreur = '';
+  readonly libellesProfil = LIBELLES_PROFIL;
   actionEnCoursId: string | null = null;
 
   constructor(private etablissementService: EtablissementService) {}

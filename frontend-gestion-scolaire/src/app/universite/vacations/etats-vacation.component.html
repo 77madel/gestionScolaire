@@ -1,0 +1,47 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">États de vacation</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Finances</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <label class="mb-0" for="jusquAu">Heures jusqu'au</label>
+      <input id="jusquAu" type="date" class="form-control w-auto" [(ngModel)]="jusquAu" (ngModelChange)="calculer()" [max]="aujourdHui">
+      @if (annee && etats?.length) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="service.telechargerClasseur(annee.id, annee.libelle)">Exporter en Excel</button> }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    <div class="carte-arrondie mb-3">
+      <h6>Heures approuvées, pas encore payées</h6>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Enseignant</th><th>Heures à payer</th><th>Net à payer</th><th>Remarques</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (a of aPayer; track a.enseignantId) {
+              <tr>
+                <td><a [routerLink]="['/universite/vacations/enseignants', a.enseignantId]">{{ a.enseignant }}</a>@if (a.statut) { <br><small class="text-muted">{{ statuts[a.statut] }}</small> }</td>
+                <td class="text-nowrap">{{ heures(a) | number: '1.0-2' }} h</td>
+                <td class="text-nowrap">{{ a.net | number }} FCFA@if (a.retenue) { <br><small class="text-muted">Retenue de {{ a.tauxRetenue | number }} % : {{ a.retenue | number }}</small> }</td>
+                <td>
+                  @if (a.probleme) { <small class="text-danger">{{ a.probleme }}</small> }
+                  @if (a.blocages.length) { <button type="button" class="btn btn-link p-0 text-danger" (click)="ouvert = ouvert === a.enseignantId ? '' : a.enseignantId">{{ a.blocages.length }} séance(s) bloquée(s)</button> }
+                  @if (ouvert === a.enseignantId) { @for (b of a.blocages; track b.debut) { <small class="d-block">{{ b.debut | date: 'dd/MM/yyyy HH:mm' }}, {{ b.ecIntitule }} : {{ b.motif }}</small> } }
+                  @if (!a.probleme && !a.blocages.length && !a.brut) { <small class="text-muted">Ces heures entrent dans son service dû.</small> }
+                </td>
+                <td class="text-end">@if (a.brut) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="etablir(a)">Établir l'état</button> }</td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">@if (aPayer) { Aucune heure à payer. Une heure arrive ici après son <a routerLink="/universite/heures">approbation</a>. } @else { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="carte-arrondie">
+      <h6>États établis</h6>
+      @if (etats) { <app-liste-etats [etats]="etats" [avecNom]="true"></app-liste-etats> }
+    </div>
+  </div>
+</section>

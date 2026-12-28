@@ -1,0 +1,73 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Messages envoyés</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Messages</li>
+  </ul>
+  <div class="section-body">
+    @if (resume; as r) {
+      @if (!r.emailConfigure) { <div class="alert alert-warning">L'envoi de courriels n'est pas configuré sur le serveur : les courriels restent en échec.</div> }
+      @if (!r.smsConfigure) { <div class="alert alert-warning">L'envoi de SMS n'est pas configuré sur le serveur : il faut un abonnement chez un fournisseur de SMS.</div> }
+      <p>SMS envoyés ce mois-ci : <strong>{{ r.smsEnvoyes }}</strong>@if (r.smsPlafond !== null) { sur {{ r.smsPlafond }}}@if (r.smsEnAttente) {, {{ r.smsEnAttente }} en attente}.</p>
+    }
+    <form class="carte-arrondie mb-3" (ngSubmit)="actualiser(0)">
+      <div class="row g-3 align-items-end">
+        <div class="col-6 col-lg-3"><label class="form-label" for="statut">État</label>
+          <select id="statut" name="statut" class="form-select" [(ngModel)]="filtre.statut" (ngModelChange)="actualiser(0)">
+            <option value="">Tous</option>@for (s of codesStatuts; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
+          </select></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="canal">Envoi par</label>
+          <select id="canal" name="canal" class="form-select" [(ngModel)]="filtre.canal" (ngModelChange)="actualiser(0)">
+            <option value="">Tous</option><option value="EMAIL">Courriel</option><option value="SMS">SMS</option>
+          </select></div>
+        <div class="col-md-6 col-lg-3"><label class="form-label" for="type">Sujet</label>
+          <select id="type" name="type" class="form-select" [(ngModel)]="filtre.type" (ngModelChange)="actualiser(0)">
+            <option value="">Tous</option>@for (t of codesTypes; track t) { <option [value]="t">{{ types[t] }}</option> }
+          </select></div>
+        <div class="col-md-6 col-lg-3"><label class="form-label" for="recherche">Personne ou adresse</label>
+          <input id="recherche" name="recherche" class="form-control" [(ngModel)]="filtre.recherche" maxlength="100"></div>
+        <div class="col-lg-1"><button type="submit" class="btn btn-primary w-100 px-1">Chercher</button></div>
+      </div>
+      @if (filtre.annonce) { <p class="mb-0 mt-3">Messages d'une seule annonce. <button type="button" class="btn btn-link p-0 align-baseline" (click)="filtre.annonce = ''; actualiser(0)">Voir tous les messages</button></p> }
+    </form>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (messages; as liste) {
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span>{{ liste.total }} message(s)</span>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn-pill btn-pill--contour" (click)="actualiser()">Actualiser</button>
+            @if (nonRemis.length) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="envoi" (click)="renvoyer(nonRemis)">Renvoyer les {{ nonRemis.length }} non remis affichés</button> }
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Date</th><th>À</th><th>Message</th><th>État</th><th></th></tr></thead>
+            <tbody>
+              @for (m of liste.lignes; track m.id) {
+                <tr>
+                  <td class="text-nowrap">{{ m.creeLe | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ m.creeLe | date: 'HH:mm' }}</small></td>
+                  <td>{{ m.destinataire }}<br><small class="text-muted text-break">{{ m.adresse || (m.canal === 'SMS' ? 'Pas de téléphone' : 'Pas de courriel') }}</small></td>
+                  <td><small class="text-muted">{{ canaux[m.canal] }}, {{ types[m.type].toLowerCase() }}</small><br>
+                    <button type="button" class="btn btn-link p-0 text-start" [attr.aria-expanded]="ouvert === m.id" (click)="ouvert = ouvert === m.id ? '' : m.id">{{ m.objet || (m.contenu.length > 60 ? m.contenu.slice(0, 60) + '…' : m.contenu) }}</button>
+                    @if (ouvert === m.id) { <div class="mt-2 text-break" style="white-space: pre-line; max-width: 520px">{{ m.contenu }}</div> }</td>
+                  <td><span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span>
+                    @if (m.envoyeLe) { <br><small class="text-muted">{{ m.envoyeLe | date: 'dd/MM/yyyy HH:mm' }}</small> }
+                    @if (m.erreur) { <div class="small mt-1" style="max-width: 260px">{{ m.erreur }}</div> }</td>
+                  <td class="text-end">@if (renvoyable(m)) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="envoi" (click)="renvoyer([m])">Renvoyer</button> }</td>
+                </tr>
+              } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun message.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (liste.pages > 1) {
+          <div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="page === 0" (click)="actualiser(page - 1)">Plus récents</button>
+            <span>Page {{ page + 1 }} sur {{ liste.pages }}</span>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="page + 1 >= liste.pages" (click)="actualiser(page + 1)">Plus anciens</button>
+          </div>
+        }
+      </div>
+    } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+  </div>
+</section>

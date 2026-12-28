@@ -1,0 +1,71 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Années académiques</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Structure académique</li>
+    @if (scolarite.peut('ANNEES_GERER')) {
+      <li class="breadcrumb-item ms-auto">
+        <button type="button" class="btn-pill btn-pill--plein" (click)="nouvelle()">
+          <i-feather name="plus" class="icon-16"></i-feather> Nouvelle année
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="section-body">
+    @if (saisie) {
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-3">Nouvelle année académique</h6>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form #f="ngForm" (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="libelle">Année *</label>
+              <input id="libelle" name="libelle" class="form-control" [(ngModel)]="saisie.libelle" required pattern="\d{4}-\d{4}" placeholder="Ex. 2026-2027">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="dateDebut">Début *</label>
+              <input id="dateDebut" name="dateDebut" type="date" class="form-control" [attr.min]="bornes?.debut?.min" [attr.max]="bornes?.debut?.max" [disabled]="!bornes" [(ngModel)]="saisie.dateDebut" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="dateFin">Fin *</label>
+              <input id="dateFin" name="dateFin" type="date" class="form-control" [attr.min]="bornes?.fin?.min" [attr.max]="bornes?.fin?.max" [disabled]="!bornes" [(ngModel)]="saisie.dateFin" required>
+            </div>
+          </div>
+          @if (!bornes) { <p class="text-muted">Écrivez d'abord l'année, par exemple 2026-2027 : le calendrier ne propose ensuite que ses dates.</p> }
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Créer</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+        </form>
+      </div>
+    } @else if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
+
+    <div class="carte-arrondie">
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Année</th><th>Début</th><th>Fin</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (a of annees; track a.id) {
+                <tr>
+                  <td><strong>{{ a.libelle }}</strong></td>
+                  <td>{{ a.dateDebut | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ a.dateFin | date: 'dd/MM/yyyy' }}</td>
+                  <td><span [class]="etats[a.etat].badge">{{ etats[a.etat].libelle }}</span>
+                    @if (a.courante) { <span class="badge-annee ms-2">Année courante</span> }
+                  </td>
+                  <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/annees', a.id]">Ouvrir la fiche</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucune année académique.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

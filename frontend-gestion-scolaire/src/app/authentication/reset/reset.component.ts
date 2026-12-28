@@ -27,6 +27,8 @@ function motsDePasseIdentiquesValidator(control: AbstractControl): ValidationErr
 export class ResetComponent implements OnInit {
   form!: UntypedFormGroup;
   token: string | null = null;
+  /** Lien d'activation reçu à la création du compte (étape 7) : même page, autre texte. */
+  activation = false;
   envoiEnCours = false;
   reussite = false;
   erreur = '';
@@ -39,6 +41,7 @@ export class ResetComponent implements OnInit {
 
   ngOnInit(): void {
     this.token = this.route.snapshot.queryParams['token'] || null;
+    this.activation = this.route.snapshot.queryParams['activation'] === '1';
     this.form = this.formBuilder.group(
       {
         nouveauMotDePasse: ['', [Validators.required, Validators.minLength(8)]],
@@ -61,7 +64,7 @@ export class ResetComponent implements OnInit {
       },
       error: (err) => {
         this.envoiEnCours = false;
-        this.erreur = err?.message || 'Ce lien de réinitialisation est invalide ou a expiré.';
+        this.erreur = err?.message || 'Ce lien est invalide ou a expiré.';
       },
     });
   }

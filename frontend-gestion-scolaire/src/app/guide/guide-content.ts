@@ -25,6 +25,7 @@ export const LIBELLES_ROLE_GUIDE: Record<Role, string> = {
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.ELEVE]: 'Élève',
   [Role.PARENT]: 'Parent',
+  [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
   [Role.SUPER_ADMIN]: 'Super administrateur',
 };
 
@@ -326,6 +327,33 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         description: 'Consultez les devoirs donnés et déposez vos réponses.',
         lien: '/espace-eleve/devoirs',
         libelleLien: 'Voir mes devoirs',
+      },
+    ],
+  },
+
+  [Role.BIBLIOTHECAIRE]: {
+    intro: 'En tant que Bibliothécaire, vous tenez le catalogue, les prêts et les retours de votre université.',
+    sections: [
+      {
+        icone: 'book',
+        titre: 'Catalogue',
+        description: 'Ajoutez les livres et leurs exemplaires, et donnez une cote aux mémoires remis à la bibliothèque.',
+        lien: '/universite/bibliotheque',
+        libelleLien: 'Ouvrir le catalogue',
+      },
+      {
+        icone: 'repeat',
+        titre: 'Prêts et retours',
+        description: "Prêtez, prolongez et rendez un livre avec son code et le matricule du lecteur. Les retards s'y affichent.",
+        lien: '/universite/prets',
+        libelleLien: 'Voir les prêts',
+      },
+      {
+        icone: 'sliders',
+        titre: 'Règles de prêt',
+        description: 'Fixez le nombre de livres, la durée des prêts, les réservations et les rappels.',
+        lien: '/universite/reglages-bibliotheque',
+        libelleLien: 'Régler les prêts',
       },
     ],
   },

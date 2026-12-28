@@ -1,0 +1,126 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Emploi du temps</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Enseignement</li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+      <select class="form-select w-auto" [(ngModel)]="vue" (ngModelChange)="fermer(); charger()" aria-label="Affichage">
+        <option value="formation">Par formation</option>
+        <option value="enseignant">Par enseignant</option>
+        <option value="salle">Par salle</option>
+      </select>
+      @switch (vue) {
+        @case ('formation') {
+          <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+            @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+          </select>
+          <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="chargerSemestre()" aria-label="Semestre">
+            @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+          </select>
+          <select class="form-select w-auto" [(ngModel)]="groupeId" (ngModelChange)="fermer(); charger()" aria-label="Groupe">
+            <option value="">Tous les groupes</option>
+            @for (g of donnees?.groupes ?? []; track g.id) { <option [value]="g.id">{{ nommer(g.type, [g.code]) }}</option> }
+          </select>
+        }
+        @case ('enseignant') {
+          <select class="form-select w-auto" [(ngModel)]="enseignantId" (ngModelChange)="fermer(); charger()" aria-label="Enseignant">
+            @for (e of donnees?.enseignants ?? []; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }
+          </select>
+        }
+        @case ('salle') {
+          <select class="form-select w-auto" [(ngModel)]="salleId" (ngModelChange)="fermer(); charger()" aria-label="Salle">
+            @for (s of donnees?.salles ?? []; track s.id) { <option [value]="s.id">{{ s.nom }}</option> }
+          </select>
+        }
+      }
+      <div class="d-flex flex-wrap gap-2 ms-auto">
+        <a routerLink="/universite/affectations" [queryParams]="{ formation: formationId, semestre }" class="btn-pill btn-pill--contour">Affectations et volumes</a>
+        <a routerLink="/universite/jours-feries" class="btn-pill btn-pill--contour">Jours fériés et indisponibilités</a>
+      </div>
+    </div>
+
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (!formations.length && !chargement) { <div class="alert alert-warning">Créez d'abord une <a routerLink="/universite/formations">formation</a>.</div> }
+
+    @if (formulaire; as f) {
+      <app-formulaire-seance [anneeId]="annee?.id ?? ''" [donnees]="f.donnees" [seance]="f.seance" [suivantes]="f.suivantes" [depart]="f.depart"
+        (enregistree)="enregistree($event)" (annuler)="fermer()" (enseignantChoisi)="enseignantDuFormulaire = $event"></app-formulaire-seance>
+    }
+
+    @if (choisie; as s) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <h6 class="mb-0">{{ s.ecCode }} {{ s.ecIntitule }}
+            <span [class]="statuts[s.statut].badge">{{ statuts[s.statut].libelle }}</span>
+            @if (!s.publiee) { <span class="badge-statut badge-statut--gris ms-1">Pas encore publiée</span> }</h6>
+          <button type="button" class="btn-icone" title="Fermer" (click)="fermer()"><i-feather name="x" class="icon-16"></i-feather></button>
+        </div>
+        <p>{{ s.debut | date: 'dd/MM/yyyy' }}, de {{ heure(s.debut) }} à {{ heure(s.fin) }}, {{ s.salle }}. {{ groupes(s) }}, {{ s.enseignant }}.
+          @if (s.remplacement) { <br>Remplacement : {{ s.remplacement }} }
+          @if (s.motif) { <br>Motif : {{ s.motif }} }
+          @if (s.rattrapeeLe) { <br>Rattrapée le {{ s.rattrapeeLe | date: "dd/MM/yyyy 'à' HH:mm" }}. }
+          @if (s.rattrape) { <br>Rattrapage de la séance du {{ s.rattrape | date: 'dd/MM/yyyy' }}. }</p>
+        @for (a of s.alertes; track a) { <div class="alert alert-danger py-2">À déplacer. {{ a }}</div> }
+
+        @if (modifiable) {
+          <div class="d-flex flex-wrap gap-2">
+            @if (s.publiee && ['PLANIFIEE', 'FAITE'].includes(s.statut) && estTerminee(s)) { <a class="btn-pill btn-pill--contour" [routerLink]="['/ecole/appel', s.id]">Appel</a> }
+            @if (s.statut === 'PLANIFIEE') {
+              @if (s.publiee && estTerminee(s)) { <button type="button" class="btn-pill btn-pill--plein" (click)="declarer(s, true)">Déclarer faite</button> }
+              <button type="button" class="btn-pill btn-pill--contour" (click)="modifier(s, false)">Modifier</button>
+              @if (s.serieId) { <button type="button" class="btn-pill btn-pill--contour" (click)="modifier(s, true)">Modifier avec les suivantes</button> }
+              @if (s.publiee) { <button type="button" class="btn-pill btn-pill--contour" (click)="reporter(s)">Reporter</button> }
+              <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(s, false)">{{ s.publiee ? 'Annuler la séance' : 'Supprimer' }}</button>
+              @if (s.serieId) { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(s, true)">{{ s.publiee ? 'Annuler avec les suivantes' : 'Supprimer avec les suivantes' }}</button> }
+            } @else if (s.statut === 'FAITE') {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="declarer(s, false)">Pas encore faite</button>
+            } @else if (!s.rattrapeeLe && !rattrapage) {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="preparerRattrapage(s)">Planifier le rattrapage</button>
+            }
+          </div>
+          @if (rattrapage; as r) {
+            <form #fr="ngForm" class="row align-items-end mt-3" (ngSubmit)="rattraper(s)">
+              <div class="col-md-3 mb-3"><label class="form-label" for="rDate">Date du rattrapage *</label>
+                <input id="rDate" name="rDate" type="date" class="form-control" [min]="donnees?.periode?.debut ?? ''" [max]="donnees?.periode?.fin ?? ''" [(ngModel)]="r.date" required></div>
+              <div class="col-md-2 col-6 mb-3"><label class="form-label" for="rDebut">De *</label>
+                <input id="rDebut" name="rDebut" type="time" step="300" class="form-control" [(ngModel)]="r.heureDebut" required></div>
+              <div class="col-md-2 col-6 mb-3"><label class="form-label" for="rFin">À *</label>
+                <input id="rFin" name="rFin" type="time" step="300" class="form-control" [(ngModel)]="r.heureFin" required></div>
+              <div class="col-md-3 mb-3"><label class="form-label" for="rSalle">Salle *</label>
+                <select id="rSalle" name="rSalle" class="form-select" [(ngModel)]="r.salleId" required>
+                  @for (salle of donnees?.salles ?? []; track salle.id) { <option [value]="salle.id">{{ salle.nom }}</option> }
+                </select></div>
+              <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="fr.invalid">Enregistrer</button></div>
+            </form>
+          }
+        }
+      </div>
+    }
+
+    <div class="carte-arrondie">
+      @if (planning && lundi) {
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <app-navigation-semaine [lundi]="lundi" [min]="annee?.dateDebut ?? ''" [max]="annee?.dateFin ?? ''" (lundiChange)="changerSemaine($event)"></app-navigation-semaine>
+          <div class="d-flex flex-wrap gap-2 ms-auto">
+            <button type="button" class="btn-pill btn-pill--contour" title="Séances publiées de la semaine" (click)="telecharger('pdf')">
+              <i-feather name="printer" class="icon-16"></i-feather> PDF</button>
+            <button type="button" class="btn-pill btn-pill--contour" title="Fichier à ouvrir avec un agenda" (click)="telecharger('calendrier')">
+              <i-feather name="calendar" class="icon-16"></i-feather> Agenda</button>
+            @if (modifiable && vue === 'formation') {
+              @if (planning.aPublier) { <button type="button" class="btn-pill btn-pill--contour" (click)="publier()">Publier ({{ planning.aPublier }})</button> }
+              <button type="button" class="btn-pill btn-pill--plein" (click)="nouvelle()"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle séance</button>
+            }
+          </div>
+        </div>
+        <app-grille-semaine [lundi]="lundi" [seances]="planning.seances" [joursFeries]="planning.joursFeries" [periode]="planning.periode" [blocages]="blocages"
+          [modifiable]="modifiable && vue === 'formation'" [choisie]="choisie?.id ?? null" (choisir)="choisir($event)" (placer)="nouvelle($event)"></app-grille-semaine>
+        <p class="text-muted mt-2 mb-0">Une séance en pointillés n'est pas encore publiée : seul le personnel la voit.</p>
+      } @else if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+      @else if (!erreur) { <p class="text-muted mb-0">Rien à afficher pour ce choix.</p> }
+    </div>
+  </div>
+</section>

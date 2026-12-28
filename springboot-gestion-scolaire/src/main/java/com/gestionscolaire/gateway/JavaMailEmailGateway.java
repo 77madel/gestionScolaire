@@ -24,6 +24,9 @@ public class JavaMailEmailGateway implements EmailGateway {
     @Value("${app.mail.from}")
     private String from;
 
+    @Value("${spring.mail.username:}")
+    private String utilisateur;
+
     @Override
     public boolean envoyer(String destinataire, String sujet, String contenu) {
         if (destinataire == null || destinataire.isBlank()) {
@@ -43,5 +46,10 @@ public class JavaMailEmailGateway implements EmailGateway {
             log.error("Échec de l'envoi de l'e-mail à {} : {}", destinataire, e.getMessage());
             return false;
         }
+    }
+
+    @Override
+    public boolean estConfiguree() {
+        return utilisateur != null && !utilisateur.isBlank();
     }
 }

@@ -1,10 +1,13 @@
-import { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router } from '@angular/router';
 import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guard/auth.guard';
 import { RoleGuard } from './core/guard/role.guard';
+import { moduleGuard } from './core/guard/module.guard';
 import { Role } from './core/models/api/enums';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
+import { bibliothecaireGuard, garantGuard, universiteGuard } from './universite/universite.guard';
 
 /** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
 const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
@@ -17,6 +20,9 @@ const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_P
  */
 const STAFF_SANS_ENSEIGNANT: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
 
+/** Décisions de fin d'année et examens nationaux : comme côté serveur (SecurityConfig). */
+const DIRECTION: Role[] = [Role.ADMINISTRATEUR, Role.RESPONSABLE_PEDAGOGIQUE];
+
 export const APP_ROUTE: Route[] = [
     {
         path: '',
@@ -24,6 +30,175 @@ export const APP_ROUTE: Route[] = [
         canActivate: [AuthGuard],
         children: [
             { path: '', redirectTo: '/authentication/signin', pathMatch: 'full' },
+            // Espace université : même adresse d'accueil que les écoles, autre tableau de bord. Pour tout
+            // autre profil, universiteGuard ignore ces routes et la suivante s'applique.
+            {
+                // L'enseignant a le sien : RoleGuard l'y renvoie.
+                path: 'dashboard',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF.filter((r) => r !== Role.ENSEIGNANT), module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.TABLEAU_DE_BORD_UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'universite',
+                canMatch: [bibliothecaireGuard, universiteGuard],
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.BIBLIOTHEQUE_ROUTE),
+            },
+            {
+                path: 'universite',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/tableau-de-bord',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.ACCUEIL_ENSEIGNANT_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/heures',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_HEURES_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/avis',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.AVIS_RECUS_ROUTE),
+            },
+            // Le garant d'un étudiant : toutes les adresses de l'espace élève mènent à son seul écran.
+            {
+                path: 'espace-eleve',
+                canMatch: [garantGuard, universiteGuard],
+                data: { module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.ESPACE_GARANT_ROUTE),
+            },
+            {
+                path: 'espace-eleve/garants',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_GARANTS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/avis',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_AVIS_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/emploi-du-temps',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MON_PLANNING_ROUTE),
+            },
+            {
+                path: 'espace-eleve/emploi-du-temps',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MON_PLANNING_ROUTE),
+            },
+            {
+                path: 'ecole/appel',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.APPEL_UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'ecole/evaluations',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.NOTES_UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'ecole/notes',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.NOTES_UNIVERSITE_ROUTE),
+            },
+            {
+                path: 'espace-eleve/bulletins',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_EPREUVES_ROUTE),
+            },
+            {
+                path: 'espace-eleve/paiements',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_PAIEMENTS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/demandes',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_DEMANDES_ROUTE),
+            },
+            {
+                path: 'espace-eleve/memoire',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MON_MEMOIRE_ROUTE),
+            },
+            {
+                path: 'espace-eleve/cours',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_COURS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/bibliotheque',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MA_BIBLIOTHEQUE_ROUTE),
+            },
+            {
+                path: 'espace-eleve/absences',
+                canMatch: [universiteGuard],
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE], module: 'LMD' },
+                loadChildren: () =>
+                    import('./universite/universite.routes').then((m) => m.MES_ABSENCES_ROUTE),
+            },
             {
                 path: 'dashboard',
                 canActivate: [RoleGuard],
@@ -141,6 +316,14 @@ export const APP_ROUTE: Route[] = [
                 loadChildren: () =>
                     import('./ecole/periodes/periodes.routes').then((m) => m.PERIODES_ROUTE),
             },
+            // L'université a son propre dossier de l'étudiant.
+            // Pas de redirectTo : le routeur l'applique sans consulter canMatch, donc aussi dans une école.
+            {
+                path: 'ecole/eleves',
+                canMatch: [universiteGuard],
+                canActivate: [() => inject(Router).createUrlTree(['/universite/etudiants'])],
+                children: [{ path: '**', children: [] }],
+            },
             {
                 path: 'ecole/eleves',
                 canActivate: [RoleGuard],
@@ -179,9 +362,18 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/decisions-fin-annee',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF },
+                data: { roles: DIRECTION },
                 loadChildren: () =>
                     import('./ecole/decisions-fin-annee/decisions-fin-annee.routes').then((m) => m.DECISIONS_FIN_ANNEE_ROUTE),
+            },
+            {
+                // Examens nationaux : la route n'existe que si le profil active le DEF ou le BAC.
+                path: 'ecole/examens',
+                canActivate: [RoleGuard],
+                canMatch: [moduleGuard],
+                data: { roles: DIRECTION, modules: ['EXAMEN_DEF', 'EXAMEN_BAC'] },
+                loadChildren: () =>
+                    import('./ecole/examens/examens.routes').then((m) => m.EXAMENS_ROUTE),
             },
             {
                 path: 'ecole/sorties-eleves',
@@ -351,6 +543,48 @@ export const APP_ROUTE: Route[] = [
         path: 'vitrine/:etablissementId',
         loadChildren: () =>
             import('./vitrine-publique/vitrine-publique.routes').then((m) => m.VITRINE_PUBLIQUE_ROUTE),
+    },
+    {
+        // Dépôt et suivi d'une candidature à l'université - aucune authentification, comme le site vitrine.
+        path: 'candidature/:universite',
+        loadComponent: () =>
+            import('./universite/candidature-en-ligne/candidature-en-ligne.component').then((m) => m.CandidatureEnLigneComponent),
+    },
+    {
+        // Réinscription d'un étudiant déjà connu, avec son matricule et un code remis par la scolarité.
+        path: 'reinscription/:universite',
+        loadComponent: () =>
+            import('./universite/reinscription-en-ligne/reinscription-en-ligne.component').then((m) => m.ReinscriptionEnLigneComponent),
+    },
+    {
+        // Contrôle d'une carte d'étudiant : page ouverte par son QR code.
+        path: 'carte/:code',
+        loadComponent: () =>
+            import('./universite/carte-publique/carte-publique.component').then((m) => m.CartePubliqueComponent),
+    },
+    {
+        // Vérification d'un relevé de notes : page ouverte par son QR code.
+        path: 'releve/:code',
+        loadComponent: () =>
+            import('./universite/releve-public/releve-public.component').then((m) => m.RelevePublicComponent),
+    },
+    {
+        // Vérification d'un reçu de paiement par son QR code.
+        path: 'recu/:code',
+        loadComponent: () =>
+            import('./universite/finances/recu-public.component').then((m) => m.RecuPublicComponent),
+    },
+    {
+        // Vérification d'une attestation ou d'un diplôme par son QR code.
+        path: 'document/:code',
+        loadComponent: () =>
+            import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
+    },
+    {
+        // La même, avec le numéro du document et le nom de son titulaire.
+        path: 'verifier/:universite',
+        loadComponent: () =>
+            import('./universite/document-public/document-public.component').then((m) => m.DocumentPublicComponent),
     },
     { path: '**', component: Page404Component },
 ];

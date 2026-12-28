@@ -1,0 +1,51 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (eleveId && modifiable) {
+  @if (saisie; as s) {
+    <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+      <h6>Nouvelle sanction</h6>
+      <div class="row">
+        <div class="col-md-4 mb-3"><label class="form-label" for="type">Sanction *</label><select id="type" name="type" class="form-select" [(ngModel)]="s.type" required><option [ngValue]="null" disabled>Choisir</option>@for (c of codes; track c) { <option [ngValue]="c">{{ types[c] }}</option> }</select></div>
+        @if (s.type === 'AUTRE') { <div class="col-md-4 mb-3"><label class="form-label" for="precision">Laquelle *</label><input id="precision" name="precision" class="form-control" [(ngModel)]="s.precision" required maxlength="100" pattern=".*\S.*"></div> }
+        <div class="col-md-4 mb-3"><label class="form-label" for="instance">Décidée par *</label><input id="instance" name="instance" class="form-control" [(ngModel)]="s.instance" required maxlength="100" pattern=".*\S.*" placeholder="Exemple : conseil de discipline"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="decideeLe">Le *</label><input id="decideeLe" name="decideeLe" type="date" class="form-control" [(ngModel)]="s.decideeLe" required [max]="jour"></div>
+        @if (aDesDates(s.type)) {
+          <div class="col-md-4 mb-3"><label class="form-label" for="debut">Du *</label><input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="s.debut" required [min]="s.decideeLe"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="fin">Au *</label><input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="s.fin" required [min]="s.debut ?? ''"></div>
+        }
+        <div class="col-md-6 mb-3"><label class="form-label" for="faits">Faits *</label><textarea id="faits" name="faits" class="form-control" style="min-height: 90px" [(ngModel)]="s.faits" required maxlength="1000"></textarea></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="decision">Décision *</label><textarea id="decision" name="decision" class="form-control" style="min-height: 90px" [(ngModel)]="s.decision" required maxlength="1000"></textarea></div>
+      </div>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+    </form>
+  } @else if (sanctions) { <button type="button" class="btn-pill btn-pill--plein mb-3" (click)="nouvelle()">Ajouter une sanction</button> }
+}
+<div class="carte-arrondie">
+  @if (!eleveId) { <input class="form-control w-auto mb-3" [(ngModel)]="recherche" placeholder="Étudiant, matricule, sanction" aria-label="Rechercher une sanction"> }
+  <p class="text-muted">Chaque lecture de cette page est notée dans le journal.</p>
+  <div class="table-responsive">
+    <table class="table table-universite align-middle mb-0">
+      <thead><tr><th>Sanction</th>@if (!eleveId) { <th>Étudiant</th> }<th>Faits et décision</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        @for (s of affichees; track s.id) {
+          <tr [class.ligne-archivee]="s.annuleeLe">
+            <td><strong>{{ s.precision || types[s.type] }}</strong><br><small class="text-muted">{{ s.instance }}, le {{ s.decideeLe | date: 'dd/MM/yyyy' }}</small>
+              @if (s.debut) { <br><small>Du {{ s.debut | date: 'dd/MM/yyyy' }} au {{ s.fin | date: 'dd/MM/yyyy' }}</small> }</td>
+            @if (!eleveId) { <td><a [routerLink]="['/universite/etudiants', s.eleveId]" [queryParams]="{ partie: 'sanctions' }">{{ s.etudiant }}</a><br><small class="text-muted">{{ s.matricule }}</small></td> }
+            <td style="white-space: pre-line">{{ s.faits }}<br><strong>{{ s.decision }}</strong>
+              @if (s.annuleeLe) { <br><small>Annulée le {{ s.annuleeLe | date: 'dd/MM/yyyy' }}{{ s.annuleePar ? ' par ' + s.annuleePar : '' }} : {{ s.annulationMotif }}</small> }</td>
+            <td class="text-end">
+              @if (s.nomFichier) { <button type="button" class="btn-pill btn-pill--contour m-1" (click)="service.telechargerDecision(s)">Voir le document</button> }
+              @if (!s.annuleeLe && eleveId && modifiable) {
+                <input #champ type="file" hidden accept="application/pdf,image/jpeg,image/png" (change)="joindre(s, champ)">
+                <button type="button" class="btn-pill btn-pill--contour m-1" [disabled]="envoi" (click)="champ.click()">{{ s.nomFichier ? 'Remplacer le document' : 'Joindre un document' }}</button>
+                @if (s.type.startsWith('EXCLUSION') && scolarite.peut('DEPARTS_VOIR')) { <a class="btn-pill btn-pill--contour m-1" routerLink="/universite/departs" [queryParams]="{ matricule }">Enregistrer le départ</a> }
+                <button type="button" class="btn-pill btn-pill--contour m-1" [disabled]="envoi" (click)="annuler(s)">Annuler la sanction</button>
+              }
+            </td>
+          </tr>
+        } @empty { <tr><td [attr.colspan]="eleveId ? 3 : 4" class="text-center text-muted py-4">@if (sanctions) { Aucune sanction. } @else if (!erreur) { <span class="spinner-border spinner-border-sm"></span> }</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>

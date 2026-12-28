@@ -1,0 +1,80 @@
+<div class="carte-arrondie mb-3">
+  <h6 class="mb-3">{{ !seance ? 'Nouvelle séance' : suivantes ? 'Modifier cette séance et les suivantes' : 'Modifier la séance' }}</h6>
+  @if (!donnees.ecs.length) {
+    <div class="alert alert-warning">Aucun cours pour ce semestre : il faut une <a routerLink="/universite/maquettes">maquette validée</a>.</div>
+  } @else if (!donnees.groupes.length) {
+    <div class="alert alert-warning">Créez d'abord les <a routerLink="/universite/groupes">groupes</a> de ce semestre.</div>
+  } @else if (!donnees.salles.length) {
+    <div class="alert alert-warning">Créez d'abord une <a routerLink="/ecole/salles">salle</a>.</div>
+  } @else if (!donnees.periode) {
+    <div class="alert alert-warning">Les dates de cours de ce semestre manquent au calendrier de l'<a routerLink="/universite/annees">année</a>.</div>
+  }
+  <form (ngSubmit)="soumettre()">
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label" for="ec">Cours *</label>
+        <select id="ec" name="ec" class="form-select" [(ngModel)]="ecId" (ngModelChange)="changerEc()">
+          <option value="" disabled>Choisir</option>
+          @for (e of donnees.ecs; track e.id) { <option [value]="e.id">{{ e.code }} {{ e.intitule }}</option> }
+        </select></div>
+      <div class="col-md-2 mb-3"><label class="form-label" for="type">Type *</label>
+        <select id="type" name="type" class="form-select" [(ngModel)]="type" (ngModelChange)="changerType()" [disabled]="!ecId">
+          @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
+        </select></div>
+      <div class="col-md-4 mb-3"><span class="form-label d-block">Groupes *</span>
+        <div class="d-flex flex-wrap gap-3 pt-1">
+          @if (ecId) {
+            @for (g of groupes; track g.id) {
+              <label class="d-flex align-items-center gap-2 mb-0"><input type="checkbox" class="case-ligne" [checked]="groupeIds.has(g.id)" (change)="basculer(g.id)"> {{ g.code }}</label>
+            } @empty { <span class="text-muted">Aucun groupe de {{ type }}.</span> }
+          } @else { <span class="text-muted">Choisissez d'abord un cours.</span> }
+        </div></div>
+      <div class="col-md-6 mb-3"><label class="form-label" for="enseignant">Enseignant *</label>
+        <select id="enseignant" name="enseignant" class="form-select" [(ngModel)]="enseignantId" (ngModelChange)="modifie(); enseignantChoisi.emit(enseignantId)" [disabled]="!groupeIds.size">
+          <option value="" disabled>Choisir</option>
+          @if (enseignantsAffectes.length) {
+            <optgroup label="Affectés à ce cours">@for (e of enseignantsAffectes; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }</optgroup>
+          }
+          <optgroup label="Remplacement">@for (e of autresEnseignants; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }</optgroup>
+        </select></div>
+      <div class="col-md-6 mb-3"><label class="form-label" for="salle">Salle *</label>
+        <select id="salle" name="salle" class="form-select" [(ngModel)]="salleId" (ngModelChange)="modifie()">
+          <option value="" disabled>Choisir</option>
+          @for (s of donnees.salles; track s.id) { <option [value]="s.id">{{ s.nom }} ({{ s.capacite }} places)</option> }
+        </select></div>
+      @if (estRemplacement) {
+        <div class="col-12 mb-3"><label class="form-label" for="remplacement">Motif du remplacement *</label>
+          <input id="remplacement" name="remplacement" class="form-control" [(ngModel)]="remplacement" maxlength="500" placeholder="Ex. l'enseignant du cours est malade">
+          <small class="text-muted">Cet enseignant n'est pas <a routerLink="/universite/affectations">affecté</a> à ce cours pour ce groupe.</small></div>
+      }
+      <div class="col-md-4 mb-3"><label class="form-label" for="date">Date *</label>
+        <input id="date" name="date" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="date" (ngModelChange)="modifie()"></div>
+      <div class="col-md-2 col-6 mb-3"><label class="form-label" for="debut">De *</label>
+        <input id="debut" name="debut" type="time" step="300" class="form-control" [(ngModel)]="debut" (ngModelChange)="modifie()"></div>
+      <div class="col-md-2 col-6 mb-3"><label class="form-label" for="fin">À *</label>
+        <input id="fin" name="fin" type="time" step="300" class="form-control" [(ngModel)]="fin" (ngModelChange)="modifie()"></div>
+      @if (!seance) {
+        <div class="col-md-4 mb-3">
+          <label class="d-flex align-items-center gap-2 form-label"><input type="checkbox" class="case-ligne" name="repeter" [checked]="repeter" (change)="repeter = !repeter; modifie()"> Chaque semaine jusqu'au</label>
+          <input name="jusquAu" type="date" class="form-control" aria-label="Dernière date" [disabled]="!repeter" [min]="date" [max]="bornes.max" [(ngModel)]="jusquAu" (ngModelChange)="modifie()"></div>
+      }
+    </div>
+
+    @if (verification; as v) {
+      @for (o of v.occurrences; track o.date) {
+        @if (o.probleme) { <div class="alert alert-danger py-2 mb-2"><strong>{{ o.date | date: 'dd/MM/yyyy' }}</strong> : {{ o.probleme }}</div> }
+      }
+      @for (a of v.avertissements; track a) { <div class="alert alert-warning py-2 mb-2">{{ a }}</div> }
+    }
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+    @if (verification && possibles.length && (possibles.length < verification.occurrences.length || verification.avertissements.length)) {
+      <button type="button" class="btn btn-primary me-2" [disabled]="enregistrement" (click)="enregistrer(possibles, true)">
+        {{ verification.avertissements.length ? 'Confirmer et enregistrer' : 'Enregistrer' }}{{ verification.occurrences.length > 1 ? ' ' + (possibles.length > 1 ? 'les ' + possibles.length + ' séances possibles' : 'la séance possible') : '' }}</button>
+    } @else if (aConfirmer) {
+      <button type="button" class="btn btn-primary me-2" [disabled]="enregistrement" (click)="enregistrer([date], true)">Confirmer et enregistrer</button>
+    } @else {
+      <button type="submit" class="btn btn-primary me-2" [disabled]="!valide || enregistrement">Enregistrer</button>
+    }
+    <button type="button" class="btn btn-outline-secondary" (click)="annuler.emit()">Annuler</button>
+  </form>
+</div>

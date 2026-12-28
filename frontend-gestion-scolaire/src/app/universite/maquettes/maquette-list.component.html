@@ -1,0 +1,55 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Maquettes LMD</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Structure académique</li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <div class="carte-arrondie">
+      <div class="carte-arrondie__entete flex-wrap">
+        <select class="form-select w-auto" [(ngModel)]="formationId" aria-label="Formation">
+          <option value="">Toutes les formations</option>
+          @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+        </select>
+        @if (universite.peutComposer) {
+          <button type="button" class="btn-pill btn-pill--plein" (click)="creer()"
+                  [disabled]="!formationChoisie || formationChoisie.archivee"
+                  [title]="formationChoisie ? '' : 'Choisissez d\'abord une formation'">
+            <i-feather name="plus" class="icon-16"></i-feather> Nouvelle maquette
+          </button>
+        }
+      </div>
+      @if (universite.peutComposer && !formationChoisie && formations.length) {
+        <p class="text-muted font-13">Choisissez une formation dans la liste pour créer sa maquette.</p>
+      }
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Formation</th><th>Version</th><th>Promotion</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (m of lignes; track m.id) {
+                <tr>
+                  <td><strong>{{ m.formationIntitule }}</strong></td>
+                  <td>{{ m.version }}</td>
+                  <td>{{ m.promotion }}</td>
+                  <td><span [class]="statuts[m.statut].badge">{{ statuts[m.statut].libelle }}</span></td>
+                  <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/maquettes', m.id]">Ouvrir</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center text-muted py-4">
+                  @if (formations.length) { Aucune maquette. } @else {
+                    Créez d'abord une <a routerLink="/universite/formations">formation</a>.
+                  }
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</section>

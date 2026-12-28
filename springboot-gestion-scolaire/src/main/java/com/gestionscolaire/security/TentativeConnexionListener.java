@@ -66,8 +66,12 @@ public class TentativeConnexionListener {
                 utilisateur.setVerrouilleJusqua(null);
                 utilisateurRepository.save(utilisateur);
             }
-            tracerConnexion(utilisateur, "CONNEXION_REUSSIE");
         });
+    }
+
+    /** Appelé quand la session s'ouvre : un mot de passe bon ne suffit pas toujours (double authentification). */
+    public void tracerReussite(Utilisateur utilisateur) {
+        tracerConnexion(utilisateur, "CONNEXION_REUSSIE");
     }
 
     /**

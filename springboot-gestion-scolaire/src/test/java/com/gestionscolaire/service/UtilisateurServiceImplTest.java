@@ -1,10 +1,15 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.security.ExtensionSecurite;
+import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.enums.ProfilEtablissement;
+import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.RefreshTokenService;
 import com.gestionscolaire.security.SecurityService;
@@ -58,6 +63,14 @@ class UtilisateurServiceImplTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private ReinitialisationMotDePasseService reinitialisationMotDePasseService;
+
+    @Mock
+    private EtablissementRepository etablissementRepository;
+
+    @Mock
+    private ObjectProvider<ExtensionSecurite> extensionSecurite;
     @InjectMocks
     private UtilisateurServiceImpl utilisateurService;
 
@@ -92,6 +105,24 @@ class UtilisateurServiceImplTest {
 
         assertThatCode(() -> utilisateurService.create(administrateur)).doesNotThrowAnyException();
         verify(utilisateurRepository).save(administrateur);
+    }
+
+    /** Une école n'a pas d'écran de bibliothèque. */
+    @Test
+    void leRoleBibliothecaire_nExisteQueDansUneUniversite() {
+        Utilisateur bibliothecaire = utilisateur(Role.BIBLIOTHECAIRE);
+        TenantContext.set(bibliothecaire.getEtablissementId());
+        Etablissement etablissement = new Etablissement();
+        etablissement.setProfil(ProfilEtablissement.SECONDAIRE);
+        when(etablissementRepository.findById(bibliothecaire.getEtablissementId())).thenReturn(Optional.of(etablissement));
+
+        assertThatThrownBy(() -> utilisateurService.create(bibliothecaire)).isInstanceOf(RegleGestionException.class);
+        assertThatThrownBy(() -> utilisateurService.update(UUID.randomUUID(), bibliothecaire)).isInstanceOf(RegleGestionException.class);
+        verifyNoInteractions(utilisateurRepository);
+
+        etablissement.setProfil(ProfilEtablissement.UNIVERSITE);
+        when(utilisateurRepository.save(bibliothecaire)).thenReturn(bibliothecaire);
+        assertThatCode(() -> utilisateurService.create(bibliothecaire)).doesNotThrowAnyException();
     }
 
     @Test
@@ -217,6 +248,9 @@ class UtilisateurServiceImplTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hash");
         when(utilisateurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(emailGateway.envoyer(anyString(), anyString(), anyString())).thenReturn(true);
+        when(reinitialisationMotDePasseService.creerLienActivation(any()))
+                .thenReturn("http://localhost:4200/#/authentication/reset?token=jeton&activation=1");
+        ArgumentCaptor<String> motDePasseHache = ArgumentCaptor.forClass(String.class);
 
         Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
 
@@ -226,9 +260,12 @@ class UtilisateurServiceImplTest {
 
         ArgumentCaptor<String> contenuEmail = ArgumentCaptor.forClass(String.class);
         verify(emailGateway).envoyer(eq("compte.test@test.fr"), anyString(), contenuEmail.capture());
-        // Le mot de passe en clair ne doit jamais être persisté - seul son hash l'est - mais il
-        // doit bien apparaître dans l'e-mail, seul canal par lequel le titulaire peut le récupérer.
-        assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin());
+        // Étape 7 : l'e-mail donne l'identifiant et un lien d'activation, jamais le mot de passe.
+        verify(passwordEncoder).encode(motDePasseHache.capture());
+        assertThat(contenuEmail.getValue()).contains(utilisateur.getLogin())
+                .contains("token=jeton&activation=1")
+                .doesNotContain(motDePasseHache.getValue())
+                .doesNotContain("Mot de passe provisoire");
     }
 
     @Test

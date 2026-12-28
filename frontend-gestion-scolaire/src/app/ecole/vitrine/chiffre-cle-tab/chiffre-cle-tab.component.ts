@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { ChiffreCleVitrineDto, VitrineService } from '@core';
+import { ChiffreCleVitrineDto, ProfilService, VitrineService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -22,9 +22,14 @@ export class ChiffreCleTabComponent implements OnInit {
   formulaireOuvert = false;
   enregistrement = false;
 
-  constructor(private fb: UntypedFormBuilder, private vitrineService: VitrineService) {}
+  constructor(
+    private fb: UntypedFormBuilder,
+    private vitrineService: VitrineService,
+    readonly profilService: ProfilService
+  ) {}
 
   ngOnInit(): void {
+    this.profilService.charger().subscribe();
     this.form = this.fb.group({
       libelle: ['', Validators.required],
       valeur: [0, [Validators.required, Validators.min(0)]],

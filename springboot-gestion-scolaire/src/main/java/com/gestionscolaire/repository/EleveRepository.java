@@ -71,11 +71,11 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
      * Élèves inscrits (année active) dans une classe où l'enseignant a une affectation - "ses
      * élèves" au sens de la matrice de rôles, pas tous les élèves de l'établissement.
      */
-    @Query(value = "SELECT DISTINCT i.eleve FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
+    @Query(value = "SELECT e FROM Eleve e WHERE e.id IN (SELECT i.eleve.id FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
             + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
             + "AND i.eleve.etablissementId = :etablissementId "
             + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
-            + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)",
+            + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId))",
             countQuery = "SELECT COUNT(DISTINCT i.eleve) FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
             + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
             + "AND i.eleve.etablissementId = :etablissementId "

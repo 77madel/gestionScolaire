@@ -1,0 +1,54 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Justificatifs d'absence</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/assiduite">Assiduité</a></li>
+  </ul>
+
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (formulaire) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete"><h6 class="mb-0">Justificatif remis au guichet</h6>
+          <button type="button" class="btn-icone" title="Fermer" (click)="formulaire = false"><i-feather name="x" class="icon-16"></i-feather></button></div>
+        <app-formulaire-justificatif [guichet]="true" [occupe]="enregistrement" (envoyer)="enregistrer($event)"></app-formulaire-justificatif>
+      </div>
+    }
+    <div class="carte-arrondie">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <select class="form-select w-auto" [(ngModel)]="tous" aria-label="Affichage">
+          <option [ngValue]="false">À examiner</option><option [ngValue]="true">Tous</option>
+        </select>
+        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+        @if (scolarite.peut('JUSTIFICATIFS_DECIDER') && !formulaire) {
+          <button type="button" class="btn-pill btn-pill--plein ms-auto" (click)="formulaire = true"><i-feather name="plus" class="icon-16"></i-feather> Papier reçu au guichet</button>
+        }
+      </div>
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Étudiant</th><th>Absence</th><th>Raison</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (j of lignes; track j.id) {
+              <tr>
+                <td>{{ j.nom }} {{ j.prenom }}<br><small class="text-muted">{{ j.matricule }}</small></td>
+                <td>{{ j.debut | date: 'dd/MM/yyyy' }}@if (j.fin !== j.debut) { au {{ j.fin | date: 'dd/MM/yyyy' }} }
+                  <br><small class="text-muted">{{ j.seances === 0 ? 'Aucune absence notée à ces dates' : j.seances === 1 ? '1 absence couverte' : j.seances + ' absences couvertes' }}</small></td>
+                <td>{{ j.motif }}
+                  @if (j.nomFichier) { <br><button type="button" class="btn btn-link p-0" (click)="service.telechargerJustificatif(j, false)">Voir le document</button> }
+                  @else { <br><small class="text-muted">Sans document joint</small> }</td>
+                <td><span [class]="statuts[j.statut].badge">{{ statuts[j.statut].libelle }}</span>
+                  <br><small class="text-muted">@if (j.decideLe) { Le {{ j.decideLe | date: 'dd/MM/yyyy' }}{{ j.decidePar ? ' par ' + j.decidePar : '' }}@if (j.decisionMotif) {. {{ j.decisionMotif }}} } @else { Déposé le {{ j.deposeLe | date: 'dd/MM/yyyy' }} }</small></td>
+                <td class="text-end text-nowrap">
+                  @if (scolarite.peut('JUSTIFICATIFS_DECIDER')) {
+                    @if (j.statut !== 'ACCEPTE') { <button type="button" class="btn-pill btn-pill--contour me-1" (click)="accepter(j)">Accepter</button> }
+                    @if (j.statut !== 'REFUSE') { <button type="button" class="btn-pill btn-pill--contour" (click)="refuser(j)">Refuser</button> }
+                  }
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="text-center text-muted py-4">{{ !justificatifs ? 'Chargement…' : tous ? 'Aucun justificatif.' : 'Aucun justificatif à examiner.' }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

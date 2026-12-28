@@ -1,0 +1,130 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ candidature ? 'Candidature ' + candidature.numero : 'Nouvelle candidature' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/universite/admissions">Admissions</a></li>
+    @if (campagneId) { <li class="breadcrumb-item"><a [routerLink]="['/universite/admissions', campagneId]">Candidatures</a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+    }
+
+    @if (candidature; as c) {
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete flex-wrap">
+          <div>
+            <h5 class="mb-1">{{ c.dossier.prenom }} {{ c.dossier.nom }} <span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span></h5>
+            <div class="text-muted">{{ c.campagne.formationIntitule }}, entrée en année {{ c.campagne.niveau }}. {{ c.enLigne ? 'Dossier déposé en ligne par le candidat.' : c.saisiePar ? 'Dossier saisi par ' + c.saisiePar + '.' : '' }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            @if (c.statut === 'BROUILLON' && scolarite.peut('ADMISSIONS_GERER')) {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="soumettre(c)" [disabled]="c.manques.length"
+                      [title]="c.manques.length ? 'Complétez d\'abord le dossier' : ''">
+                <i-feather name="send" class="icon-16"></i-feather> Envoyer le dossier</button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(c)">
+                <i-feather name="trash-2" class="icon-16"></i-feather> Supprimer</button>
+            }
+            @if (c.enLigne && scolarite.peut('ADMISSIONS_GERER')) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="nouveauCode(c)" title="Si le candidat a perdu son code d'accès">
+                <i-feather name="key" class="icon-16"></i-feather> Nouveau code</button>
+            }
+            @if (peutDecider) {
+              @if (c.statut !== 'ADMISE') { <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirDecision('ADMISE')">Admettre</button> }
+              @if (c.statut !== 'LISTE_ATTENTE') { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirDecision('LISTE_ATTENTE')">Liste d'attente</button> }
+              @if (c.statut !== 'REFUSEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirDecision('REFUSEE')">Refuser</button> }
+            }
+            @if (c.inscriptionId) {
+              <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/inscriptions', c.inscriptionId]">Voir l'inscription</a>
+            } @else if (c.statut === 'ADMISE' && scolarite.peut('INSCRIPTIONS_ADMIS')) {
+              <button type="button" class="btn-pill btn-pill--plein" (click)="inscrire(c)">
+                <i-feather name="user-plus" class="icon-16"></i-feather> Inscrire</button>
+            }
+          </div>
+        </div>
+        @if (c.manques.length) {
+          <div class="alert alert-warning mb-0"><strong>Il manque</strong> : {{ c.manques.join(', ') }}.</div>
+        }
+        @if (c.doublons.length) {
+          <div class="alert alert-warning mb-0"><strong>Ce dossier ressemble à un autre</strong> :
+            @for (d of c.doublons; track d.reference; let dernier = $last) { {{ d.origine === 'ETUDIANT' ? 'étudiant' : 'candidature' }} {{ d.reference }}, {{ d.prenom }} {{ d.nom }}{{ dernier ? '.' : ' ; ' }} }
+          </div>
+        }
+        @if (c.decideeLe) {
+          <p class="mb-0">Décision prise par {{ c.decideePar }} le {{ c.decideeLe | date: 'dd/MM/yyyy' }}@if (c.motifDecision) {, motif : {{ c.motifDecision }}}.
+            @if (c.equivalence) { Équivalence : {{ c.equivalence }}@if (c.creditsReconnus !== null) { ({{ c.creditsReconnus }} crédits reconnus)}. }
+            <span class="text-muted">{{ c.notifieeLe ? 'Le candidat a été prévenu par e-mail.' : 'Le candidat n\'a pas été prévenu par e-mail : appelez-le.' }}</span></p>
+        }
+        @if (decision; as d) {
+          <form #fd="ngForm" class="mt-3" (ngSubmit)="decider(c)">
+            @if (d.decision === 'ADMISE' && c.campagne.niveau > 1) {
+              <div class="row">
+                <div class="col-md-8 mb-3"><label class="form-label" for="equivalence">Décision d'équivalence *</label>
+                  <input id="equivalence" name="equivalence" class="form-control" [(ngModel)]="d.equivalence" required maxlength="500" placeholder="Ex. commission du 3 octobre, PV n° 12"></div>
+                <div class="col-md-4 mb-3"><label class="form-label" for="credits">Crédits reconnus</label>
+                  <input id="credits" name="credits" type="number" class="form-control" [(ngModel)]="d.creditsReconnus" min="0" max="360" step="1"></div>
+              </div>
+            }
+            <div class="mb-3"><label class="form-label" for="motif">Motif {{ d.decision === 'ADMISE' ? '(facultatif)' : '*' }}</label>
+              <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" [required]="d.decision !== 'ADMISE'" maxlength="500"></div>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="fd.invalid">Confirmer : {{ statuts[d.decision].libelle }}</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="decision = null">Annuler</button>
+          </form>
+        }
+      </div>
+
+      <div class="carte-arrondie mb-3">
+        <h6 class="mb-3">Pièces du dossier</h6>
+        <div class="table-responsive">
+          <table class="table table-universite align-middle mb-0">
+            <thead><tr><th>Pièce</th><th>Fichier</th><th>Contrôle</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (p of c.pieces; track p.pieceId) {
+                <tr>
+                  <td>{{ p.intitule }}{{ p.obligatoire ? ' *' : '' }}</td>
+                  <td>@if (p.nomFichier) { <button type="button" class="btn btn-link p-0" (click)="scolarite.telechargerPiece(c.id, p.pieceId, p.nomFichier)">{{ p.nomFichier }}</button> }
+                    @else { <span class="text-muted">non déposée</span> }</td>
+                  <td>@if (p.etat) { <span [class]="etatsPiece[p.etat].badge">{{ etatsPiece[p.etat].libelle }}</span> }
+                    @if (p.motif) { <span class="text-muted ms-1">{{ p.motif }}</span> }</td>
+                  <td class="text-end text-nowrap">
+                    @if (modifiable) {
+                      <input #champ type="file" class="d-none" accept="application/pdf,image/jpeg,image/png" (change)="deposer(c, p, champ)" [attr.aria-label]="'Fichier : ' + p.intitule">
+                      <button type="button" class="btn-pill btn-pill--contour" (click)="champ.click()">{{ p.nomFichier ? 'Remplacer' : 'Déposer' }}</button>
+                      @if (p.nomFichier) {
+                        <button type="button" class="btn-icone" title="Conforme" (click)="accepter(c, p)"><i-feather name="check" class="icon-16"></i-feather></button>
+                        <button type="button" class="btn-icone btn-icone--rouge" title="Rejeter" (click)="rejeter(c, p)"><i-feather name="x" class="icon-16"></i-feather></button>
+                      }
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="text-center text-muted py-3">Aucune pièce demandée.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted font-13 mt-2 mb-0">PDF, JPEG ou PNG, 5 Mo au plus.</p>
+      </div>
+    }
+
+    @if (!chargement && (candidature || campagneId)) {
+      <div class="carte-arrondie">
+        <h6 class="mb-3">Dossier du candidat</h6>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        @if (enregistre && f.pristine) { <div class="alert alert-success">Dossier enregistré.</div> }
+        <form #f="ngForm" (ngSubmit)="enregistrer(); f.form.markAsPristine()">
+          <fieldset [disabled]="!modifiable">
+            <app-champs-dossier [dossier]="dossier" [avecMatricule]="true"></app-champs-dossier>
+          </fieldset>
+          @if (modifiable) {
+            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || enregistrement">{{ candidature ? 'Enregistrer' : 'Enregistrer le brouillon' }}</button>
+            @if (candidature?.statut !== 'SOUMISE') {
+              <span class="text-muted ms-2">Le nom et le prénom suffisent pour enregistrer et reprendre plus tard.</span>
+            }
+          }
+        </form>
+      </div>
+    }
+  </div>
+</section>

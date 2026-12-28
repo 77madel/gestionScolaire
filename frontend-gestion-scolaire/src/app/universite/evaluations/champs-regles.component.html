@@ -1,0 +1,94 @@
+<h6>Moyenne d'un EC</h6>
+<div class="row">
+  <div class="col-md-3 mb-3"><label class="form-label" for="rCc">Contrôle continu (%) *</label>
+    <input id="rCc" name="rCc" type="number" class="form-control" [(ngModel)]="regles.poidsControleContinu" (ngModelChange)="regles.poidsExamen = 100 - $event" required min="0" max="100" step="1"></div>
+  <div class="col-md-3 mb-3"><label class="form-label" for="rExamen">Examen (%)</label>
+    <input id="rExamen" name="rExamen" type="number" class="form-control" [ngModel]="regles.poidsExamen" disabled></div>
+  <div class="col-md-6 mb-3"><label class="form-label" for="rAbsence">Contrôle continu manqué avec un justificatif accepté</label>
+    <select id="rAbsence" name="rAbsence" class="form-select" [(ngModel)]="regles.absenceJustifiee">
+      <option value="A_REMPLACER">L'étudiant passe une autre épreuve, sinon le rattrapage</option>
+      <option value="NEUTRALISEE">L'épreuve ne compte pas pour lui</option></select>
+    <small class="text-muted">Une absence sans justificatif et une copie non remise valent toujours zéro.</small></div>
+</div>
+
+<h6>Validation d'une UE</h6>
+<div class="row">
+  <div class="col-md-3 mb-3"><label class="form-label" for="rSeuil">Moyenne pour valider *</label>
+    <input id="rSeuil" name="rSeuil" type="number" class="form-control" [(ngModel)]="regles.seuilValidation" required min="0" max="20" step="0.25"></div>
+  <div class="col-md-3 mb-3"><label class="form-label" for="rEliminatoire">Note éliminatoire d'un EC</label>
+    <input id="rEliminatoire" name="rEliminatoire" type="number" class="form-control" [(ngModel)]="regles.noteEliminatoire" min="0" max="20" step="0.25" placeholder="Aucune"></div>
+  <div class="col-md-6 mb-3"><label class="form-label" for="rDansUe">Entre les EC d'une même UE</label>
+    <select id="rDansUe" name="rDansUe" class="form-select" [(ngModel)]="regles.compensationDansUe">
+      <option [ngValue]="true">Les notes se compensent : seule la moyenne de l'UE compte</option>
+      <option [ngValue]="false">Pas de compensation : chaque EC doit atteindre la moyenne</option></select></div>
+</div>
+
+<h6>Validation du semestre</h6>
+<div class="row">
+  <div class="col-md-3 mb-3"><label class="form-label" for="rCredits">Crédits par semestre *</label>
+    <input id="rCredits" name="rCredits" type="number" class="form-control" [(ngModel)]="regles.creditsParSemestre" [disabled]="creditsFixes" required min="1" max="60" step="1"></div>
+  <div class="col-md-6 mb-3"><label class="form-label" for="rEntreUe">Entre les UE d'un semestre</label>
+    <select id="rEntreUe" name="rEntreUe" class="form-select" [(ngModel)]="regles.compensationEntreUe">
+      <option [ngValue]="false">Pas de compensation : chaque UE se valide seule</option>
+      <option [ngValue]="true">La moyenne du semestre compense les UE faibles</option></select></div>
+  @if (regles.compensationEntreUe) {
+    <div class="col-md-3 mb-3"><label class="form-label" for="rUeMinimum">Sauf si l'UE est sous</label>
+      <input id="rUeMinimum" name="rUeMinimum" type="number" class="form-control" [(ngModel)]="regles.moyenneUeMinimum" min="0" max="20" step="0.25" placeholder="Pas de minimum"></div>
+  }
+</div>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label" for="rDette">Crédits qui peuvent manquer pour passer avec dette *</label>
+    <input id="rDette" name="rDette" type="number" class="form-control" [(ngModel)]="regles.creditsDetteMax" required min="0" max="120" step="1">
+    <small class="text-muted">0 : aucun passage avec dette. Le jury peut toujours décider autrement pour un étudiant, avec un motif.</small></div>
+</div>
+
+<h6>Prérequis entre UE</h6>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label" for="rPrerequis">Quand un étudiant n'a pas acquis un prérequis</label>
+    <select id="rPrerequis" name="rPrerequis" class="form-select" [(ngModel)]="regles.prerequisBloquants">
+      <option [ngValue]="false">Le signaler, sans bloquer son inscription</option>
+      <option [ngValue]="true">Bloquer son inscription, sauf autorisation de la direction</option></select>
+    <small class="text-muted">Les prérequis se déclarent dans chaque UE de la maquette.</small></div>
+</div>
+
+<h6>Rattrapage</h6>
+<div class="row">
+  <div class="col-md-4 mb-3"><label class="form-label" for="rConserves">Dans une UE non validée, l'étudiant repasse</label>
+    <select id="rConserves" name="rConserves" class="form-select" [(ngModel)]="regles.ecConserves">
+      <option [ngValue]="true">Seulement les EC qu'il n'a pas réussis</option>
+      <option [ngValue]="false">Tous les EC de l'UE</option></select></div>
+  <div class="col-md-4 mb-3"><label class="form-label" for="rRemplace">La note de rattrapage remplace</label>
+    <select id="rRemplace" name="rRemplace" class="form-select" [(ngModel)]="regles.rattrapageRemplace">
+      <option value="EXAMEN">L'examen seulement</option>
+      <option value="MOYENNE_EC">Toute la moyenne de l'EC</option></select></div>
+  <div class="col-md-4 mb-3"><label class="form-label" for="rRetenue">On garde</label>
+    <select id="rRetenue" name="rRetenue" class="form-select" [(ngModel)]="regles.noteRetenue">
+      <option value="MEILLEURE">Le meilleur des deux résultats</option>
+      <option value="DERNIERE">Toujours celui du rattrapage</option></select></div>
+</div>
+
+<h6>Arrondi</h6>
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label" for="rArrondi">Moyenne finale arrondie au plus proche</label>
+    <select id="rArrondi" name="rArrondi" class="form-select" [(ngModel)]="regles.arrondi">
+      <option value="CENTIEME">Au centième : 9,87</option><option value="DIXIEME">Au dixième : 9,87 donne 9,90</option>
+      <option value="QUART">Au quart de point : 9,87 donne 9,75</option><option value="DEMI">Au demi-point : 9,87 donne 10,00</option></select></div>
+</div>
+
+@if (refus) { <div class="alert alert-warning">{{ refus }}</div> }
+@if (exemple; as x) {
+  <div class="exemple-regles" aria-live="polite">
+    <strong>Exemple : avec ces règles, cet étudiant obtient {{ x.creditsAcquis }} crédits sur {{ x.credits }}, et {{ x.moyenne | number: '1.2-2' }} de moyenne.</strong>
+    <div class="table-responsive">
+      <table class="table table-universite mb-0">
+        <thead><tr><th>UE</th><th>Moyennes des EC</th><th>Moyenne UE</th><th>Résultat</th></tr></thead>
+        <tbody>@for (ue of x.ues; track ue.code) {
+          <tr><td>{{ ue.code }}, {{ ue.credits }} crédits</td>
+            <td>@for (ec of ue.ecs; track ec.code; let dernier = $last) {{{ ec.moyenne | number: '1.2-2' }}{{ dernier ? '' : ' et ' }}}</td>
+            <td><strong>{{ ue.moyenne | number: '1.2-2' }}</strong></td><td><span [class]="etats[ue.etat].badge">{{ etats[ue.etat].libelle }}</span></td></tr>
+        }</tbody>
+      </table>
+    </div>
+    <small class="text-muted">Notes fictives, les mêmes que dans le cahier des charges.</small>
+  </div>
+}

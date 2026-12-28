@@ -472,6 +472,11 @@
             <label class="form-label">Seuil retards non justifiés</label>
             <input type="number" class="form-control champ-arrondi" min="1" step="1" [(ngModel)]="etablissement.seuilAlerteRetardsNonJustifies">
           </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label">Déconnexion après inactivité (minutes)</label>
+            <input type="number" class="form-control champ-arrondi" min="1" max="240" step="1" [(ngModel)]="etablissement.delaiInactiviteMinutes">
+            <small class="text-muted">15 minutes conseillées. Un avertissement s'affiche 60 secondes avant.</small>
+          </div>
         </div>
 
         <hr>

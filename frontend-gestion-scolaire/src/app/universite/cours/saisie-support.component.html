@@ -1,0 +1,23 @@
+<form #f="ngForm" id="form-support" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+  <h6>{{ support ? 'Modifier le document' : 'Nouveau document' }}</h6>
+  <div class="row">
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="fichier">{{ support?.nomFichier ? 'Remplacer ' + support?.nomFichier : 'Document' }}</label>
+      <input #champ id="fichier" type="file" class="form-control" [accept]="formats" (change)="choisir(champ)">
+      <small class="text-muted">PDF, Word, Excel, PowerPoint ou image, {{ espace.reglage.supportMo }} Mo au plus. Les scans et les photos sont allégés.</small></div>
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="lien">Ou un lien</label>
+      <input id="lien" name="lien" type="url" class="form-control" [(ngModel)]="lien" maxlength="500" pattern="https?://\S+" placeholder="https://">
+      <small class="text-muted">Pour une vidéo ou un site.</small></div>
+    <div class="col-md-6 mb-2"><label class="form-label mb-0" for="titre">Titre *</label>
+      <input id="titre" name="titre" class="form-control" [(ngModel)]="titre" required maxlength="150"></div>
+    <div class="col-md-6 mb-2"><app-choix-cible [(cible)]="cible" [groupes]="espace.groupes" [seances]="espace.seances" [nomActuel]="support?.cible ?? ''"></app-choix-cible></div>
+    <div class="col-12 mb-2"><label class="form-label mb-0" for="description">Description</label>
+      <textarea id="description" name="description" class="form-control" style="height: 4.5rem" [(ngModel)]="description" maxlength="1000"></textarea></div>
+    <div class="col-12 mb-2">
+      <label class="d-block"><input type="checkbox" class="form-check-input me-1" name="programme" [(ngModel)]="programme"> Publier plus tard</label>
+      @if (programme) { <input name="publieLe" type="datetime-local" class="form-control w-auto mt-1" aria-label="Date de publication" [(ngModel)]="publieLe" required>
+        <small class="text-muted">Les étudiants ne le voient pas avant cette date.</small> }</div>
+  </div>
+  <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !complet || envoi">
+    @if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }{{ support ? 'Enregistrer' : 'Ajouter' }}</button>
+  <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="ferme.emit()">Annuler</button>
+</form>

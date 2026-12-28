@@ -1,0 +1,58 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <select class="form-select w-auto" [(ngModel)]="type" (ngModelChange)="charger()" aria-label="Type de document">
+    @for (t of listeTypes; track t) { <option [value]="t">{{ types[t] }}</option> }
+  </select>
+  <select class="form-select w-auto" [(ngModel)]="annee" (ngModelChange)="charger()" aria-label="Année d'édition">
+    @for (a of annees; track a) { <option [ngValue]="a">Édités en {{ a }}</option> }
+  </select>
+  <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom, matricule ou numéro" aria-label="Rechercher">
+  @if (documents?.length) { <button type="button" class="btn-pill btn-pill--contour" (click)="exporter()"><i-feather name="download" class="icon-16"></i-feather> Excel</button> }
+  @if (choisis.length) { <button type="button" class="btn-pill btn-pill--plein" (click)="imprimer(choisis)"><i-feather name="printer" class="icon-16"></i-feather> Imprimer {{ choisis.length }}</button> }
+</div>
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+
+@if (remise; as r) {
+  <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="remettre()">
+    <h6>Remise de {{ r.document.numero }}</h6>
+    <div class="d-flex flex-wrap align-items-end gap-2">
+      <div><label class="form-label" for="reLe">Date *</label><input id="reLe" name="le" type="date" class="form-control" [(ngModel)]="r.le" required [min]="r.document.emisLe.slice(0, 10)" [max]="jour"></div>
+      <div class="flex-grow-1"><label class="form-label" for="reA">Remis à *</label><input id="reA" name="a" class="form-control" [(ngModel)]="r.a" required maxlength="150">
+        <small class="text-muted">Le titulaire, ou la personne qui a sa procuration.</small></div>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3 me-2" [disabled]="f.invalid || !r.a.trim()">Enregistrer</button>
+    <button type="button" class="btn btn-outline-secondary mt-3" (click)="remise = null">Annuler</button>
+  </form>
+}
+
+<div class="carte-arrondie">
+  <div class="table-responsive">
+    <table class="table table-universite align-middle mb-0">
+      <thead><tr><th></th><th>Numéro</th><th>Titulaire</th><th>Document</th><th>Signataires</th><th>Remise</th><th></th></tr></thead>
+      <tbody>
+        @for (d of affiches; track d.id) {
+          <tr>
+            <td>@if (d.etat === 'VALIDE') { <input type="checkbox" class="form-check-input" [checked]="coches.has(d.id)" (change)="cocher(d)" [attr.aria-label]="'Choisir ' + d.numero"> }</td>
+            <td class="text-nowrap"><strong>{{ d.numero }}</strong><br><span [class]="etats[d.etat].badge">{{ etats[d.etat].libelle }}</span></td>
+            <td>{{ d.nom }} {{ d.prenom }}<br><small class="text-muted">{{ d.matricule }}</small></td>
+            <td>{{ d.formation }}<br><small class="text-muted">{{ d.annee }}@if (d.mention) {, {{ d.mention }}}, édité le {{ d.emisLe | date: 'dd/MM/yyyy' }}</small>
+              @if (d.remplace) { <br><small>Duplicata de {{ d.remplace }}</small> }
+              @if (d.motif) { <br><small>{{ d.motif }}, le {{ d.annuleLe | date: 'dd/MM/yyyy' }}@if (d.annulePar) { par {{ d.annulePar }}}</small> }</td>
+            <td>{{ d.signataires.join(', ') }}</td>
+            <td>@if (d.remisLe) { {{ d.remisLe | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ d.remisA }}</small> } @else if (d.etat === 'VALIDE') { <span class="text-muted">Pas encore remis</span> }</td>
+            <td class="text-end text-nowrap">
+              @if (d.etat === 'VALIDE' && scolarite.peut('DIPLOMES_EDITER')) {
+                <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrirRemise(d)">{{ d.remisLe ? 'Corriger la remise' : 'Remettre' }}</button>
+                <button type="button" class="btn-icone" title="Imprimer" (click)="imprimer([d])"><i-feather name="printer" class="icon-16"></i-feather></button>
+                <button type="button" class="btn-icone" title="Cocher à partir de ce numéro" (click)="cocherDepuis(d)"><i-feather name="check-square" class="icon-16"></i-feather></button>
+                <button type="button" class="btn-icone" title="Faire un duplicata" (click)="dupliquer(d)"><i-feather name="copy" class="icon-16"></i-feather></button>
+                @if (scolarite.peut('DIPLOMES_ANNULER')) { <button type="button" class="btn-icone btn-icone--rouge" title="Annuler" (click)="annuler(d)"><i-feather name="x-circle" class="icon-16"></i-feather></button> }
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-center text-muted py-4">@if (chargement) { <span class="spinner-border spinner-border-sm"></span> } @else { Aucun document pour ce choix. }</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

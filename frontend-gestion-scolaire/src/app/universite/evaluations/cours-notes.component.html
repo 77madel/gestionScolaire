@@ -1,0 +1,57 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Évaluations et notes</h5></li>
+    @if (!enseignant) { <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li> }
+  </ul>
+
+  <div class="section-body">
+    @if (!enseignant) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="changerFormation()" aria-label="Formation">
+          @for (f of formations; track f.id) { <option [value]="f.id">{{ f.intitule }}</option> }
+        </select>
+        <select class="form-select w-auto" [(ngModel)]="semestre" (ngModelChange)="charger()" aria-label="Semestre">
+          @for (s of semestres; track s) { <option [ngValue]="s">Semestre {{ s }}</option> }
+        </select>
+        @if (retards) { <button type="button" class="btn-pill" [class.btn-pill--plein]="retardsSeuls" [class.btn-pill--contour]="!retardsSeuls" [attr.aria-pressed]="retardsSeuls" (click)="retardsSeuls = !retardsSeuls">
+          {{ retardsSeuls ? 'Voir tous les cours' : 'Voir ' + (retards > 1 ? 'les ' + retards + ' cours' : 'le cours') + ' en retard' }}</button> }
+      </div>
+    }
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (enseignant) { <app-surveillances></app-surveillances> }
+    @for (f of locales.feuilles; track f.epreuveId) {
+      <div class="alert alert-warning">{{ f.notes.length }} note{{ f.notes.length > 1 ? 's' : '' }} de « {{ f.cours }} » {{ f.notes.length > 1 ? 'sont gardées' : 'est gardée' }} sur cet appareil.
+        <a [routerLink]="['/ecole/evaluations/notes', f.epreuveId]">Ouvrir la feuille</a></div>
+    }
+
+    <div class="carte-arrondie">
+      <div class="table-responsive">
+        <table class="table table-universite align-middle mb-0">
+          <thead><tr><th>Cours</th><th>{{ enseignant ? 'Groupes' : 'Enseignant' }}</th><th>Épreuves</th><th>Notes saisies</th><th>État</th><th></th></tr></thead>
+          <tbody>
+            @for (c of affiches; track c.anneeId + c.ecId) {
+              <tr>
+                <td><strong>{{ c.intitule }}</strong><br><small class="text-muted">{{ c.code }}, semestre {{ c.semestre }}@if (enseignant) {, {{ c.formation }}, {{ c.annee }}}</small></td>
+                <td>@if (enseignant) { {{ c.groupes.join(', ') }} } @else { {{ c.enseignants.join(', ') || 'Aucun' }} }</td>
+                <td>{{ c.epreuves || 'Aucune' }}</td>
+                <td>@if (c.attendues) { {{ c.remplies }} sur {{ c.attendues }} } @else { <span class="text-muted">Pas encore d'épreuve passée</span> }</td>
+                <td><span [class]="statuts[c.session1].badge">{{ statuts[c.session1].libelle }}</span>
+                  @if (c.enRetard) { <br><span class="badge-statut badge-statut--rouge">En retard depuis le {{ c.limite | date: 'dd/MM' }}</span> }
+                  @else if (c.limite) { <br><small class="text-muted">À saisir avant le {{ c.limite | date: 'dd/MM/yyyy' }}</small> }</td>
+                <td class="text-end text-nowrap">
+                  @if (!enseignant && c.enRetard) { <button type="button" class="btn-pill btn-pill--contour me-1" title="Envoyer un rappel à l'enseignant" (click)="relancer(c)"><i-feather name="bell" class="icon-16"></i-feather> Rappeler</button> }
+                  <a class="btn-pill btn-pill--plein" [routerLink]="['/ecole/evaluations', c.anneeId, c.ecId]">Ouvrir</a></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-4">
+                @if (chargement) { <span class="spinner-border spinner-border-sm"></span> }
+                @else if (enseignant) { Aucun cours ne vous est confié pour l'instant. La scolarité le fait depuis Affectations. }
+                @else { Aucun cours pour ce choix. Il faut des étudiants inscrits, ou un enseignant affecté. }</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

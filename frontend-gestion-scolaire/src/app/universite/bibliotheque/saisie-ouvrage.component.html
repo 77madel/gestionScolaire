@@ -1,0 +1,26 @@
+<div class="carte-arrondie mb-3">
+  <div class="carte-arrondie__entete"><h6 class="mb-0">{{ ouvrage ? 'Modifier la notice' : 'Nouvel ouvrage' }}</h6>
+    <button type="button" class="btn-icone" title="Fermer" (click)="ferme.emit()"><i-feather name="x" class="icon-16"></i-feather></button></div>
+  <form #f="ngForm" id="form-ouvrage" (ngSubmit)="enregistrer()">
+    <div class="row">
+      <div class="col-md-8 mb-3"><label class="form-label" for="titre">Titre *</label><input id="titre" name="titre" class="form-control" [(ngModel)]="saisie.titre" required maxlength="300"></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="genreOuvrage">Genre *</label>
+        <select id="genreOuvrage" name="genre" class="form-select" [(ngModel)]="saisie.genre" required [disabled]="!!ouvrage?.soutenu">@for (g of genres; track g[0]) { <option [ngValue]="g[0]">{{ g[1] }}</option> }</select></div>
+      <div class="col-md-8 mb-3"><label class="form-label" for="auteurs">Auteurs *</label><input id="auteurs" name="auteurs" class="form-control" [(ngModel)]="saisie.auteurs" required maxlength="300"></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="cote">Cote *</label><input id="cote" name="cote" class="form-control" [(ngModel)]="saisie.cote" required maxlength="50" placeholder="Place en rayon, ex. 004 COR"></div>
+      <div class="col-md-8 mb-3"><label class="form-label" for="sujets">Sujets</label><input id="sujets" name="sujets" class="form-control" [(ngModel)]="saisie.sujets" maxlength="500" placeholder="Mots pour le retrouver, séparés par des virgules"></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="isbn">ISBN ou ISSN</label><input id="isbn" name="isbn" class="form-control" [(ngModel)]="saisie.isbn" maxlength="25"></div>
+      <div class="col-md-8 mb-3"><label class="form-label" for="editeur">Éditeur</label><input id="editeur" name="editeur" class="form-control" [(ngModel)]="saisie.editeur" maxlength="150"></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="annee">Année</label><input id="annee" name="annee" type="number" class="form-control" [(ngModel)]="saisie.annee" min="1400" max="2200" step="1"></div>
+      <div class="col-12 mb-3"><label class="form-label" for="resume">Résumé</label><textarea id="resume" name="resume" class="form-control" style="height: 6rem" [(ngModel)]="saisie.resume" maxlength="3000"></textarea></div>
+      @if (!ouvrage?.soutenu) {
+        <div class="col-md-6 mb-3"><label class="form-label" for="lien">Adresse en ligne</label>
+          <input id="lien" name="lien" class="form-control" [(ngModel)]="saisie.lien" maxlength="500" pattern="https?://\S+" placeholder="https://"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="acces">Accès au fichier ou au lien</label>
+          <select id="acces" name="acces" class="form-select" [(ngModel)]="saisie.diffusion">@for (a of acces; track a[0]) { <option [ngValue]="a[0]">{{ a[1] }}</option> }</select></div>
+      }
+    </div>
+    @if (saisie.genre !== 'NUMERIQUE') { <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="surPlace" [(ngModel)]="saisie.surPlace"> Se consulte sur place, ne s'emprunte pas</label> }
+    <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
+  </form>
+</div>
