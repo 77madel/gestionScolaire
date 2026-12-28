@@ -21,7 +21,9 @@
           <label class="form-label small text-muted mb-1">Établissement</label>
           <select class="form-select champ-arrondi" [(ngModel)]="etablissementId" (change)="filtrer()">
             <option value="">Tous</option>
-            <option *ngFor="let etablissement of etablissements" [value]="etablissement.id">{{ etablissement.nom }}</option>
+            @for (etablissement of etablissements; track etablissement) {
+              <option [value]="etablissement.id">{{ etablissement.nom }}</option>
+            }
           </select>
         </div>
         <div class="col-md-2">
@@ -47,48 +49,64 @@
         </div>
       </div>
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-striped align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Établissement</th>
-              <th>Utilisateur</th>
-              <th>Action</th>
-              <th>Entité</th>
-              <th>Détail</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let entree of entrees">
-              <td>{{ entree.dateAction | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ nomEtablissement(entree.etablissementId) }}</td>
-              <td>{{ nomUtilisateur(entree) }}</td>
-              <td><span class="badge-statut badge-statut--bleu">{{ entree.action }}</span></td>
-              <td>{{ entree.entiteConcernee }}</td>
-              <td>
-                <span *ngIf="entree.ancienneValeur">{{ entree.ancienneValeur }} →&nbsp;</span>
-                <span *ngIf="entree.nouvelleValeur">{{ entree.nouvelleValeur }}</span>
-              </td>
-            </tr>
-            <tr *ngIf="!entrees.length">
-              <td colspan="6" class="text-center text-muted py-4">Aucune entrée trouvée.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
-
-      <div class="d-flex justify-content-between align-items-center mt-3" *ngIf="!chargement && totalElements">
-        <span class="text-muted">{{ totalElements }} entrée(s) - page {{ page + 1 }} / {{ totalPages }}</span>
-        <div>
-          <button class="btn-pill btn-pill--contour me-2" [disabled]="page === 0" (click)="pagePrecedente()">Précédent</button>
-          <button class="btn-pill btn-pill--contour" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()">Suivant</button>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Établissement</th>
+                <th>Utilisateur</th>
+                <th>Action</th>
+                <th>Entité</th>
+                <th>Détail</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entree of entrees; track entree) {
+                <tr>
+                  <td>{{ entree.dateAction | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ nomEtablissement(entree.etablissementId) }}</td>
+                  <td>{{ nomUtilisateur(entree) }}</td>
+                  <td><span class="badge-statut badge-statut--bleu">{{ entree.action }}</span></td>
+                  <td>{{ entree.entiteConcernee }}</td>
+                  <td>
+                    @if (entree.ancienneValeur) {
+                      <span>{{ entree.ancienneValeur }} →&nbsp;</span>
+                    }
+                    @if (entree.nouvelleValeur) {
+                      <span>{{ entree.nouvelleValeur }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (!entrees.length) {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">Aucune entrée trouvée.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
-      </div>
+      }
+
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      }
+
+      @if (!chargement && totalElements) {
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <span class="text-muted">{{ totalElements }} entrée(s) - page {{ page + 1 }} / {{ totalPages }}</span>
+          <div>
+            <button class="btn-pill btn-pill--contour me-2" [disabled]="page === 0" (click)="pagePrecedente()">Précédent</button>
+            <button class="btn-pill btn-pill--contour" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()">Suivant</button>
+          </div>
+        </div>
+      }
     </div>
   </div>
 </section>

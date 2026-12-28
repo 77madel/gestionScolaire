@@ -30,62 +30,84 @@
       </select>
     </div>
 
-    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
 
-    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border"></span></div>
+    }
 
-    <div class="text-center text-muted py-5" *ngIf="!chargement && !erreur && !cours.length">
-      Aucun cours pour le moment.
-    </div>
+    @if (!chargement && !erreur && !cours.length) {
+      <div class="text-center text-muted py-5">
+        Aucun cours pour le moment.
+      </div>
+    }
 
     <!-- Mode grille -->
-    <div class="row g-3" *ngIf="!chargement && cours.length && modeAffichage === 'grille'">
-      <div class="col-lg-4 col-sm-6 col-12" *ngFor="let c of cours">
-        <div class="cours-carte" (click)="ouvrirCours(c)">
-          <div class="cours-carte__bandeau">
-            <div class="cours-carte__avatar">
-              <img *ngIf="c.enseignantPhoto" [src]="c.enseignantPhoto" alt="">
-              <span *ngIf="!c.enseignantPhoto">{{ initiales(c.enseignantNomComplet) }}</span>
+    @if (!chargement && cours.length && modeAffichage === 'grille') {
+      <div class="row g-3">
+        @for (c of cours; track c) {
+          <div class="col-lg-4 col-sm-6 col-12">
+            <div class="cours-carte" (click)="ouvrirCours(c)">
+              <div class="cours-carte__bandeau">
+                <div class="cours-carte__avatar">
+                  @if (c.enseignantPhoto) {
+                    <img [src]="c.enseignantPhoto" alt="">
+                  }
+                  @if (!c.enseignantPhoto) {
+                    <span>{{ initiales(c.enseignantNomComplet) }}</span>
+                  }
+                </div>
+                <div class="cours-carte__enseignant">
+                  <div class="cours-carte__enseignant-nom">{{ c.enseignantNomComplet }}</div>
+                  <div class="cours-carte__enseignant-role">Enseignant</div>
+                </div>
+                <span class="cours-carte__badge-matiere">{{ c.matiereCode || c.matiere }}</span>
+              </div>
+              <div class="cours-carte__corps">
+                <h6 class="cours-carte__titre">{{ c.titre }}</h6>
+                <p class="cours-carte__description">{{ c.description || 'Aucune description.' }}</p>
+              </div>
+              <div class="cours-carte__pied">
+                <div class="cours-carte__stats">
+                  <span class="cours-carte__pastille"><i-feather name="folder" class="icon-14"></i-feather> {{ c.nbChapitres }}</span>
+                  <span class="cours-carte__pastille"><i-feather name="file-text" class="icon-14"></i-feather> {{ c.nbSupports }}</span>
+                </div>
+                <button type="button" class="cours-carte__bouton" (click)="ouvrirCours(c); $event.stopPropagation()">Accéder ›</button>
+              </div>
             </div>
-            <div class="cours-carte__enseignant">
-              <div class="cours-carte__enseignant-nom">{{ c.enseignantNomComplet }}</div>
-              <div class="cours-carte__enseignant-role">Enseignant</div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Mode liste -->
+    @if (!chargement && cours.length && modeAffichage === 'liste') {
+      <div class="cours-liste-compacte">
+        @for (c of cours; track c) {
+          <div class="cours-ligne" (click)="ouvrirCours(c)">
+            <div class="cours-ligne__avatar">
+              @if (c.enseignantPhoto) {
+                <img [src]="c.enseignantPhoto" alt="">
+              }
+              @if (!c.enseignantPhoto) {
+                <span>{{ initiales(c.enseignantNomComplet) }}</span>
+              }
             </div>
-            <span class="cours-carte__badge-matiere">{{ c.matiereCode || c.matiere }}</span>
-          </div>
-          <div class="cours-carte__corps">
-            <h6 class="cours-carte__titre">{{ c.titre }}</h6>
-            <p class="cours-carte__description">{{ c.description || 'Aucune description.' }}</p>
-          </div>
-          <div class="cours-carte__pied">
-            <div class="cours-carte__stats">
+            <div class="cours-ligne__infos">
+              <div class="cours-ligne__titre">{{ c.titre }}</div>
+              <div class="cours-ligne__meta">{{ c.enseignantNomComplet }} · {{ c.matiere }}</div>
+            </div>
+            <div class="cours-ligne__stats">
               <span class="cours-carte__pastille"><i-feather name="folder" class="icon-14"></i-feather> {{ c.nbChapitres }}</span>
               <span class="cours-carte__pastille"><i-feather name="file-text" class="icon-14"></i-feather> {{ c.nbSupports }}</span>
             </div>
             <button type="button" class="cours-carte__bouton" (click)="ouvrirCours(c); $event.stopPropagation()">Accéder ›</button>
           </div>
-        </div>
+        }
       </div>
-    </div>
-
-    <!-- Mode liste -->
-    <div class="cours-liste-compacte" *ngIf="!chargement && cours.length && modeAffichage === 'liste'">
-      <div class="cours-ligne" *ngFor="let c of cours" (click)="ouvrirCours(c)">
-        <div class="cours-ligne__avatar">
-          <img *ngIf="c.enseignantPhoto" [src]="c.enseignantPhoto" alt="">
-          <span *ngIf="!c.enseignantPhoto">{{ initiales(c.enseignantNomComplet) }}</span>
-        </div>
-        <div class="cours-ligne__infos">
-          <div class="cours-ligne__titre">{{ c.titre }}</div>
-          <div class="cours-ligne__meta">{{ c.enseignantNomComplet }} · {{ c.matiere }}</div>
-        </div>
-        <div class="cours-ligne__stats">
-          <span class="cours-carte__pastille"><i-feather name="folder" class="icon-14"></i-feather> {{ c.nbChapitres }}</span>
-          <span class="cours-carte__pastille"><i-feather name="file-text" class="icon-14"></i-feather> {{ c.nbSupports }}</span>
-        </div>
-        <button type="button" class="cours-carte__bouton" (click)="ouvrirCours(c); $event.stopPropagation()">Accéder ›</button>
-      </div>
-    </div>
+    }
 
   </div>
 </section>

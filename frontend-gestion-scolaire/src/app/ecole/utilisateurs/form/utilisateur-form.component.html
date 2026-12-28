@@ -10,10 +10,15 @@
     <div class="card">
       <div class="card-body">
 
-        <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+        @if (chargement) {
+          <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+        }
 
-        <ng-container *ngIf="!chargement">
-          <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        @if (!chargement) {
+
+          @if (erreur) {
+            <div class="alert alert-danger">{{ erreur }}</div>
+          }
 
           <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
             <div class="row">
@@ -30,20 +35,30 @@
             </div>
 
             <div class="row">
-              <div class="col-md-6 mb-3" *ngIf="!estModification">
-                <label class="form-label">Identifiant (login) *</label>
-                <input type="text" class="form-control" formControlName="login" autocomplete="off"
-                       [class.is-invalid]="form.get('login')?.invalid && form.get('login')?.touched">
-              </div>
+              @if (!estModification) {
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Identifiant (login) *</label>
+                  <input type="text" class="form-control" formControlName="login" autocomplete="off"
+                         [class.is-invalid]="form.get('login')?.invalid && form.get('login')?.touched">
+                </div>
+              }
               <div class="col-md-6 mb-3">
                 <label class="form-label">E-mail *</label>
                 <input type="email" class="form-control" formControlName="email"
                        [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
-                <small class="text-muted" *ngIf="!estModification">Les identifiants de connexion y seront envoyés.</small>
-                <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
-                  <span *ngIf="form.get('email')?.errors?.['required']">L'e-mail est obligatoire.</span>
-                  <span *ngIf="form.get('email')?.errors?.['email']">Adresse e-mail invalide.</span>
-                </p>
+                @if (!estModification) {
+                  <small class="text-muted">Les identifiants de connexion y seront envoyés.</small>
+                }
+                @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                  <p class="text-danger small mb-0 mt-1">
+                    @if (form.get('email')?.errors?.['required']) {
+                      <span>L'e-mail est obligatoire.</span>
+                    }
+                    @if (form.get('email')?.errors?.['email']) {
+                      <span>Adresse e-mail invalide.</span>
+                    }
+                  </p>
+                }
               </div>
             </div>
 
@@ -54,9 +69,11 @@
               </div>
             </div>
 
-            <p class="text-muted small" *ngIf="!estModification">
-              L'identifiant et un lien d'activation (valable 48 h) seront envoyés par e-mail : la personne y choisit elle-même son mot de passe.
-            </p>
+            @if (!estModification) {
+              <p class="text-muted small">
+                L'identifiant et un lien d'activation (valable 48 h) seront envoyés par e-mail : la personne y choisit elle-même son mot de passe.
+              </p>
+            }
 
             <div class="mb-3">
               <label class="form-label">Rôle *</label>
@@ -67,24 +84,31 @@
                 <option [value]="Role.ENSEIGNANT">Enseignant</option>
                 <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
                 <!-- Un compte Parent créé ici ne serait relié à aucun élève - cf. écran "Tuteurs". -->
-                <option [value]="Role.PARENT" *ngIf="estModification">Parent</option>
+                @if (estModification) {
+                  <option [value]="Role.PARENT">Parent</option>
+                }
                 <option [value]="Role.ELEVE">Élève</option>
               </select>
-              <small class="text-muted" *ngIf="!estModification">
-                Pour créer un compte Parent, utilisez plutôt l'écran <a routerLink="/ecole/tuteurs">Tuteurs</a> :
-                il permet de le relier directement à un élève.
-              </small>
+              @if (!estModification) {
+                <small class="text-muted">
+                  Pour créer un compte Parent, utilisez plutôt l'écran <a routerLink="/ecole/tuteurs">Tuteurs</a> :
+                  il permet de le relier directement à un élève.
+                </small>
+              }
             </div>
 
             <div class="mt-3">
               <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-                <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+                @if (enregistrement) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
                 {{ estModification ? 'Enregistrer les modifications' : 'Créer le compte' }}
               </button>
               <a routerLink="/ecole/utilisateurs" class="btn btn-outline-secondary">Annuler</a>
             </div>
           </form>
-        </ng-container>
+        
+}
 
       </div>
     </div>

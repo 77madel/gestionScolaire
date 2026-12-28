@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { LIBELLES_CYCLE, NiveauService, NiveauDto } from '@core';
@@ -8,7 +8,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-niveau-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule],
   templateUrl: './niveau-list.component.html',
   styleUrls: ['./niveau-list.component.scss'],
 })

@@ -30,73 +30,93 @@
         </div>
       </div>
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-generique align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Tuteur</th>
-              <th>Lien de parenté</th>
-              <th>Téléphone</th>
-              <th>Email</th>
-              <th>Élève rattaché</th>
-              <th>Principal</th>
-              <th>Compte</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let t of tuteurs">
-              <td>
-                <div class="eleve-cellule">
-                  <div class="eleve-cellule__avatar">{{ initiales(t) }}</div>
-                  <div class="eleve-cellule__nom">{{ t.prenom }} {{ t.nom }}</div>
-                </div>
-              </td>
-              <td>{{ t.lienParente }}</td>
-              <td>{{ t.telephone }}</td>
-              <td>{{ t.email || '—' }}</td>
-              <td>
-                <div class="eleve-rattache__nom">{{ t.eleveNomComplet }}</div>
-                <div class="eleve-rattache__matricule">{{ t.eleveMatricule }}</div>
-              </td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="t.tuteurPrincipal">Oui</span>
-                <span class="text-muted" *ngIf="!t.tuteurPrincipal">-</span>
-              </td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="t.utilisateurId">Créé</span>
-                <span class="text-muted" *ngIf="!t.utilisateurId">—</span>
-              </td>
-              <td class="text-end">
-                <a [routerLink]="['/ecole/eleves', t.eleveId, 'fiche']" class="btn-icone" title="Voir la fiche élève">
-                  <i-feather name="eye" class="icon-16"></i-feather>
-                </a>
-              </td>
-            </tr>
-            <tr *ngIf="!tuteurs.length">
-              <td colspan="8" class="text-center text-muted py-4">Aucun résultat.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="text-center py-4" *ngIf="chargement">
-        <span class="spinner-border spinner-border-sm" role="status"></span>
-      </div>
-
-      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2" *ngIf="!chargement && totalElements">
-        <span class="pastille-effectif">{{ totalElements }} tuteur(s) — page {{ page + 1 }} / {{ totalPages }}</span>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn-icone" [disabled]="page === 0" (click)="pagePrecedente()" title="Précédent">
-            <i-feather name="chevron-left" class="icon-16"></i-feather>
-          </button>
-          <button type="button" class="btn-icone" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()" title="Suivant">
-            <i-feather name="chevron-right" class="icon-16"></i-feather>
-          </button>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Tuteur</th>
+                <th>Lien de parenté</th>
+                <th>Téléphone</th>
+                <th>Email</th>
+                <th>Élève rattaché</th>
+                <th>Principal</th>
+                <th>Compte</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tuteurs; track t) {
+                <tr>
+                  <td>
+                    <div class="eleve-cellule">
+                      <div class="eleve-cellule__avatar">{{ initiales(t) }}</div>
+                      <div class="eleve-cellule__nom">{{ t.prenom }} {{ t.nom }}</div>
+                    </div>
+                  </td>
+                  <td>{{ t.lienParente }}</td>
+                  <td>{{ t.telephone }}</td>
+                  <td>{{ t.email || '—' }}</td>
+                  <td>
+                    <div class="eleve-rattache__nom">{{ t.eleveNomComplet }}</div>
+                    <div class="eleve-rattache__matricule">{{ t.eleveMatricule }}</div>
+                  </td>
+                  <td>
+                    @if (t.tuteurPrincipal) {
+                      <span class="badge-statut badge-statut--vert">Oui</span>
+                    }
+                    @if (!t.tuteurPrincipal) {
+                      <span class="text-muted">-</span>
+                    }
+                  </td>
+                  <td>
+                    @if (t.utilisateurId) {
+                      <span class="badge-statut badge-statut--vert">Créé</span>
+                    }
+                    @if (!t.utilisateurId) {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <a [routerLink]="['/ecole/eleves', t.eleveId, 'fiche']" class="btn-icone" title="Voir la fiche élève">
+                      <i-feather name="eye" class="icon-16"></i-feather>
+                    </a>
+                  </td>
+                </tr>
+              }
+              @if (!tuteurs.length) {
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">Aucun résultat.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
-      </div>
+      }
+
+      @if (chargement) {
+        <div class="text-center py-4">
+          <span class="spinner-border spinner-border-sm" role="status"></span>
+        </div>
+      }
+
+      @if (!chargement && totalElements) {
+        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+          <span class="pastille-effectif">{{ totalElements }} tuteur(s) — page {{ page + 1 }} / {{ totalPages }}</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn-icone" [disabled]="page === 0" (click)="pagePrecedente()" title="Précédent">
+              <i-feather name="chevron-left" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()" title="Suivant">
+              <i-feather name="chevron-right" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      }
 
     </div>
   </div>

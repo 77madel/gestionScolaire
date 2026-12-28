@@ -1,5 +1,5 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { EtablissementDto, EtablissementService } from '@core';
@@ -11,7 +11,7 @@ import { EtablissementDto, EtablissementService } from '@core';
 @Component({
   selector: 'app-carte-eleve-parametrage',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FeatherModule],
+  imports: [ReactiveFormsModule, FeatherModule],
   templateUrl: './carte-eleve-parametrage.component.html',
   styleUrls: ['./carte-eleve-parametrage.component.scss'],
 })

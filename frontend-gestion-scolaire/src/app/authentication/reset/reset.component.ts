@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AbstractControl,
@@ -22,7 +22,7 @@ function motsDePasseIdentiquesValidator(control: AbstractControl): ValidationErr
   selector: 'app-reset',
   templateUrl: './reset.component.html',
   styleUrls: ['./reset.component.scss'],
-  imports: [CommonModule, RouterLink, ReactiveFormsModule, FeatherModule],
+  imports: [RouterLink, ReactiveFormsModule, FeatherModule],
 })
 export class ResetComponent implements OnInit {
   form!: UntypedFormGroup;

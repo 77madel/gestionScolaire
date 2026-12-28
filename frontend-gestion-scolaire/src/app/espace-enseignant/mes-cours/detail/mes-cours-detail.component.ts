@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -34,7 +34,7 @@ interface LigneChapitre {
 @Component({
   selector: 'app-mes-cours-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule],
   templateUrl: './mes-cours-detail.component.html',
   styleUrls: ['./mes-cours-detail.component.scss'],
 })

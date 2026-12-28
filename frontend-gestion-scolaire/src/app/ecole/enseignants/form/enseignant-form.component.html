@@ -10,7 +10,9 @@
     <div class="card">
       <div class="card-body">
 
-        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        @if (erreur) {
+          <div class="alert alert-danger">{{ erreur }}</div>
+        }
 
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
           <div class="row">
@@ -18,27 +20,35 @@
               <label class="form-label">Nom *</label>
               <input type="text" class="form-control" formControlName="nom"
                      [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('nom')?.invalid && form.get('nom')?.touched">
-                Le nom est obligatoire.
-              </p>
+              @if (form.get('nom')?.invalid && form.get('nom')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  Le nom est obligatoire.
+                </p>
+              }
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Prénom *</label>
               <input type="text" class="form-control" formControlName="prenom"
                      [class.is-invalid]="form.get('prenom')?.invalid && form.get('prenom')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('prenom')?.invalid && form.get('prenom')?.touched">
-                Le prénom est obligatoire.
-              </p>
+              @if (form.get('prenom')?.invalid && form.get('prenom')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  Le prénom est obligatoire.
+                </p>
+              }
             </div>
           </div>
 
-          <div class="mb-3" *ngIf="modeEdition">
-            <span class="text-muted">Matricule : </span><strong>{{ matriculeEnseignant }}</strong>
-            <span class="text-muted ms-1">(généré automatiquement, non modifiable)</span>
-          </div>
-          <p class="text-muted small" *ngIf="!modeEdition">
-            Le matricule sera généré automatiquement à l'enregistrement.
-          </p>
+          @if (modeEdition) {
+            <div class="mb-3">
+              <span class="text-muted">Matricule : </span><strong>{{ matriculeEnseignant }}</strong>
+              <span class="text-muted ms-1">(généré automatiquement, non modifiable)</span>
+            </div>
+          }
+          @if (!modeEdition) {
+            <p class="text-muted small">
+              Le matricule sera généré automatiquement à l'enregistrement.
+            </p>
+          }
 
           <div class="row">
             <div class="col-md-4 mb-3">
@@ -49,21 +59,31 @@
               <label class="form-label">Téléphone</label>
               <input type="text" class="form-control" formControlName="telephone"
                      [class.is-invalid]="form.get('telephone')?.invalid && form.get('telephone')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('telephone')?.invalid && form.get('telephone')?.touched">
-                Numéro de téléphone invalide (chiffres uniquement, 8 à 20 caractères).
-              </p>
+              @if (form.get('telephone')?.invalid && form.get('telephone')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  Numéro de téléphone invalide (chiffres uniquement, 8 à 20 caractères).
+                </p>
+              }
             </div>
             <div class="col-md-4 mb-3">
-              <label class="form-label">E-mail <span *ngIf="!modeEdition">*</span></label>
+              <label class="form-label">E-mail @if (!modeEdition) {
+<span>*</span>
+}</label>
               <input type="email" class="form-control" formControlName="email"
                      [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
-              <small class="text-muted" *ngIf="!modeEdition">Les identifiants de connexion y seront envoyés.</small>
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.errors?.['required'] && form.get('email')?.touched">
-                L'e-mail est obligatoire à la création : les identifiants de connexion y seront envoyés.
-              </p>
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('email')?.errors?.['email'] && form.get('email')?.touched">
-                Adresse e-mail invalide.
-              </p>
+              @if (!modeEdition) {
+                <small class="text-muted">Les identifiants de connexion y seront envoyés.</small>
+              }
+              @if (form.get('email')?.errors?.['required'] && form.get('email')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  L'e-mail est obligatoire à la création : les identifiants de connexion y seront envoyés.
+                </p>
+              }
+              @if (form.get('email')?.errors?.['email'] && form.get('email')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  Adresse e-mail invalide.
+                </p>
+              }
             </div>
           </div>
 
@@ -72,9 +92,11 @@
               <label class="form-label">Date d'embauche</label>
               <input type="date" class="form-control" formControlName="dateEmbauche"
                      [class.is-invalid]="form.get('dateEmbauche')?.invalid && form.get('dateEmbauche')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('dateEmbauche')?.invalid && form.get('dateEmbauche')?.touched">
-                La date d'embauche ne peut pas être dans le futur.
-              </p>
+              @if (form.get('dateEmbauche')?.invalid && form.get('dateEmbauche')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  La date d'embauche ne peut pas être dans le futur.
+                </p>
+              }
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Statut</label>
@@ -93,17 +115,21 @@
             </div>
           </div>
 
-          <div *ngIf="!modeEdition">
-            <h6 class="mb-3 mt-4">Compte de connexion</h6>
-            <p class="text-muted small">
-              L'identifiant de connexion sera généré à partir du nom et du prénom, puis envoyé par
-              e-mail avec un lien (valable 48 h) pour choisir son mot de passe.
-            </p>
-          </div>
+          @if (!modeEdition) {
+            <div>
+              <h6 class="mb-3 mt-4">Compte de connexion</h6>
+              <p class="text-muted small">
+                L'identifiant de connexion sera généré à partir du nom et du prénom, puis envoyé par
+                e-mail avec un lien (valable 48 h) pour choisir son mot de passe.
+              </p>
+            </div>
+          }
 
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              @if (enregistrement) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
               Enregistrer
             </button>
             <a routerLink="/ecole/enseignants" class="btn btn-outline-secondary">Annuler</a>

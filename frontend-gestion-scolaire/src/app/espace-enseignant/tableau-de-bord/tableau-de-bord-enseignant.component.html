@@ -3,24 +3,33 @@
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Tableau de bord</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/espace-enseignant/tableau-de-bord"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Tableau de bord</li>
-    <li class="breadcrumb-item ms-auto" *ngIf="anneeLibelle">
-      <span class="badge-annee">Année scolaire {{ anneeLibelle }}</span>
-    </li>
+    @if (anneeLibelle) {
+      <li class="breadcrumb-item ms-auto">
+        <span class="badge-annee">Année scolaire {{ anneeLibelle }}</span>
+      </li>
+    }
   </ul>
 
   <div class="section-body">
 
-    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
 
-    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border"></span></div>
+    }
 
-    <ng-container *ngIf="!chargement && enseignant">
+    @if (!chargement && enseignant) {
+
 
       <div class="enseignant-bandeau mb-3">
         <span class="enseignant-bandeau__avatar">{{ initiales() }}</span>
         <div>
           <h5 class="enseignant-bandeau__nom">{{ enseignant.prenom }} {{ enseignant.nom }}</h5>
-          <span class="text-muted" *ngIf="enseignant.specialite">{{ enseignant.specialite }}</span>
+          @if (enseignant.specialite) {
+            <span class="text-muted">{{ enseignant.specialite }}</span>
+          }
         </div>
       </div>
 
@@ -94,15 +103,19 @@
             <div class="carte-arrondie__entete">
               <h6 class="mb-0">Mes cours aujourd'hui</h6>
             </div>
-            <p class="text-muted text-center py-4 mb-0" *ngIf="!creneauxAujourdhui.length">Aucun cours aujourd'hui.</p>
-            <div class="creneau-carte mb-2" *ngFor="let creneau of creneauxAujourdhui">
-              <div class="creneau-carte__heure">
-                <i-feather name="clock" class="icon-14"></i-feather>
-                {{ creneau.heureDebut.substring(0,5) }} - {{ creneau.heureFin.substring(0,5) }}
+            @if (!creneauxAujourdhui.length) {
+              <p class="text-muted text-center py-4 mb-0">Aucun cours aujourd'hui.</p>
+            }
+            @for (creneau of creneauxAujourdhui; track creneau) {
+              <div class="creneau-carte mb-2">
+                <div class="creneau-carte__heure">
+                  <i-feather name="clock" class="icon-14"></i-feather>
+                  {{ creneau.heureDebut.substring(0,5) }} - {{ creneau.heureFin.substring(0,5) }}
+                </div>
+                <div class="creneau-carte__matiere">{{ libelleMatiere(creneau.matiereId) }} - {{ nomClasse(creneau.classeId) }}</div>
+                <div class="creneau-carte__detail">{{ nomSalle(creneau.salleId) }}</div>
               </div>
-              <div class="creneau-carte__matiere">{{ libelleMatiere(creneau.matiereId) }} - {{ nomClasse(creneau.classeId) }}</div>
-              <div class="creneau-carte__detail">{{ nomSalle(creneau.salleId) }}</div>
-            </div>
+            }
           </div>
         </div>
 
@@ -111,29 +124,36 @@
             <div class="carte-arrondie__entete">
               <h6 class="mb-0">Mes classes</h6>
             </div>
-            <div class="table-responsive" *ngIf="lignesClasses.length">
-              <table class="table table-classes-enseignant align-middle mb-0">
-                <thead><tr><th>Classe</th><th>Matière(s)</th><th>Vol. horaire</th></tr></thead>
-                <tbody>
-                  <tr *ngFor="let ligne of lignesClasses">
-                    <td>
-                      <div class="classe-cellule">
-                        <div class="classe-cellule__icone"><i-feather name="grid" class="icon-16"></i-feather></div>
-                        <span class="classe-cellule__nom">{{ ligne.nomClasse }}</span>
-                      </div>
-                    </td>
-                    <td>{{ ligne.matieres.join(', ') }}</td>
-                    <td>{{ ligne.volumeHoraire }} h</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="text-muted text-center py-4 mb-0" *ngIf="!lignesClasses.length">Aucune classe affectée pour cette année.</p>
+            @if (lignesClasses.length) {
+              <div class="table-responsive">
+                <table class="table table-classes-enseignant align-middle mb-0">
+                  <thead><tr><th>Classe</th><th>Matière(s)</th><th>Vol. horaire</th></tr></thead>
+                  <tbody>
+                    @for (ligne of lignesClasses; track ligne) {
+                      <tr>
+                        <td>
+                          <div class="classe-cellule">
+                            <div class="classe-cellule__icone"><i-feather name="grid" class="icon-16"></i-feather></div>
+                            <span class="classe-cellule__nom">{{ ligne.nomClasse }}</span>
+                          </div>
+                        </td>
+                        <td>{{ ligne.matieres.join(', ') }}</td>
+                        <td>{{ ligne.volumeHoraire }} h</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (!lignesClasses.length) {
+              <p class="text-muted text-center py-4 mb-0">Aucune classe affectée pour cette année.</p>
+            }
           </div>
         </div>
       </div>
 
-    </ng-container>
+    
+}
 
   </div>
 </section>

@@ -9,57 +9,77 @@
     <div class="carte-arrondie mb-4">
       <h6 class="mb-3">Proposer un transfert</h6>
 
-      <div class="alert alert-danger" *ngIf="erreurProposition">{{ erreurProposition }}</div>
+      @if (erreurProposition) {
+        <div class="alert alert-danger">{{ erreurProposition }}</div>
+      }
 
-      <div class="mb-3" *ngIf="!eleveSelectionne">
-        <label class="form-label">Rechercher un élève *</label>
-        <div class="recherche-icone">
-          <i-feather name="search" class="icon-16"></i-feather>
-          <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
-                 [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+      @if (!eleveSelectionne) {
+        <div class="mb-3">
+          <label class="form-label">Rechercher un élève *</label>
+          <div class="recherche-icone">
+            <i-feather name="search" class="icon-16"></i-feather>
+            <input type="text" class="form-control champ-arrondi champ-recherche" placeholder="Rechercher par nom ou prénom..."
+                   [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()">
+          </div>
+          <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
+            <i-feather name="filter" class="icon-16"></i-feather> Rechercher
+          </button>
+
+          @if (resultatsEleves.length) {
+            <div class="resultats-eleves mt-2">
+              @for (eleve of resultatsEleves; track eleve) {
+                <button type="button" class="resultat-eleve" (click)="selectionnerEleve(eleve)">
+                  <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+                  <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (rechercheEnCours) {
+            <p class="text-muted mt-2">Recherche en cours...</p>
+          }
         </div>
-        <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="rechercherEleve()">
-          <i-feather name="filter" class="icon-16"></i-feather> Rechercher
-        </button>
+      }
 
-        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
-          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" (click)="selectionnerEleve(eleve)">
-            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
-            <span>{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+      @if (eleveSelectionne) {
+        <div>
+          <div class="eleve-bandeau mb-3">
+            <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
+            <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
+            <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="changerEleve()">Changer d'élève</button>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-5 mb-2">
+              <label class="form-label">Établissement de destination *</label>
+              <select class="form-select champ-arrondi" [(ngModel)]="etablissementDestinationId">
+                <option value="" disabled>Choisir...</option>
+                @for (e of destinations; track e) {
+                  <option [value]="e.id">{{ e.nom }}</option>
+                }
+              </select>
+              @if (eleveSelectionne && !destinations.length) {
+                <small class="text-muted">
+                  Aucun établissement de la plateforme n'accueille le cycle de cet élève.
+                </small>
+              }
+            </div>
+            <div class="col-md-7 mb-2">
+              <label class="form-label">Motif (facultatif)</label>
+              <input type="text" class="form-control champ-arrondi" [(ngModel)]="motif">
+            </div>
+          </div>
+
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="propositionEnCours || !etablissementDestinationId" (click)="proposer()">
+            @if (propositionEnCours) {
+              <span class="spinner-border spinner-border-sm"></span>
+            }
+            @if (!propositionEnCours) {
+              <i-feather name="send" class="icon-16"></i-feather>
+            } Proposer le transfert
           </button>
         </div>
-        <p class="text-muted mt-2" *ngIf="rechercheEnCours">Recherche en cours...</p>
-      </div>
-
-      <div *ngIf="eleveSelectionne">
-        <div class="eleve-bandeau mb-3">
-          <span class="eleve-bandeau__avatar">{{ initiales(eleveSelectionne) }}</span>
-          <span class="eleve-bandeau__nom">{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
-          <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="changerEleve()">Changer d'élève</button>
-        </div>
-
-        <div class="row mb-3">
-          <div class="col-md-5 mb-2">
-            <label class="form-label">Établissement de destination *</label>
-            <select class="form-select champ-arrondi" [(ngModel)]="etablissementDestinationId">
-              <option value="" disabled>Choisir...</option>
-              <option *ngFor="let e of destinations" [value]="e.id">{{ e.nom }}</option>
-            </select>
-            <small class="text-muted" *ngIf="eleveSelectionne && !destinations.length">
-              Aucun établissement de la plateforme n'accueille le cycle de cet élève.
-            </small>
-          </div>
-          <div class="col-md-7 mb-2">
-            <label class="form-label">Motif (facultatif)</label>
-            <input type="text" class="form-control champ-arrondi" [(ngModel)]="motif">
-          </div>
-        </div>
-
-        <button type="button" class="btn-pill btn-pill--plein" [disabled]="propositionEnCours || !etablissementDestinationId" (click)="proposer()">
-          <span class="spinner-border spinner-border-sm" *ngIf="propositionEnCours"></span>
-          <i-feather name="send" class="icon-16" *ngIf="!propositionEnCours"></i-feather> Proposer le transfert
-        </button>
-      </div>
+      }
     </div>
 
     <div class="carte-arrondie mb-4">
@@ -70,24 +90,28 @@
             <tr><th>Élève</th><th>Établissement d'origine</th><th>Motif</th><th class="text-end">Actions</th></tr>
           </thead>
           <tbody>
-            <tr *ngFor="let demande of entrantes">
-              <td>{{ demande.prenom }} {{ demande.nom }}</td>
-              <td>{{ nomEtablissement(demande.etablissementOrigineId) }}</td>
-              <td>{{ demande.motif || '-' }}</td>
-              <td class="text-end">
-                <div class="actions-ligne">
-                  <button type="button" class="btn-action btn-action--vert" (click)="accepter(demande)">
-                    <i-feather name="check" class="icon-14"></i-feather> Accepter
-                  </button>
-                  <button type="button" class="btn-icone btn-icone--rouge" (click)="refuser(demande)" title="Refuser">
-                    <i-feather name="x" class="icon-16"></i-feather>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="!entrantes.length">
-              <td colspan="4" class="text-center text-muted py-4">Aucune demande en attente.</td>
-            </tr>
+            @for (demande of entrantes; track demande) {
+              <tr>
+                <td>{{ demande.prenom }} {{ demande.nom }}</td>
+                <td>{{ nomEtablissement(demande.etablissementOrigineId) }}</td>
+                <td>{{ demande.motif || '-' }}</td>
+                <td class="text-end">
+                  <div class="actions-ligne">
+                    <button type="button" class="btn-action btn-action--vert" (click)="accepter(demande)">
+                      <i-feather name="check" class="icon-14"></i-feather> Accepter
+                    </button>
+                    <button type="button" class="btn-icone btn-icone--rouge" (click)="refuser(demande)" title="Refuser">
+                      <i-feather name="x" class="icon-16"></i-feather>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (!entrantes.length) {
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">Aucune demande en attente.</td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
@@ -95,36 +119,54 @@
 
     <div class="carte-arrondie">
       <h6 class="mb-3">Demandes envoyées</h6>
-      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-generique align-middle mb-0">
-          <thead>
-            <tr><th>Élève</th><th>Établissement de destination</th><th>Statut</th><th>Réponse</th><th class="text-end">Actions</th></tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let demande of sortantes">
-              <td>{{ demande.prenom }} {{ demande.nom }}</td>
-              <td>{{ nomEtablissement(demande.etablissementDestinationId) }}</td>
-              <td>
-                <span class="badge-statut badge-statut--orange" *ngIf="demande.statut === StatutDemandeTransfert.EN_ATTENTE">En attente</span>
-                <span class="badge-statut badge-statut--vert" *ngIf="demande.statut === StatutDemandeTransfert.ACCEPTEE">Acceptée</span>
-                <span class="badge-statut badge-statut--rouge" *ngIf="demande.statut === StatutDemandeTransfert.REFUSEE">Refusée</span>
-                <span class="badge-statut badge-statut--gris" *ngIf="demande.statut === StatutDemandeTransfert.ANNULEE">Annulée</span>
-              </td>
-              <td>{{ demande.commentaireReponse || '-' }}</td>
-              <td class="text-end">
-                <button type="button" class="btn-action btn-action--rouge" *ngIf="demande.statut === StatutDemandeTransfert.EN_ATTENTE"
-                        (click)="annuler(demande)">
-                  Annuler
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="!sortantes.length">
-              <td colspan="5" class="text-center text-muted py-4">Aucun transfert proposé.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      }
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr><th>Élève</th><th>Établissement de destination</th><th>Statut</th><th>Réponse</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (demande of sortantes; track demande) {
+                <tr>
+                  <td>{{ demande.prenom }} {{ demande.nom }}</td>
+                  <td>{{ nomEtablissement(demande.etablissementDestinationId) }}</td>
+                  <td>
+                    @if (demande.statut === StatutDemandeTransfert.EN_ATTENTE) {
+                      <span class="badge-statut badge-statut--orange">En attente</span>
+                    }
+                    @if (demande.statut === StatutDemandeTransfert.ACCEPTEE) {
+                      <span class="badge-statut badge-statut--vert">Acceptée</span>
+                    }
+                    @if (demande.statut === StatutDemandeTransfert.REFUSEE) {
+                      <span class="badge-statut badge-statut--rouge">Refusée</span>
+                    }
+                    @if (demande.statut === StatutDemandeTransfert.ANNULEE) {
+                      <span class="badge-statut badge-statut--gris">Annulée</span>
+                    }
+                  </td>
+                  <td>{{ demande.commentaireReponse || '-' }}</td>
+                  <td class="text-end">
+                    @if (demande.statut === StatutDemandeTransfert.EN_ATTENTE) {
+                      <button type="button" class="btn-action btn-action--rouge"
+                              (click)="annuler(demande)">
+                        Annuler
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (!sortantes.length) {
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">Aucun transfert proposé.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
   </div>
 </section>

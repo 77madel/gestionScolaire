@@ -7,94 +7,126 @@
 
   <div class="section-body">
 
-    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
-    <div class="alert alert-danger" *ngIf="erreur && !chargement">{{ erreur }}</div>
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border"></span></div>
+    }
+    @if (erreur && !chargement) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
 
-    <div *ngIf="!chargement || resume">
+    @if (!chargement || resume) {
+      <div>
 
-      <!-- Tuiles de resume -->
-      <div class="row mb-3" *ngIf="resume">
-        <div class="col-4">
-          <div class="tuile-resume tuile-resume--neutre">
-            <div class="tuile-resume__valeur">{{ resume.total }}</div>
-            <div class="tuile-resume__libelle">Total</div>
+        <!-- Tuiles de resume -->
+        @if (resume) {
+          <div class="row mb-3">
+            <div class="col-4">
+              <div class="tuile-resume tuile-resume--neutre">
+                <div class="tuile-resume__valeur">{{ resume.total }}</div>
+                <div class="tuile-resume__libelle">Total</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="tuile-resume tuile-resume--vert">
+                <div class="tuile-resume__valeur">{{ resume.justifiees }}</div>
+                <div class="tuile-resume__libelle">Justifiées</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="tuile-resume tuile-resume--rouge">
+                <div class="tuile-resume__valeur">{{ resume.nonJustifiees }}</div>
+                <div class="tuile-resume__libelle">Non justifiées</div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Filtres -->
+        <div class="row mb-3 g-2">
+          <div class="col-6">
+            <select class="form-select" [(ngModel)]="matiereIdFiltre" (ngModelChange)="changerFiltre()">
+              <option value="">Toutes les matières</option>
+              @for (m of matieres; track m) {
+                <option [value]="m.id">{{ m.libelle }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <select class="form-select" [(ngModel)]="periodeIdFiltre" (ngModelChange)="changerFiltre()">
+              <option value="">Toute l'année</option>
+              @for (p of periodes; track p) {
+                <option [value]="p.id">{{ p.libelle }}</option>
+              }
+            </select>
           </div>
         </div>
-        <div class="col-4">
-          <div class="tuile-resume tuile-resume--vert">
-            <div class="tuile-resume__valeur">{{ resume.justifiees }}</div>
-            <div class="tuile-resume__libelle">Justifiées</div>
+
+        <!-- Liste des absences -->
+        @if (!chargement && !absences.length) {
+          <div class="text-center text-muted py-5">
+            <i-feather name="check-circle" class="icon-32 mb-2"></i-feather>
+            <p class="mb-0">Aucune absence sur cette sélection.</p>
           </div>
-        </div>
-        <div class="col-4">
-          <div class="tuile-resume tuile-resume--rouge">
-            <div class="tuile-resume__valeur">{{ resume.nonJustifiees }}</div>
-            <div class="tuile-resume__libelle">Non justifiées</div>
+        }
+
+        @for (absence of absences; track trackByAbsenceId($index, absence)) {
+          <div
+               [id]="'absence-' + absence.id"
+               class="absence-carte"
+               [class.absence-carte--surlignee]="absence.id === absenceIdSurlignee">
+            <div class="absence-carte__entete">
+              <span class="absence-carte__matiere">{{ absence.matiereLibelle || 'Non précisé' }}</span>
+              @if (estJustifiee(absence)) {
+                <span class="badge-statut badge-statut--vert">Justifiée</span>
+              }
+              @if (estEnAttente(absence)) {
+                <span class="badge-statut badge-statut--orange">En attente</span>
+              }
+              @if (!estJustifiee(absence) && !estEnAttente(absence)) {
+                <span class="badge-statut badge-statut--rouge">Non justifiée</span>
+              }
+            </div>
+            <div class="absence-carte__meta">
+              {{ absence.date | date: 'dd/MM/yyyy' }}
+              @if (absence.creneauLibelle) {
+     · {{ absence.creneauLibelle }}
+    }
+              @if (absence.enseignantNomComplet) {
+     · {{ absence.enseignantNomComplet }}
+    }
+            </div>
+            @if (absence.motif) {
+              <div class="absence-carte__motif">{{ absence.motif }}</div>
+            }
           </div>
-        </div>
-      </div>
+        }
 
-      <!-- Filtres -->
-      <div class="row mb-3 g-2">
-        <div class="col-6">
-          <select class="form-select" [(ngModel)]="matiereIdFiltre" (ngModelChange)="changerFiltre()">
-            <option value="">Toutes les matières</option>
-            <option *ngFor="let m of matieres" [value]="m.id">{{ m.libelle }}</option>
-          </select>
-        </div>
-        <div class="col-6">
-          <select class="form-select" [(ngModel)]="periodeIdFiltre" (ngModelChange)="changerFiltre()">
-            <option value="">Toute l'année</option>
-            <option *ngFor="let p of periodes" [value]="p.id">{{ p.libelle }}</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Liste des absences -->
-      <div class="text-center text-muted py-5" *ngIf="!chargement && !absences.length">
-        <i-feather name="check-circle" class="icon-32 mb-2"></i-feather>
-        <p class="mb-0">Aucune absence sur cette sélection.</p>
-      </div>
-
-      <div *ngFor="let absence of absences; trackBy: trackByAbsenceId"
-           [id]="'absence-' + absence.id"
-           class="absence-carte"
-           [class.absence-carte--surlignee]="absence.id === absenceIdSurlignee">
-        <div class="absence-carte__entete">
-          <span class="absence-carte__matiere">{{ absence.matiereLibelle || 'Non précisé' }}</span>
-          <span class="badge-statut badge-statut--vert" *ngIf="estJustifiee(absence)">Justifiée</span>
-          <span class="badge-statut badge-statut--orange" *ngIf="estEnAttente(absence)">En attente</span>
-          <span class="badge-statut badge-statut--rouge" *ngIf="!estJustifiee(absence) && !estEnAttente(absence)">Non justifiée</span>
-        </div>
-        <div class="absence-carte__meta">
-          {{ absence.date | date: 'dd/MM/yyyy' }}
-          <ng-container *ngIf="absence.creneauLibelle"> · {{ absence.creneauLibelle }}</ng-container>
-          <ng-container *ngIf="absence.enseignantNomComplet"> · {{ absence.enseignantNomComplet }}</ng-container>
-        </div>
-        <div class="absence-carte__motif" *ngIf="absence.motif">{{ absence.motif }}</div>
-      </div>
-
-      <!-- Recapitulatif par matiere -->
-      <div class="card mt-4" *ngIf="totalParMatiereLignes.length">
-        <div class="card-body">
-          <h6 class="mb-3">Récapitulatif par matière</h6>
-          <div class="table-responsive">
-            <table class="table table-sm mb-0">
-              <thead>
-                <tr><th>Matière</th><th class="text-end">Nombre d'absences</th></tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let ligne of totalParMatiereLignes">
-                  <td>{{ ligne.matiere }}</td>
-                  <td class="text-end">{{ ligne.nombre }}</td>
-                </tr>
-              </tbody>
-            </table>
+        <!-- Recapitulatif par matiere -->
+        @if (totalParMatiereLignes.length) {
+          <div class="card mt-4">
+            <div class="card-body">
+              <h6 class="mb-3">Récapitulatif par matière</h6>
+              <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                  <thead>
+                    <tr><th>Matière</th><th class="text-end">Nombre d'absences</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (ligne of totalParMatiereLignes; track ligne) {
+                      <tr>
+                        <td>{{ ligne.matiere }}</td>
+                        <td class="text-end">{{ ligne.nombre }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        }
 
-    </div>
+      </div>
+    }
 
   </div>
 </section>

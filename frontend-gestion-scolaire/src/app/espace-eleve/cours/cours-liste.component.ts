@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -13,7 +13,7 @@ type Tri = 'recent' | 'titre';
 @Component({
   selector: 'app-cours-liste',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule],
   templateUrl: './cours-liste.component.html',
   styleUrls: ['./cours-liste.component.scss'],
 })

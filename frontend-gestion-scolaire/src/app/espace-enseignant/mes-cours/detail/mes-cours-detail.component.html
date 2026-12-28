@@ -8,15 +8,22 @@
 
   <div class="section-body">
 
-    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
 
-    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border"></span></div>
+    }
 
-    <ng-container *ngIf="!chargement && cours">
+    @if (!chargement && cours) {
+
 
       <div class="carte-arrondie mb-3">
         <span class="badge-annee">{{ nomClasse }} — {{ libelleMatiere }}</span>
-        <p class="text-muted mt-2 mb-0" *ngIf="cours.description">{{ cours.description }}</p>
+        @if (cours.description) {
+          <p class="text-muted mt-2 mb-0">{{ cours.description }}</p>
+        }
       </div>
 
       <div class="carte-arrondie mb-3">
@@ -25,85 +32,116 @@
           <input type="text" class="form-control champ-arrondi" style="max-width: 360px;" [(ngModel)]="nouveauChapitreTitre"
                  placeholder="Ex. Chapitre 1 : Introduction" (keyup.enter)="ajouterChapitre()">
           <button type="button" class="btn-pill btn-pill--plein" [disabled]="!nouveauChapitreTitre.trim() || ajoutChapitreEnCours" (click)="ajouterChapitre()">
-            <span class="spinner-border spinner-border-sm me-1" *ngIf="ajoutChapitreEnCours"></span>
-            <i-feather name="plus" class="icon-16" *ngIf="!ajoutChapitreEnCours"></i-feather>
+            @if (ajoutChapitreEnCours) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            @if (!ajoutChapitreEnCours) {
+              <i-feather name="plus" class="icon-16"></i-feather>
+            }
             Ajouter
           </button>
         </div>
       </div>
 
-      <div class="carte-arrondie mb-3" *ngFor="let ligne of lignes">
-        <div class="chapitre-entete">
-          <h6 class="mb-0">{{ ligne.chapitre.titre }}</h6>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">
-              <i-feather name="upload" class="icon-16"></i-feather> Ajouter un fichier
-            </button>
-            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerChapitre(ligne)" title="Supprimer le chapitre">
-              <i-feather name="trash-2" class="icon-16"></i-feather>
-            </button>
-          </div>
-        </div>
-
-        <!-- Formulaire d'ajout de support -->
-        <div class="ajout-support" *ngIf="ligne.afficherAjout">
-          <div class="alert alert-danger py-2" *ngIf="ligne.erreurAjout">{{ ligne.erreurAjout }}</div>
-          <div class="row">
-            <div class="col-md-5 mb-2">
-              <label class="form-label">Titre *</label>
-              <input type="text" class="form-control champ-arrondi" [(ngModel)]="ligne.nouveauTitre" placeholder="Ex. Support de cours">
-            </div>
-            <div class="col-md-3 mb-2">
-              <label class="form-label">Type *</label>
-              <select class="form-select champ-arrondi" [(ngModel)]="ligne.nouveauType">
-                <option *ngFor="let type of typesSupport" [value]="type">{{ libelleType(type) }}</option>
-              </select>
-            </div>
-            <div class="col-md-4 mb-2" *ngIf="ligne.nouveauType !== TypeSupport.LIEN">
-              <label class="form-label">Fichier *</label>
-              <input type="file" class="form-control champ-arrondi" (change)="fichierSelectionne($event, ligne)">
-            </div>
-            <div class="col-md-4 mb-2" *ngIf="ligne.nouveauType === TypeSupport.LIEN">
-              <label class="form-label">URL *</label>
-              <input type="url" class="form-control champ-arrondi" [(ngModel)]="ligne.nouvelleUrl" placeholder="https://...">
+      @for (ligne of lignes; track ligne) {
+        <div class="carte-arrondie mb-3">
+          <div class="chapitre-entete">
+            <h6 class="mb-0">{{ ligne.chapitre.titre }}</h6>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">
+                <i-feather name="upload" class="icon-16"></i-feather> Ajouter un fichier
+              </button>
+              <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerChapitre(ligne)" title="Supprimer le chapitre">
+                <i-feather name="trash-2" class="icon-16"></i-feather>
+              </button>
             </div>
           </div>
-          <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="ligne.ajoutEnCours" (click)="ajouterSupport(ligne)">
-            <span class="spinner-border spinner-border-sm me-1" *ngIf="ligne.ajoutEnCours"></span>
-            Envoyer
-          </button>
-          <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">Annuler</button>
-        </div>
 
-        <div class="text-center py-3" *ngIf="ligne.chargementSupports"><span class="spinner-border spinner-border-sm"></span></div>
-
-        <div class="support-liste" *ngIf="!ligne.chargementSupports">
-          <div class="support-ligne" *ngFor="let support of ligne.supports">
-            <div class="support-ligne__icone"><i-feather [name]="iconeType(support.type)" class="icon-16"></i-feather></div>
-            <div class="support-ligne__texte">
-              <span class="support-ligne__titre">{{ support.titre }}</span>
-              <span class="support-ligne__meta">{{ libelleType(support.type) }}</span>
+          <!-- Formulaire d'ajout de support -->
+          @if (ligne.afficherAjout) {
+            <div class="ajout-support">
+              @if (ligne.erreurAjout) {
+                <div class="alert alert-danger py-2">{{ ligne.erreurAjout }}</div>
+              }
+              <div class="row">
+                <div class="col-md-5 mb-2">
+                  <label class="form-label">Titre *</label>
+                  <input type="text" class="form-control champ-arrondi" [(ngModel)]="ligne.nouveauTitre" placeholder="Ex. Support de cours">
+                </div>
+                <div class="col-md-3 mb-2">
+                  <label class="form-label">Type *</label>
+                  <select class="form-select champ-arrondi" [(ngModel)]="ligne.nouveauType">
+                    @for (type of typesSupport; track type) {
+                      <option [value]="type">{{ libelleType(type) }}</option>
+                    }
+                  </select>
+                </div>
+                @if (ligne.nouveauType !== TypeSupport.LIEN) {
+                  <div class="col-md-4 mb-2">
+                    <label class="form-label">Fichier *</label>
+                    <input type="file" class="form-control champ-arrondi" (change)="fichierSelectionne($event, ligne)">
+                  </div>
+                }
+                @if (ligne.nouveauType === TypeSupport.LIEN) {
+                  <div class="col-md-4 mb-2">
+                    <label class="form-label">URL *</label>
+                    <input type="url" class="form-control champ-arrondi" [(ngModel)]="ligne.nouvelleUrl" placeholder="https://...">
+                  </div>
+                }
+              </div>
+              <button type="button" class="btn-pill btn-pill--plein me-2" [disabled]="ligne.ajoutEnCours" (click)="ajouterSupport(ligne)">
+                @if (ligne.ajoutEnCours) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Envoyer
+              </button>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="basculerAjoutSupport(ligne)">Annuler</button>
             </div>
-            <button type="button" class="btn-icone" (click)="voirSupport(support)" title="Voir">
-              <i-feather name="eye" class="icon-16"></i-feather>
-            </button>
-            <button type="button" class="btn-icone" *ngIf="support.type !== TypeSupport.LIEN" (click)="telechargerSupport(support)" title="Télécharger">
-              <i-feather name="download" class="icon-16"></i-feather>
-            </button>
-            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerSupport(ligne, support)" title="Supprimer">
-              <i-feather name="trash-2" class="icon-16"></i-feather>
-            </button>
-          </div>
-          <p class="text-muted small mb-0" *ngIf="!ligne.supports.length">Aucun fichier dans ce chapitre.</p>
+          }
+
+          @if (ligne.chargementSupports) {
+            <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
+          }
+
+          @if (!ligne.chargementSupports) {
+            <div class="support-liste">
+              @for (support of ligne.supports; track support) {
+                <div class="support-ligne">
+                  <div class="support-ligne__icone"><i-feather [name]="iconeType(support.type)" class="icon-16"></i-feather></div>
+                  <div class="support-ligne__texte">
+                    <span class="support-ligne__titre">{{ support.titre }}</span>
+                    <span class="support-ligne__meta">{{ libelleType(support.type) }}</span>
+                  </div>
+                  <button type="button" class="btn-icone" (click)="voirSupport(support)" title="Voir">
+                    <i-feather name="eye" class="icon-16"></i-feather>
+                  </button>
+                  @if (support.type !== TypeSupport.LIEN) {
+                    <button type="button" class="btn-icone" (click)="telechargerSupport(support)" title="Télécharger">
+                      <i-feather name="download" class="icon-16"></i-feather>
+                    </button>
+                  }
+                  <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerSupport(ligne, support)" title="Supprimer">
+                    <i-feather name="trash-2" class="icon-16"></i-feather>
+                  </button>
+                </div>
+              }
+              @if (!ligne.supports.length) {
+                <p class="text-muted small mb-0">Aucun fichier dans ce chapitre.</p>
+              }
+            </div>
+          }
         </div>
-      </div>
+      }
 
-      <div class="carte-arrondie text-center text-muted py-5" *ngIf="!lignes.length">
-        <i-feather name="folder" class="icon-32 mb-2"></i-feather>
-        <p class="mb-0">Aucun chapitre pour le moment. Ajoutez-en un ci-dessus pour commencer à déposer des fichiers.</p>
-      </div>
+      @if (!lignes.length) {
+        <div class="carte-arrondie text-center text-muted py-5">
+          <i-feather name="folder" class="icon-32 mb-2"></i-feather>
+          <p class="mb-0">Aucun chapitre pour le moment. Ajoutez-en un ci-dessus pour commencer à déposer des fichiers.</p>
+        </div>
+      }
 
-    </ng-container>
+    
+}
 
   </div>
 </section>

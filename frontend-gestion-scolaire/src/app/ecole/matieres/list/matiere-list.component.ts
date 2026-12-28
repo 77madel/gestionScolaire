@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { MatiereService, MatiereDto } from '@core';
@@ -8,7 +8,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-matiere-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule],
   templateUrl: './matiere-list.component.html',
   styleUrls: ['./matiere-list.component.scss'],
 })

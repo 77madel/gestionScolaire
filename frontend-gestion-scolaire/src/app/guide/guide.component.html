@@ -12,27 +12,37 @@
     </div>
 
     <div class="row">
-      <div class="mb-3" *ngFor="let section of sections" [ngClass]="section.nouveau ? 'col-12' : 'col-lg-4 col-md-6'">
-        <div class="carte-arrondie h-100 guide-carte" [class.guide-carte--nouveau]="section.nouveau">
-          <div class="d-flex align-items-center gap-2">
-            <div class="guide-carte__icone">
-              <i-feather [name]="section.icone" class="icon-22"></i-feather>
+      @for (section of sections; track section) {
+        <div class="mb-3" [ngClass]="section.nouveau ? 'col-12' : 'col-lg-4 col-md-6'">
+          <div class="carte-arrondie h-100 guide-carte" [class.guide-carte--nouveau]="section.nouveau">
+            <div class="d-flex align-items-center gap-2">
+              <div class="guide-carte__icone">
+                <i-feather [name]="section.icone" class="icon-22"></i-feather>
+              </div>
+              @if (section.nouveau) {
+                <span class="guide-carte__badge">Nouveau</span>
+              }
             </div>
-            <span class="guide-carte__badge" *ngIf="section.nouveau">Nouveau</span>
+            <h6 class="mb-1">{{ section.titre }}</h6>
+            <p class="text-muted font-13 guide-carte__description">{{ section.description }}</p>
+            @if (section.etapes?.length) {
+              <ul class="guide-carte__etapes">
+                @for (etape of section.etapes; track etape) {
+                  <li>
+                    <i-feather name="check-circle" class="icon-16"></i-feather>
+                    <span>{{ etape }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @if (section.lien) {
+              <a [routerLink]="section.lien" class="btn-pill btn-pill--contour">
+                {{ section.libelleLien }}
+              </a>
+            }
           </div>
-          <h6 class="mb-1">{{ section.titre }}</h6>
-          <p class="text-muted font-13 guide-carte__description">{{ section.description }}</p>
-          <ul class="guide-carte__etapes" *ngIf="section.etapes?.length">
-            <li *ngFor="let etape of section.etapes">
-              <i-feather name="check-circle" class="icon-16"></i-feather>
-              <span>{{ etape }}</span>
-            </li>
-          </ul>
-          <a *ngIf="section.lien" [routerLink]="section.lien" class="btn-pill btn-pill--contour">
-            {{ section.libelleLien }}
-          </a>
         </div>
-      </div>
+      }
     </div>
   </div>
 </section>

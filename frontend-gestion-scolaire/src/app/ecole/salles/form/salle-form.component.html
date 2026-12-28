@@ -9,7 +9,9 @@
   <div class="section-body">
     <div class="card">
       <div class="card-body">
-        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        @if (erreur) {
+          <div class="alert alert-danger">{{ erreur }}</div>
+        }
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -21,9 +23,11 @@
               <label class="form-label">Capacité *</label>
               <input type="number" class="form-control" formControlName="capacite" min="1"
                      [class.is-invalid]="form.get('capacite')?.invalid && form.get('capacite')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.get('capacite')?.errors?.['min'] && form.get('capacite')?.touched">
-                La capacité doit être d'au moins 1.
-              </p>
+              @if (form.get('capacite')?.errors?.['min'] && form.get('capacite')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  La capacité doit être d'au moins 1.
+                </p>
+              }
             </div>
             <div class="col-md-3 mb-3">
               <label class="form-label">Équipement</label>
@@ -32,7 +36,9 @@
           </div>
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              @if (enregistrement) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
               Enregistrer
             </button>
             <a routerLink="/ecole/salles" class="btn btn-outline-secondary">Annuler</a>

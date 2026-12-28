@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
@@ -30,7 +30,7 @@ interface LigneClasse {
 @Component({
   selector: 'app-tableau-de-bord-enseignant',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule],
   templateUrl: './tableau-de-bord-enseignant.component.html',
   styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })

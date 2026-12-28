@@ -16,73 +16,101 @@
             Une sauvegarde automatique (base et fichiers générés) est effectuée chaque nuit à 1h.
             Les sauvegardes de plus de 30 jours sont supprimées automatiquement.
           </p>
-          <p class="small mb-0" *ngIf="dernierEssai as e">Dernier essai de restauration : {{ e.debut | date: 'dd/MM/yyyy HH:mm' }}, {{ e.reussie ? 'réussi' : 'échoué' }}. {{ e.message }}</p>
+          @if (dernierEssai; as e) {
+            <p class="small mb-0">Dernier essai de restauration : {{ e.debut | date: 'dd/MM/yyyy HH:mm' }}, {{ e.reussie ? 'réussi' : 'échoué' }}. {{ e.message }}</p>
+          }
         </div>
         <button type="button" class="btn-pill btn-pill--plein" [disabled]="declenchementEnCours" (click)="declencher()">
-          <span class="spinner-border spinner-border-sm me-1" *ngIf="declenchementEnCours"></span>
-          <i-feather name="database" class="icon-16" *ngIf="!declenchementEnCours"></i-feather>
+          @if (declenchementEnCours) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          @if (!declenchementEnCours) {
+            <i-feather name="database" class="icon-16"></i-feather>
+          }
           {{ declenchementEnCours ? 'Sauvegarde en cours...' : 'Déclencher une sauvegarde' }}
         </button>
       </div>
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-generique align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date de création</th>
-              <th>Base de données</th>
-              <th>Fichiers</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let sauvegarde of sauvegardes">
-              <td>{{ sauvegarde.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="sauvegarde.baseDisponible">{{ formatTaille(sauvegarde.tailleBaseOctets) }}</span>
-                <span class="badge-statut badge-statut--gris" *ngIf="!sauvegarde.baseDisponible">Absente</span>
-              </td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="sauvegarde.fichiersDisponibles">{{ formatTaille(sauvegarde.tailleFichiersOctets) }}</span>
-                <span class="badge-statut badge-statut--gris" *ngIf="!sauvegarde.fichiersDisponibles">Absents</span>
-              </td>
-              <td class="text-end">
-                <div ngbDropdown container="body" class="d-inline-block">
-                  <button type="button" class="btn-plus" ngbDropdownToggle aria-label="Actions" title="Actions"
-                          [disabled]="(restaurationEnCours || essaiEnCours) === sauvegarde.horodatage">
-                    <span class="spinner-border spinner-border-sm" *ngIf="(restaurationEnCours || essaiEnCours) === sauvegarde.horodatage"></span>
-                    <i-feather name="more-vertical" class="icon-16" *ngIf="(restaurationEnCours || essaiEnCours) !== sauvegarde.horodatage"></i-feather>
-                  </button>
-                  <div ngbDropdownMenu class="dropdown-menu-end">
-                    <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible" (click)="telecharger(sauvegarde)">
-                      <i-feather name="download" class="icon-14 me-2"></i-feather> Télécharger la base
-                    </button>
-                    <button ngbDropdownItem type="button" [disabled]="!sauvegarde.fichiersDisponibles" (click)="telechargerFichiers(sauvegarde)">
-                      <i-feather name="download" class="icon-14 me-2"></i-feather> Télécharger les fichiers
-                    </button>
-                    <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible || !!essaiEnCours" (click)="tester(sauvegarde)">
-                      <i-feather name="check-circle" class="icon-14 me-2"></i-feather> Tester la restauration
-                    </button>
-                    <div class="dropdown-divider"></div>
-                    <button ngbDropdownItem type="button" class="text-danger" [disabled]="!sauvegarde.baseDisponible" (click)="restaurer(sauvegarde)">
-                      <i-feather name="rotate-ccw" class="icon-14 me-2"></i-feather> Restaurer...
-                    </button>
-                  </div>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="!sauvegardes.length">
-              <td colspan="4" class="text-center text-muted py-4">Aucune sauvegarde pour le moment.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date de création</th>
+                <th>Base de données</th>
+                <th>Fichiers</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sauvegarde of sauvegardes; track sauvegarde) {
+                <tr>
+                  <td>{{ sauvegarde.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    @if (sauvegarde.baseDisponible) {
+                      <span class="badge-statut badge-statut--vert">{{ formatTaille(sauvegarde.tailleBaseOctets) }}</span>
+                    }
+                    @if (!sauvegarde.baseDisponible) {
+                      <span class="badge-statut badge-statut--gris">Absente</span>
+                    }
+                  </td>
+                  <td>
+                    @if (sauvegarde.fichiersDisponibles) {
+                      <span class="badge-statut badge-statut--vert">{{ formatTaille(sauvegarde.tailleFichiersOctets) }}</span>
+                    }
+                    @if (!sauvegarde.fichiersDisponibles) {
+                      <span class="badge-statut badge-statut--gris">Absents</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <div ngbDropdown container="body" class="d-inline-block">
+                      <button type="button" class="btn-plus" ngbDropdownToggle aria-label="Actions" title="Actions"
+                              [disabled]="(restaurationEnCours || essaiEnCours) === sauvegarde.horodatage">
+                        @if ((restaurationEnCours || essaiEnCours) === sauvegarde.horodatage) {
+                          <span class="spinner-border spinner-border-sm"></span>
+                        }
+                        @if ((restaurationEnCours || essaiEnCours) !== sauvegarde.horodatage) {
+                          <i-feather name="more-vertical" class="icon-16"></i-feather>
+                        }
+                      </button>
+                      <div ngbDropdownMenu class="dropdown-menu-end">
+                        <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible" (click)="telecharger(sauvegarde)">
+                          <i-feather name="download" class="icon-14 me-2"></i-feather> Télécharger la base
+                        </button>
+                        <button ngbDropdownItem type="button" [disabled]="!sauvegarde.fichiersDisponibles" (click)="telechargerFichiers(sauvegarde)">
+                          <i-feather name="download" class="icon-14 me-2"></i-feather> Télécharger les fichiers
+                        </button>
+                        <button ngbDropdownItem type="button" [disabled]="!sauvegarde.baseDisponible || !!essaiEnCours" (click)="tester(sauvegarde)">
+                          <i-feather name="check-circle" class="icon-14 me-2"></i-feather> Tester la restauration
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button ngbDropdownItem type="button" class="text-danger" [disabled]="!sauvegarde.baseDisponible" (click)="restaurer(sauvegarde)">
+                          <i-feather name="rotate-ccw" class="icon-14 me-2"></i-feather> Restaurer...
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+              @if (!sauvegardes.length) {
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">Aucune sauvegarde pour le moment.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
-      <div class="text-center py-4" *ngIf="chargement">
-        <span class="spinner-border spinner-border-sm" role="status"></span>
-      </div>
+      @if (chargement) {
+        <div class="text-center py-4">
+          <span class="spinner-border spinner-border-sm" role="status"></span>
+        </div>
+      }
     </div>
   </div>
 </section>

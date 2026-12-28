@@ -32,14 +32,18 @@
           <label class="form-label">Niveau</label>
           <select class="form-select champ-arrondi" [(ngModel)]="exportNiveauId" (change)="exportClasseId = ''">
             <option value="">Tous les niveaux</option>
-            <option *ngFor="let niveau of niveaux" [value]="niveau.id">{{ niveau.libelle }}</option>
+            @for (niveau of niveaux; track niveau) {
+              <option [value]="niveau.id">{{ niveau.libelle }}</option>
+            }
           </select>
         </div>
         <div class="col-md-3 mb-2">
           <label class="form-label">Classe</label>
           <select class="form-select champ-arrondi" [(ngModel)]="exportClasseId">
             <option value="">Toutes les classes</option>
-            <option *ngFor="let classe of classesPourExport" [value]="classe.id">{{ classe.nom }}</option>
+            @for (classe of classesPourExport; track classe) {
+              <option [value]="classe.id">{{ classe.nom }}</option>
+            }
           </select>
         </div>
         <div class="col-md-3 mb-2">
@@ -93,80 +97,106 @@
         </div>
       </div>
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-generique align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Élève</th>
-              <th>Sexe</th>
-              <th>Date de naissance</th>
-              <th>Statut</th>
-              <th>Redoublements</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let eleve of eleves">
-              <td>
-                <div class="eleve-cellule">
-                  <div class="eleve-cellule__avatar">{{ initiales(eleve) }}</div>
-                  <div>
-                    <div class="eleve-cellule__nom">{{ eleve.nom }} {{ eleve.prenom }}</div>
-                    <div class="eleve-cellule__matricule">{{ eleve.matricule }}</div>
-                  </div>
-                </div>
-              </td>
-              <td>{{ eleve.sexe }}</td>
-              <td>{{ eleve.dateNaissance | date: 'dd/MM/yyyy' }}</td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="eleve.statutScolarite === 'ACTIF'">Actif</span>
-                <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_DECISION'">En attente de décision</span>
-                <span class="badge-statut badge-statut--orange" *ngIf="eleve.statutScolarite === 'EN_ATTENTE_PASSAGE'">En attente de passage</span>
-                <span class="badge-statut badge-statut--bleu" *ngIf="eleve.statutScolarite === 'REDOUBLANT'">Redoublant</span>
-                <span class="badge-statut badge-statut--gris" *ngIf="eleve.statutScolarite === 'SORTI'">Sorti</span>
-              </td>
-              <td>
-                <span class="badge-statut badge-statut--bleu" *ngIf="eleve.nombreRedoublements">{{ eleve.nombreRedoublements }}</span>
-                <span class="text-muted" *ngIf="!eleve.nombreRedoublements">-</span>
-              </td>
-              <td class="text-end">
-                <a [routerLink]="['/ecole/eleves', eleve.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
-                  <i-feather name="eye" class="icon-16"></i-feather>
-                </a>
-                <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
-                  <i-feather name="edit-2" class="icon-16"></i-feather>
-                </a>
-                <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
-                  <i-feather name="trash-2" class="icon-16"></i-feather>
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="!eleves.length">
-              <td colspan="6" class="text-center text-muted py-4">
-                {{ recherche ? 'Aucun élève ne correspond à cette recherche.' : 'Aucun élève enregistré.' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="text-center py-4" *ngIf="chargement">
-        <span class="spinner-border spinner-border-sm" role="status"></span>
-      </div>
-
-      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2" *ngIf="!chargement && totalElements">
-        <span class="pastille-effectif">{{ totalElements }} élève(s) — page {{ page + 1 }} / {{ totalPages }}</span>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn-icone" [disabled]="page === 0" (click)="pagePrecedente()" title="Précédent">
-            <i-feather name="chevron-left" class="icon-16"></i-feather>
-          </button>
-          <button type="button" class="btn-icone" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()" title="Suivant">
-            <i-feather name="chevron-right" class="icon-16"></i-feather>
-          </button>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Élève</th>
+                <th>Sexe</th>
+                <th>Date de naissance</th>
+                <th>Statut</th>
+                <th>Redoublements</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (eleve of eleves; track eleve) {
+                <tr>
+                  <td>
+                    <div class="eleve-cellule">
+                      <div class="eleve-cellule__avatar">{{ initiales(eleve) }}</div>
+                      <div>
+                        <div class="eleve-cellule__nom">{{ eleve.nom }} {{ eleve.prenom }}</div>
+                        <div class="eleve-cellule__matricule">{{ eleve.matricule }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ eleve.sexe }}</td>
+                  <td>{{ eleve.dateNaissance | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    @if (eleve.statutScolarite === 'ACTIF') {
+                      <span class="badge-statut badge-statut--vert">Actif</span>
+                    }
+                    @if (eleve.statutScolarite === 'EN_ATTENTE_DECISION') {
+                      <span class="badge-statut badge-statut--orange">En attente de décision</span>
+                    }
+                    @if (eleve.statutScolarite === 'EN_ATTENTE_PASSAGE') {
+                      <span class="badge-statut badge-statut--orange">En attente de passage</span>
+                    }
+                    @if (eleve.statutScolarite === 'REDOUBLANT') {
+                      <span class="badge-statut badge-statut--bleu">Redoublant</span>
+                    }
+                    @if (eleve.statutScolarite === 'SORTI') {
+                      <span class="badge-statut badge-statut--gris">Sorti</span>
+                    }
+                  </td>
+                  <td>
+                    @if (eleve.nombreRedoublements) {
+                      <span class="badge-statut badge-statut--bleu">{{ eleve.nombreRedoublements }}</span>
+                    }
+                    @if (!eleve.nombreRedoublements) {
+                      <span class="text-muted">-</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <a [routerLink]="['/ecole/eleves', eleve.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
+                      <i-feather name="eye" class="icon-16"></i-feather>
+                    </a>
+                    <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
+                      <i-feather name="edit-2" class="icon-16"></i-feather>
+                    </a>
+                    <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
+                      <i-feather name="trash-2" class="icon-16"></i-feather>
+                    </button>
+                  </td>
+                </tr>
+              }
+              @if (!eleves.length) {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">
+                    {{ recherche ? 'Aucun élève ne correspond à cette recherche.' : 'Aucun élève enregistré.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
-      </div>
+      }
+
+      @if (chargement) {
+        <div class="text-center py-4">
+          <span class="spinner-border spinner-border-sm" role="status"></span>
+        </div>
+      }
+
+      @if (!chargement && totalElements) {
+        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+          <span class="pastille-effectif">{{ totalElements }} élève(s) — page {{ page + 1 }} / {{ totalPages }}</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn-icone" [disabled]="page === 0" (click)="pagePrecedente()" title="Précédent">
+              <i-feather name="chevron-left" class="icon-16"></i-feather>
+            </button>
+            <button type="button" class="btn-icone" [disabled]="page + 1 >= totalPages" (click)="pageSuivante()" title="Suivant">
+              <i-feather name="chevron-right" class="icon-16"></i-feather>
+            </button>
+          </div>
+        </div>
+      }
 
     </div>
   </div>

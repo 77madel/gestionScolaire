@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import {
@@ -26,7 +26,7 @@ interface EmplacementPhoto {
 @Component({
   selector: 'app-vitrine-config',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FeatherModule],
+  imports: [ReactiveFormsModule, FeatherModule],
   templateUrl: './vitrine-config.component.html',
   styleUrls: ['../vitrine-admin.scss'],
 })

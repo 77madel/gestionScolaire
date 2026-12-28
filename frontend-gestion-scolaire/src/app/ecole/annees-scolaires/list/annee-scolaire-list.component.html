@@ -16,38 +16,56 @@
             <span class="pastille-effectif">{{ annees.length }} année(s)</span>
           </div>
 
-          <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+          @if (erreur) {
+            <div class="alert alert-danger">{{ erreur }}</div>
+          }
 
-          <ng-container *ngIf="!chargement">
-            <div class="annee-ligne" *ngFor="let a of annees" [class.annee-ligne--active]="a.statut === StatutAnneeScolaire.ACTIVE">
-              <div class="annee-ligne__icone" [class.annee-ligne__icone--active]="a.statut === StatutAnneeScolaire.ACTIVE">
-                <i-feather name="calendar" class="icon-20"></i-feather>
+          @if (!chargement) {
+
+            @for (a of annees; track a) {
+              <div class="annee-ligne" [class.annee-ligne--active]="a.statut === StatutAnneeScolaire.ACTIVE">
+                <div class="annee-ligne__icone" [class.annee-ligne__icone--active]="a.statut === StatutAnneeScolaire.ACTIVE">
+                  <i-feather name="calendar" class="icon-20"></i-feather>
+                </div>
+                <div class="annee-ligne__infos">
+                  <div class="annee-ligne__libelle">{{ a.libelle }}</div>
+                  <div class="annee-ligne__dates">{{ a.dateDebut | date: 'dd/MM/yyyy' }} → {{ a.dateFin | date: 'dd/MM/yyyy' }}</div>
+                </div>
+                @if (a.statut === StatutAnneeScolaire.ACTIVE) {
+                  <span class="badge-statut badge-statut--vert">Active</span>
+                }
+                @if (a.statut === StatutAnneeScolaire.ARCHIVEE) {
+                  <span class="badge-statut badge-statut--gris">Archivée</span>
+                }
+                <div class="annee-ligne__actions">
+                  <button type="button" class="btn-icone" title="Modifier" (click)="modifier(a)">
+                    <i-feather name="edit-2" class="icon-16"></i-feather>
+                  </button>
+                  <button type="button" class="btn-icone btn-icone--vert" title="Activer"
+                          [disabled]="a.statut === StatutAnneeScolaire.ACTIVE || activationEnCours === a.id"
+                          (click)="activer(a)">
+                    @if (activationEnCours === a.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    }
+                    @if (activationEnCours !== a.id) {
+                      <i-feather name="check-circle" class="icon-16"></i-feather>
+                    }
+                  </button>
+                </div>
               </div>
-              <div class="annee-ligne__infos">
-                <div class="annee-ligne__libelle">{{ a.libelle }}</div>
-                <div class="annee-ligne__dates">{{ a.dateDebut | date: 'dd/MM/yyyy' }} → {{ a.dateFin | date: 'dd/MM/yyyy' }}</div>
-              </div>
-              <span class="badge-statut badge-statut--vert" *ngIf="a.statut === StatutAnneeScolaire.ACTIVE">Active</span>
-              <span class="badge-statut badge-statut--gris" *ngIf="a.statut === StatutAnneeScolaire.ARCHIVEE">Archivée</span>
-              <div class="annee-ligne__actions">
-                <button type="button" class="btn-icone" title="Modifier" (click)="modifier(a)">
-                  <i-feather name="edit-2" class="icon-16"></i-feather>
-                </button>
-                <button type="button" class="btn-icone btn-icone--vert" title="Activer"
-                        [disabled]="a.statut === StatutAnneeScolaire.ACTIVE || activationEnCours === a.id"
-                        (click)="activer(a)">
-                  <span class="spinner-border spinner-border-sm" *ngIf="activationEnCours === a.id"></span>
-                  <i-feather name="check-circle" class="icon-16" *ngIf="activationEnCours !== a.id"></i-feather>
-                </button>
-              </div>
+            }
+
+            @if (!annees.length) {
+              <p class="text-muted text-center py-4 mb-0">Aucune année scolaire enregistrée.</p>
+            }
+          
+}
+
+          @if (chargement) {
+            <div class="text-center py-4">
+              <span class="spinner-border spinner-border-sm" role="status"></span>
             </div>
-
-            <p class="text-muted text-center py-4 mb-0" *ngIf="!annees.length">Aucune année scolaire enregistrée.</p>
-          </ng-container>
-
-          <div class="text-center py-4" *ngIf="chargement">
-            <span class="spinner-border spinner-border-sm" role="status"></span>
-          </div>
+          }
         </div>
       </div>
 
@@ -61,7 +79,9 @@
             </div>
           </div>
 
-          <div class="alert alert-danger py-1 px-2 small" *ngIf="formErreur">{{ formErreur }}</div>
+          @if (formErreur) {
+            <div class="alert alert-danger py-1 px-2 small">{{ formErreur }}</div>
+          }
 
           <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
             <div class="mb-3">
@@ -82,29 +102,43 @@
               </div>
             </div>
 
-            <p class="text-muted small" *ngIf="!anneeEnEdition">
-              Une nouvelle année est créée archivée par défaut. Activez-la pour la rendre active.
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              La date de fin doit être postérieure à la date de début.
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['dureeInsuffisante'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              Une année scolaire doit durer au moins 6 mois.
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['libelleFormatInvalide'] && form.get('libelle')?.touched">
-              Le libellé doit suivre le format "AAAA-AAAA" (ex. 2025-2026).
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['libelleIncoherent'] && (form.get('libelle')?.touched || form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              Le libellé ne correspond pas aux dates saisies.
-            </p>
+            @if (!anneeEnEdition) {
+              <p class="text-muted small">
+                Une nouvelle année est créée archivée par défaut. Activez-la pour la rendre active.
+              </p>
+            }
+            @if (form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+              <p class="text-danger small">
+                La date de fin doit être postérieure à la date de début.
+              </p>
+            }
+            @if (form.errors?.['dureeInsuffisante'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+              <p class="text-danger small">
+                Une année scolaire doit durer au moins 6 mois.
+              </p>
+            }
+            @if (form.errors?.['libelleFormatInvalide'] && form.get('libelle')?.touched) {
+              <p class="text-danger small">
+                Le libellé doit suivre le format "AAAA-AAAA" (ex. 2025-2026).
+              </p>
+            }
+            @if (form.errors?.['libelleIncoherent'] && (form.get('libelle')?.touched || form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+              <p class="text-danger small">
+                Le libellé ne correspond pas aux dates saisies.
+              </p>
+            }
 
             <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              @if (enregistrement) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
               {{ enregistrement ? 'Enregistrement...' : (anneeEnEdition ? 'Mettre à jour' : 'Créer') }}
             </button>
-            <button type="button" class="btn-pill btn-pill--contour" *ngIf="anneeEnEdition" (click)="annulerEdition()">
-              Annuler
-            </button>
+            @if (anneeEnEdition) {
+              <button type="button" class="btn-pill btn-pill--contour" (click)="annulerEdition()">
+                Annuler
+              </button>
+            }
           </form>
         </div>
       </div>

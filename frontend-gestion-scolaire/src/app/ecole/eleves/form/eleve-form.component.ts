@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EleveService, StatutDossier, StatutScolarite, TuteurDto, TuteurService } from '@core';
@@ -15,7 +15,7 @@ function dateNaissancePasDansLeFuturValidator(control: AbstractControl): Validat
 @Component({
   selector: 'app-eleve-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './eleve-form.component.html',
   styleUrls: ['./eleve-form.component.scss'],
 })

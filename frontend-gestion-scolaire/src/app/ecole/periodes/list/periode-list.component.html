@@ -10,7 +10,9 @@
       <div class="col-lg-5">
         <label class="form-label">Année scolaire</label>
         <select class="form-select champ-arrondi" [(ngModel)]="anneeScolaireId" (ngModelChange)="changerAnnee()">
-          <option *ngFor="let a of annees" [value]="a.id">{{ a.libelle }}</option>
+          @for (a of annees; track a) {
+            <option [value]="a.id">{{ a.libelle }}</option>
+          }
         </select>
       </div>
     </div>
@@ -30,133 +32,175 @@
       </div>
     </div>
 
-    <div class="row" *ngIf="anneeScolaireId">
+    @if (anneeScolaireId) {
+      <div class="row">
 
-      <!-- Liste des périodes -->
-      <div class="col-lg-7 mb-3">
-        <div class="carte-arrondie">
-          <div class="carte-arrondie__entete">
-            <h6 class="mb-0">Liste des périodes</h6>
-            <span class="pastille-effectif">{{ periodes.length }} période(s)</span>
-          </div>
+        <!-- Liste des périodes -->
+        <div class="col-lg-7 mb-3">
+          <div class="carte-arrondie">
+            <div class="carte-arrondie__entete">
+              <h6 class="mb-0">Liste des périodes</h6>
+              <span class="pastille-effectif">{{ periodes.length }} période(s)</span>
+            </div>
 
-          <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+            @if (erreur) {
+              <div class="alert alert-danger">{{ erreur }}</div>
+            }
 
-          <ng-container *ngIf="!chargement">
-            <div class="annee-ligne" *ngFor="let p of periodes" [class.annee-ligne--active]="p.periodeFinale">
-              <div class="annee-ligne__icone" [class.annee-ligne__icone--active]="p.periodeFinale">
-                <i-feather name="calendar" class="icon-20"></i-feather>
-              </div>
-              <div class="annee-ligne__infos">
-                <div class="annee-ligne__libelle">{{ p.libelle }}</div>
-                <div class="annee-ligne__dates">
-                  {{ p.dateDebut | date: 'dd/MM/yyyy' }} → {{ p.dateFin | date: 'dd/MM/yyyy' }}
-                  · Saisie jusqu'au {{ p.dateLimiteSaisieNotes | date: 'dd/MM/yyyy' }}
+            @if (!chargement) {
+
+              @for (p of periodes; track p) {
+                <div class="annee-ligne" [class.annee-ligne--active]="p.periodeFinale">
+                  <div class="annee-ligne__icone" [class.annee-ligne__icone--active]="p.periodeFinale">
+                    <i-feather name="calendar" class="icon-20"></i-feather>
+                  </div>
+                  <div class="annee-ligne__infos">
+                    <div class="annee-ligne__libelle">{{ p.libelle }}</div>
+                    <div class="annee-ligne__dates">
+                      {{ p.dateDebut | date: 'dd/MM/yyyy' }} → {{ p.dateFin | date: 'dd/MM/yyyy' }}
+                      · Saisie jusqu'au {{ p.dateLimiteSaisieNotes | date: 'dd/MM/yyyy' }}
+                    </div>
+                  </div>
+                  @if (p.periodeFinale) {
+                    <span class="badge-statut badge-statut--vert">Finale</span>
+                  }
+                  <div class="annee-ligne__actions">
+                    <button type="button" class="btn-icone" title="Modifier" (click)="modifier(p)">
+                      <i-feather name="edit-2" class="icon-16"></i-feather>
+                    </button>
+                    <button type="button" class="btn-icone btn-icone--vert" title="Marquer finale"
+                            [disabled]="p.periodeFinale || marquageEnCours === p.id"
+                            (click)="marquerFinale(p)">
+                      @if (marquageEnCours === p.id) {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      }
+                      @if (marquageEnCours !== p.id) {
+                        <i-feather name="check-circle" class="icon-16"></i-feather>
+                      }
+                    </button>
+                    <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer"
+                            [disabled]="suppressionEnCours === p.id"
+                            (click)="supprimer(p)">
+                      @if (suppressionEnCours === p.id) {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      }
+                      @if (suppressionEnCours !== p.id) {
+                        <i-feather name="trash-2" class="icon-16"></i-feather>
+                      }
+                    </button>
+                  </div>
                 </div>
+              }
+
+              @if (!periodes.length) {
+                <div class="text-muted text-center py-4 mb-0">
+                  <p class="mb-1">Aucune période enregistrée pour cette année.</p>
+                  @if (anneeEstActive) {
+                    <p class="small mb-0">
+                      Créez les trimestres ou semestres avec le formulaire « Nouvelle période » : ils apparaîtront ensuite
+                      dans les évaluations et la saisie des notes.
+                    </p>
+                  }
+                </div>
+              }
+          
+  }
+
+            @if (chargement) {
+              <div class="text-center py-4">
+                <span class="spinner-border spinner-border-sm" role="status"></span>
               </div>
-              <span class="badge-statut badge-statut--vert" *ngIf="p.periodeFinale">Finale</span>
-              <div class="annee-ligne__actions">
-                <button type="button" class="btn-icone" title="Modifier" (click)="modifier(p)">
-                  <i-feather name="edit-2" class="icon-16"></i-feather>
-                </button>
-                <button type="button" class="btn-icone btn-icone--vert" title="Marquer finale"
-                        [disabled]="p.periodeFinale || marquageEnCours === p.id"
-                        (click)="marquerFinale(p)">
-                  <span class="spinner-border spinner-border-sm" *ngIf="marquageEnCours === p.id"></span>
-                  <i-feather name="check-circle" class="icon-16" *ngIf="marquageEnCours !== p.id"></i-feather>
-                </button>
-                <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer"
-                        [disabled]="suppressionEnCours === p.id"
-                        (click)="supprimer(p)">
-                  <span class="spinner-border spinner-border-sm" *ngIf="suppressionEnCours === p.id"></span>
-                  <i-feather name="trash-2" class="icon-16" *ngIf="suppressionEnCours !== p.id"></i-feather>
-                </button>
+            }
+          </div>
+        </div>
+
+        <!-- Formulaire de creation/edition -->
+        <div class="col-lg-5 mb-3">
+          <div class="carte-arrondie">
+            <div class="carte-arrondie__entete">
+              <h6 class="mb-0">{{ periodeEnEdition ? 'Modifier la période' : 'Nouvelle période' }}</h6>
+              <div class="formulaire-icone">
+                <i-feather name="plus-circle" class="icon-20"></i-feather>
               </div>
             </div>
 
-            <div class="text-muted text-center py-4 mb-0" *ngIf="!periodes.length">
-              <p class="mb-1">Aucune période enregistrée pour cette année.</p>
-              <p class="small mb-0" *ngIf="anneeEstActive">
-                Créez les trimestres ou semestres avec le formulaire « Nouvelle période » : ils apparaîtront ensuite
-                dans les évaluations et la saisie des notes.
+            @if (formErreur) {
+              <div class="alert alert-danger py-1 px-2 small">{{ formErreur }}</div>
+            }
+
+            @if (!anneeEstActive && !periodeEnEdition) {
+              <p class="text-muted small mb-0">
+                Les périodes ne peuvent être créées que pour l'année scolaire active. "{{ anneeSelectionnee?.libelle }}" est archivée.
               </p>
-            </div>
-          </ng-container>
+            }
 
-          <div class="text-center py-4" *ngIf="chargement">
-            <span class="spinner-border spinner-border-sm" role="status"></span>
+            @if (anneeEstActive || periodeEnEdition) {
+              <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+                <div class="mb-3">
+                  <label class="form-label">Libellé *</label>
+                  <input type="text" class="form-control champ-arrondi" formControlName="libelle" placeholder="Ex: Trimestre 1" maxlength="30"
+                         [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
+                </div>
+                <div class="row">
+                  <div class="col-6 mb-3">
+                    <label class="form-label">Date de début *</label>
+                    <input type="date" class="form-control champ-arrondi" formControlName="dateDebut"
+                           [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
+                           [class.is-invalid]="form.get('dateDebut')?.invalid && form.get('dateDebut')?.touched">
+                  </div>
+                  <div class="col-6 mb-3">
+                    <label class="form-label">Date de fin *</label>
+                    <input type="date" class="form-control champ-arrondi" formControlName="dateFin"
+                           [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
+                           [class.is-invalid]="form.get('dateFin')?.invalid && form.get('dateFin')?.touched">
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Date limite de saisie des notes *</label>
+                  <input type="date" class="form-control champ-arrondi" formControlName="dateLimiteSaisieNotes"
+                         [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
+                         [class.is-invalid]="form.get('dateLimiteSaisieNotes')?.invalid && form.get('dateLimiteSaisieNotes')?.touched">
+                  <small class="text-muted">Peut dépasser la fin de la période, le temps de saisir les notes.</small>
+                </div>
+
+                @if (form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+                  <p class="text-danger small">
+                    La date de fin doit être postérieure à la date de début.
+                  </p>
+                }
+                @if (form.errors?.['datesHorsAnnee'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+                  <p class="text-danger small">
+                    Les dates doivent être comprises dans l'année scolaire ({{ anneeSelectionnee?.dateDebut | date: 'dd/MM/yyyy' }} au {{ anneeSelectionnee?.dateFin | date: 'dd/MM/yyyy' }}).
+                  </p>
+                }
+                @if (form.errors?.['chevauchement'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)) {
+                  <p class="text-danger small">
+                    Ces dates chevauchent la période « {{ form.errors?.['chevauchement'] }} ». Modifiez-les, ou autorisez le chevauchement ci-dessus.
+                  </p>
+                }
+                @if (form.errors?.['dateLimiteHorsPeriode'] && form.get('dateLimiteSaisieNotes')?.touched) {
+                  <p class="text-danger small">
+                    La date limite de saisie des notes ne peut pas précéder le début de la période.
+                  </p>
+                }
+
+                <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">
+                  @if (enregistrement) {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                  }
+                  {{ enregistrement ? 'Enregistrement...' : (periodeEnEdition ? 'Mettre à jour' : 'Créer') }}
+                </button>
+                @if (periodeEnEdition) {
+                  <button type="button" class="btn-pill btn-pill--contour" (click)="annulerEdition()">
+                    Annuler
+                  </button>
+                }
+              </form>
+            }
           </div>
         </div>
+
       </div>
-
-      <!-- Formulaire de creation/edition -->
-      <div class="col-lg-5 mb-3">
-        <div class="carte-arrondie">
-          <div class="carte-arrondie__entete">
-            <h6 class="mb-0">{{ periodeEnEdition ? 'Modifier la période' : 'Nouvelle période' }}</h6>
-            <div class="formulaire-icone">
-              <i-feather name="plus-circle" class="icon-20"></i-feather>
-            </div>
-          </div>
-
-          <div class="alert alert-danger py-1 px-2 small" *ngIf="formErreur">{{ formErreur }}</div>
-
-          <p class="text-muted small mb-0" *ngIf="!anneeEstActive && !periodeEnEdition">
-            Les périodes ne peuvent être créées que pour l'année scolaire active. "{{ anneeSelectionnee?.libelle }}" est archivée.
-          </p>
-
-          <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate *ngIf="anneeEstActive || periodeEnEdition">
-            <div class="mb-3">
-              <label class="form-label">Libellé *</label>
-              <input type="text" class="form-control champ-arrondi" formControlName="libelle" placeholder="Ex: Trimestre 1" maxlength="30"
-                     [class.is-invalid]="form.get('libelle')?.invalid && form.get('libelle')?.touched">
-            </div>
-            <div class="row">
-              <div class="col-6 mb-3">
-                <label class="form-label">Date de début *</label>
-                <input type="date" class="form-control champ-arrondi" formControlName="dateDebut"
-                       [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
-                       [class.is-invalid]="form.get('dateDebut')?.invalid && form.get('dateDebut')?.touched">
-              </div>
-              <div class="col-6 mb-3">
-                <label class="form-label">Date de fin *</label>
-                <input type="date" class="form-control champ-arrondi" formControlName="dateFin"
-                       [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
-                       [class.is-invalid]="form.get('dateFin')?.invalid && form.get('dateFin')?.touched">
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Date limite de saisie des notes *</label>
-              <input type="date" class="form-control champ-arrondi" formControlName="dateLimiteSaisieNotes"
-                     [min]="anneeSelectionnee?.dateDebut" [max]="anneeSelectionnee?.dateFin"
-                     [class.is-invalid]="form.get('dateLimiteSaisieNotes')?.invalid && form.get('dateLimiteSaisieNotes')?.touched">
-              <small class="text-muted">Peut dépasser la fin de la période, le temps de saisir les notes.</small>
-            </div>
-
-            <p class="text-danger small" *ngIf="form.errors?.['datesIncoherentes'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              La date de fin doit être postérieure à la date de début.
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['datesHorsAnnee'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              Les dates doivent être comprises dans l'année scolaire ({{ anneeSelectionnee?.dateDebut | date: 'dd/MM/yyyy' }} au {{ anneeSelectionnee?.dateFin | date: 'dd/MM/yyyy' }}).
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['chevauchement'] && (form.get('dateFin')?.touched || form.get('dateDebut')?.touched)">
-              Ces dates chevauchent la période « {{ form.errors?.['chevauchement'] }} ». Modifiez-les, ou autorisez le chevauchement ci-dessus.
-            </p>
-            <p class="text-danger small" *ngIf="form.errors?.['dateLimiteHorsPeriode'] && form.get('dateLimiteSaisieNotes')?.touched">
-              La date limite de saisie des notes ne peut pas précéder le début de la période.
-            </p>
-
-            <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
-              {{ enregistrement ? 'Enregistrement...' : (periodeEnEdition ? 'Mettre à jour' : 'Créer') }}
-            </button>
-            <button type="button" class="btn-pill btn-pill--contour" *ngIf="periodeEnEdition" (click)="annulerEdition()">
-              Annuler
-            </button>
-          </form>
-        </div>
-      </div>
-
-    </div>
+    }
   </div>
 </section>

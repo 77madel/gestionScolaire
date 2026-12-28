@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, concatMap, forkJoin, from, map, of, tap } from 'rxjs';
 import { EleveService, StatutDossier, StatutScolarite, TuteurService } from '@core';
@@ -34,7 +34,7 @@ interface LigneImport {
 @Component({
   selector: 'app-eleve-import',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink],
   templateUrl: './eleve-import.component.html',
 })
 export class EleveImportComponent {

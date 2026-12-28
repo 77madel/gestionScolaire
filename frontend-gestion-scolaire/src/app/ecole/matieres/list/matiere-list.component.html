@@ -12,35 +12,49 @@
 
   <div class="section-body">
     <div class="carte-arrondie">
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-matieres align-middle mb-0">
-          <thead><tr><th>Matière</th><th>Code</th><th class="text-end">Actions</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let matiere of matieres">
-              <td>
-                <div class="classe-cellule">
-                  <div class="classe-cellule__icone"><i-feather name="book-open" class="icon-16"></i-feather></div>
-                  <span class="classe-cellule__nom">{{ matiere.libelle }}</span>
-                </div>
-              </td>
-              <td><span class="badge-statut badge-statut--bleu" *ngIf="matiere.code">{{ matiere.code }}</span><span class="text-muted" *ngIf="!matiere.code">-</span></td>
-              <td class="text-end">
-                <a [routerLink]="['/ecole/matieres', matiere.id]" class="btn-icone" title="Modifier">
-                  <i-feather name="edit-2" class="icon-16"></i-feather>
-                </a>
-                <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(matiere)" title="Supprimer">
-                  <i-feather name="trash-2" class="icon-16"></i-feather>
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="!matieres.length">
-              <td colspan="3" class="text-center text-muted py-4">Aucune matière créée.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-matieres align-middle mb-0">
+            <thead><tr><th>Matière</th><th>Code</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              @for (matiere of matieres; track matiere) {
+                <tr>
+                  <td>
+                    <div class="classe-cellule">
+                      <div class="classe-cellule__icone"><i-feather name="book-open" class="icon-16"></i-feather></div>
+                      <span class="classe-cellule__nom">{{ matiere.libelle }}</span>
+                    </div>
+                  </td>
+                  <td>@if (matiere.code) {
+                <span class="badge-statut badge-statut--bleu">{{ matiere.code }}</span>
+                }@if (!matiere.code) {
+                <span class="text-muted">-</span>
+                }</td>
+                  <td class="text-end">
+                    <a [routerLink]="['/ecole/matieres', matiere.id]" class="btn-icone" title="Modifier">
+                      <i-feather name="edit-2" class="icon-16"></i-feather>
+                    </a>
+                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(matiere)" title="Supprimer">
+                      <i-feather name="trash-2" class="icon-16"></i-feather>
+                    </button>
+                  </td>
+                </tr>
+              }
+              @if (!matieres.length) {
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-4">Aucune matière créée.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      }
     </div>
   </div>
 </section>
