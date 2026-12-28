@@ -25,6 +25,7 @@ import com.gestionscolaire.universite.repository.InscriptionUniversitaireReposit
 import com.gestionscolaire.universite.web.ScolariteDto.CampagneDto;
 import com.gestionscolaire.universite.web.ScolariteDto.CampagneSaisieDto;
 import com.gestionscolaire.universite.web.ScolariteDto.CandidatureDto;
+import com.gestionscolaire.universite.web.ScolariteDto.ClassementDto;
 import com.gestionscolaire.universite.web.ScolariteDto.CandidatureResumeDto;
 import com.gestionscolaire.universite.web.ScolariteDto.CandidatureSaisieDto;
 import com.gestionscolaire.universite.web.ScolariteDto.ControlePieceDto;
@@ -93,6 +94,7 @@ public class AdmissionService {
         Campagne campagne = campagneRepository.save(Campagne.builder().anneeId(dto.anneeId()).formationId(dto.formationId())
                 .niveau(dto.niveau()).debut(dto.debut()).fin(dto.fin()).capacite(dto.capacite())
                 .enLigne(dto.enLigne()).build());
+        appliquer(campagne, dto.classement());
         enregistrerPieces(campagne, dto.pieces());
         contexte.tracer("CREATION_CAMPAGNE", "Campagne", campagne.getId(), null, decrire(campagne));
         return toDto(campagne);
@@ -111,6 +113,7 @@ public class AdmissionService {
         campagne.setFin(dto.fin());
         campagne.setCapacite(dto.capacite());
         campagne.setEnLigne(dto.enLigne());
+        appliquer(campagne, dto.classement());
         enregistrerPieces(campagne, dto.pieces());
         contexte.tracer("MODIFICATION_CAMPAGNE", "Campagne", id, avant, decrire(campagne));
         return toDto(campagne);
@@ -125,6 +128,23 @@ public class AdmissionService {
         pieceRepository.flush();
         campagneRepository.delete(campagne);
         contexte.tracer("SUPPRESSION_CAMPAGNE", "Campagne", id, decrire(campagne), null);
+    }
+
+    private static void appliquer(Campagne campagne, ClassementDto dto) {
+        if (dto == null) {
+            return;
+        }
+        if (dto.moyenne() + dto.mention() + dto.serie() + dto.anciennete() != 100) {
+            throw new RegleGestionException("Les parts des critères de classement doivent faire 100 au total.");
+        }
+        if (dto.serie() > 0 && ClassementCandidats.series(dto.seriesPreferees()).isEmpty()) {
+            throw new RegleGestionException("Indiquez au moins une série préférée, ou mettez la part de la série à 0.");
+        }
+        campagne.setPoidsMoyenne(dto.moyenne());
+        campagne.setPoidsMention(dto.mention());
+        campagne.setPoidsSerie(dto.serie());
+        campagne.setPoidsAnciennete(dto.anciennete());
+        campagne.setSeriesPreferees(dto.seriesPreferees() == null || dto.seriesPreferees().isBlank() ? null : dto.seriesPreferees().trim());
     }
 
     private static void verifierDates(CampagneSaisieDto dto, AnneeScolaire annee) {
@@ -168,13 +188,22 @@ public class AdmissionService {
 
     @Transactional(readOnly = true)
     public List<CandidatureResumeDto> candidatures(UUID campagneId) {
-        campagne(campagneId);
-        List<Candidature> candidatures = candidatureRepository.findByCampagneIdOrderByNumero(campagneId);
-        return candidatures.stream()
-                .sorted(Comparator.comparing(Candidature::getDiplomeMoyenne, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(Candidature::getNumero))
-                .map(c -> new CandidatureResumeDto(c.getId(), c.getNumero(), c.getNom(), c.getPrenom(), c.getTelephone(),
-                        c.getDiplomeMoyenne(), c.getDiplomeMention(), c.getStatut(), estInscrit(c), c.isEnLigne())).toList();
+        Campagne campagne = campagne(campagneId);
+        record Classe(Candidature candidature, ClassementCandidats.Resultat resultat) {
+        }
+        List<Classe> classes = candidatureRepository.findByCampagneIdOrderByNumero(campagneId).stream()
+                .map(c -> new Classe(c, ClassementCandidats.calculer(campagne, c)))
+                .sorted(Comparator.comparing((Classe x) -> x.resultat().points(), Comparator.reverseOrder())
+                        .thenComparing(x -> x.candidature().getNumero())).toList();
+        List<CandidatureResumeDto> lignes = new ArrayList<>();
+        for (int i = 0; i < classes.size(); i++) {
+            Candidature c = classes.get(i).candidature();
+            ClassementCandidats.Resultat r = classes.get(i).resultat();
+            int rang = i > 0 && lignes.get(i - 1).points().compareTo(r.points()) == 0 ? lignes.get(i - 1).rang() : i + 1;
+            lignes.add(new CandidatureResumeDto(c.getId(), c.getNumero(), c.getNom(), c.getPrenom(), c.getTelephone(),
+                    c.getDiplomeMoyenne(), c.getDiplomeMention(), c.getStatut(), estInscrit(c), c.isEnLigne(), rang, r.points(), r.detail()));
+        }
+        return lignes;
     }
 
     @Transactional(readOnly = true)
@@ -553,7 +582,9 @@ public class AdmissionService {
     }
 
     private static String decrire(Campagne c) {
-        return "année " + c.getNiveau() + ", du " + c.getDebut() + " au " + c.getFin() + ", " + c.getCapacite() + " places";
+        return "année " + c.getNiveau() + ", du " + c.getDebut() + " au " + c.getFin() + ", " + c.getCapacite() + " places, classement : moyenne " + c.getPoidsMoyenne()
+                + ", mention " + c.getPoidsMention() + ", série " + c.getPoidsSerie() + (c.getPoidsSerie() == 0 ? "" : " (" + c.getSeriesPreferees() + ")")
+                + ", année " + c.getPoidsAnciennete();
     }
 
     private static String decrire(Candidature c) {
@@ -571,7 +602,8 @@ public class AdmissionService {
                         .map(p -> new PieceDemandeeDto(p.getId(), p.getIntitule(), p.isObligatoire())).toList(),
                 c.isEnLigne(), estOuverte(c), nombres.get(StatutCandidature.BROUILLON), nombres.get(StatutCandidature.SOUMISE),
                 nombres.get(StatutCandidature.ADMISE), nombres.get(StatutCandidature.LISTE_ATTENTE),
-                nombres.get(StatutCandidature.REFUSEE));
+                nombres.get(StatutCandidature.REFUSEE), new ClassementDto(c.getPoidsMoyenne(), c.getPoidsMention(), c.getPoidsSerie(),
+                        c.getPoidsAnciennete(), c.getSeriesPreferees()));
     }
 
     private CandidatureDto toDto(Candidature c) {

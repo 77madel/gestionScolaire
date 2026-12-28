@@ -118,16 +118,24 @@ public final class ScolariteDto {
     public record PieceDemandeeDto(UUID id, @NotBlank @Size(max = 120) String intitule, boolean obligatoire) {
     }
 
+    /** Part de chaque critère, sur 100 ; seriesPreferees : séparées par des virgules. */
+    public record ClassementDto(@NotNull @Min(0) @Max(100) Integer moyenne, @NotNull @Min(0) @Max(100) Integer mention,
+                                @NotNull @Min(0) @Max(100) Integer serie, @NotNull @Min(0) @Max(100) Integer anciennete,
+                                @Size(max = 300) String seriesPreferees) {
+    }
+
+    /** classement absent : les critères de la campagne ne changent pas ; la moyenne seule pour une nouvelle. */
     public record CampagneSaisieDto(@NotNull UUID anneeId, @NotNull UUID formationId,
                                     @NotNull @Min(1) @Max(6) Integer niveau, @NotNull LocalDate debut,
                                     @NotNull LocalDate fin, @NotNull @Min(1) @Max(100000) Integer capacite,
-                                    @NotNull @Valid List<PieceDemandeeDto> pieces, boolean enLigne) {
+                                    @NotNull @Valid List<PieceDemandeeDto> pieces, boolean enLigne,
+                                    @Valid ClassementDto classement) {
     }
 
     public record CampagneDto(UUID id, UUID anneeId, UUID formationId, String formationIntitule, int niveau,
                               LocalDate debut, LocalDate fin, int capacite, List<PieceDemandeeDto> pieces,
                               boolean enLigne, boolean ouverte, long brouillons, long aExaminer, long admis, long listeAttente,
-                              long refuses) {
+                              long refuses, ClassementDto classement) {
     }
 
     /** matriculeExistant : le candidat a déjà été étudiant ici, son dossier est repris. */
@@ -143,9 +151,11 @@ public final class ScolariteDto {
                                        @Size(max = 20) String matriculeExistant) {
     }
 
+    /** rang : les ex æquo ont le même ; calcul : le détail des points, critère par critère. */
     public record CandidatureResumeDto(UUID id, String numero, String nom, String prenom, String telephone,
                                        BigDecimal diplomeMoyenne, String diplomeMention, StatutCandidature statut,
-                                       boolean inscrit, boolean enLigne) {
+                                       boolean inscrit, boolean enLigne, int rang, BigDecimal points,
+                                       List<String> calcul) {
     }
 
     public record PieceDeposeeDto(UUID pieceId, String intitule, boolean obligatoire, String nomFichier,

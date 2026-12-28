@@ -38,6 +38,26 @@
           </div>
           <div class="form-check mb-3"><input id="enLigne" name="enLigne" type="checkbox" class="form-check-input" [(ngModel)]="c.enLigne">
             <label class="form-check-label" for="enLigne">Accepter les candidatures en ligne pendant ces dates</label></div>
+          <p class="form-label mb-1">Classement des candidats</p>
+          <p class="text-muted small mb-2">Chaque candidat reçoit une note sur 100. Répartissez ces 100 points entre les critères.</p>
+          <div class="row">
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="poidsMoyenne">Moyenne du diplôme</label>
+              <input id="poidsMoyenne" name="poidsMoyenne" type="number" class="form-control" [(ngModel)]="c.classement.moyenne" required min="0" max="100" step="1"></div>
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="poidsMention">Mention</label>
+              <input id="poidsMention" name="poidsMention" type="number" class="form-control" [(ngModel)]="c.classement.mention" required min="0" max="100" step="1"></div>
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="poidsSerie">Série du diplôme</label>
+              <input id="poidsSerie" name="poidsSerie" type="number" class="form-control" [(ngModel)]="c.classement.serie" required min="0" max="100" step="1"></div>
+            <div class="col-6 col-md-3 mb-3"><label class="form-label" for="poidsAnciennete">Diplôme récent</label>
+              <input id="poidsAnciennete" name="poidsAnciennete" type="number" class="form-control" [(ngModel)]="c.classement.anciennete" required min="0" max="100" step="1"></div>
+            @if (c.classement.serie > 0) {
+              <div class="col-md-6 mb-3"><label class="form-label" for="series">Séries préférées *</label>
+                <input id="series" name="series" class="form-control" [(ngModel)]="c.classement.seriesPreferees" required maxlength="300" placeholder="Ex. TSE, TSEXP">
+                <div class="form-text">Séparez-les par une virgule.</div></div>
+            }
+          </div>
+          @if (totalClassement(c.classement) !== 100) {
+            <p class="text-danger small">Total : {{ totalClassement(c.classement) }}. Il doit faire 100.</p>
+          }
           <p class="form-label mb-2">Pièces demandées</p>
           @for (p of c.pieces; track p) {
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -49,7 +69,7 @@
             </div>
           }
           <button type="button" class="btn btn-link p-0 mb-3 d-block" (click)="ajouterPiece()">Ajouter une pièce</button>
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement || totalClassement(c.classement) !== 100">Enregistrer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
         </form>
       </div>

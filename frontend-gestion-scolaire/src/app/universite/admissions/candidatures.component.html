@@ -29,20 +29,22 @@
       } @else {
         <div class="table-responsive">
           <table class="table table-universite align-middle mb-0">
-            <thead><tr><th>Numéro</th><th>Candidat</th><th>Téléphone</th><th>Moyenne du diplôme</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>Rang</th><th>Numéro</th><th>Candidat</th><th>Téléphone</th><th>Points sur 100</th><th>État</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
               @for (c of lignes; track c.id) {
                 <tr>
+                  <td><strong>{{ c.rang }}</strong></td>
                   <td>{{ c.numero }}@if (c.enLigne) { <span class="badge-statut badge-statut--bleu ms-1">En ligne</span> }</td>
                   <td><strong>{{ c.nom }}</strong> {{ c.prenom }}</td>
                   <td>{{ c.telephone }}</td>
-                  <td>@if (c.diplomeMoyenne !== null) { {{ c.diplomeMoyenne | number: '1.2-2' }} } @else { <span class="text-muted">non donnée</span> }</td>
+                  <td><details><summary>{{ c.points | number: '1.2-2' }}</summary>
+                    @for (ligne of c.calcul; track $index) { <div class="small text-muted">{{ ligne }}</div> }</details></td>
                   <td><span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span>
                     @if (c.inscrit) { <span class="badge-statut badge-statut--bleu ms-1">Inscrit</span> }</td>
                   <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/candidatures', c.id]">Ouvrir</a></td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-4">{{ candidatures.length ? 'Aucun dossier ne correspond.' : 'Aucune candidature.' }}</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">{{ candidatures.length ? 'Aucun dossier ne correspond.' : 'Aucune candidature.' }}</td></tr>
               }
             </tbody>
           </table>
