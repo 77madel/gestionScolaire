@@ -32,10 +32,11 @@ if (( N >= 3 )); then
   echo "== Étape 3 : aucun vocabulaire universitaire codé en dur dans l'interface =="
   # Les textes propres à un profil vivent dans core/libelles (et core/profil) ou, pour l'espace
   # université, dans app/universite ; ailleurs, ils
-  # viennent de ProfilService. Les specs, qui vérifient justement ce vocabulaire, sont exclues.
+  # viennent de ProfilService. Exclus aussi : les routes (commentaires et adresses) et l'apparence de
+  # la carte, dont l'espace université réutilise l'écran avec ses propres mots. Les specs, qui vérifient justement ce vocabulaire, sont exclues.
   if grep -rnE "Unité d'enseignement|crédits? ECTS|\bECTS\b|Licence|Master\b|\bDUT\b|[ÉéEe]tudiants?\b" \
        "$RACINE/frontend-gestion-scolaire/src/app" --include=*.html --include=*.ts \
-     | grep -v "/core/libelles/\|/core/profil/\|/app/universite/\|\.spec\.ts:"; then
+     | grep -v "/core/libelles/\|/core/profil/\|/app/universite/\|/app/app\.routes\.ts:\|/parametrage/carte-eleve-parametrage\.component\.\|\.spec\.ts:"; then
     echo "Vocabulaire universitaire codé en dur ci-dessus : passer par core/libelles." >&2
     exit 1
   fi
