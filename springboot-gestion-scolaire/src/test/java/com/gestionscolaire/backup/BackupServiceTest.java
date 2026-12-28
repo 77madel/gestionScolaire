@@ -42,8 +42,10 @@ class BackupServiceTest {
     private static final String DOSSIER_SAUVEGARDE_TEST = "./backups-test-" + System.currentTimeMillis();
     private static final String DOSSIER_STORAGE_TEST = "./target/storage-sauvegarde-test";
 
+    // 17 : les outils pg_dump et pg_restore de GitHub et des postes sont au moins de cette version, et
+    // leurs sauvegardes ne se restaurent pas dans un serveur plus ancien.
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17")
             .withDatabaseName("gestion_scolaire_test")
             .withUsername("postgres")
             .withPassword("postgres");
