@@ -9,6 +9,7 @@ import { PlanningService } from './planning.service';
   selector: 'app-proposition-planning',
   imports: [FormsModule],
   templateUrl: './proposition-planning.component.html',
+  styleUrls: ['../universite.scss'],
 })
 export class PropositionPlanningComponent {
   @Input({ required: true }) anneeId = '';
