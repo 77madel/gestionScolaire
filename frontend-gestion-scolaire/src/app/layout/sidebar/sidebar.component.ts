@@ -61,6 +61,17 @@ const MENU_SUPER_ADMIN: RouteInfo[] = [
     submenu: [],
   },
   {
+    path: '/plateforme/universites',
+    title: 'Universités',
+    iconType: 'feather',
+    icon: 'book-open',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
     path: '/ecole/sauvegardes',
     title: 'Sauvegardes',
     iconType: 'feather',

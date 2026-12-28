@@ -84,6 +84,38 @@ class FinanceApiTest extends PlanningTestBase {
         assertThat(apres.at("/compte/reste").asLong()).isEqualTo(49000);
     }
 
+    /** Le super admin voit les totaux de chaque université ; personne d'autre n'y accède. */
+    @Test
+    void leSuperAdminVoitLesChiffresDeLUniversite() throws Exception {
+        verser(scolarite, 30000, "VIREMENT", "V1", null, false, 201);
+        verser(direction, 4000, "VIREMENT", "V2", null, false, 201);
+        annuler(direction2, lire(scolarite, get(url)).at("/versements/1/id").asText(), 200);
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO utilisateur (id, nom, prenom, login, mot_de_passe_hash, role, statut_actif, date_creation) "
+                + "VALUES (?, 'Super', 'Admin', 'super.univc', ?, 'SUPER_ADMIN', true, now())", id, MOT_DE_PASSE);
+        try {
+            String chemin = "/api/statistiques/plateforme/universites";
+            JsonNode fiche = null;
+            for (JsonNode f : lire(jetonDe("super.univc"), get(chemin))) {
+                fiche = f.get("id").asText().equals(UNIVERSITE.toString()) ? f : fiche;
+            }
+            assertThat(fiche).isNotNull();
+            assertThat(fiche.get("verse").asLong()).isEqualTo(30000);
+            assertThat(fiche.get("etudiants").asLong()).isEqualTo(jdbc.queryForObject(
+                    "SELECT count(DISTINCT eleve_id) FROM univ_inscription WHERE etablissement_id = ? AND statut = 'VALIDEE'", Long.class, UNIVERSITE));
+            assertThat(fiche.get("facultes").asLong()).isEqualTo(1);
+            assertThat(fiche.get("formations").asLong()).isPositive();
+            for (String jeton : new String[]{direction, scolarite, awa}) {
+                appeler(jeton, get(chemin), null).andExpect(status().isForbidden());
+            }
+        } finally {
+            for (String table : new String[]{"refresh_token", "journal_audit"}) {
+                jdbc.update("DELETE FROM " + table + " WHERE utilisateur_id = ?", id);
+            }
+            jdbc.update("DELETE FROM utilisateur WHERE id = ?", id);
+        }
+    }
+
     @Test
     void unPaiementMobileNeCompteQuUneFois() throws Exception {
         verser(scolarite, 1000, "MOBILE_MONEY", "OM-77 81", null, false, 201);

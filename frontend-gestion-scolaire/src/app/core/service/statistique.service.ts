@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TableauBordDto } from '../models/api/tableau-bord.model';
-import { StatistiquesPlateformeDto } from '../models/api/statistiques-plateforme.model';
+import { FicheUniversiteDto, StatistiquesPlateformeDto } from '../models/api/statistiques-plateforme.model';
 import Swal from 'sweetalert2';
 
 /** Tableau de bord de direction - cf. StatistiqueController côté backend (STA-01/STA-03). */
@@ -20,6 +20,11 @@ export class StatistiqueService {
   /** Agrégats tous établissements confondus - vue plateforme réservée au SUPER_ADMIN. */
   plateforme(): Observable<StatistiquesPlateformeDto> {
     return this.http.get<StatistiquesPlateformeDto>(`${this.base}/plateforme`);
+  }
+
+  /** Une fiche de chiffres par université, réservée au SUPER_ADMIN. */
+  universites(): Observable<FicheUniversiteDto[]> {
+    return this.http.get<FicheUniversiteDto[]>(`${this.base}/plateforme/universites`);
   }
 
   /** Télécharge directement le tableau de bord en PDF (reporting interne/autorités éducatives) - cf. STA-03. */

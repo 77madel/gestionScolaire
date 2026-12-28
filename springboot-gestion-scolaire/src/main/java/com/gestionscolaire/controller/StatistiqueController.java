@@ -1,9 +1,11 @@
 package com.gestionscolaire.controller;
 
+import com.gestionscolaire.dto.FicheUniversiteDto;
 import com.gestionscolaire.dto.StatistiquesPlateformeDto;
 import com.gestionscolaire.dto.TableauBordDto;
 import com.gestionscolaire.service.StatistiquePlateformeService;
 import com.gestionscolaire.service.StatistiqueService;
+import com.gestionscolaire.universite.service.UniversitesPlateformeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Tableau de bord de direction : indicateurs clés de l'année scolaire active (cf. STA-01), et
@@ -27,11 +30,18 @@ public class StatistiqueController {
 
     private final StatistiqueService statistiqueService;
     private final StatistiquePlateformeService statistiquePlateformeService;
+    private final UniversitesPlateformeService universitesPlateformeService;
 
     /** Agrégats tous établissements confondus, réservé au SUPER_ADMIN - cf. SecurityConfig. */
     @GetMapping("/plateforme")
     public StatistiquesPlateformeDto plateforme() {
         return statistiquePlateformeService.genererStatistiquesPlateforme();
+    }
+
+    /** Chiffres de chaque université, réservé au SUPER_ADMIN - cf. SecurityConfig. */
+    @GetMapping("/plateforme/universites")
+    public List<FicheUniversiteDto> universites() {
+        return universitesPlateformeService.universites();
     }
 
     @GetMapping("/tableau-bord")

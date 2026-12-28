@@ -523,6 +523,13 @@ export const APP_ROUTE: Route[] = [
                     import('./plateforme/etablissements/etablissements.routes').then((m) => m.PLATEFORME_ETABLISSEMENTS_ROUTE),
             },
             {
+                path: 'plateforme/universites',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadComponent: () =>
+                    import('./plateforme/universites/universites.component').then((m) => m.UniversitesPlateformeComponent),
+            },
+            {
                 path: 'plateforme/audit',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.SUPER_ADMIN] },

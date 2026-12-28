@@ -22,3 +22,21 @@ export interface StatistiquesPlateformeDto {
   connexionsEchoueesDernieres24h: number;
   dernieresActions: JournalAuditDto[];
 }
+
+/** Une université vue par le SUPER_ADMIN : des totaux, jamais un étudiant ni une note. */
+export interface FicheUniversiteDto {
+  id: string;
+  nom: string;
+  active: boolean;
+  /** Années ouvertes, dont viennent les étudiants et les versements ; null s'il n'y en a pas. */
+  annees: string | null;
+  etudiants: number;
+  inscriptionsEnAttente: number;
+  facultes: number;
+  departements: number;
+  formations: number;
+  enseignants: number;
+  comptes: number;
+  verse: number;
+  derniereConnexion: string | null;
+}
