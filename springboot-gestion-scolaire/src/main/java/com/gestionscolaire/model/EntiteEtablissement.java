@@ -2,6 +2,8 @@ package com.gestionscolaire.model;
 
 import com.gestionscolaire.security.TenantContext;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PostLoad;
@@ -41,9 +43,15 @@ public abstract class EntiteEtablissement {
     @PostLoad
     private void refuserUnAutreEtablissement() {
         UUID courant = TenantContext.get();
-        if (courant != null && etablissementId != null && !courant.equals(etablissementId) && !partagee()) {
+        if (courant != null && etablissementId != null && !courant.equals(etablissementId) && !partagee() && !superAdministrateur()) {
             throw new AccessDeniedException("Cette ressource n'appartient pas à votre établissement.");
         }
+    }
+
+    /** Il suit tous les établissements, même si son compte est rattaché à l'un d'eux ; SecurityConfig limite ses adresses. */
+    private static boolean superAdministrateur() {
+        Authentication connecte = SecurityContextHolder.getContext().getAuthentication();
+        return connecte != null && connecte.getAuthorities().stream().anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
     }
 
     /** Vrai pour ce que deux établissements lisent, ou qui se cherche avant de connaître l'établissement. */

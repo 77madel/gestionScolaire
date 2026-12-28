@@ -5,7 +5,10 @@ import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -26,6 +29,9 @@ class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void login_devraitReussir_avecLesIdentifiantsDuJeuDeTest() throws Exception {
@@ -69,5 +75,27 @@ class AuthIntegrationTest extends BaseIntegrationTest {
 
         mockMvc.perform(get("/api/eleves").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+    }
+
+    /** Le premier compte SUPER_ADMIN (V33) reste rattaché à un établissement : il doit quand même tous les suivre. */
+    @Test
+    void superAdministrateur_rattacheAUnEtablissement_voitLeJournalDesAutres() throws Exception {
+        UUID autre = UUID.randomUUID();
+        String hash = jdbc.queryForObject("SELECT mot_de_passe_hash FROM utilisateur WHERE login = 'super.admin'", String.class);
+        jdbc.update("INSERT INTO etablissement (id, nom, profil) VALUES (?, 'Autre école', 'SECONDAIRE')", autre);
+        jdbc.update("INSERT INTO journal_audit (id, action, entite_concernee, id_entite, date_action, etablissement_id) VALUES (gen_random_uuid(), 'ESSAI', 'Eleve', gen_random_uuid(), now(), ?)", autre);
+        jdbc.update("UPDATE utilisateur SET mot_de_passe_hash = (SELECT mot_de_passe_hash FROM utilisateur WHERE login = 'admin') WHERE login = 'super.admin'");
+        try {
+            String reponse = mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                    .content(objectMapper.writeValueAsString(new LoginRequestDto("super.admin", "Password123!")))).andReturn().getResponse().getContentAsString();
+            String jeton = "Bearer " + objectMapper.readTree(reponse).get("token").asText();
+            mockMvc.perform(get("/api/statistiques/plateforme").header("Authorization", jeton)).andExpect(status().isOk());
+            mockMvc.perform(get("/api/journal-audit/plateforme?action=ESSAI").header("Authorization", jeton))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].etablissementId").value(autre.toString()));
+        } finally {
+            jdbc.update("UPDATE utilisateur SET mot_de_passe_hash = ? WHERE login = 'super.admin'", hash);
+            jdbc.update("DELETE FROM journal_audit WHERE etablissement_id = ?", autre);
+            jdbc.update("DELETE FROM etablissement WHERE id = ?", autre);
+        }
     }
 }
