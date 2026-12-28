@@ -1,4 +1,4 @@
-import { DOCUMENT, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import {
   Component,
   Inject,
@@ -8,6 +8,7 @@ import {
   Renderer2,
   HostListener,
   ChangeDetectionStrategy,
+  DOCUMENT
 } from '@angular/core';
 
 import { ConfigService } from '../../config/config.service';
