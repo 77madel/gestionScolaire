@@ -517,8 +517,19 @@ public class BackupService {
         executeur.schedule(() -> System.exit(0), 2, TimeUnit.SECONDS);
     }
 
+    /**
+     * Jamais celui d'une sauvegarde existante : deux dans la même seconde écraseraient la première. Pendant
+     * une restauration, la sauvegarde de sécurité remplacerait ainsi celle que l'on restaure.
+     */
     private String genererHorodatage() {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"));
+        LocalDateTime instant = LocalDateTime.now();
+        while (true) {
+            String horodatage = instant.format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"));
+            if (Files.notExists(Paths.get(backupDir, nomFichierDump(horodatage))) && Files.notExists(Paths.get(backupDir, nomFichierArchive(horodatage)))) {
+                return horodatage;
+            }
+            instant = instant.plusSeconds(1);
+        }
     }
 
     private String nomFichierDump(String horodatage) {

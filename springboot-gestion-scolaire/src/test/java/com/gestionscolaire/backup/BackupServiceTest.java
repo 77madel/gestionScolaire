@@ -113,6 +113,12 @@ class BackupServiceTest {
     }
 
     @Test
+    void creerSauvegarde_deuxDansLaMemeSeconde_neSEcrasentPas() {
+        assertThat(backupService.creerSauvegarde().horodatage()).isNotEqualTo(backupService.creerSauvegarde().horodatage());
+        assertThat(backupService.lister()).hasSize(2);
+    }
+
+    @Test
     void creerSauvegarde_avecFichiers_creeAussiUneArchiveNonVide() throws IOException {
         Path storage = Paths.get(DOSSIER_STORAGE_TEST, "photos");
         Files.createDirectories(storage);
