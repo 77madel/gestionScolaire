@@ -34,3 +34,10 @@ ALTER TABLE univ_paiement_mobile
     ADD CONSTRAINT ck_univ_paiement_mobile_canal CHECK (canal IN ('MOBILE', 'BANQUE')),
     DROP CONSTRAINT uq_univ_paiement_mobile,
     ADD CONSTRAINT uq_univ_paiement_mobile UNIQUE (etablissement_id, canal, reference);
+
+-- Un compte limité à une formation ne tient que les secondes notes de celle-ci.
+DO $$
+BEGIN
+    EXECUTE 'CREATE OR REPLACE VIEW univ_localisation AS ' || rtrim(pg_get_viewdef('univ_localisation'::regclass), '; ' || chr(10))
+        || ' UNION ALL SELECT x.id, i.formation_id FROM univ_seconde_note x JOIN univ_inscription i ON i.id = x.inscription_id';
+END $$;
