@@ -27,6 +27,7 @@ jobs:
       - name: Verifier les fichiers de migration
         run: ls springboot-gestion-scolaire/src/main/resources/db/migration | tail -5
 
+      # outOfOrder : la production a reçu V60 avant V56 à V59, qui doivent encore passer.
       - name: Flyway migrate
         env:
           FLYWAY_URL: ${{ secrets.NEON_FLYWAY_URL }}
@@ -36,4 +37,4 @@ jobs:
           docker run --rm \
             -v "$PWD/springboot-gestion-scolaire/src/main/resources/db/migration:/flyway/sql" \
             -e FLYWAY_URL -e FLYWAY_USER -e FLYWAY_PASSWORD \
-            flyway/flyway:10 -locations=filesystem:/flyway/sql migrate
+            flyway/flyway:10 -locations=filesystem:/flyway/sql -outOfOrder=true migrate
