@@ -1,5 +1,6 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.security.Empreinte;
 import com.gestionscolaire.security.ExtensionSecurite;
 import org.springframework.beans.factory.ObjectProvider;
 import com.gestionscolaire.exception.LienExpireException;
@@ -32,6 +33,8 @@ import java.util.UUID;
 @Slf4j
 public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMotDePasseService {
 
+    private static final int DEMANDES_PAR_HEURE = 3;
+
     private final TokenReinitialisationMotDePasseRepository tokenRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -62,13 +65,19 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
             return;
         }
 
-        TokenReinitialisationMotDePasse token = nouveauJeton(utilisateur, LocalDateTime.now().plusMinutes(expirationMinutes));
+        // Personne ne remplit la boîte d'un autre de demandes.
+        if (tokenRepository.countByUtilisateurIdAndDateCreationAfter(utilisateur.getId(), LocalDateTime.now().minusHours(1)) >= DEMANDES_PAR_HEURE) {
+            log.warn("Compte {} : trop de demandes de réinitialisation en une heure.", utilisateur.getLogin());
+            return;
+        }
+
+        String token = nouveauJeton(utilisateur, LocalDateTime.now().plusMinutes(expirationMinutes));
 
         // Le frontend Angular utilise HashLocationStrategy (cf. app.config.ts) : toute route doit
         // être précédée de "#", sinon le routeur ne voit aucune route dans l'URL et retombe sur la
         // racine (AuthGuard renvoie alors vers /authentication/signin) - cf. incident "la page de
         // réinitialisation renvoie vers la connexion".
-        String lien = frontendUrl + "/#/authentication/reset?token=" + token.getToken();
+        String lien = frontendUrl + "/#/authentication/reset?token=" + token;
         boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Réinitialisation de votre mot de passe",
                 "Bonjour " + utilisateur.getPrenom() + " " + utilisateur.getNom() + ",\n\n"
                         + "Vous avez demandé la réinitialisation de votre mot de passe.\n\n"
@@ -84,7 +93,7 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
 
     @Override
     public void reinitialiser(String token, String nouveauMotDePasse) {
-        TokenReinitialisationMotDePasse tokenEntite = tokenRepository.findByToken(token)
+        TokenReinitialisationMotDePasse tokenEntite = tokenRepository.findByToken(Empreinte.de(token))
                 .orElseThrow(() -> new RegleGestionException("Lien de réinitialisation invalide."));
         // 410 Gone (étape 7) : le lien a existé mais ne sert plus. Un nouveau lien s'obtient par
         // « Mot de passe oublié ».
@@ -104,6 +113,8 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
         utilisateur.setMotDePasseAChanger(false);
         utilisateur.setTentativesEchoueesConnexion(0);
         utilisateur.setVerrouilleJusqua(null);
+        // Ferme aussi la page déjà ouverte ailleurs, sans attendre la fin de son jeton.
+        utilisateur.setSessionId(null);
         utilisateurRepository.save(utilisateur);
 
         tokenEntite.setUtilise(Boolean.TRUE);
@@ -116,20 +127,22 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
 
     @Override
     public String creerLienActivation(Utilisateur utilisateur) {
-        TokenReinitialisationMotDePasse token = nouveauJeton(utilisateur,
+        String token = nouveauJeton(utilisateur,
                 LocalDateTime.now().plusHours(activationExpirationHeures));
-        return frontendUrl + "/#/authentication/reset?token=" + token.getToken() + "&activation=1";
+        return frontendUrl + "/#/authentication/reset?token=" + token + "&activation=1";
     }
 
-    private TokenReinitialisationMotDePasse nouveauJeton(Utilisateur utilisateur, LocalDateTime expiration) {
+    private String nouveauJeton(Utilisateur utilisateur, LocalDateTime expiration) {
+        String jeton = UUID.randomUUID().toString();
         TokenReinitialisationMotDePasse token = TokenReinitialisationMotDePasse.builder()
                 .utilisateur(utilisateur)
-                .token(UUID.randomUUID().toString())
+                .token(Empreinte.de(jeton))
                 .dateExpiration(expiration)
                 .utilise(Boolean.FALSE)
                 .dateCreation(LocalDateTime.now())
                 .build();
         token.setEtablissementId(utilisateur.getEtablissementId());
-        return tokenRepository.save(token);
+        tokenRepository.save(token);
+        return jeton;
     }
 }

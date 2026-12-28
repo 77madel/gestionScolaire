@@ -11,6 +11,8 @@ import com.gestionscolaire.service.StatistiquePlateformeService;
 import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.Page;
@@ -306,5 +308,35 @@ class SecurityRulesTest extends ControllerTestSupport {
         mockMvc.perform(get("/api/public/vitrine/" + java.util.UUID.randomUUID()))
                 .andExpect(status().is(not(401)))
                 .andExpect(status().is(not(403)));
+    }
+
+    // --- Élèves et parents : fermé par défaut (SecurityConfig.LECTURES_DES_FAMILLES) ---
+
+    private static final String ID = "00000000-0000-0000-0000-000000000001";
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/export/eleves/excel", "/api/tuteurs", "/api/tuteurs/eleve/" + ID, "/api/notes/" + ID, "/api/notes/moyenne-matiere", "/api/inscriptions/" + ID, "/api/inscriptions/classe/" + ID,
+            "/api/lettres-avertissement/eleve/" + ID, "/api/incidents-discipline/" + ID, "/api/sorties-eleves/eleve/" + ID, "/api/devoir-soumissions/devoir/" + ID, "/api/bulletin-matiere/bulletin/" + ID,
+            "/api/notifications/" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/eleves/doublons", "/api/absences/appel", "/api/adresse-ajoutee-demain"})
+    void unEleveOuUnParentNeLitPasLesDonneesDesAutres(String adresse) throws Exception {
+        for (Role role : List.of(Role.ELEVE, Role.PARENT)) {
+            mockMvc.perform(get(adresse).header("Authorization", bearer("famille." + role, role))).andExpect(status().isForbidden());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/annees-scolaires/active", "/api/matieres", "/api/enseignants", "/api/classes/" + ID, "/api/creneaux-edt/classe/" + ID, "/api/tuteurs/moi", "/api/eleves/moi",
+            "/api/inscriptions/eleve/" + ID + "/historique", "/api/bulletins/eleve/" + ID, "/api/bulletins/" + ID + "/pdf", "/api/espace-eleve/cours", "/api/supports/" + ID + "/fichier"})
+    void unEleveOuUnParentGardeSesPages(String adresse) throws Exception {
+        for (Role role : List.of(Role.ELEVE, Role.PARENT)) {
+            mockMvc.perform(get(adresse).header("Authorization", bearer("famille." + role, role))).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void unEnseignantNeLitNiLesPaiementsNiLesPieces() throws Exception {
+        for (String adresse : List.of("/api/paiements-scolarite?eleveId=" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/grilles-tarifaires", "/api/echeances-scolarite")) {
+            mockMvc.perform(get(adresse).header("Authorization", bearer("prof.test", Role.ENSEIGNANT))).andExpect(status().isForbidden());
+        }
     }
 }

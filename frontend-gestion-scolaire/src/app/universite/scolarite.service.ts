@@ -26,7 +26,8 @@ import {
   GroupeDto,
   GroupeSaisieDto,
   InscriptionDto,
-  InscriptionResumeDto,
+  InscriptionsDto,
+  SuiviCarte,
   LotImportDto,
   PeriodeDto,
   RapportImportDto,
@@ -37,6 +38,7 @@ import {
 import { Droit } from './droits/droits.model';
 import { DroitsService } from './droits/droits.service';
 import { telecharger } from './telechargement';
+import { parametres } from './parametres';
 
 /** API des années, groupes, admissions et inscriptions de l'espace université. */
 @Injectable({ providedIn: 'root' })
@@ -253,8 +255,8 @@ export class ScolariteService {
 
   // --- Inscriptions ---
 
-  inscriptions(annee: string): Observable<InscriptionResumeDto[]> {
-    return this.http.get<InscriptionResumeDto[]>(`${this.base}/inscriptions`, { params: { annee } });
+  inscriptions(annee: string, filtres: { recherche: string; formation: string; niveau: number | null; statut: string; page: number }): Observable<InscriptionsDto> {
+    return this.http.get<InscriptionsDto>(`${this.base}/inscriptions`, { params: parametres({ annee, ...filtres }) });
   }
 
   inscription(id: string): Observable<InscriptionDto> {
@@ -322,8 +324,8 @@ export class ScolariteService {
 
   // --- Cartes d'étudiant ---
 
-  cartes(annee: string): Observable<CartesDto> {
-    return this.http.get<CartesDto>(`${this.base}/cartes`, { params: { annee } });
+  cartes(annee: string, filtres: { recherche: string; formation: string; suivi: SuiviCarte[]; page: number }): Observable<CartesDto> {
+    return this.http.get<CartesDto>(`${this.base}/cartes`, { params: parametres({ annee, ...filtres }) });
   }
 
   /** PDF des cartes choisies ; elles sont alors notées comme imprimées. */

@@ -13,7 +13,9 @@ import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.EnseignantService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.gestionscolaire.security.SecurityService;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,6 +27,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EnseignantController {
 
+    private final SecurityService securityService;
     private final EnseignantService enseignantService;
     private final UtilisateurRepository utilisateurRepository;
 
@@ -99,6 +102,10 @@ public class EnseignantController {
     }
 
     private EnseignantDto toDto(Enseignant e) {
+        // Un élève ou un parent n'a besoin que du nom, dans son emploi du temps.
+        if (securityService.estEleveOuParent(SecurityContextHolder.getContext().getAuthentication())) {
+            return new EnseignantDto(e.getId(), null, null, e.getNom(), e.getPrenom(), e.getSpecialite(), null, null, null, null, null);
+        }
         return new EnseignantDto(e.getId(), e.getUtilisateur() != null ? e.getUtilisateur().getId() : null,
                 e.getMatriculeEnseignant(), e.getNom(), e.getPrenom(), e.getSpecialite(), e.getTelephone(),
                 e.getEmail(), e.getDateEmbauche(), e.getStatut(), e.getVolumeHoraireMax());

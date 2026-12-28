@@ -63,9 +63,9 @@ class StatistiquesFinances {
     private final PerimetreCompte perimetre;
 
     Resultat finances(Annees annees) {
-        List<LigneSituationDto> lignes = relanceService.situation(annees.annee().id()).lignes();
-        CompteDto total = relanceService.situation(annees.annee().id()).total();
-        CompteDto passe = annees.precedente() == null ? null : relanceService.situation(annees.precedente().id()).total();
+        List<LigneSituationDto> lignes = relanceService.lignes(annees.annee().id());
+        CompteDto total = RelanceService.total(lignes.stream().map(LigneSituationDto::compte).toList());
+        CompteDto passe = annees.precedente() == null ? null : RelanceService.total(relanceService.lignes(annees.precedente().id()).stream().map(LigneSituationDto::compte).toList());
         List<ChiffreDto> chiffres = List.of(
                 chiffre("Attendu", total.du(), passe == null ? null : passe.du(), "Frais des inscriptions non annulées, moins les bourses et les remises."),
                 chiffre("Versé", total.verse(), passe == null ? null : passe.verse(), "Ce que les étudiants ont versé pour cette année, annulations déduites."),

@@ -94,8 +94,16 @@ class ResultatNotes {
 
     /** Les points de jury comptent une fois le PV signé ; ceux du jury en cours, seulement pour lui. essai : règles à essayer à la place de celles des maquettes. */
     Map<UUID, Dossier> dossiers(UUID anneeId, int semestre, Collection<InscriptionUniversitaire> inscriptions, UUID juryId, ReglesEvaluation essai) {
-        Map<String, List<EvaluationUniversitaire>> evaluations = evaluationRepository.findByAnneeIdOrderByDateAscIntituleAsc(anneeId).stream()
-                .collect(Collectors.groupingBy(EvaluationUniversitaire::getEcCode));
+        if (inscriptions.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<Ue>> uesParMaquette = ueRepository.findByMaquetteIdInAndSemestreOrderByCodeAsc(inscriptions.stream().map(InscriptionUniversitaire::getMaquetteId).collect(Collectors.toSet()), semestre)
+                .stream().collect(Collectors.groupingBy(Ue::getMaquetteId));
+        Map<UUID, List<Ec>> ecs = ecRepository.findByUeIdInOrderByCodeAsc(uesParMaquette.values().stream().flatMap(List::stream).map(Ue::getId).toList()).stream()
+                .collect(Collectors.groupingBy(Ec::getUeId));
+        // Seulement ce qui concerne ces étudiants : l'année entière compte des centaines de milliers de notes.
+        Map<String, List<EvaluationUniversitaire>> evaluations = evaluationRepository.findByAnneeIdAndEcCodeInOrderByDateAscIntituleAsc(anneeId,
+                ecs.values().stream().flatMap(List::stream).map(ReferentielNotes::code).collect(Collectors.toSet())).stream().collect(Collectors.groupingBy(EvaluationUniversitaire::getEcCode));
         Set<UUID> inscrits = inscriptions.stream().map(InscriptionUniversitaire::getId).collect(Collectors.toSet());
         Map<UUID, Map<UUID, NoteUniversitaire>> notes = notes(evaluations.values().stream().flatMap(List::stream).toList(), inscrits);
         Map<UUID, Set<String>> choix = listeAppel.choix(inscrits);
@@ -104,8 +112,7 @@ class ResultatNotes {
         Map<UUID, Dossier> dossiers = new HashMap<>();
         inscriptions.stream().collect(Collectors.groupingBy(InscriptionUniversitaire::getMaquetteId)).forEach((maquetteId, siennes) -> {
             ReglesEvaluation regles = essai != null ? essai : maquetteRepository.findById(maquetteId).orElseThrow().getRegles();
-            List<Ue> ues = ueRepository.findByMaquetteIdOrderBySemestreAscCodeAsc(maquetteId).stream().filter(ue -> ue.getSemestre() == semestre).toList();
-            Map<UUID, List<Ec>> ecs = ecRepository.findByMaquetteIdOrderByCodeAsc(maquetteId).stream().collect(Collectors.groupingBy(Ec::getUeId));
+            List<Ue> ues = uesParMaquette.getOrDefault(maquetteId, List.of());
             for (InscriptionUniversitaire i : siennes) {
                 Map<UUID, NoteUniversitaire> siens = notes.getOrDefault(i.getId(), Map.of());
                 boolean duNiveau = (semestre + 1) / 2 == i.getNiveau();
@@ -159,8 +166,8 @@ class ResultatNotes {
     private Map<UUID, Map<UUID, NoteUniversitaire>> notes(List<EvaluationUniversitaire> evaluations, Set<UUID> inscriptions) {
         List<UUID> ids = evaluations.stream().map(EvaluationUniversitaire::getId).toList();
         Set<UUID> anonymes = examenRepository.findAllById(ids).stream().filter(OrganisationExamen::cacheLesNoms).map(OrganisationExamen::getEvaluationId).collect(Collectors.toSet());
-        return noteRepository.findByEvaluationIdIn(ids).stream()
-                .filter(n -> inscriptions.contains(n.getInscriptionId()) && !anonymes.contains(n.getEvaluationId()))
+        return noteRepository.findByEvaluationIdInAndInscriptionIdIn(ids, inscriptions).stream()
+                .filter(n -> !anonymes.contains(n.getEvaluationId()))
                 .collect(Collectors.groupingBy(NoteUniversitaire::getInscriptionId, Collectors.toMap(NoteUniversitaire::getEvaluationId, Function.identity())));
     }
 

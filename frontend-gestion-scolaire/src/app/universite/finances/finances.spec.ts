@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { providersDeTest } from '../../../testing/providers-de-test';
 import { InscriptionDto } from '../scolarite.model';
@@ -65,19 +65,25 @@ describe('Finances université', () => {
     });
   });
 
-  it('ne relance que les retards affichés, jamais un étudiant sorti', () => {
+  it('ne relance que les retards choisis sous le même filtre, jamais un étudiant sorti', fakeAsync(() => {
     const service = jasmine.createSpyObj('FinancesService', ['situation']);
     const ligne = (id: string, valeurs: Partial<LigneSituationDto>): LigneSituationDto =>
       ({ inscriptionId: id, matricule: id, nom: id, prenom: '', formation: 'Info', situation: 'PRESENT', compte: compte({ retard: 1000 }), ...valeurs }) as LigneSituationDto;
-    service.situation.and.returnValue(of({ total: compte({}), lignes: [ligne('A', {}), ligne('B', { formation: 'Droit' }), ligne('C', { situation: 'SORTI' }), ligne('D', { compte: compte({}) })] }));
+    service.situation.and.returnValue(of({ total: compte({}), formations: {}, nombre: 4, lignes: [ligne('A', {}), ligne('B', { formation: 'Droit' }), ligne('C', { situation: 'SORTI' }), ligne('D', { compte: compte({}) })] }));
     TestBed.configureTestingModule({ imports: [SituationComponent], providers: [...providersDeTest, { provide: FinancesService, useValue: service }] });
     const c = TestBed.createComponent(SituationComponent).componentInstance;
     c.charger({ id: 'a1' } as never);
+    tick(300);
     c.cocherTous();
     expect(c.choisies).toEqual(['A', 'B']);
-    c.formation = 'Info';
-    expect(c.choisies).toEqual(['A']);
-  });
+    c.aller(1);
+    tick(300);
+    expect(c.choisies).toEqual(['A', 'B']);
+    c.formation = 'f1';
+    c.filtrer();
+    tick(300);
+    expect(c.choisies).toEqual([]);
+  }));
 
   it('un écart de caisse demande une explication', () => {
     const ouverte = { caisse: { id: 'k', jour: '2026-12-26', fond: 0, attendu: 5000, totaux: [], fermeeLe: null }, lignes: [] } as unknown as CaisseDetailDto;

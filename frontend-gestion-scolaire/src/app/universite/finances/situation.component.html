@@ -23,16 +23,16 @@
 
       <div class="carte-arrondie">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <select class="form-select w-auto" [(ngModel)]="filtre" aria-label="Affichage">
+          <select class="form-select w-auto" [(ngModel)]="filtre" (ngModelChange)="filtrer()" aria-label="Affichage">
             <option value="TOUS">Tous les étudiants</option><option value="RETARD">En retard</option><option value="RESTE">Pas encore soldés</option><option value="AVANCE">Avec une avance</option>
           </select>
           @if (formations.length > 1) {
-            <select class="form-select w-auto" [(ngModel)]="formation" aria-label="Formation">
+            <select class="form-select w-auto" [(ngModel)]="formation" (ngModelChange)="filtrer()" aria-label="Formation">
               <option value="">Toutes les formations</option>
-              @for (f of formations; track f) { <option [value]="f">{{ f }}</option> }
+              @for (f of formations; track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }
             </select>
           }
-          <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
+          <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
           <button type="button" class="btn-pill btn-pill--contour" (click)="finances.telechargerSituation(annee, filtre === 'RETARD')">
             <i-feather name="download" class="icon-16"></i-feather> {{ filtre === 'RETARD' ? 'Excel des impayés' : 'Excel' }}</button>
           @if (choisies.length) {
@@ -44,7 +44,7 @@
         <div class="table-responsive">
           <table class="table table-universite align-middle mb-0">
             <thead><tr>
-              <th>@if (d.total.retard) { <input type="checkbox" class="form-check-input" [checked]="choisies.length > 0" (change)="cocherTous()" aria-label="Choisir tous les retards affichés"> }</th>
+              <th>@if (d.total.retard) { <input type="checkbox" class="form-check-input" [checked]="pageCochee" (change)="cocherTous()" aria-label="Choisir tous les retards de cette page"> }</th>
               <th>Étudiant</th><th>Formation</th><th>À payer</th><th>Versé</th><th>Reste</th><th>Retard</th><th></th></tr></thead>
             <tbody>
               @for (l of lignes; track l.inscriptionId) {
@@ -60,10 +60,11 @@
                     @if (l.derniereRelance) { <br><small class="text-muted">relancé le {{ l.derniereRelance | date: 'dd/MM/yyyy' }}{{ l.relances > 1 ? ' (' + l.relances + ' fois)' : '' }}</small> }</td>
                   <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', l.inscriptionId]">Ouvrir</a></td>
                 </tr>
-              } @empty { <tr><td colspan="8" class="text-center text-muted py-4">{{ d.lignes.length ? 'Aucun étudiant ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr> }
+              } @empty { <tr><td colspan="8" class="text-center text-muted py-4">{{ recherche || formation || filtre !== 'TOUS' ? 'Aucun étudiant ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr> }
             </tbody>
           </table>
         </div>
+        <app-pages [page]="page" [total]="d.nombre" (aller)="aller($event)"></app-pages>
       </div>
     }
   </div>

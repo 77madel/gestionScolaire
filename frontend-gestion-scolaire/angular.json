@@ -45,6 +45,7 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
+              "src/_headers",
               "src/assets"
             ],
             "styles": [
@@ -58,7 +59,6 @@
               "src/styles.scss"
             ],
             "scripts": [
-              "./node_modules/moment/min/moment.min.js",
               "./node_modules/apexcharts/dist/apexcharts.min.js"
             ],
             "browser": "src/main.ts"
@@ -77,7 +77,15 @@
                   "maximumError": "60kb"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,

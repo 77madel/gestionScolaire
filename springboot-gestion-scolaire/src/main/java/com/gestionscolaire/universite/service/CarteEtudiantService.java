@@ -40,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -72,8 +73,11 @@ public class CarteEtudiantService {
     // --- Suivi ---
 
     @Transactional(readOnly = true)
-    public CartesDto lister(UUID anneeId) {
-        return new CartesDto(adresse(), universite().isCarteAfficherPhoto(), cartes(anneeId));
+    public CartesDto lister(UUID anneeId, String recherche, UUID formationId, Set<SuiviCarte> suivis, int page) {
+        List<CarteDto> toutes = cartes(anneeId);
+        List<CarteDto> trouvees = toutes.stream().filter(c -> (formationId == null || formationId.equals(c.formationId())) && (suivis == null || suivis.isEmpty() || suivis.contains(c.suivi()))
+                && PageListe.correspond(recherche, c.nom(), c.prenom(), c.matricule())).toList();
+        return new CartesDto(adresse(), universite().isCarteAfficherPhoto(), PageListe.formations(toutes, CarteDto::formationId, CarteDto::formationIntitule), trouvees.size(), PageListe.page(trouvees, page));
     }
 
     /** Cartes à éditer ou à refaire pour l'année. */

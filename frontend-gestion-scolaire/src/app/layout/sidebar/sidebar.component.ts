@@ -156,6 +156,12 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
   },
 ];
 
+/** Entrées du menu de l'école que le serveur refuse à ces rôles (SecurityConfig). */
+const ENTREES_REFUSEES: Partial<Record<Role, string[]>> = {
+  [Role.SECRETARIAT]: ['/ecole/decisions-fin-annee', '/ecole/examens', '/ecole/utilisateurs', '/ecole/transferts-eleves'],
+  [Role.RESPONSABLE_PEDAGOGIQUE]: ['/ecole/utilisateurs', '/ecole/transferts-eleves'],
+};
+
 /** "Mes cours" (espace e-learning) est réservé au rôle ÉLÈVE, pas au compte PARENT. */
 const MENU_MES_COURS: RouteInfo = {
   path: '/espace-eleve/cours',
@@ -352,7 +358,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
       this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
-        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem && !sidebarItem.modules?.length), MENU_GUIDE];
+        const refusees = (role && ENTREES_REFUSEES[role]) || [];
+        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem && !sidebarItem.modules?.length && !refusees.includes(sidebarItem.path)), MENU_GUIDE];
         // Entrées liées à un module (DEF, BAC...) : ajoutées une fois le profil connu.
         this.profilService.charger().subscribe(() => {
           if (this.profilService.moduleActif('LMD')) {
@@ -363,7 +370,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           }
           const visible = (item: RouteInfo) =>
             !item.modules?.length || item.modules.some((m) => this.profilService.moduleActif(m));
-          this.sidebarItems = [...routes.filter((item) => item && visible(item)), MENU_GUIDE];
+          this.sidebarItems = [...routes.filter((item) => item && visible(item) && !refusees.includes(item.path)), MENU_GUIDE];
         });
       });
     }

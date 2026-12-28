@@ -187,6 +187,10 @@ public final class ScolariteDto {
                                        StatutInscription statut, String statutTarif, CompteDto compte, Situation situation) {
     }
 
+    /** Une page de 50 lignes au plus ; total : toutes celles qui répondent aux filtres. */
+    public record InscriptionsDto(int total, List<InscriptionResumeDto> lignes) {
+    }
+
     public record StatutTarifDto(@NotBlank @Size(max = 60) String statut) {
     }
 

@@ -6,11 +6,13 @@ spring:
     password: test
 
 jwt:
-  secret: dGVzdC1zZWNyZXQtcG91ci1sZXMtdGVzdHMtdW5pcXVlbWVudC1uZS1qYW1haXMtdXRpbGlzZXItZW4tcHJvZA==
   expiration-ms: 900000
   refresh-expiration-ms: 604800000
 
 app:
+  # Aucun envoi automatique pendant les tests : il prendrait les messages qu'un test attend encore.
+  messages:
+    depart: PT12H
   storage:
     dir: ./target/storage-test
   backup:

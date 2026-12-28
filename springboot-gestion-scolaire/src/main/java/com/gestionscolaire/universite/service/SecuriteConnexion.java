@@ -9,6 +9,7 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.pdf.QrCodeGenerator;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.CleApplication;
 import com.gestionscolaire.security.EtapeConnexion;
 import com.gestionscolaire.security.EtapeConnexion.Etape;
 import com.gestionscolaire.security.ExtensionSecurite;
@@ -69,9 +70,7 @@ public class SecuriteConnexion implements ExtensionSecurite {
     private final RequeteEnCours requete;
     private final DroitsCompte droitsCompte;
     private final PerimetreCompte perimetreCompte;
-
-    @Value("${jwt.secret}")
-    private String secret;
+    private final CleApplication cleApplication;
 
     @Value("${app.securite.tentatives-max-connexion}")
     private int essaisMax;
@@ -120,7 +119,7 @@ public class SecuriteConnexion implements ExtensionSecurite {
     /** Un code de secours ne sert qu'une fois, et seulement après la première connexion avec le téléphone. */
     private boolean accepter(DoubleAuthentification d, String saisi) {
         if (saisi.matches(CODE_TEMPORAIRE)) {
-            OptionalLong pas = CodeTemporaire.verifier(CodeTemporaire.dechiffrer(d.getCle(), secret), saisi, Instant.now().getEpochSecond(), d.getDernierPas());
+            OptionalLong pas = CodeTemporaire.verifier(CodeTemporaire.dechiffrer(d.getCle(), cleApplication.valeur()), saisi, Instant.now().getEpochSecond(), d.getDernierPas());
             pas.ifPresent(d::setDernierPas);
             return pas.isPresent();
         }
@@ -138,7 +137,7 @@ public class SecuriteConnexion implements ExtensionSecurite {
         List<String> codes = Stream.generate(AccesPublic::tirerCode).limit(CODES_SECOURS).toList();
         DoubleAuthentification d = existante != null ? existante : DoubleAuthentification.builder().utilisateurId(utilisateur.getId()).build();
         d.setEtablissementId(utilisateur.getEtablissementId());
-        d.setCle(CodeTemporaire.chiffrer(cle, secret));
+        d.setCle(CodeTemporaire.chiffrer(cle, cleApplication.valeur()));
         d.setCodesSecours(codes.stream().map(AccesPublic::empreinte).collect(Collectors.joining(",")));
         doubleRepository.save(d);
         String universite = etablissementRepository.findById(utilisateur.getEtablissementId()).orElseThrow().getNom();

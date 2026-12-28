@@ -7,6 +7,7 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -19,16 +20,16 @@ import java.util.UUID;
  * Génération et validation des jetons JWT (authentification stateless).
  */
 @Service
+@RequiredArgsConstructor
 public class JwtService {
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private final CleApplication cle;
 
     @Value("${jwt.expiration-ms}")
     private long expirationMs;
 
     private SecretKey signingKey() {
-        return Keys.hmacShaKeyFor(java.util.Base64.getDecoder().decode(secret));
+        return Keys.hmacShaKeyFor(java.util.Base64.getDecoder().decode(cle.valeur()));
     }
 
     public String genererToken(Utilisateur utilisateur) {

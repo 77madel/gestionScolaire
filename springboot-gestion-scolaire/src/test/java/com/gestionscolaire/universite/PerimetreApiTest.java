@@ -97,6 +97,9 @@ class PerimetreApiTest extends UniversiteTestBase {
         limiter("scol.univc", List.of(), List.of(informatique)).andExpect(status().isOk());
 
         assertThat(lire(scolarite, get(API + "/inscriptions").param("annee", annee.toString())).findValuesAsText("prenom")).containsExactly("Awa");
+        assertThat(lire(scolarite, get(API + "/inscriptions").param("annee", annee.toString()).param("recherche", "awa")).get("total").asInt()).isEqualTo(1);
+        assertThat(lire(scolarite, get(API + "/inscriptions").param("annee", annee.toString()).param("recherche", "binta")).get("total").asInt()).isZero();
+        assertThat(lire(scolarite, get(API + "/inscriptions").param("annee", annee.toString()).param("page", "1")).get("lignes")).isEmpty();
         assertThat(lire(scolarite, get(API + "/cartes").param("annee", annee.toString())).toString()).contains("Awa").doesNotContain("Binta");
         assertThat(lire(scolarite, get("/api/eleves")).get("content").findValuesAsText("prenom")).containsExactly("Awa");
         assertThat(lire(scolarite, get("/api/eleves").param("q", "binta")).get("content")).isEmpty();

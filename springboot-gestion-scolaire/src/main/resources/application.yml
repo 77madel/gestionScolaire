@@ -41,7 +41,10 @@ spring:
       ddl-auto: validate
     properties:
       hibernate:
-        format_sql: true
+        # Données liées lues par lots de 100 au lieu d'une requête chacune, et écritures envoyées par lots.
+        default_batch_fetch_size: 100
+        jdbc.batch_size: 50
+        query.in_clause_parameter_padding: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
 
@@ -71,8 +74,16 @@ spring:
           starttls:
             enable: true
 
+# Description de l'API (ENF-ERG-07) : à fermer en production avec API_DOCS=false.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS:true}
+  swagger-ui:
+    enabled: ${API_DOCS:true}
+
 jwt:
-  secret: ${JWT_SECRET:c2VjcmV0LWRlLWRldi1nZXN0aW9uLXNjb2xhaXJlLWNoYW5nZXotbW9pLWVuLXByb2R1Y3Rpb24tMjAyNg==}
+  # Clé en base64, 32 octets au moins. Vide : l'application en tire une au hasard et la garde en base (cf. CleApplication).
+  secret: ${JWT_SECRET:}
   # Le rafraîchissement automatique via /api/auth/refresh (cf. ErrorInterceptor côté frontend) reste
   # transparent pour l'utilisateur ; ces durées sont volontairement généreuses pour éviter toute
   # déconnexion perçue pendant une session de travail active - la déconnexion volontaire après
@@ -107,6 +118,8 @@ app:
     # En-tête où l'hébergeur écrit l'adresse du visiteur (ex. CF-Connecting-IP, X-Forwarded-For). Vide : adresse directe.
     # À ne remplir que derrière un serveur qui écrit lui-même cet en-tête, sinon chacun pourrait mentir sur son adresse.
     entete-adresse: ${ENTETE_ADRESSE_CLIENT:}
+    # Sites autorisés à appeler l'API, séparés par des virgules. En production : l'adresse du site.
+    cors-origines: ${CORS_ORIGINES:*}
     # Durée de validité du lien de réinitialisation de mot de passe envoyé par e-mail (jeton à
     # usage unique) - cf. ReinitialisationMotDePasseServiceImpl.
     reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}

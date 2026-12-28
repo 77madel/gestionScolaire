@@ -14,6 +14,7 @@ import com.gestionscolaire.universite.model.TypeMessage;
 import com.gestionscolaire.universite.repository.InscriptionUniversitaireRepository;
 import com.gestionscolaire.universite.repository.RelanceRepository;
 import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
+import com.gestionscolaire.universite.web.FinanceDtos.FiltreSituation;
 import com.gestionscolaire.universite.web.FinanceDtos.LigneSituationDto;
 import com.gestionscolaire.universite.web.FinanceDtos.RelanceResultatDto;
 import com.gestionscolaire.universite.web.FinanceDtos.SituationFinanciereDto;
@@ -51,7 +52,24 @@ public class RelanceService {
     private final ContexteUniversite contexte;
 
     @Transactional(readOnly = true)
-    public SituationFinanciereDto situation(UUID anneeId) {
+    public SituationFinanciereDto situation(UUID anneeId, String recherche, UUID formationId, FiltreSituation filtre, int page) {
+        List<LigneSituationDto> toutes = lignes(anneeId);
+        List<LigneSituationDto> trouvees = toutes.stream().filter(l -> (formationId == null || formationId.equals(l.formationId())) && garde(filtre, l.compte())
+                && PageListe.correspond(recherche, l.nom(), l.prenom(), l.matricule())).toList();
+        return new SituationFinanciereDto(total(toutes.stream().map(LigneSituationDto::compte).toList()), PageListe.formations(toutes, LigneSituationDto::formationId, LigneSituationDto::formation),
+                trouvees.size(), PageListe.page(trouvees, page));
+    }
+
+    private static boolean garde(FiltreSituation filtre, CompteDto compte) {
+        return switch (filtre) {
+            case TOUS -> true;
+            case RETARD -> compte.retard() > 0;
+            case RESTE -> compte.reste() > 0;
+            case AVANCE -> compte.avance() > 0;
+        };
+    }
+
+    List<LigneSituationDto> lignes(UUID anneeId) {
         anneeService.annee(anneeId);
         List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(actives(anneeId));
         Map<UUID, Eleve> eleves = vue.eleves(inscriptions);
@@ -59,7 +77,7 @@ public class RelanceService {
         Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(inscriptions);
         Map<UUID, List<Relance>> relances = relances(inscriptions);
         Map<UUID, String> formations = vue.formations();
-        List<LigneSituationDto> lignes = inscriptions.stream().filter(i -> eleves.containsKey(i.getEleveId()))
+        return inscriptions.stream().filter(i -> eleves.containsKey(i.getEleveId()))
                 .sorted((a, b) -> VueFinance.parNom().compare(eleves.get(a.getEleveId()), eleves.get(b.getEleveId()))).map(i -> {
                     Eleve e = eleves.get(i.getEleveId());
                     CompteEtudiant.Etat etat = etats.get(i.getId());
@@ -67,7 +85,6 @@ public class RelanceService {
                     return new LigneSituationDto(i.getId(), e.getMatricule(), e.getNom(), e.getPrenom(), i.getFormationId(), formations.get(i.getFormationId()), i.getNiveau(), i.getStatut(),
                             situations.get(e.getId()), etat.compte(), etat.retardDepuis(), siennes.isEmpty() ? null : siennes.get(0).getEnvoyeeLe(), siennes.size());
                 }).toList();
-        return new SituationFinanciereDto(total(lignes.stream().map(LigneSituationDto::compte).toList()), lignes);
     }
 
     static CompteDto total(Collection<CompteDto> comptes) {
@@ -77,7 +94,7 @@ public class RelanceService {
 
     @Transactional(readOnly = true)
     public PlanningService.Document exporter(UUID anneeId, boolean retards) {
-        List<List<String>> lignes = situation(anneeId).lignes().stream().filter(l -> !retards || l.compte().retard() > 0).map(l -> List.of(l.matricule(), l.nom(), l.prenom(), l.formation(),
+        List<List<String>> lignes = lignes(anneeId).stream().filter(l -> !retards || l.compte().retard() > 0).map(l -> List.of(l.matricule(), l.nom(), l.prenom(), l.formation(),
                 String.valueOf(l.niveau()), nombre(l.compte().frais()), nombre(l.compte().remises()), nombre(l.compte().verse()), nombre(l.compte().reste()), nombre(l.compte().retard()),
                 l.retardDepuis() == null ? "" : l.retardDepuis().format(ControlePlanning.DATE), l.derniereRelance() == null ? "" : l.derniereRelance().format(ControlePlanning.DATE))).toList();
         return new PlanningService.Document((retards ? "impayes-" : "situation-") + anneeService.annee(anneeId).getLibelle() + ".xlsx", ClasseurSimple.generer(retards ? "Impayés" : "Situation",

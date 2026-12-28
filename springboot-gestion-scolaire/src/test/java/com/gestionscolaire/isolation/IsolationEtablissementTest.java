@@ -72,6 +72,9 @@ class IsolationEtablissementTest extends BaseIntegrationTest {
                 "/api/enseignants/bbbb0000-0000-0000-0000-0000000e0001",
                 "/api/annees-scolaires/" + ANNEE_B,
                 "/api/paiements-scolarite/bbbb0000-0000-0000-0000-000000002001",
+                "/api/inscriptions/eleve/" + ELEVE_B + "/historique",
+                "/api/export/enseignants/bbbb0000-0000-0000-0000-0000000e0001/fiche-charge/pdf",
+                "/api/export/edt/classe/bbbb0000-0000-0000-0000-0000000c0001/pdf?anneeScolaireId=" + ANNEE_B,
                 "/api/paiements-scolarite?eleveId=" + ELEVE_B + "&anneeScolaireId=" + ANNEE_B);
     }
 

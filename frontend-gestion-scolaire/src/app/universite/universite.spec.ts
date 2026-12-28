@@ -8,6 +8,7 @@ import { SidebarService } from '../layout/sidebar/sidebar.service';
 import { ReglesEvaluationDto } from './evaluations/evaluations.model';
 import { MaquetteDetailComponent } from './maquettes/maquette-detail.component';
 import { TableauDeBordUniversiteComponent } from './tableau-de-bord/tableau-de-bord-universite.component';
+import { APP_ROUTE } from '../app.routes';
 import { bibliothecaireGuard, universiteGuard } from './universite.guard';
 import { BIBLIOTHEQUE_ROUTE } from './universite.routes';
 import { MENU_BIBLIOTHECAIRE } from './menu-universite';
@@ -47,7 +48,7 @@ function maquette(statut: StatutMaquette, anomalies: string[] = []): MaquetteDto
 
 describe('Espace université', () => {
   describe('garde des routes', () => {
-    async function ouvert(sessionValue: unknown, lmd: boolean): Promise<{ ouvert: boolean; appels: number }> {
+    async function ouvert(sessionValue: unknown, lmd: boolean, route = ROUTE): Promise<{ ouvert: boolean; appels: number }> {
       const profil = jasmine.createSpyObj('ProfilService', ['charger', 'moduleActif']);
       profil.charger.and.returnValue(of(null));
       profil.moduleActif.and.returnValue(lmd);
@@ -58,7 +59,7 @@ describe('Espace université', () => {
           { provide: DroitsService, useValue: { charger: () => of(undefined) } },
         ],
       });
-      const r = TestBed.runInInjectionContext(() => universiteGuard(ROUTE, [])) as boolean | Observable<boolean>;
+      const r = TestBed.runInInjectionContext(() => universiteGuard(route, [])) as boolean | Observable<boolean>;
       return { ouvert: isObservable(r) ? await firstValueFrom(r) : r, appels: profil.charger.calls.count() };
     }
 
@@ -70,9 +71,18 @@ describe('Espace université', () => {
       expect((await ouvert({ userId: 'u1' }, false)).ouvert).toBeFalse();
     });
 
+    it('laisse une école sur ses pages même si la route ne déclare pas le module', async () => {
+      expect((await ouvert({ userId: 'u1' }, false, { path: 'ecole/eleves' })).ouvert).toBeFalse();
+    });
+
     it('sans session, ne demande rien au serveur', async () => {
       expect(await ouvert(null, true)).toEqual({ ouvert: false, appels: 0 });
     });
+  });
+
+  it('aucune redirection ne compte sur canMatch, que le routeur ignore alors', () => {
+    const toutes = (routes: Route[]): Route[] => routes.flatMap((r) => [r, ...toutes(r.children ?? [])]);
+    expect(toutes(APP_ROUTE).filter((r) => r.redirectTo !== undefined && r.canMatch)).toEqual([]);
   });
 
   describe('bibliothécaire', () => {

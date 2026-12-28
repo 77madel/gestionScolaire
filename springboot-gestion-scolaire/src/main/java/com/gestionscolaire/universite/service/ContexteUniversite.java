@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.time.Year;
 import java.util.List;
@@ -33,8 +35,20 @@ class ContexteUniversite {
 
     Utilisateur utilisateur() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication == null ? null
-                : utilisateurRepository.findByLogin(authentication.getName()).orElse(null);
+        if (authentication == null) {
+            return null;
+        }
+        // Un écran le demande jusqu'à dix-sept fois : la suite passe par l'identifiant, déjà en mémoire dans la transaction.
+        String cle = ContexteUniversite.class.getName() + "/" + authentication.getName();
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete != null && requete.getAttribute(cle, RequestAttributes.SCOPE_REQUEST) instanceof UUID id) {
+            return utilisateurRepository.findById(id).orElse(null);
+        }
+        Utilisateur utilisateur = utilisateurRepository.findByLogin(authentication.getName()).orElse(null);
+        if (requete != null && utilisateur != null) {
+            requete.setAttribute(cle, utilisateur.getId(), RequestAttributes.SCOPE_REQUEST);
+        }
+        return utilisateur;
     }
 
     String nomComplet(UUID utilisateurId) {

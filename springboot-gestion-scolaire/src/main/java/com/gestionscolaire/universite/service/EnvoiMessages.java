@@ -42,7 +42,7 @@ public class EnvoiMessages {
     private final ContexteUniversite contexte;
     private final TransactionTemplate transaction;
 
-    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT15S")
+    @Scheduled(initialDelayString = "${app.messages.depart:PT1M}", fixedDelayString = "PT15S")
     public void envoyer() {
         Instant fin = Instant.now().plus(DUREE);
         for (UUID etablissement : messageRepository.etablissementsEnAttente(LocalDateTime.now())) {

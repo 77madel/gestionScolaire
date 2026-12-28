@@ -75,7 +75,7 @@ class ReinscriptionEnLigneApiTest extends UniversiteTestBase {
         // Un refus n'enregistre rien.
         confirmer("T-0001", code, Map.of("telephone", "12")).andExpect(status().isConflict());
         confirmer("T-0001", code, Map.of("telephone", "76000001", "garantNom", "Moussa Diallo")).andExpect(status().isConflict());
-        assertThat(lire(scolarite, get(API + "/inscriptions?annee=" + annee))).isEmpty();
+        assertThat(lire(scolarite, get(API + "/inscriptions?annee=" + annee)).get("lignes")).isEmpty();
 
         Map<String, Object> coordonnees = new HashMap<>(Map.of("telephone", "+223 76 00 00 01", "adresse", "Kalaban Coura"));
         confirmer("T-0001", code, coordonnees).andExpect(status().isOk());
@@ -88,7 +88,7 @@ class ReinscriptionEnLigneApiTest extends UniversiteTestBase {
         appeler(null, avec(get(PUBLIC + "/certificat"), "T-0001", code), null).andExpect(status().isConflict());
 
         // La suite est celle de toute inscription : versement, validation, certificat.
-        String inscription = lire(scolarite, get(API + "/inscriptions?annee=" + annee)).at("/0/id").asText();
+        String inscription = lire(scolarite, get(API + "/inscriptions?annee=" + annee)).at("/lignes/0/id").asText();
         JsonNode detail = lire(scolarite, get(API + "/inscriptions/" + inscription));
         assertThat(detail.get("type").asText()).isEqualTo("PASSAGE");
         assertThat(detail.get("telephone").asText()).isEqualTo("76000001");

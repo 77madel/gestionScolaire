@@ -1,4 +1,5 @@
-import { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router } from '@angular/router';
 import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guard/auth.guard';
 import { RoleGuard } from './core/guard/role.guard';
@@ -18,6 +19,9 @@ const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_P
  * besoins pédagogiques courants - cf. DepenseController pour le cas financier.
  */
 const STAFF_SANS_ENSEIGNANT: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
+
+/** Décisions de fin d'année et examens nationaux : comme côté serveur (SecurityConfig). */
+const DIRECTION: Role[] = [Role.ADMINISTRATEUR, Role.RESPONSABLE_PEDAGOGIQUE];
 
 export const APP_ROUTE: Route[] = [
     {
@@ -313,7 +317,13 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/periodes/periodes.routes').then((m) => m.PERIODES_ROUTE),
             },
             // L'université a son propre dossier de l'étudiant.
-            { path: 'ecole/eleves', canMatch: [universiteGuard], redirectTo: '/universite/etudiants' },
+            // Pas de redirectTo : le routeur l'applique sans consulter canMatch, donc aussi dans une école.
+            {
+                path: 'ecole/eleves',
+                canMatch: [universiteGuard],
+                canActivate: [() => inject(Router).createUrlTree(['/universite/etudiants'])],
+                children: [{ path: '**', children: [] }],
+            },
             {
                 path: 'ecole/eleves',
                 canActivate: [RoleGuard],
@@ -352,7 +362,7 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/decisions-fin-annee',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF },
+                data: { roles: DIRECTION },
                 loadChildren: () =>
                     import('./ecole/decisions-fin-annee/decisions-fin-annee.routes').then((m) => m.DECISIONS_FIN_ANNEE_ROUTE),
             },
@@ -361,7 +371,7 @@ export const APP_ROUTE: Route[] = [
                 path: 'ecole/examens',
                 canActivate: [RoleGuard],
                 canMatch: [moduleGuard],
-                data: { roles: STAFF, modules: ['EXAMEN_DEF', 'EXAMEN_BAC'] },
+                data: { roles: DIRECTION, modules: ['EXAMEN_DEF', 'EXAMEN_BAC'] },
                 loadChildren: () =>
                     import('./ecole/examens/examens.routes').then((m) => m.EXAMENS_ROUTE),
             },

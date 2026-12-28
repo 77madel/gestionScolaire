@@ -48,7 +48,7 @@ class LienActivationTest extends BaseIntegrationTest {
         jdbcTemplate.update("INSERT INTO token_reinitialisation_mot_de_passe "
                 + "(id, utilisateur_id, token, date_expiration, utilise, date_creation, etablissement_id) "
                 + "SELECT gen_random_uuid(), u.id, ?, " + expiration + ", ?, now(), u.etablissement_id "
-                + "FROM utilisateur u WHERE u.login = 'admin.lyceeb'", valeur, utilise);
+                + "FROM utilisateur u WHERE u.login = 'admin.lyceeb'", com.gestionscolaire.security.Empreinte.de(valeur), utilise);
         return valeur;
     }
 

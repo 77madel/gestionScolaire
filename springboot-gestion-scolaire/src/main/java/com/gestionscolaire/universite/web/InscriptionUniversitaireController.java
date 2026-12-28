@@ -3,6 +3,7 @@ package com.gestionscolaire.universite.web;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.InscriptionUniversitaireService;
+import com.gestionscolaire.universite.model.StatutInscription;
 import com.gestionscolaire.universite.web.ScolariteDto.*;
 import com.gestionscolaire.universite.web.ScolariteDto.AutorisationPrerequisDto;
 import jakarta.validation.Valid;
@@ -25,8 +26,9 @@ public class InscriptionUniversitaireController {
     private final InscriptionUniversitaireService inscriptionService;
 
     @GetMapping("/inscriptions")
-    public List<InscriptionResumeDto> inscriptions(@RequestParam UUID annee) {
-        return inscriptionService.lister(annee);
+    public InscriptionsDto inscriptions(@RequestParam UUID annee, @RequestParam(required = false) String recherche, @RequestParam(required = false) UUID formation,
+                                        @RequestParam(required = false) Integer niveau, @RequestParam(required = false) StatutInscription statut, @RequestParam(defaultValue = "0") int page) {
+        return inscriptionService.lister(annee, recherche, formation, niveau, statut, page);
     }
 
     @GetMapping("/inscriptions/liste")

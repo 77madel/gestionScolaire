@@ -12,7 +12,8 @@ import { DroitsService } from './droits/droits.service';
 export const universiteGuard: CanMatchFn = (route, segments) => {
   if (!inject(AuthService).sessionValue) return false;
   const droits = inject(DroitsService);
-  const actif = moduleGuard(route, segments) as boolean | Observable<boolean>;
+  // Le module est imposé ici : une route qui oublierait de le déclarer s'ouvrirait aussi aux écoles.
+  const actif = moduleGuard({ ...route, data: { ...route.data, module: 'LMD' } }, segments) as boolean | Observable<boolean>;
   return (isObservable(actif) ? actif : of(actif)).pipe(switchMap((ouvert) => (ouvert ? droits.charger().pipe(map(() => true)) : of(false))));
 };
 

@@ -193,8 +193,9 @@ public class FinanceController {
     // --- Situation et relances ---
 
     @GetMapping("/finances/situation")
-    public SituationFinanciereDto situation(@RequestParam UUID annee) {
-        return relances.situation(annee);
+    public SituationFinanciereDto situation(@RequestParam UUID annee, @RequestParam(required = false) String recherche, @RequestParam(required = false) UUID formation,
+                                            @RequestParam(defaultValue = "TOUS") FiltreSituation filtre, @RequestParam(defaultValue = "0") int page) {
+        return relances.situation(annee, recherche, formation, filtre, page);
     }
 
     @GetMapping("/finances/situation/export")

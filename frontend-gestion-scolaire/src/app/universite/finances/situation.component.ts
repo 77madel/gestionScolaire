@@ -3,7 +3,8 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { finalize, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, finalize, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import Swal from 'sweetalert2';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
@@ -11,6 +12,7 @@ import { AnneeDto, SITUATIONS } from '../scolarite.model';
 import { LigneSituationDto, SituationFinanciereDto } from './finances.model';
 import { FinancesService } from './finances.service';
 import { SiDroitDirective } from '../droits/si-droit.directive';
+import { PagesComponent } from '../pages.component';
 
 type Filtre = 'TOUS' | 'RETARD' | 'RESTE' | 'AVANCE';
 
@@ -20,7 +22,7 @@ const RELANCES_MAX = 200;
 /** Qui a payé, qui doit encore, et relances des retards (EF-FIN-11). */
 @Component({
   selector: 'app-situation-financiere',
-  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, PagesComponent],
   templateUrl: './situation.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -30,6 +32,8 @@ export class SituationComponent {
   filtre: Filtre = 'TOUS';
   formation = '';
   recherche = '';
+  page = 0;
+  formations: [string, string][] = [];
   coches = new Set<string>();
   chargement = false;
   envoi = false;
@@ -37,36 +41,52 @@ export class SituationComponent {
   readonly situations = SITUATIONS;
   readonly relancesMax = RELANCES_MAX;
 
-  constructor(readonly finances: FinancesService) {}
+  /** Une réponse dépassée par une nouvelle recherche est ignorée. */
+  private readonly demandes = new Subject<void>();
+
+  constructor(readonly finances: FinancesService) {
+    this.demandes
+      .pipe(
+        debounceTime(250),
+        switchMap(() => {
+          this.chargement = true;
+          return this.finances.situation(this.annee!.id, { recherche: this.recherche.trim(), formation: this.formation, filtre: this.filtre, page: this.page }).pipe(
+            catchError((e: Error) => {
+              this.erreur = e.message;
+              return EMPTY;
+            }),
+            finalize(() => (this.chargement = false))
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe((d) => {
+        this.donnees = d;
+        this.formations = Object.entries(d.formations);
+      });
+  }
 
   charger(annee: AnneeDto): void {
     this.annee = annee;
     this.donnees = null;
     this.erreur = '';
     this.formation = '';
-    this.coches.clear();
-    this.chargement = true;
-    this.finances.situation(annee.id).pipe(finalize(() => (this.chargement = false))).subscribe({
-      next: (d) => (this.donnees = d),
-      error: (e: Error) => (this.erreur = e.message),
-    });
+    this.filtrer();
   }
 
-  get formations(): string[] {
-    return [...new Set((this.donnees?.lignes ?? []).map((l) => l.formation))].sort((a, b) => a.localeCompare(b));
+  /** Un filtre changé vide la sélection : une relance ne part pas vers quelqu'un qu'on ne voit plus. */
+  filtrer(): void {
+    this.coches.clear();
+    this.aller(0);
+  }
+
+  aller(page: number): void {
+    this.page = page;
+    this.demandes.next();
   }
 
   get lignes(): LigneSituationDto[] {
-    const mot = this.recherche.trim().toLowerCase();
-    const garde: Record<Filtre, (l: LigneSituationDto) => boolean> = {
-      TOUS: () => true,
-      RETARD: (l) => l.compte.retard > 0,
-      RESTE: (l) => l.compte.reste > 0,
-      AVANCE: (l) => l.compte.avance > 0,
-    };
-    return (this.donnees?.lignes ?? []).filter(
-      (l) => garde[this.filtre](l) && (!this.formation || l.formation === this.formation) && `${l.nom} ${l.prenom} ${l.nom} ${l.matricule}`.toLowerCase().includes(mot)
-    );
+    return this.donnees?.lignes ?? [];
   }
 
   /** Un étudiant sorti ne reçoit pas de relance : il a pu abandonner, ou être décédé. */
@@ -74,18 +94,27 @@ export class SituationComponent {
     return l.compte.retard > 0 && l.situation !== 'SORTI';
   }
 
-  /** Seulement ce qui est affiché : un filtre changé ne laisse pas partir une relance invisible. */
+  /** La sélection se garde d'une page à l'autre. */
   get choisies(): string[] {
-    return this.lignes.filter((l) => this.relancable(l) && this.coches.has(l.inscriptionId)).map((l) => l.inscriptionId);
+    return [...this.coches];
   }
 
   cocher(id: string): void {
     if (!this.coches.delete(id)) this.coches.add(id);
   }
 
+  private get relancables(): string[] {
+    return this.lignes.filter((l) => this.relancable(l)).map((l) => l.inscriptionId);
+  }
+
+  get pageCochee(): boolean {
+    return this.relancables.length > 0 && this.relancables.every((id) => this.coches.has(id));
+  }
+
+  /** Tous les retards de la page affichée. */
   cocherTous(): void {
-    const ids = this.lignes.filter((l) => this.relancable(l)).slice(0, RELANCES_MAX).map((l) => l.inscriptionId);
-    this.coches = new Set(ids.every((id) => this.coches.has(id)) ? [] : ids);
+    const cochee = this.pageCochee;
+    this.relancables.forEach((id) => (cochee ? this.coches.delete(id) : this.coches.add(id)));
   }
 
   relancer(): void {

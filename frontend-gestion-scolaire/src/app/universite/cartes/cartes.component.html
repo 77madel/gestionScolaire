@@ -32,7 +32,7 @@
           <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
           <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="filtrer()" aria-label="Formation">
             <option value="">Toutes les formations</option>
-            @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
+            @for (x of formations; track x[0]) { <option [value]="x[0]">{{ x[1] }}</option> }
           </select>
           <select class="form-select w-auto" [(ngModel)]="suivi" (ngModelChange)="filtrer()" aria-label="État">
             <option value="">Toutes les cartes</option>
@@ -54,14 +54,14 @@
             <table class="table table-universite align-middle mb-0">
               <thead><tr>
                 @if (modifiable) {
-                  <th><input type="checkbox" class="case-ligne" [checked]="toutesChoisies" (change)="basculerToutes()" aria-label="Choisir toutes les cartes affichées"></th>
+                  <th><input type="checkbox" class="case-ligne" [checked]="toutesChoisies" (change)="basculerToutes()" aria-label="Choisir toutes les cartes de cette page"></th>
                 }
                 <th>Étudiant</th><th>Formation</th><th>Photo</th><th>Carte</th><th class="text-end">Actions</th></tr></thead>
               <tbody>
                 @for (c of lignes; track c.inscriptionId) {
                   <tr>
                     @if (modifiable) {
-                      <td><input type="checkbox" class="case-ligne" [checked]="choisies.has(c)" [disabled]="!selectionnable(c)" (change)="basculer(c)"
+                      <td><input type="checkbox" class="case-ligne" [checked]="choisies.has(c.inscriptionId)" [disabled]="!selectionnable(c)" (change)="basculer(c)"
                                  [attr.aria-label]="'Choisir ' + c.prenom + ' ' + c.nom"></td>
                     }
                     <td><strong>{{ c.nom }}</strong> {{ c.prenom }}<div class="text-muted">{{ c.matricule }}</div></td>
@@ -88,11 +88,12 @@
                   </tr>
                 } @empty {
                   <tr><td [attr.colspan]="modifiable ? 6 : 5" class="text-center text-muted py-4">
-                    {{ donnees?.cartes?.length ? 'Aucune carte ne correspond.' : "Aucune inscription validée cette année : la carte vient après la validation." }}</td></tr>
+                    {{ recherche || formationId || suivi ? 'Aucune carte ne correspond.' : "Aucune inscription validée cette année : la carte vient après la validation." }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
+          <app-pages [page]="page" [total]="donnees?.total ?? 0" (aller)="aller($event)"></app-pages>
         }
       </div>
     </div>

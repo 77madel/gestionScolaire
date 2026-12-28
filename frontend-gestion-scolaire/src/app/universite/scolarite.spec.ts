@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import Swal from 'sweetalert2';
@@ -212,20 +212,28 @@ describe('Scolarité université', () => {
     expect(page.peutDeposer(piece('REJETEE'))).toBeFalse();
   });
 
-  it('une carte sans photo ne se choisit pas, et un QR code local est signalé', () => {
+  it('une carte sans photo ne se choisit pas, et un QR code local est signalé', fakeAsync(() => {
     const carte = (champs: Partial<CarteDto>) => ({ nom: 'Diallo', prenom: 'Awa', matricule: 'M1', formationId: 'f', suivi: 'A_IMPRIMER', photo: true, ...champs }) as CarteDto;
-    const cartes = [carte({}), carte({ nom: 'Sow', photo: false }), carte({ nom: 'Keita', suivi: 'IMPRIMEE' })];
-    const service = { peut: () => true, annees: () => of([]), cartes: () => of({ adresse: 'http://localhost:4200/#/carte/', photoExigee: true, cartes }) };
+    const cartes = [carte({ inscriptionId: '1' }), carte({ inscriptionId: '2', nom: 'Sow', photo: false })];
+    const lire = jasmine.createSpy().and.returnValue(of({ adresse: 'http://localhost:4200/#/carte/', photoExigee: true, formations: { f: 'Info' }, total: 2, cartes }));
+    const service = { peut: () => true, annees: () => of([]), cartes: lire };
     TestBed.configureTestingModule({ imports: [CartesComponent], providers: [...providersDeTest, { provide: ScolariteService, useValue: service }] });
     const page = TestBed.createComponent(CartesComponent).componentInstance;
     page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2999-08-31' } as AnneeDto);
+    tick(300);
     expect(page.adresseLocale).toBeTrue();
-    page.suivi = 'TOUTES_A_FAIRE';
     page.basculerToutes();
-    expect([...page.choisies]).toEqual([cartes[0]]);
+    page.aller(1);
+    expect([...page.choisies.values()]).toEqual([cartes[0]]);
+    page.suivi = 'TOUTES_A_FAIRE';
+    page.filtrer();
+    tick(300);
+    expect(page.choisies.size).toBe(0);
+    expect(lire.calls.mostRecent().args[1]).toEqual({ recherche: '', formation: '', suivi: ['A_IMPRIMER', 'A_REIMPRIMER', 'PERDUE'], page: 0 });
     page.changerAnnee({ id: 'a', etat: 'OUVERTE', dateFin: '2020-08-31' } as AnneeDto);
     expect(page.selectionnable(cartes[0])).toBeFalse();
-  });
+    tick(300);
+  }));
 
   it('un départ ne propose ni motif par défaut, ni exclusion à la scolarité', () => {
     const etudiant = { eleveId: 'e', nom: 'Diallo', prenom: 'Awa', matricule: 'M1', situation: 'PRESENT', dateMin: '2026-10-05' } as EtudiantTrouveDto;

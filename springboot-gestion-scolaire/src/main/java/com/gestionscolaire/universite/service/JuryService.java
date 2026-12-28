@@ -130,7 +130,7 @@ public class JuryService {
     public JurysDto semestre(UUID anneeId, UUID formationId, int semestre) {
         List<JuryDto> jurys = Stream.of(1, 2).map(session -> juryRepository.findByAnneeIdAndFormationIdAndSemestreAndSession(anneeId, formationId, semestre, session)
                 .orElseGet(() -> Jury.builder().anneeId(anneeId).formationId(formationId).semestre(semestre).session(session).build())).map(j -> presenter(j, true)).toList();
-        return new JurysDto(jurys, utilisateurRepository.findByEtablissementId(TenantContext.get()).stream().filter(JuryService::peutSieger)
+        return new JurysDto(jurys, utilisateurRepository.findByEtablissementIdAndRoleIn(TenantContext.get(), ROLES_JURY).stream().filter(JuryService::peutSieger)
                 .map(u -> new CompteDto(u.getId(), nom(u), u.getRole().name())).sorted(Comparator.comparing(CompteDto::nom)).toList());
     }
 

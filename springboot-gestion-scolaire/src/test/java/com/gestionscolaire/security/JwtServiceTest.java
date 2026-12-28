@@ -17,8 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class JwtServiceTest {
 
     private JwtService service() {
-        JwtService service = new JwtService();
-        ReflectionTestUtils.setField(service, "secret", "c2VjcmV0LWRlLWRldi1nZXN0aW9uLXNjb2xhaXJlLWNoYW5nZXotbW9pLWVuLXByb2R1Y3Rpb24tMjAyNg==");
+        JwtService service = new JwtService(new CleApplication("Y2xlIGRlcyB0ZXN0cywgamFtYWlzIHV0aWxpc2VlIGFpbGxldXJzIHF1ZSBkYW5zIGNlIHByb2pldA==", null));
         ReflectionTestUtils.setField(service, "expirationMs", 900000L);
         return service;
     }

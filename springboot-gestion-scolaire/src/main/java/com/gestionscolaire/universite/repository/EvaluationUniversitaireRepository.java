@@ -15,6 +15,8 @@ public interface EvaluationUniversitaireRepository extends JpaRepository<Evaluat
 
     List<EvaluationUniversitaire> findByAnneeIdAndEcCodeOrderByDateAscIntituleAsc(UUID anneeId, String ecCode);
 
+    List<EvaluationUniversitaire> findByAnneeIdAndEcCodeInOrderByDateAscIntituleAsc(UUID anneeId, java.util.Collection<String> ecCodes);
+
     /** Une saisie, une transmission et un verrouillage du même EC s'exécutent l'un après l'autre. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM EvaluationUniversitaire e WHERE e.anneeId = :anneeId AND e.ecCode = :ecCode ORDER BY e.id")

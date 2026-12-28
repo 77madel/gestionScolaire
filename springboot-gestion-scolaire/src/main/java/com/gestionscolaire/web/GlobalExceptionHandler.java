@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * Convertit les exceptions métier en réponses HTTP cohérentes pour tous les contrôleurs.
  */
+@lombok.extern.slf4j.Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -152,9 +153,23 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(400, "Validation échouée", message));
     }
 
+    /** Adresse inconnue, méthode non prévue, type de contenu refusé... : le code HTTP de Spring, pas un 500. */
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotAcceptableException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    public ResponseEntity<ApiError> handleRequeteInconnue(Exception ex) {
+        int statut = ((org.springframework.web.ErrorResponse) ex).getStatusCode().value();
+        return ResponseEntity.status(statut)
+                .body(ApiError.of(statut, "Requête refusée", "Cette adresse n'existe pas ou ne s'utilise pas ainsi."));
+    }
+
+    /** Le détail technique reste dans le journal du serveur : il renseignerait un attaquant (OWASP). */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneric(Exception ex) {
+        log.error("Erreur non prévue", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiError.of(500, "Erreur interne", ex.getMessage()));
+                .body(ApiError.of(500, "Erreur interne", "Une erreur est survenue. Réessayez dans un instant."));
     }
 }

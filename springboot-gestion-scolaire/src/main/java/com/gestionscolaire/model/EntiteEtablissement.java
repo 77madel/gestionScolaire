@@ -1,8 +1,10 @@
 package com.gestionscolaire.model;
 
 import com.gestionscolaire.security.TenantContext;
+import org.springframework.security.access.AccessDeniedException;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.PostLoad;
 import jakarta.persistence.PrePersist;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,9 +19,8 @@ import java.util.UUID;
  * compte d'un nouvel établissement, où il n'existe pas encore de contexte de requête rattaché
  * à cet établissement) - cf. EtablissementService.creerAvecPremierAdmin.
  *
- * L'isolation en lecture (un établissement ne doit jamais voir les données d'un autre) n'est PAS
- * automatique ici : elle est appliquée au cas par cas, module par module, via SecurityService -
- * cf. docs/MULTI_ETABLISSEMENT.md pour l'état d'avancement.
+ * L'isolation en lecture se fait dans chaque service, via SecurityService ou ses requêtes - cf. docs/MULTI_ETABLISSEMENT.md.
+ * refuserUnAutreEtablissement ne fait que rattraper un oubli.
  */
 @MappedSuperclass
 @Getter
@@ -34,5 +35,19 @@ public abstract class EntiteEtablissement {
         if (etablissementId == null) {
             etablissementId = TenantContext.get();
         }
+    }
+
+    /** Dernier filet : même si un service oublie son contrôle, une donnée d'un autre établissement n'est jamais lue. */
+    @PostLoad
+    private void refuserUnAutreEtablissement() {
+        UUID courant = TenantContext.get();
+        if (courant != null && etablissementId != null && !courant.equals(etablissementId) && !partagee()) {
+            throw new AccessDeniedException("Cette ressource n'appartient pas à votre établissement.");
+        }
+    }
+
+    /** Vrai pour ce que deux établissements lisent, ou qui se cherche avant de connaître l'établissement. */
+    protected boolean partagee() {
+        return false;
     }
 }

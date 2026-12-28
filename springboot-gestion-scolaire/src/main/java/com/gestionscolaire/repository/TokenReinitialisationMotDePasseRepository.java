@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface TokenReinitialisationMotDePasseRepository extends JpaRepository<TokenReinitialisationMotDePasse, UUID> {
 
     Optional<TokenReinitialisationMotDePasse> findByToken(String token);
+
+    long countByUtilisateurIdAndDateCreationAfter(UUID utilisateurId, java.time.LocalDateTime depuis);
 }

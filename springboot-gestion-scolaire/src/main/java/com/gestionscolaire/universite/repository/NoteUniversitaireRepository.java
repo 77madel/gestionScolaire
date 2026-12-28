@@ -11,5 +11,7 @@ public interface NoteUniversitaireRepository extends JpaRepository<NoteUniversit
 
     List<NoteUniversitaire> findByEvaluationIdIn(Collection<UUID> evaluationIds);
 
+    List<NoteUniversitaire> findByEvaluationIdInAndInscriptionIdIn(Collection<UUID> evaluationIds, Collection<UUID> inscriptionIds);
+
     boolean existsByEvaluationId(UUID evaluationId);
 }

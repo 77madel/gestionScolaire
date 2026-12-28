@@ -9,7 +9,6 @@ import com.gestionscolaire.dto.LoginResponseDto;
 import com.gestionscolaire.dto.RefreshRequestDto;
 import com.gestionscolaire.dto.ReinitialisationMotDePasseDto;
 import com.gestionscolaire.exception.RegleGestionException;
-import com.gestionscolaire.model.RefreshToken;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.JwtService;
@@ -71,14 +70,14 @@ public class AuthController {
         refreshTokenService.revoquerTous(utilisateur);
 
         String accessToken = jwtService.genererToken(utilisateur);
-        RefreshToken refreshToken = refreshTokenService.creer(utilisateur);
+        String refreshToken = refreshTokenService.creer(utilisateur);
         if (extension != null) {
             extension.sessionOuverte(utilisateur);
         }
 
         tentativeConnexionListener.tracerReussite(utilisateur);
 
-        return LoginResponseDto.bearer(accessToken, refreshToken.getToken(),
+        return LoginResponseDto.bearer(accessToken, refreshToken,
                 utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
     }
 
@@ -98,10 +97,10 @@ public class AuthController {
         if (extension != null) {
             extension.avantProlongation(utilisateur);
         }
-        RefreshToken nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
+        String nouveauRefreshToken = refreshTokenService.rotation(dto.refreshToken(), utilisateur);
         String accessToken = jwtService.genererToken(utilisateur);
 
-        return LoginResponseDto.bearer(accessToken, nouveauRefreshToken.getToken(),
+        return LoginResponseDto.bearer(accessToken, nouveauRefreshToken,
                 utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
     }
 

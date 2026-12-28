@@ -90,4 +90,10 @@ public class Utilisateur extends EntiteSupprimable {
      * cf. CustomUserDetailsService/CustomUserDetails.isAccountNonLocked(). */
     @Column(name = "verrouille_jusqua")
     private LocalDateTime verrouilleJusqua;
+
+    /** La connexion cherche un compte sans connaître son établissement, et un transfert nomme les agents des deux. */
+    @Override
+    protected boolean partagee() {
+        return true;
+    }
 }

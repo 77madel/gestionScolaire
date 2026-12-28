@@ -12,6 +12,7 @@ import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Échanges des frais, paiements, caisses, remises et relances. */
@@ -128,7 +129,12 @@ public final class FinanceDtos {
                                     StatutInscription statut, Situation situation, CompteDto compte, LocalDate retardDepuis, LocalDateTime derniereRelance, int relances) {
     }
 
-    public record SituationFinanciereDto(CompteDto total, List<LigneSituationDto> lignes) {
+    public enum FiltreSituation {
+        TOUS, RETARD, RESTE, AVANCE
+    }
+
+    /** total et formations : toute l'année. nombre : lignes qui répondent aux filtres, dont une page de 50 au plus est donnée. */
+    public record SituationFinanciereDto(CompteDto total, Map<UUID, String> formations, int nombre, List<LigneSituationDto> lignes) {
     }
 
     public record RelanceSaisieDto(@NotEmpty @Size(max = 200) List<UUID> inscriptionIds) {

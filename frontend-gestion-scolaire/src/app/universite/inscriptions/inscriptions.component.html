@@ -70,23 +70,23 @@
 
     <div class="carte-arrondie">
       <div class="d-flex flex-wrap gap-2 mb-3">
-        <input class="form-control w-auto" [(ngModel)]="recherche" placeholder="Nom ou matricule" aria-label="Rechercher">
-        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="niveau = null" aria-label="Formation">
+        <input class="form-control w-auto" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Nom ou matricule" aria-label="Rechercher">
+        <select class="form-select w-auto" [(ngModel)]="formationId" (ngModelChange)="niveau = null; filtrer()" aria-label="Formation">
           <option value="">Toutes les formations</option>
           @for (x of formations; track x.id) { <option [value]="x.id">{{ x.intitule }}</option> }
         </select>
         @if (formationId) {
-          <select class="form-select w-auto" [(ngModel)]="niveau" aria-label="Année d'études">
+          <select class="form-select w-auto" [(ngModel)]="niveau" (ngModelChange)="filtrer()" aria-label="Année d'études">
             <option [ngValue]="null">Toutes les années d'études</option>
             @for (n of niveauxDe(formationId); track n) { <option [ngValue]="n">Année {{ n }}</option> }
           </select>
         }
-        <select class="form-select w-auto" [(ngModel)]="statut" aria-label="État">
+        <select class="form-select w-auto" [(ngModel)]="statut" (ngModelChange)="filtrer()" aria-label="État">
           <option value="">Tous les états</option>
           @for (s of codes; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
         </select>
       </div>
-      @if (chargement && !inscriptions.length) {
+      @if (chargement && !lignes.length) {
         <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
       } @else {
         <div class="table-responsive">
@@ -105,11 +105,12 @@
                   <td class="text-end"><a class="btn-pill btn-pill--contour" [routerLink]="['/universite/inscriptions', i.id]">Ouvrir</a></td>
                 </tr>
               } @empty {
-                <tr><td colspan="7" class="text-center text-muted py-4">{{ inscriptions.length ? 'Aucune inscription ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">{{ recherche || formationId || statut ? 'Aucune inscription ne correspond.' : 'Aucune inscription pour cette année.' }}</td></tr>
               }
             </tbody>
           </table>
         </div>
+        <app-pages [page]="page" [total]="total" (aller)="aller($event)"></app-pages>
       }
     </div>
   </div>

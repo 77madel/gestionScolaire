@@ -3,7 +3,8 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { finalize, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, filter, finalize, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EleveService } from '@core';
 import { CarteEleveParametrageComponent } from '../../ecole/cartes-eleves/parametrage/carte-eleve-parametrage.component';
 import { aujourdHui } from '../bornes-dates';
@@ -11,6 +12,7 @@ import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { AnneeDto, CarteDto, CartesDto, SuiviCarte } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
+import { PagesComponent } from '../pages.component';
 
 const SUIVIS: Record<SuiviCarte, { libelle: string; badge: string }> = {
   A_IMPRIMER: { libelle: 'À imprimer', badge: 'badge-statut badge-statut--orange' },
@@ -25,7 +27,7 @@ const MAXIMUM_PAR_FICHIER = 100;
 /** Cartes d'étudiant : une par inscription validée (EF-DOS-03, EF-DOS-04, PR-11). */
 @Component({
   selector: 'app-cartes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, CarteEleveParametrageComponent],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, CarteEleveParametrageComponent, PagesComponent],
   templateUrl: './cartes.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -38,13 +40,42 @@ export class CartesComponent {
   recherche = '';
   formationId = '';
   suivi: SuiviCarte | 'TOUTES_A_FAIRE' | '' = '';
-  choisies = new Set<CarteDto>();
+  page = 0;
+  formations: [string, string][] = [];
+  /** Gardées d'une page à l'autre, par inscription. */
+  choisies = new Map<string, CarteDto>();
   photoEnCours = '';
   readonly suivis = SUIVIS;
   readonly codesSuivi = Object.keys(SUIVIS) as SuiviCarte[];
   readonly maximum = MAXIMUM_PAR_FICHIER;
 
-  constructor(readonly scolarite: ScolariteService, private eleves: EleveService) {}
+  /** Une réponse dépassée par une nouvelle recherche est ignorée. */
+  private readonly demandes = new Subject<void>();
+
+  constructor(readonly scolarite: ScolariteService, private eleves: EleveService) {
+    this.demandes
+      .pipe(
+        debounceTime(250),
+        filter(() => !!this.annee),
+        switchMap(() => {
+          this.chargement = true;
+          this.erreur = '';
+          const suivi: SuiviCarte[] = this.suivi === 'TOUTES_A_FAIRE' ? this.codesSuivi.filter((s) => s !== 'IMPRIMEE') : this.suivi ? [this.suivi] : [];
+          return this.scolarite.cartes(this.annee!.id, { recherche: this.recherche.trim(), formation: this.formationId, suivi, page: this.page }).pipe(
+            catchError((e: Error) => {
+              this.erreur = e.message;
+              return EMPTY;
+            }),
+            finalize(() => (this.chargement = false))
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe((d) => {
+        this.donnees = d;
+        this.formations = Object.entries(d.formations);
+      });
+  }
 
   get modifiable(): boolean {
     return this.scolarite.peut('CARTES_GERER') && !!this.annee && this.annee.etat !== 'CLOTUREE' && this.annee.dateFin >= aujourdHui();
@@ -55,18 +86,8 @@ export class CartesComponent {
     return /^https?:\/\/(localhost|127\.|192\.168\.|10\.)/.test(this.donnees?.adresse ?? '');
   }
 
-  get formations(): { id: string; intitule: string }[] {
-    return [...new Map(this.donnees?.cartes.map((c) => [c.formationId, c.formationIntitule]))].map(([id, intitule]) => ({ id, intitule }));
-  }
-
   get lignes(): CarteDto[] {
-    const mot = this.recherche.trim().toLowerCase();
-    return (this.donnees?.cartes ?? []).filter(
-      (c) =>
-        (!this.formationId || c.formationId === this.formationId) &&
-        (!this.suivi || (this.suivi === 'TOUTES_A_FAIRE' ? c.suivi !== 'IMPRIMEE' : c.suivi === this.suivi)) &&
-        `${c.nom} ${c.prenom} ${c.nom} ${c.matricule}`.toLowerCase().includes(mot)
-    );
+    return this.donnees?.cartes ?? [];
   }
 
   verOnglet(onglet: 'cartes' | 'apparence'): void {
@@ -78,7 +99,7 @@ export class CartesComponent {
   changerAnnee(annee: AnneeDto): void {
     this.annee = annee;
     this.formationId = '';
-    this.charger();
+    this.filtrer();
   }
 
   // --- Sélection ---
@@ -88,27 +109,34 @@ export class CartesComponent {
   }
 
   basculer(c: CarteDto): void {
-    if (!this.choisies.delete(c)) this.choisies.add(c);
+    if (!this.choisies.delete(c.inscriptionId)) this.choisies.set(c.inscriptionId, c);
   }
 
   get toutesChoisies(): boolean {
     const possibles = this.lignes.filter((c) => this.selectionnable(c));
-    return possibles.length > 0 && possibles.every((c) => this.choisies.has(c));
+    return possibles.length > 0 && possibles.every((c) => this.choisies.has(c.inscriptionId));
   }
 
   basculerToutes(): void {
-    this.choisies = this.toutesChoisies ? new Set() : new Set(this.lignes.filter((c) => this.selectionnable(c)));
+    const retirer = this.toutesChoisies;
+    this.lignes.filter((c) => this.selectionnable(c)).forEach((c) => (retirer ? this.choisies.delete(c.inscriptionId) : this.choisies.set(c.inscriptionId, c)));
   }
 
   /** Changer le filtre vide la sélection : on n'imprime pas des cartes qu'on ne voit plus. */
   filtrer(): void {
-    this.choisies = new Set();
+    this.choisies.clear();
+    this.aller(0);
+  }
+
+  aller(page: number): void {
+    this.page = page;
+    this.demandes.next();
   }
 
   // --- Actions ---
 
   imprimer(): void {
-    const cartes = [...this.choisies];
+    const cartes = [...this.choisies.values()];
     const nom = cartes.length === 1 ? `carte-${cartes[0].matricule}.pdf` : 'cartes-etudiant.pdf';
     this.scolarite.editerCartes(cartes.map((c) => c.inscriptionId), nom, () => this.charger());
   }
@@ -131,13 +159,7 @@ export class CartesComponent {
   }
 
   private charger(): void {
-    if (!this.annee) return;
-    this.chargement = true;
-    this.erreur = '';
-    this.choisies = new Set();
-    this.scolarite
-      .cartes(this.annee.id)
-      .pipe(finalize(() => (this.chargement = false)))
-      .subscribe({ next: (d) => (this.donnees = d), error: (e: Error) => (this.erreur = e.message) });
+    this.choisies.clear();
+    this.demandes.next();
   }
 }

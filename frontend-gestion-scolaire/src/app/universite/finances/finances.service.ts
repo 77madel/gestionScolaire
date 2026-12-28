@@ -21,6 +21,7 @@ import {
   TrancheDto,
   VersementSaisieDto,
 } from './finances.model';
+import { parametres } from '../parametres';
 
 /** API des frais, paiements, caisses, remises et relances de l'université. */
 @Injectable({ providedIn: 'root' })
@@ -154,8 +155,8 @@ export class FinancesService {
 
   // --- Situation, relances et export ---
 
-  situation(annee: string): Observable<SituationFinanciereDto> {
-    return this.http.get<SituationFinanciereDto>(`${this.base}/situation`, { params: { annee } });
+  situation(annee: string, filtres: { recherche: string; formation: string; filtre: string; page: number }): Observable<SituationFinanciereDto> {
+    return this.http.get<SituationFinanciereDto>(`${this.base}/situation`, { params: parametres({ annee, ...filtres }) });
   }
 
   telechargerSituation(annee: AnneeDto, retards: boolean): void {

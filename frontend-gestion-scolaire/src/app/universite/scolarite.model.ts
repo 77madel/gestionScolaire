@@ -444,10 +444,20 @@ export interface CarteDto {
   editeeLe: string | null;
 }
 
+/** Une page des inscriptions qui répondent aux filtres. */
+export interface InscriptionsDto {
+  total: number;
+  lignes: InscriptionResumeDto[];
+}
+
 export interface CartesDto {
   /** Début de l'adresse ouverte par le QR code, à compléter par le code de la carte. */
   adresse: string;
   photoExigee: boolean;
+  /** Intitulé des formations de l'année, par identifiant. */
+  formations: Record<string, string>;
+  /** Cartes qui répondent aux filtres ; `cartes` n'en donne qu'une page. */
+  total: number;
   cartes: CarteDto[];
 }
 

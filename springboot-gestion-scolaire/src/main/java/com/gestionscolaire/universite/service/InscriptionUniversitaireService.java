@@ -42,6 +42,7 @@ import com.gestionscolaire.universite.web.FinanceDtos.CompteDto;
 import com.gestionscolaire.universite.web.ScolariteDto.DerogationDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.InscriptionResumeDto;
+import com.gestionscolaire.universite.web.ScolariteDto.InscriptionsDto;
 import com.gestionscolaire.universite.web.ScolariteDto.PrerequisManquantDto;
 import com.gestionscolaire.universite.web.ScolariteDto.ReinscriptionDto;
 import com.gestionscolaire.universite.web.ScolariteDto.SemestreSuiviDto;
@@ -99,22 +100,35 @@ public class InscriptionUniversitaireService {
     private final ContexteUniversite contexte;
 
     @Transactional(readOnly = true)
-    public List<InscriptionResumeDto> lister(UUID anneeId) {
-        anneeService.annee(anneeId);
-        List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId));
-        Map<UUID, Eleve> eleves = eleveRepository.findAllById(inscriptions.stream()
-                        .map(InscriptionUniversitaire::getEleveId).collect(Collectors.toSet())).stream()
-                .collect(Collectors.toMap(Eleve::getId, Function.identity()));
-        Map<UUID, Situation> situations = situationService.situations(eleves.values());
+    public InscriptionsDto lister(UUID anneeId, String recherche, UUID formationId, Integer niveau, StatutInscription statut, int page) {
+        List<Trouvee> trouvees = trouver(anneeId, formationId, niveau, statut).stream()
+                .filter(t -> PageListe.correspond(recherche, t.eleve().getNom(), t.eleve().getPrenom(), t.eleve().getMatricule())).toList();
+        // Comptes et situations : seulement pour les lignes montrées.
+        List<Trouvee> montrees = PageListe.page(trouvees, page);
+        Map<UUID, Situation> situations = situationService.situations(montrees.stream().map(Trouvee::eleve).distinct().toList());
         Map<UUID, String> formations = structureService.formations().stream().collect(Collectors.toMap(f -> f.id(), f -> f.intitule()));
-        Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(inscriptions);
-        return inscriptions.stream().filter(i -> eleves.containsKey(i.getEleveId())).map(i -> {
-            Eleve e = eleves.get(i.getEleveId());
+        Map<UUID, CompteEtudiant.Etat> etats = compteEtudiant.etats(montrees.stream().map(Trouvee::inscription).toList());
+        return new InscriptionsDto(trouvees.size(), montrees.stream().map(t -> {
+            InscriptionUniversitaire i = t.inscription();
+            Eleve e = t.eleve();
             return new InscriptionResumeDto(i.getId(), i.getFormationId(), formations.get(i.getFormationId()), i.getNiveau(),
                     e.getMatricule(), e.getNom(), e.getPrenom(), i.getType(), i.getStatut(), i.getStatutTarif(),
                     etats.get(i.getId()).compte(), situations.get(e.getId()));
-        }).sorted(Comparator.comparing(InscriptionResumeDto::nom, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(InscriptionResumeDto::prenom, String.CASE_INSENSITIVE_ORDER)).toList();
+        }).toList());
+    }
+
+    private record Trouvee(InscriptionUniversitaire inscription, Eleve eleve) {
+    }
+
+    /** Inscriptions visibles de l'année, par nom ; un filtre absent garde tout. */
+    private List<Trouvee> trouver(UUID anneeId, UUID formationId, Integer niveau, StatutInscription statut) {
+        anneeService.annee(anneeId);
+        List<InscriptionUniversitaire> inscriptions = contexte.perimetre().inscriptions(inscriptionRepository.findByAnneeIdOrderByDateInscriptionDesc(anneeId)).stream()
+                .filter(i -> (formationId == null || formationId.equals(i.getFormationId())) && (niveau == null || niveau == i.getNiveau()) && (statut == null || statut == i.getStatut())).toList();
+        Map<UUID, Eleve> eleves = eleveRepository.findAllById(inscriptions.stream().map(InscriptionUniversitaire::getEleveId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Eleve::getId, Function.identity()));
+        return inscriptions.stream().filter(i -> eleves.containsKey(i.getEleveId())).map(i -> new Trouvee(i, eleves.get(i.getEleveId())))
+                .sorted(Comparator.comparing((Trouvee t) -> t.eleve().getNom(), String.CASE_INSENSITIVE_ORDER).thenComparing(t -> t.eleve().getPrenom(), String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     /** Elle suit l'étudiant d'une année à l'autre ; vide, celle de sa candidature revient. */
@@ -478,10 +492,11 @@ public class InscriptionUniversitaireService {
     public Document listeNominative(UUID anneeId, UUID formationId, Integer niveau) {
         AnneeScolaire annee = anneeService.annee(anneeId);
         boolean enCours = anneeService.estOuverte(anneeId);
-        List<List<String>> lignes = lister(anneeId).stream().filter(i -> i.statut() == StatutInscription.VALIDEE && (!enCours || i.situation() == Situation.PRESENT))
-                .filter(i -> formationId == null || formationId.equals(i.formationId()))
-                .filter(i -> niveau == null || niveau == i.niveau())
-                .map(i -> List.of(i.matricule(), i.nom(), i.prenom(), i.formationIntitule(), "Année " + i.niveau())).toList();
+        List<Trouvee> validees = trouver(anneeId, formationId, niveau, StatutInscription.VALIDEE);
+        Map<UUID, Situation> situations = situationService.situations(validees.stream().map(Trouvee::eleve).distinct().toList());
+        Map<UUID, String> formations = structureService.formations().stream().collect(Collectors.toMap(f -> f.id(), f -> f.intitule()));
+        List<List<String>> lignes = validees.stream().filter(t -> !enCours || situations.get(t.eleve().getId()) == Situation.PRESENT)
+                .map(t -> List.of(t.eleve().getMatricule(), t.eleve().getNom(), t.eleve().getPrenom(), formations.get(t.inscription().getFormationId()), "Année " + t.inscription().getNiveau())).toList();
         return new Document("inscrits-" + annee.getLibelle() + ".xlsx", ClasseurSimple.generer("Inscrits " + annee.getLibelle(),
                 List.of("Matricule", "Nom", "Prénom", "Formation", "Niveau"), lignes));
     }

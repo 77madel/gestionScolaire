@@ -161,6 +161,7 @@ public class AbsenceServiceImpl implements AbsenceService {
             for (Tuteur tuteur : tuteurRepository.findByEleveId(inscription.getEleve().getId())) {
                 Utilisateur utilisateur = tuteur.getUtilisateur();
                 if (utilisateur != null && vus.add(utilisateur.getId())) {
+                    org.hibernate.Hibernate.initialize(utilisateur);
                     destinataires.add(utilisateur);
                 }
             }

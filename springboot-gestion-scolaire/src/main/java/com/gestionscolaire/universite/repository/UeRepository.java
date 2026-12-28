@@ -11,6 +11,8 @@ public interface UeRepository extends JpaRepository<Ue, UUID> {
 
     List<Ue> findByMaquetteIdOrderBySemestreAscCodeAsc(UUID maquetteId);
 
+    List<Ue> findByMaquetteIdInAndSemestreOrderByCodeAsc(java.util.Collection<UUID> maquetteIds, int semestre);
+
     /** UE portant ce code : dans cette maquette, ou dans une autre formation de l'établissement (EF-STR-07). */
     @Query("""
             SELECT x.id FROM Ue x JOIN Maquette m ON m.id = x.maquetteId

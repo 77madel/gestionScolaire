@@ -102,7 +102,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 response.setContentType("application/json;charset=UTF-8");
                 // Aucune session active : elle a été fermée depuis l'écran des sessions, pas remplacée.
                 response.getWriter().write(sessionFermee
-                        ? "{\"statut\":401,\"erreur\":\"Session fermée\",\"message\":\"Votre session a été fermée par l'administration.\"}"
+                        ? "{\"statut\":401,\"erreur\":\"Session fermée\",\"message\":\"Votre session a été fermée. Reconnectez-vous.\"}"
                         : "{\"statut\":401,\"erreur\":\"Session remplacée\","
                                 + "\"message\":\"Votre compte a été connecté sur un autre appareil. "
                                 + "Vous avez été déconnecté de celui-ci.\"}");

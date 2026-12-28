@@ -191,6 +191,10 @@ export interface LigneSituationDto {
 
 export interface SituationFinanciereDto {
   total: CompteDto;
+  /** Intitulé des formations de l'année, par identifiant. */
+  formations: Record<string, string>;
+  /** Lignes qui répondent aux filtres ; `lignes` n'en donne qu'une page. */
+  nombre: number;
   lignes: LigneSituationDto[];
 }
 

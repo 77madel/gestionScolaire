@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,9 +29,8 @@ import java.util.Optional;
 
 /**
  * Règles d'accès par rôle. Politique générale :
- * - lecture (GET) : ouverte à tout utilisateur authentifié, quel que soit son rôle
- *   (limitation assumée : pas de filtrage "un parent ne voit que son enfant" - à ajouter
- *   plus tard via @PreAuthorize avec vérification de propriété si besoin) ;
+ * - lecture (GET) : ouverte au personnel ; un élève ou un parent n'a que LECTURES_DES_FAMILLES,
+ *   et seulement son dossier ou celui de son enfant (SecurityService) ;
  * - écriture (POST/PUT/DELETE) : restreinte aux rôles métier concernés par le module.
  */
 @Configuration
@@ -47,6 +47,9 @@ public class SecurityConfig {
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
 
+    @Value("${app.securite.cors-origines:*}")
+    private List<String> origines;
+
     private static final String ADMIN = "ADMINISTRATEUR";
     private static final String SECRETARIAT = "SECRETARIAT";
     private static final String PEDAGOGIQUE = "RESPONSABLE_PEDAGOGIQUE";
@@ -54,6 +57,15 @@ public class SecurityConfig {
     private static final String BIBLIOTHECAIRE = "BIBLIOTHECAIRE";
     /** Rôle plateforme, au-dessus des établissements - cf. Role.SUPER_ADMIN / docs/MULTI_ETABLISSEMENT.md. */
     private static final String SUPER_ADMIN = "SUPER_ADMIN";
+
+    /** Adresses du personnel que les motifs des familles couvriraient aussi. */
+    private static final String[] LECTURES_DU_PERSONNEL = {"/api/absences/appel", "/api/eleves/doublons", "/api/bulletins/classement"};
+    private static final String[] LECTURES_DES_FAMILLES = {
+            "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/*",
+            "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
+            "/api/eleves/*", "/api/eleves/*/photo", "/api/bulletins/*", "/api/bulletins/*/pdf", "/api/bulletins/eleve/*", "/api/notes/eleve/*",
+            "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
+            "/api/cartes-eleves/*", "/api/cartes-eleves/*/pdf", "/api/cartes-eleves/eleve/**"};
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -369,13 +381,18 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/maquettes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/universite/**").hasAnyRole(ADMIN, SECRETARIAT)
 
-                // --- Lecture : ouverte à tout utilisateur authentifié d'un établissement (pas SUPER_ADMIN,
-                // qui n'a accès qu'aux sauvegardes et à son propre profil - règles ci-dessus) ---
-                .requestMatchers(HttpMethod.GET, "/api/**")
-                        .hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE")
+                // --- Élèves et parents : seulement ce que montrent leurs pages. Les dossiers sont en plus limités au leur par SecurityService.
+                .requestMatchers("/api/espace-eleve/**").hasAnyRole("ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.GET, LECTURES_DU_PERSONNEL).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                // Tarifs et échéances : mêmes personnes que l'écran des paiements.
+                .requestMatchers("/api/grilles-tarifaires/**", "/api/echeances-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.GET, "/api/paiements-scolarite", "/api/paiements-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, "ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.GET, "/api/pieces-justificatives/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.GET, LECTURES_DES_FAMILLES).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")
 
-                // --- Tout le reste : authentifié par défaut (même exclusion que ci-dessus) ---
-                .anyRequest().hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "PARENT", "ELEVE")
+                // --- Tout le reste : personnel de l'établissement. Une adresse nouvelle est donc fermée aux élèves et aux parents tant qu'elle
+                // n'est pas ouverte ci-dessus, et à SUPER_ADMIN, qui n'a que la plateforme et son propre profil ---
+                .anyRequest().hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
             )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -396,16 +413,15 @@ public class SecurityConfig {
     }
 
     /**
-     * CORS permissif pour faciliter le développement (Swagger UI, futur front-end).
-     * À restreindre à des origines précises avant mise en production.
+     * La connexion passe par un en-tête, jamais par un cookie : une autre page ne peut donc pas agir au nom de l'utilisateur.
+     * CORS_ORIGINES limite en plus les sites admis (séparés par des virgules).
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedOriginPatterns(origines);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

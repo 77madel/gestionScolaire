@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Échanges des cartes d'étudiant. */
@@ -31,8 +32,8 @@ public final class CarteEtudiantDtos {
                            Integer version, String code, LocalDateTime editeeLe) {
     }
 
-    /** adresse : début de l'adresse ouverte par le QR code, à compléter par le code de la carte. */
-    public record CartesDto(String adresse, boolean photoExigee, List<CarteDto> cartes) {
+    /** adresse : début de l'adresse ouverte par le QR code, à compléter par le code de la carte. total : cartes qui répondent aux filtres, dont une page de 50 au plus est donnée. */
+    public record CartesDto(String adresse, boolean photoExigee, Map<UUID, String> formations, int total, List<CarteDto> cartes) {
     }
 
     /** Un fichier trop gros ne s'ouvre pas partout : l'écran demande les cartes par lots. */

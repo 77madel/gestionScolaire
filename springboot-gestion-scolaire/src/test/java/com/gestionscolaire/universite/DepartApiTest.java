@@ -153,7 +153,7 @@ class DepartApiTest extends UniversiteTestBase {
             assertThat(classeur.getSheetAt(0).getLastRowNum()).isZero();
         }
         // Son inscription reste au dossier.
-        assertThat(lire(scolarite, get(API + "/inscriptions?annee=" + annee)).at("/0/situation").asText()).isIn("SORTI", "SUSPENDU");
+        assertThat(lire(scolarite, get(API + "/inscriptions?annee=" + annee)).at("/lignes/0/situation").asText()).isIn("SORTI", "SUSPENDU");
         LocalDate suivante = JOUR.minusDays(20).plusDays(331);
         UUID autre = UUID.fromString(creer(scolarite, "/annees", Map.of("libelle", suivante.getYear() + "-" + (suivante.getYear() + 1),
                 "dateDebut", suivante.toString(), "dateFin", suivante.plusDays(300).toString())).at("/annee/id").asText());
