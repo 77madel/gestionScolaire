@@ -85,14 +85,18 @@
                 <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
                 <!-- Un compte Parent créé ici ne serait relié à aucun élève - cf. écran "Tuteurs". -->
                 @if (estModification) {
-                  <option [value]="Role.PARENT">Parent</option>
+                  <option [value]="Role.PARENT">{{ profilService.nomRole(Role.PARENT) }}</option>
                 }
-                <option [value]="Role.ELEVE">Élève</option>
+                <option [value]="Role.ELEVE">{{ profilService.nomRole(Role.ELEVE) }}</option>
               </select>
               @if (!estModification) {
                 <small class="text-muted">
-                  Pour créer un compte Parent, utilisez plutôt l'écran <a routerLink="/ecole/tuteurs">Tuteurs</a> :
-                  il permet de le relier directement à un élève.
+                  @if (profilService.moduleActif('LMD')) {
+                    Pour créer un compte Garant, utilisez plutôt l'écran <a routerLink="/universite/garants">Garants</a> :
+                  } @else {
+                    Pour créer un compte Parent, utilisez plutôt l'écran <a routerLink="/ecole/tuteurs">Tuteurs</a> :
+                  }
+                  il permet de le relier directement à un {{ profilService.libelle('eleve') }}.
                 </small>
               }
             </div>

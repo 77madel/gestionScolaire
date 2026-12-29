@@ -22,8 +22,8 @@
             <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
             <option [value]="Role.ENSEIGNANT">Enseignant</option>
             <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
-            <option [value]="Role.PARENT">Parent</option>
-            <option [value]="Role.ELEVE">Élève</option>
+            <option [value]="Role.PARENT">{{ profilService.nomRole(Role.PARENT) }}</option>
+            <option [value]="Role.ELEVE">{{ profilService.nomRole(Role.ELEVE) }}</option>
           </select>
         </div>
       </div>
@@ -46,7 +46,7 @@
                     </div>
                   </td>
                   <td>{{ utilisateur.login }}</td>
-                  <td><span class="badge-statut badge-statut--bleu">{{ utilisateur.role }}</span></td>
+                  <td><span class="badge-statut badge-statut--bleu">{{ profilService.nomRole(utilisateur.role) }}</span></td>
                   <td>
                     @if (utilisateur.statutActif) {
                       <span class="badge-statut badge-statut--vert">Actif</span>

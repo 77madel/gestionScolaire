@@ -25,18 +25,6 @@ import { SidebarService } from './sidebar.service';
 import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, MENU_GARANT, menuUniversite } from '../../universite/menu-universite';
 import { DroitsService } from '../../universite/droits/droits.service';
 
-/** Libellés affichés pour chaque rôle (cf. mon-compte.component.ts, même mapping). */
-const LIBELLES_ROLE: Record<Role, string> = {
-  [Role.ADMINISTRATEUR]: 'Administrateur',
-  [Role.SECRETARIAT]: 'Secrétariat',
-  [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
-  [Role.ENSEIGNANT]: 'Enseignant',
-  [Role.ELEVE]: 'Élève',
-  [Role.PARENT]: 'Parent',
-  [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
-  [Role.SUPER_ADMIN]: 'Super administrateur',
-};
-
 /** Menu réduit pour le rôle plateforme SUPER_ADMIN : établissements et sauvegardes de la base partagée. */
 const MENU_SUPER_ADMIN: RouteInfo[] = [
   {
@@ -301,7 +289,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   listMaxWidth?: string;
   userFullName?: string;
   userImg?: string;
-  userType?: string;
+  private role?: Role;
   headerHeight = 60;
   currentRoute?: string;
   routerObj;
@@ -353,6 +341,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
       }
     }
   }
+  /** Suit le chargement du profil : le nom du rôle dépend de l’établissement. */
+  get userType(): string {
+    return this.role ? this.profilService.nomRole(this.role) : '';
+  }
   ngOnInit() {
     const role = this.authService.sessionValue?.role;
     if (role === Role.ELEVE) {
@@ -392,7 +384,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.monCompteService.consulter().subscribe({
       next: (profil) => {
         this.userFullName = `${profil.prenom} ${profil.nom}`;
-        this.userType = LIBELLES_ROLE[profil.role];
+        this.role = profil.role;
         if (profil.photo) {
           this.monCompteService.obtenirPhoto().subscribe({
             next: (blob) => (this.userImg = URL.createObjectURL(blob)),

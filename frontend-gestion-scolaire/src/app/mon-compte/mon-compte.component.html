@@ -66,7 +66,7 @@
               </div>
               <div class="mb-3">
                 <label class="form-label text-muted small">Rôle</label>
-                <input type="text" class="form-control" [value]="libellesRole[profil.role]" disabled readonly>
+                <input type="text" class="form-control" [value]="profilService.nomRole(profil.role)" disabled readonly>
               </div>
 
               @if (erreurProfil) {

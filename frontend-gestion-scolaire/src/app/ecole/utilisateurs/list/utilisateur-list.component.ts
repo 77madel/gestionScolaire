@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
+import { ProfilService, UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -25,7 +25,7 @@ export class UtilisateurListComponent implements OnInit {
   totalPages = 0;
   totalElements = 0;
 
-  constructor(private utilisateurService: UtilisateurService) {}
+  constructor(private utilisateurService: UtilisateurService, readonly profilService: ProfilService) {}
 
   ngOnInit(): void {
     this.charger();

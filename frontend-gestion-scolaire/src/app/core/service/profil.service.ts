@@ -4,6 +4,8 @@ import { AuthService } from './auth.service';
 import { EtablissementService } from './etablissement.service';
 import { estCoupure } from '../utils/coupure.util';
 import { EXEMPLES_PAR_DEFAUT, EXEMPLES_PAR_PROFIL, ExemplesSaisie } from '../libelles/exemples-saisie';
+import { LIBELLES_ROLE } from '../libelles/roles';
+import { Role } from '../models/api/enums';
 import { CleLibelle, LIBELLES_PAR_DEFAUT, Module, ProfilEtablissementDto } from '../models/api/profil.model';
 
 /**
@@ -76,6 +78,12 @@ export class ProfilService {
 
   libelle(cle: CleLibelle): string {
     return this.libelles()[cle];
+  }
+
+  /** Nom d'un rôle dans cet établissement : le rôle ELEVE et le rôle PARENT n'ont pas le même nom dans une université. */
+  nomRole(role: Role): string {
+    if (role === Role.ELEVE) return this.libelle('eleve').replace(/^./, (lettre) => lettre.toUpperCase());
+    return role === Role.PARENT && this.moduleActif('LMD') ? 'Garant' : LIBELLES_ROLE[role] ?? role;
   }
 
   reinitialiser(): void {

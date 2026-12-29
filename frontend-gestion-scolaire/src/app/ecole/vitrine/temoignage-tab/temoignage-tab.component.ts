@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { environment } from '../../../../environments/environment';
-import { TemoignageVitrineDto, VitrineService } from '@core';
+import { LibellePipe, TemoignageVitrineDto, VitrineService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-temoignage-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FeatherModule],
+  imports: [LibellePipe, CommonModule, ReactiveFormsModule, FeatherModule],
   templateUrl: './temoignage-tab.component.html',
   styleUrls: ['../vitrine-admin.scss'],
 })

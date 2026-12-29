@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { ChiffreCleVitrineDto, ProfilService, VitrineService } from '@core';
+import { LibellePipe, ChiffreCleVitrineDto, ProfilService, VitrineService } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-chiffre-cle-tab',
   standalone: true,
-  imports: [ReactiveFormsModule, FeatherModule],
+  imports: [LibellePipe, ReactiveFormsModule, FeatherModule],
   templateUrl: './chiffre-cle-tab.component.html',
   styleUrls: ['../vitrine-admin.scss'],
 })

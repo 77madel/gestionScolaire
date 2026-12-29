@@ -9,6 +9,7 @@ import { moduleGuard } from '../guard/module.guard';
 import { SiModuleDirective } from './si-module.directive';
 import { LibellePipe } from './libelle.pipe';
 import { ProfilEtablissementDto } from '../models/api/profil.model';
+import { Role } from '../models/api/enums';
 import { providersDeTest } from '../../../testing/providers-de-test';
 
 const LYCEE: ProfilEtablissementDto = {
@@ -82,6 +83,14 @@ describe('@etape-2 Profil d’établissement : modules et libellés', () => {
     configurer('erreur');
     expect(await garder('EXAMEN_BAC')).toBeFalse();
     expect(TestBed.inject(ProfilService).libelle('eleve')).toBe('élève');
+  });
+
+  it('le nom des rôles suit l’établissement', async () => {
+    configurer(UNIVERSITE);
+    const service = TestBed.inject(ProfilService);
+    expect(service.nomRole(Role.ELEVE)).toBe('Élève');
+    await firstValueFrom(service.charger());
+    expect([Role.ELEVE, Role.PARENT, Role.ENSEIGNANT].map((r) => service.nomRole(r))).toEqual(['Étudiant', 'Garant', 'Enseignant']);
   });
 
   it('*siModule et le pipe libelle suivent le profil du lycée', () => {

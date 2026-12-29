@@ -17,18 +17,6 @@ export interface GuideRole {
   sections: SectionGuide[];
 }
 
-/** Libellés affichés pour chaque rôle - cf. sidebar.component.ts, même mapping. */
-export const LIBELLES_ROLE_GUIDE: Record<Role, string> = {
-  [Role.ADMINISTRATEUR]: 'Administrateur',
-  [Role.SECRETARIAT]: 'Secrétariat',
-  [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
-  [Role.ENSEIGNANT]: 'Enseignant',
-  [Role.ELEVE]: 'Élève',
-  [Role.PARENT]: 'Parent',
-  [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
-  [Role.SUPER_ADMIN]: 'Super administrateur',
-};
-
 /**
  * Contenu du guide, propre à chaque rôle - cf. page Guide (un seul écran, le contenu affiché
  * dépend du rôle réellement connecté, cf. GuideComponent).

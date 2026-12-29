@@ -2,8 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { AuthService } from '@core';
-import { GUIDE_PAR_ROLE, LIBELLES_ROLE_GUIDE, SectionGuide } from './guide-content';
+import { AuthService, ProfilService, Role } from '@core';
+import { GUIDE_ETUDIANT } from '../universite/guide-etudiant';
+import { GUIDE_PAR_ROLE, SectionGuide } from './guide-content';
 
 /**
  * Page d'aide unique, accessible à tout rôle connecté (pas de restriction RoleGuard - cf.
@@ -21,16 +22,18 @@ export class GuideComponent implements OnInit {
   intro = '';
   sections: SectionGuide[] = [];
 
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService, private profilService: ProfilService) {}
 
   ngOnInit(): void {
     const role = this.authService.sessionValue?.role;
     if (!role) {
       return;
     }
-    this.libelleRole = LIBELLES_ROLE_GUIDE[role];
-    const guide = GUIDE_PAR_ROLE[role];
-    this.intro = guide.intro;
-    this.sections = guide.sections;
+    this.profilService.charger().subscribe(() => {
+      this.libelleRole = this.profilService.nomRole(role);
+      const guide = role === Role.ELEVE && this.profilService.moduleActif('LMD') ? GUIDE_ETUDIANT : GUIDE_PAR_ROLE[role];
+      this.intro = guide.intro;
+      this.sections = guide.sections;
+    });
   }
 }

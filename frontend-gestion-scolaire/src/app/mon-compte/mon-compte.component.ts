@@ -34,17 +34,6 @@ export class MonCompteComponent implements OnInit, OnDestroy {
   photoEnCours = false;
   photoErreur = '';
 
-  libellesRole: Record<Role, string> = {
-    [Role.ADMINISTRATEUR]: 'Administrateur',
-    [Role.SECRETARIAT]: 'Secrétariat',
-    [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
-    [Role.ENSEIGNANT]: 'Enseignant',
-    [Role.ELEVE]: 'Élève',
-    [Role.PARENT]: 'Parent',
-    [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
-    [Role.SUPER_ADMIN]: 'Super administrateur',
-  };
-
   formProfil!: UntypedFormGroup;
   enregistrementProfil = false;
   erreurProfil = '';
@@ -56,7 +45,7 @@ export class MonCompteComponent implements OnInit, OnDestroy {
   constructor(
     private fb: UntypedFormBuilder,
     private monCompteService: MonCompteService,
-    private profilService: ProfilService
+    readonly profilService: ProfilService
   ) {}
 
   /** Établissement du compte, si c'est une université. */

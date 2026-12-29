@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
+import { ProfilService, UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -26,6 +26,7 @@ export class UtilisateurFormComponent implements OnInit {
   constructor(
     private fb: UntypedFormBuilder,
     private utilisateurService: UtilisateurService,
+    readonly profilService: ProfilService,
     private router: Router,
     private route: ActivatedRoute
   ) {}
