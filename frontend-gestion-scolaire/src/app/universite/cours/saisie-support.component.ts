@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ChoixCibleComponent } from './choix-cible.component';
 import { EspaceCoursDto, FORMATS_ACCEPTES, SupportDto, cibleDe, depuisCible } from './cours.model';
@@ -9,7 +9,7 @@ import { CoursService } from './cours.service';
 /** Ajoute un document ou un lien au cours, ou le corrige. */
 @Component({
   selector: 'app-saisie-support',
-  imports: [FormsModule, ChoixCibleComponent],
+  imports: [FORMULAIRE, ChoixCibleComponent],
   templateUrl: './saisie-support.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -100,7 +100,7 @@ class FinanceApiTest extends PlanningTestBase {
                 fiche = f.get("id").asText().equals(UNIVERSITE.toString()) ? f : fiche;
             }
             assertThat(fiche).isNotNull();
-            assertThat(fiche.get("verse").asLong()).isEqualTo(30000);
+            assertThat(fiche.has("verse")).as("l'argent d'une université ne regarde qu'elle").isFalse();
             assertThat(fiche.get("etudiants").asLong()).isEqualTo(jdbc.queryForObject(
                     "SELECT count(DISTINCT eleve_id) FROM univ_inscription WHERE etablissement_id = ? AND statut = 'VALIDEE'", Long.class, UNIVERSITE));
             assertThat(fiche.get("facultes").asLong()).isEqualTo(1);

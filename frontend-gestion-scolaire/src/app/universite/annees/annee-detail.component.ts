@@ -1,11 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { BornesAnnee, bornesAnnee } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { STATUT_NORMAL } from '../finances/finances.model';
@@ -41,7 +41,7 @@ interface LigneTarif {
 /** Fiche d'une année : contrôle avant ouverture, calendriers et frais d'inscription. */
 @Component({
   selector: 'app-annee-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './annee-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

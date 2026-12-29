@@ -1,10 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte } from '../confirmation';
 import { EcDto, LIBELLES_NATURE_UE, MaquetteDto, NatureUe, ReglesDto, STATUTS_MAQUETTE, UeDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
@@ -16,7 +16,7 @@ import { SyllabusComponent } from '../programmes/syllabus.component';
 /** Contenu d'une maquette : semestres, UE, EC, règles d'évaluation et circuit de validation. */
 @Component({
   selector: 'app-maquette-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsReglesComponent, SyllabusComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChampsReglesComponent, SyllabusComponent],
   templateUrl: './maquette-detail.component.html',
   styleUrls: ['../universite.scss', './maquette-detail.component.scss'],
 })

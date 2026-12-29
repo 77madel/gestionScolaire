@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { CampusDto, VitrineService } from '@core';
@@ -8,7 +8,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-campus-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FeatherModule],
+  imports: [ReactiveFormsModule, FeatherModule],
   templateUrl: './campus-tab.component.html',
   styleUrls: ['../vitrine-admin.scss'],
 })

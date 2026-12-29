@@ -17,7 +17,7 @@
             <select id="type" name="type" class="form-select" [(ngModel)]="nouveau.type"><option [ngValue]="null">Tous</option>@for (t of types; track t) { <option [ngValue]="t">{{ t }}</option> }</select></div>
           <div class="col-md-3 mb-2"><label class="form-label mb-0" for="montant">Prix (FCFA) *</label><input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="nouveau.montant" required min="1" max="1000000" step="1"></div>
           <div class="col-md-2 mb-2"><label class="form-label mb-0" for="depuis">À partir du *</label><input id="depuis" name="depuis" type="date" class="form-control" [(ngModel)]="nouveau.depuis" required></div>
-          <div class="col-md-2 mb-2"><button type="submit" class="btn btn-primary w-100" [disabled]="ft.invalid || envoi">Ajouter</button></div>
+          <div class="col-md-2 mb-2"><button type="submit" class="btn btn-primary w-100" [disabled]="envoi">Ajouter</button></div>
         </form>
       }
       <div class="table-responsive">
@@ -67,7 +67,7 @@
             </div>
           </div>
         </fieldset>
-        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button> }
         @else { <p class="text-muted">Seule la direction change ces règles.</p> }
       </form>
     }

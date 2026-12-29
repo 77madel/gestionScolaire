@@ -17,6 +17,11 @@ spring:
   application:
     name: gestion-scolaire
 
+  # Messages de validation en français, quelle que soit la langue du navigateur.
+  web:
+    locale: fr
+    locale-resolver: fixed
+
   lifecycle:
     timeout-per-shutdown-phase: 10s
 

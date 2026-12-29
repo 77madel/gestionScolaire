@@ -27,13 +27,13 @@
             <p class="mb-1">L'étudiant est majeur : son garant ne voit que ce qu'il accepte de montrer. Il le choisit dans son espace. Si vous avez déjà son accord écrit, cochez ce qu'il autorise.</p>
             <div class="mb-3">@for (p of parts; track p.code) { <label class="me-3"><input type="checkbox" class="form-check-input me-1" [name]="p.code" [(ngModel)]="saisie.accord[p.code]"> {{ p.libelle }}</label> }</div>
           }
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Relier le garant</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Relier le garant</button>
           <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
         </form>
       } @else {
         <form #m="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="chercher()">
           <div><label class="form-label" for="matricule">Matricule de l'étudiant</label><input id="matricule" name="matricule" class="form-control" [(ngModel)]="matricule" required maxlength="50" pattern=".*\S.*"></div>
-          <button type="submit" class="btn btn-primary" [disabled]="m.invalid || envoi">Continuer</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi">Continuer</button>
         </form>
       }
     </div>
@@ -81,7 +81,7 @@
         <p class="text-muted">Avant cet âge, le garant voit tout sans demander l'accord de l'étudiant.</p>
         <div class="d-flex flex-wrap align-items-end gap-2">
           <div><label class="form-label" for="majorite">Âge (ans)</label><input id="majorite" name="majorite" type="number" class="form-control" [(ngModel)]="majorite" required min="15" max="25" step="1"></div>
-          <button type="submit" class="btn btn-primary" [disabled]="r.invalid || envoi">Enregistrer</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
         </div>
       </form>
     }

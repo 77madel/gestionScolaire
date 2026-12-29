@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { telecharger } from '../telechargement';
@@ -15,7 +15,7 @@ import { SignatureComponent } from './signature.component';
 /** Conditions, mentions et textes des documents : chaque université met les siens (EF-DIP-02). */
 @Component({
   selector: 'app-modeles-diplome',
-  imports: [DatePipe, FormsModule, FeatherModule, MaquetteComponent, SignatureComponent],
+  imports: [DatePipe, FORMULAIRE, FeatherModule, MaquetteComponent, SignatureComponent],
   templateUrl: './modeles-diplome.component.html',
   styleUrls: ['../universite.scss'],
 })

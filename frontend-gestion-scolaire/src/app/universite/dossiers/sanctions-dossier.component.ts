@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
@@ -13,7 +13,7 @@ import { DossiersService } from './dossiers.service';
 /** Sanctions disciplinaires : d'un étudiant, ou de toute l'université sans eleveId (EF-DOS-08). */
 @Component({
   selector: 'app-sanctions-dossier',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './sanctions-dossier.component.html',
   styleUrls: ['../universite.scss'],
 })

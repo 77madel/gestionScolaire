@@ -10,7 +10,9 @@
     <div class="card">
       <div class="card-body">
 
-        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        @if (erreur) {
+          <div class="alert alert-danger">{{ erreur }}</div>
+        }
 
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
           <div class="row">
@@ -19,47 +21,71 @@
               <select class="form-select" formControlName="classeId" (change)="changerClasse()"
                       [class.is-invalid]="form.get('classeId')?.invalid && form.get('classeId')?.touched">
                 <option value="" disabled>Sélectionner une classe</option>
-                <option *ngFor="let classe of classesDisponibles" [value]="classe.id">{{ classe.nom }}</option>
+                @for (classe of classesDisponibles; track classe) {
+                  <option [value]="classe.id">{{ classe.nom }}</option>
+                }
               </select>
-              <small class="text-muted" *ngIf="estEnseignant">Limité à vos classes affectées.</small>
+              @if (estEnseignant) {
+                <small class="text-muted">Limité à vos classes affectées.</small>
+              }
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Matière *</label>
               <select class="form-select" formControlName="matiereId" (change)="changerMatiere()" [disabled]="estEnseignant && !form.value.classeId"
                       [class.is-invalid]="form.get('matiereId')?.invalid && form.get('matiereId')?.touched">
                 <option value="" disabled>Sélectionner une matière</option>
-                <option *ngFor="let matiere of (estEnseignant ? matieresDisponibles : matieres)" [value]="matiere.id">{{ matiere.libelle }}</option>
+                @for (matiere of (estEnseignant ? matieresDisponibles : matieres); track matiere) {
+                  <option [value]="matiere.id">{{ matiere.libelle }}</option>
+                }
               </select>
-              <small class="text-muted" *ngIf="estEnseignant">Limité à vos matières affectées dans cette classe.</small>
+              @if (estEnseignant) {
+                <small class="text-muted">Limité à vos matières affectées dans cette classe.</small>
+              }
             </div>
           </div>
 
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label">Enseignant *</label>
-              <select class="form-select" formControlName="enseignantId" *ngIf="!estEnseignant"
-                      [class.is-invalid]="form.get('enseignantId')?.invalid && form.get('enseignantId')?.touched">
-                <option value="" disabled>Sélectionner un enseignant</option>
-                <option *ngFor="let enseignant of enseignants" [value]="enseignant.id">
-                  {{ enseignant.nom }} {{ enseignant.prenom }}
-                </option>
-              </select>
-              <input type="text" class="form-control" disabled *ngIf="estEnseignant"
-                     [value]="enseignantConnecte ? (enseignantConnecte.nom + ' ' + enseignantConnecte.prenom) : '...'">
+              @if (!estEnseignant) {
+                <select class="form-select" formControlName="enseignantId"
+                        [class.is-invalid]="form.get('enseignantId')?.invalid && form.get('enseignantId')?.touched">
+                  <option value="" disabled>Sélectionner un enseignant</option>
+                  @for (enseignant of enseignants; track enseignant) {
+                    <option [value]="enseignant.id">
+                      {{ enseignant.nom }} {{ enseignant.prenom }}
+                    </option>
+                  }
+                </select>
+              }
+              @if (estEnseignant) {
+                <input type="text" class="form-control" disabled
+                       [value]="enseignantConnecte ? (enseignantConnecte.nom + ' ' + enseignantConnecte.prenom) : '...'">
+              }
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Période *</label>
               <select class="form-select" formControlName="periodeId"
                       [class.is-invalid]="form.get('periodeId')?.invalid && form.get('periodeId')?.touched">
                 <option value="" disabled>Sélectionner une période</option>
-                <option *ngFor="let periode of periodes" [value]="periode.id">{{ periode.libelle }}</option>
+                @for (periode of periodes; track periode) {
+                  <option [value]="periode.id">{{ periode.libelle }}</option>
+                }
               </select>
-              <small class="text-danger d-block mt-1" *ngIf="erreurPeriodes">{{ erreurPeriodes }}</small>
-              <small class="text-warning d-block mt-1" *ngIf="periodesChargees && !erreurPeriodes && !periodes.length">
-                Aucune période n'est définie pour l'année scolaire active.
-                <a *ngIf="!estEnseignant" routerLink="/ecole/periodes">Créer les périodes</a>
-                <span *ngIf="estEnseignant">Demandez à la direction de les créer.</span>
-              </small>
+              @if (erreurPeriodes) {
+                <small class="text-danger d-block mt-1">{{ erreurPeriodes }}</small>
+              }
+              @if (periodesChargees && !erreurPeriodes && !periodes.length) {
+                <small class="text-warning d-block mt-1">
+                  Aucune période n'est définie pour l'année scolaire active.
+                  @if (!estEnseignant) {
+                    <a routerLink="/ecole/periodes">Créer les périodes</a>
+                  }
+                  @if (estEnseignant) {
+                    <span>Demandez à la direction de les créer.</span>
+                  }
+                </small>
+              }
             </div>
           </div>
 
@@ -77,17 +103,21 @@
               <input type="date" class="form-control" formControlName="date"
                      [min]="periodeSelectionnee?.dateDebut" [max]="periodeSelectionnee?.dateFin"
                      [class.is-invalid]="form.get('date')?.invalid && form.get('date')?.touched">
-              <p class="text-danger small mb-0 mt-1" *ngIf="form.errors?.['dateHorsPeriode'] && form.get('date')?.touched">
-                La date doit être comprise dans les dates de la période sélectionnée{{ periodeSelectionnee ? ' (' + (periodeSelectionnee.dateDebut | date: 'dd/MM/yyyy') + ' au ' + (periodeSelectionnee.dateFin | date: 'dd/MM/yyyy') + ')' : '' }}.
-              </p>
+              @if (form.errors?.['dateHorsPeriode'] && form.get('date')?.touched) {
+                <p class="text-danger small mb-0 mt-1">
+                  La date doit être comprise dans les dates de la période sélectionnée{{ periodeSelectionnee ? ' (' + (periodeSelectionnee.dateDebut | date: 'dd/MM/yyyy') + ' au ' + (periodeSelectionnee.dateFin | date: 'dd/MM/yyyy') + ')' : '' }}.
+                </p>
+              }
             </div>
             <div class="col-md-4 mb-3">
               <label class="form-label">Barème *</label>
               <input type="number" class="form-control" formControlName="bareme" min="1" [max]="baremeMax"
                      [class.is-invalid]="form.get('bareme')?.invalid && form.get('bareme')?.touched">
-              <div class="invalid-feedback d-block" *ngIf="form.get('bareme')?.errors?.['max']">
-                Dans ce cycle, une évaluation est notée sur {{ baremeMax }} au plus.
-              </div>
+              @if (form.get('bareme')?.errors?.['max']) {
+                <div class="invalid-feedback d-block">
+                  Dans ce cycle, une évaluation est notée sur {{ baremeMax }} au plus.
+                </div>
+              }
               <small class="text-muted">Pré-rempli selon le paramétrage niveau/matière (cf. NOT-02) si défini, modifiable au cas par cas.</small>
             </div>
           </div>
@@ -103,7 +133,9 @@
 
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              @if (enregistrement) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
               Enregistrer
             </button>
             <a routerLink="/ecole/evaluations" class="btn btn-outline-secondary">Annuler</a>

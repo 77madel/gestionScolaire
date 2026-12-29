@@ -1,6 +1,6 @@
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { FORMULAIRE } from './formulaire';
 import { AnneeDto, ETATS_ANNEE } from './scolarite.model';
 import { ScolariteService } from './scolarite.service';
 
@@ -10,7 +10,7 @@ let derniereAnneeId = '';
 /** Choix de l'année de travail : la dernière choisie, sinon l'année courante, sinon une année ouverte. */
 @Component({
   selector: 'app-choix-annee',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   template: `
     @if (annees.length) {
       <select class="form-select w-auto" [ngModel]="anneeId" (ngModelChange)="choisir($event)" aria-label="Année académique">

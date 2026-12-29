@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import { NgForm } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ETATS_VALIDITE, PieceDossierDto } from './dossiers.model';
 import { DossiersService } from './dossiers.service';
@@ -10,7 +11,7 @@ import { DossiersService } from './dossiers.service';
 /** Pièces d'un étudiant et leur date de validité (EF-DOS-07). */
 @Component({
   selector: 'app-pieces-dossier',
-  imports: [DatePipe, FormsModule, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, FeatherModule],
   templateUrl: './pieces-dossier.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -13,7 +13,7 @@
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
 
     @if (saisie; as s) {
-      <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="verifier()" (input)="apercu = null" (change)="apercu = null">
+      <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="verifier()" (input)="apercu = null" (change)="apercu = null" [manque]="!s.etudiants && !s.enseignants && 'Choisissez à qui envoyer l\'annonce : étudiants, enseignants ou les deux.'">
         <h6>Nouvelle annonce</h6>
         <div class="row">
           <div class="col-md-6 mb-3"><label class="form-label" for="cible">À qui *</label>
@@ -76,7 +76,7 @@
           </div>
           <button type="button" class="btn btn-primary me-2" [disabled]="envoi || a.etudiants + a.enseignants === 0" (click)="publier()">Publier l'annonce</button>
         } @else {
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi || !complete">Vérifier avant de publier</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Vérifier avant de publier</button>
         }
         <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
       </form>

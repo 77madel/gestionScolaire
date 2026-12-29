@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -9,7 +9,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-utilisateur-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, SiModuleDirective],
+  imports: [FormsModule, RouterLink, FeatherModule, SiModuleDirective],
   templateUrl: './utilisateur-list.component.html',
   styleUrls: ['./utilisateur-list.component.scss'],
 })

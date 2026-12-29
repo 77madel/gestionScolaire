@@ -7,46 +7,62 @@
 
   <div class="section-body">
 
-    <div class="row mb-3" *ngIf="estParent && enfants.length > 1">
-      <div class="col-md-5">
-        <label class="form-label">Enfant</label>
-        <select class="form-select champ-arrondi" [ngModel]="eleveId" (ngModelChange)="selectionnerEnfant($event)">
-          <option *ngFor="let enfant of enfants" [value]="enfant.eleveId">{{ enfant.eleveNomComplet }}</option>
-        </select>
+    @if (estParent && enfants.length > 1) {
+      <div class="row mb-3">
+        <div class="col-md-5">
+          <label class="form-label">Enfant</label>
+          <select class="form-select champ-arrondi" [ngModel]="eleveId" (ngModelChange)="selectionnerEnfant($event)">
+            @for (enfant of enfants; track enfant) {
+              <option [value]="enfant.eleveId">{{ enfant.eleveNomComplet }}</option>
+            }
+          </select>
+        </div>
       </div>
-    </div>
+    }
 
-    <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+    @if (erreur) {
+      <div class="alert alert-danger">{{ erreur }}</div>
+    }
 
-    <div class="text-center py-5" *ngIf="chargement"><span class="spinner-border"></span></div>
+    @if (chargement) {
+      <div class="text-center py-5"><span class="spinner-border"></span></div>
+    }
 
-    <div class="carte-arrondie" *ngIf="!chargement && eleve">
-      <div class="table-responsive" *ngIf="bulletins.length">
-        <table class="table table-bulletins-eleve align-middle mb-0">
-          <thead>
-            <tr><th>Statut</th><th>Moyenne générale</th><th>Rang</th><th class="text-end">Action</th></tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let bulletin of bulletins">
-              <td><span class="badge-statut badge-statut--vert">Publié</span></td>
-              <td>{{ bulletin.moyenneGenerale ?? '-' }}</td>
-              <td>{{ bulletin.rang ?? '-' }}</td>
-              <td class="text-end">
-                <button type="button" class="btn-pill btn-pill--contour" [disabled]="!bulletin.fichierPdf"
-                        (click)="telechargerBulletin(bulletin)">
-                  <i-feather name="download" class="icon-16"></i-feather> PDF
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    @if (!chargement && eleve) {
+      <div class="carte-arrondie">
+        @if (bulletins.length) {
+          <div class="table-responsive">
+            <table class="table table-bulletins-eleve align-middle mb-0">
+              <thead>
+                <tr><th>Statut</th><th>Moyenne générale</th><th>Rang</th><th class="text-end">Action</th></tr>
+              </thead>
+              <tbody>
+                @for (bulletin of bulletins; track bulletin) {
+                  <tr>
+                    <td><span class="badge-statut badge-statut--vert">Publié</span></td>
+                    <td>{{ bulletin.moyenneGenerale ?? '-' }}</td>
+                    <td>{{ bulletin.rang ?? '-' }}</td>
+                    <td class="text-end">
+                      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!bulletin.fichierPdf"
+                              (click)="telechargerBulletin(bulletin)">
+                        <i-feather name="download" class="icon-16"></i-feather> PDF
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (!bulletins.length) {
+          <div class="text-center text-muted py-5">
+            <i-feather name="file-text" class="icon-32 mb-2"></i-feather>
+            <p class="mb-0">Aucun bulletin publié pour le moment.</p>
+          </div>
+        }
       </div>
-
-      <div class="text-center text-muted py-5" *ngIf="!bulletins.length">
-        <i-feather name="file-text" class="icon-32 mb-2"></i-feather>
-        <p class="mb-0">Aucun bulletin publié pour le moment.</p>
-      </div>
-    </div>
+    }
 
   </div>
 </section>

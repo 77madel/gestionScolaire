@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize, forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ApercuDto, ModeleDto, ReglageMessageDto } from './messages.model';
 import { MessagesService } from './messages.service';
@@ -10,7 +10,7 @@ import { MessagesService } from './messages.service';
 /** Canaux et textes de chaque type de message, avec un aperçu, et limite de SMS (EF-POR-05, EF-POR-08). */
 @Component({
   selector: 'app-reglage-messages',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   templateUrl: './reglage-messages.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -9,10 +9,10 @@
   } @else if (!donnees.periode) {
     <div class="alert alert-warning">Les dates de cours de ce semestre manquent au calendrier de l'<a routerLink="/universite/annees">année</a>.</div>
   }
-  <form (ngSubmit)="soumettre()">
+  <form (ngSubmit)="soumettre()" [manque]="manque">
     <div class="row">
       <div class="col-md-6 mb-3"><label class="form-label" for="ec">Cours *</label>
-        <select id="ec" name="ec" class="form-select" [(ngModel)]="ecId" (ngModelChange)="changerEc()">
+        <select id="ec" name="ec" class="form-select" [(ngModel)]="ecId" (ngModelChange)="changerEc()" required>
           <option value="" disabled>Choisir</option>
           @for (e of donnees.ecs; track e.id) { <option [value]="e.id">{{ e.code }} {{ e.intitule }}</option> }
         </select></div>
@@ -29,7 +29,7 @@
           } @else { <span class="text-muted">Choisissez d'abord un cours.</span> }
         </div></div>
       <div class="col-md-6 mb-3"><label class="form-label" for="enseignant">Enseignant *</label>
-        <select id="enseignant" name="enseignant" class="form-select" [(ngModel)]="enseignantId" (ngModelChange)="modifie(); enseignantChoisi.emit(enseignantId)" [disabled]="!groupeIds.size">
+        <select id="enseignant" name="enseignant" class="form-select" [(ngModel)]="enseignantId" (ngModelChange)="modifie(); enseignantChoisi.emit(enseignantId)" [disabled]="!groupeIds.size" required>
           <option value="" disabled>Choisir</option>
           @if (enseignantsAffectes.length) {
             <optgroup label="Affectés à ce cours">@for (e of enseignantsAffectes; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }</optgroup>
@@ -37,25 +37,25 @@
           <optgroup label="Remplacement">@for (e of autresEnseignants; track e.id) { <option [value]="e.id">{{ e.nom }}</option> }</optgroup>
         </select></div>
       <div class="col-md-6 mb-3"><label class="form-label" for="salle">Salle *</label>
-        <select id="salle" name="salle" class="form-select" [(ngModel)]="salleId" (ngModelChange)="modifie()">
+        <select id="salle" name="salle" class="form-select" [(ngModel)]="salleId" (ngModelChange)="modifie()" required>
           <option value="" disabled>Choisir</option>
           @for (s of donnees.salles; track s.id) { <option [value]="s.id">{{ s.nom }} ({{ s.capacite }} places)</option> }
         </select></div>
       @if (estRemplacement) {
         <div class="col-12 mb-3"><label class="form-label" for="remplacement">Motif du remplacement *</label>
-          <input id="remplacement" name="remplacement" class="form-control" [(ngModel)]="remplacement" maxlength="500" placeholder="Ex. l'enseignant du cours est malade">
+          <input id="remplacement" name="remplacement" class="form-control" [(ngModel)]="remplacement" maxlength="500" placeholder="Ex. l'enseignant du cours est malade" required>
           <small class="text-muted">Cet enseignant n'est pas <a routerLink="/universite/affectations">affecté</a> à ce cours pour ce groupe.</small></div>
       }
       <div class="col-md-4 mb-3"><label class="form-label" for="date">Date *</label>
-        <input id="date" name="date" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="date" (ngModelChange)="modifie()"></div>
+        <input id="date" name="date" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="date" (ngModelChange)="modifie()" required></div>
       <div class="col-md-2 col-6 mb-3"><label class="form-label" for="debut">De *</label>
-        <input id="debut" name="debut" type="time" step="300" class="form-control" [(ngModel)]="debut" (ngModelChange)="modifie()"></div>
+        <input id="debut" name="debut" type="time" step="300" class="form-control" [(ngModel)]="debut" (ngModelChange)="modifie()" required></div>
       <div class="col-md-2 col-6 mb-3"><label class="form-label" for="fin">À *</label>
-        <input id="fin" name="fin" type="time" step="300" class="form-control" [(ngModel)]="fin" (ngModelChange)="modifie()"></div>
+        <input id="fin" name="fin" type="time" step="300" class="form-control" [(ngModel)]="fin" (ngModelChange)="modifie()" required></div>
       @if (!seance) {
         <div class="col-md-4 mb-3">
           <label class="d-flex align-items-center gap-2 form-label"><input type="checkbox" class="case-ligne" name="repeter" [checked]="repeter" (change)="repeter = !repeter; modifie()"> Chaque semaine jusqu'au</label>
-          <input name="jusquAu" type="date" class="form-control" aria-label="Dernière date" [disabled]="!repeter" [min]="date" [max]="bornes.max" [(ngModel)]="jusquAu" (ngModelChange)="modifie()"></div>
+          <input name="jusquAu" type="date" class="form-control" aria-label="Dernière date" [disabled]="!repeter" [min]="date" [max]="bornes.max" [(ngModel)]="jusquAu" (ngModelChange)="modifie()" [required]="repeter"></div>
       }
     </div>
 
@@ -73,7 +73,7 @@
     } @else if (aConfirmer) {
       <button type="button" class="btn btn-primary me-2" [disabled]="enregistrement" (click)="enregistrer([date], true)">Confirmer et enregistrer</button>
     } @else {
-      <button type="submit" class="btn btn-primary me-2" [disabled]="!valide || enregistrement">Enregistrer</button>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer</button>
     }
     <button type="button" class="btn btn-outline-secondary" (click)="annuler.emit()">Annuler</button>
   </form>

@@ -1,16 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { SecondeFeuilleDto, lireNote, virgule } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
 /** Feuille du second correcteur : la première note n'y apparaît jamais (EF-EVA-10). */
 @Component({
   selector: 'app-seconde-feuille',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">

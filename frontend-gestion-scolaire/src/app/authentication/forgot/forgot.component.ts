@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -9,7 +9,7 @@ import { AuthService } from '@core';
   selector: 'app-forgot',
   templateUrl: './forgot.component.html',
   styleUrls: ['./forgot.component.scss'],
-  imports: [CommonModule, RouterLink, ReactiveFormsModule, FeatherModule],
+  imports: [RouterLink, ReactiveFormsModule, FeatherModule],
 })
 export class ForgotComponent {
   form: UntypedFormGroup;

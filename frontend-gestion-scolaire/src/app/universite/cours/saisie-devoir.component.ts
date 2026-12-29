@@ -1,12 +1,12 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixCibleComponent } from './choix-cible.component';
 import { Champs, DevoirDto, FORMATS_ACCEPTES, GroupeCoursDto, cibleDe, depuisCible } from './cours.model';
 
 /** Champs d'un devoir ; c'est la page qui l'enregistre. */
 @Component({
   selector: 'app-saisie-devoir',
-  imports: [FormsModule, ChoixCibleComponent],
+  imports: [FORMULAIRE, ChoixCibleComponent],
   templateUrl: './saisie-devoir.component.html',
   styleUrls: ['../universite.scss'],
 })

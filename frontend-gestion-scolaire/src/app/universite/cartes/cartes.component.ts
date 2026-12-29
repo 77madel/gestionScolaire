@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Subject, catchError, debounceTime, filter, finalize, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EleveService } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { CarteEleveParametrageComponent } from '../../ecole/cartes-eleves/parametrage/carte-eleve-parametrage.component';
 import { aujourdHui } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
@@ -27,7 +27,7 @@ const MAXIMUM_PAR_FICHIER = 100;
 /** Cartes d'étudiant : une par inscription validée (EF-DOS-03, EF-DOS-04, PR-11). */
 @Component({
   selector: 'app-cartes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, CarteEleveParametrageComponent, PagesComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, CarteEleveParametrageComponent, PagesComponent],
   templateUrl: './cartes.component.html',
   styleUrls: ['../universite.scss'],
 })

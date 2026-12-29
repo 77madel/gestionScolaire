@@ -1,13 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { JOURS_SEMAINE, PropositionDemandeDto, PropositionDto } from './planning.model';
 import { PlanningService } from './planning.service';
 
 /** Demande une proposition d'emploi du temps pour le semestre, puis dit ce qui n'a pas trouvé de place (EF-EDT-06). */
 @Component({
   selector: 'app-proposition-planning',
-  imports: [FormsModule],
+  imports: [FORMULAIRE],
   templateUrl: './proposition-planning.component.html',
   styleUrls: ['../universite.scss'],
 })

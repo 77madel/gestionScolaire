@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable } from 'rxjs';
@@ -22,7 +22,7 @@ type TypeListe = 'formations' | 'atouts';
 @Component({
   selector: 'app-texte-liste-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FeatherModule],
+  imports: [ReactiveFormsModule, FeatherModule],
   templateUrl: './texte-liste-tab.component.html',
   styleUrls: ['../vitrine-admin.scss'],
 })

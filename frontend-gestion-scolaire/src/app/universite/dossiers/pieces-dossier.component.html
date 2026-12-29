@@ -1,6 +1,6 @@
 @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
 @if (modifiable) {
-  <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="deposer(f, champ)">
+  <form #f="ngForm" class="carte-arrondie mb-3" (ngSubmit)="deposer(f, champ)" [manque]="!fichier && 'Choisissez le fichier de la pièce.'">
     <h6>Ajouter une pièce</h6>
     <div class="row">
       <div class="col-md-4 mb-3"><label class="form-label" for="libelle">Pièce *</label><input id="libelle" name="libelle" class="form-control" [(ngModel)]="libelle" required maxlength="100" pattern=".*\S.*" placeholder="Exemple : carte d'identité">
@@ -8,7 +8,7 @@
       <div class="col-md-4 mb-3"><label class="form-label" for="jusquAu">Valable jusqu'au</label><input id="jusquAu" name="jusquAu" type="date" class="form-control" [(ngModel)]="jusquAu"><small class="text-muted">Laissez vide si elle n'expire pas.</small></div>
       <div class="col-md-4 mb-3"><label class="form-label" for="fichier">Fichier (PDF ou photo) *</label><input #champ id="fichier" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="fichier = champ.files?.[0] ?? null"></div>
     </div>
-    <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !fichier || envoi">Ajouter</button>
+    <button type="submit" class="btn btn-primary" [disabled]="envoi">Ajouter</button>
   </form>
 }
 <div class="carte-arrondie">

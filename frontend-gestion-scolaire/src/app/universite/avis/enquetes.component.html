@@ -26,7 +26,7 @@
           <div class="col-md-4 mb-2"><label class="form-label mb-0" for="debut">Premier jour *</label><input id="debut" name="debut" type="date" class="form-control" [(ngModel)]="s.debut" required [min]="aujourdHui"></div>
           <div class="col-md-4 mb-2"><label class="form-label mb-0" for="fin">Dernier jour *</label><input id="fin" name="fin" type="date" class="form-control" [(ngModel)]="s.fin" required [min]="s.debut" [max]="finMax(s.debut)"></div>
         </div>
-        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Créer</button>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Créer</button>
         <button type="button" class="btn btn-light" (click)="saisie = null">Annuler</button>
       </form>
     }

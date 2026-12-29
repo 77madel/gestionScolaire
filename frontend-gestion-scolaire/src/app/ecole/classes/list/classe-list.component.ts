@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AnneeScolaireService, ClasseService, ClasseDto, NiveauService, NiveauDto, FiliereService, FiliereDto, ExportService } from '@core';
@@ -8,7 +8,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-classe-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule],
   templateUrl: './classe-list.component.html',
   styleUrls: ['./classe-list.component.scss'],
 })

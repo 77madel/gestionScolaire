@@ -18,7 +18,7 @@
           <input id="debut" name="debut" type="date" class="form-control" [min]="min" [max]="max" [(ngModel)]="ferie.debut" required></div>
         <div class="col-md-3 mb-3"><label class="form-label" for="fin">Au (si plusieurs jours)</label>
           <input id="fin" name="fin" type="date" class="form-control" [min]="ferie.debut || min" [max]="max" [(ngModel)]="ferie.fin"></div>
-        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="f.invalid">Ajouter</button></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary">Ajouter</button></div>
       </form>
       <div class="table-responsive">
         <table class="table table-universite align-middle mb-0">
@@ -59,7 +59,7 @@
           <input id="de" name="de" type="time" class="form-control" [(ngModel)]="indisponibilite.heureDebut" [required]="!!indisponibilite.heureFin"></div>
         <div class="col-md-2 mb-3"><label class="form-label" for="a">À</label>
           <input id="a" name="a" type="time" class="form-control" [(ngModel)]="indisponibilite.heureFin" [required]="!!indisponibilite.heureDebut"></div>
-        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="g.invalid">Ajouter</button></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary">Ajouter</button></div>
       </form>
       <div class="table-responsive">
         <table class="table table-universite align-middle mb-0">

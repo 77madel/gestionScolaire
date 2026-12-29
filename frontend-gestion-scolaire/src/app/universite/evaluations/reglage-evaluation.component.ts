@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { ScolariteService } from '../scolarite.service';
 import { ChampsReglesComponent } from './champs-regles.component';
 import { ReglageEvaluationDto } from './evaluations.model';
@@ -11,7 +11,7 @@ import { EvaluationsService } from './evaluations.service';
 /** Règles de calcul de l'université : la direction les fixe, le personnel les lit. */
 @Component({
   selector: 'app-reglage-evaluation',
-  imports: [FormsModule, RouterLink, ChampsReglesComponent],
+  imports: [FORMULAIRE, RouterLink, ChampsReglesComponent],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
@@ -43,7 +43,7 @@ import { EvaluationsService } from './evaluations.service';
                     <small class="text-muted">Quand une épreuve est corrigée deux fois.</small></div>
                 </div>
               </fieldset>
-              @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+              @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button> }
             </form>
           </div>
         } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

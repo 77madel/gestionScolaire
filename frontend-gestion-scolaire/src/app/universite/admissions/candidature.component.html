@@ -68,7 +68,7 @@
             }
             <div class="mb-3"><label class="form-label" for="motif">Motif {{ d.decision === 'ADMISE' ? '(facultatif)' : '*' }}</label>
               <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" [required]="d.decision !== 'ADMISE'" maxlength="500"></div>
-            <button type="submit" class="btn btn-primary me-2" [disabled]="fd.invalid">Confirmer : {{ statuts[d.decision].libelle }}</button>
+            <button type="submit" class="btn btn-primary me-2">Confirmer : {{ statuts[d.decision].libelle }}</button>
             <button type="button" class="btn btn-outline-secondary" (click)="decision = null">Annuler</button>
           </form>
         }
@@ -118,7 +118,7 @@
             <app-champs-dossier [dossier]="dossier" [avecMatricule]="true"></app-champs-dossier>
           </fieldset>
           @if (modifiable) {
-            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || enregistrement">{{ candidature ? 'Enregistrer' : 'Enregistrer le brouillon' }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="enregistrement">{{ candidature ? 'Enregistrer' : 'Enregistrer le brouillon' }}</button>
             @if (candidature?.statut !== 'SOUMISE') {
               <span class="text-muted ms-2">Le nom et le prénom suffisent pour enregistrer et reprendre plus tard.</span>
             }

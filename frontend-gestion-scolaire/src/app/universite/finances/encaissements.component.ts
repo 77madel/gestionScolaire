@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Subscription } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { EncaissementsDto, LIBELLES_MODE } from './finances.model';
 import { FinancesService } from './finances.service';
@@ -11,7 +11,7 @@ import { FinancesService } from './finances.service';
 /** Totaux encaissés sur une période et écritures pour le logiciel de comptabilité (EF-FIN-12). */
 @Component({
   selector: 'app-encaissements',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">

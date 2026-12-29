@@ -4,7 +4,7 @@ import {
   RouterLink,
   RouterLinkActive,
 } from '@angular/router';
-import { DOCUMENT, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import {
   Component,
   Inject,
@@ -13,6 +13,7 @@ import {
   Renderer2,
   HostListener,
   OnDestroy,
+  DOCUMENT
 } from '@angular/core';
 import { RouteInfo } from './sidebar.metadata';
 import { TranslateModule } from '@ngx-translate/core';
@@ -325,7 +326,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       }
     });
   }
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   windowResizecall() {
     if (window.innerWidth < 1025) {
       this.renderer.removeClass(this.document.body, 'side-closed');

@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
 import { FormationDto } from '../universite.model';
@@ -14,7 +14,7 @@ import { CoursService } from './cours.service';
 /** Cours de l'étudiant ou de l'enseignant connecté ; pour le responsable, ceux d'un semestre et l'avancement de leur cahier de textes. */
 @Component({
   selector: 'app-liste-cours',
-  imports: [FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './liste-cours.component.html',
   styleUrls: ['../universite.scss'],
 })

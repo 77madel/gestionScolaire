@@ -1,0 +1,158 @@
+:host-context(body.dark) .onglet-segmente__bouton--actif { color: var(--ui-text); }
+
+small {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ui-text-muted);
+}
+
+i-feather { vertical-align: text-bottom; }
+
+/* ---------- Résumé ---------- */
+.resume {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  &__carte {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    &--principale {
+      background: #2c3a55;
+
+      &, small, .resume__titre { color: #fff; }
+      .resume__icone { background: rgba(255, 255, 255, 0.15); color: #fff; }
+    }
+  }
+
+  &__icone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand-soft-text);
+  }
+
+  &__titre { font-weight: 600; color: var(--ui-text-muted); }
+  &__valeur { font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
+}
+
+/* ---------- Filtres ---------- */
+.outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.nombre {
+  padding: 0 0.45rem;
+  border-radius: 50px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-soft-text);
+  font-size: 0.75rem;
+}
+
+.recherche {
+  width: 280px;
+
+  // Le thème remet sa propre marge aux champs : sans cela, le texte passe sous la loupe.
+  .champ-recherche.form-control { padding-left: 2.4rem; }
+}
+
+/* ---------- Fiches ---------- */
+.fiches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+  gap: 1rem;
+}
+
+.fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &--inactive .fiche__avatar { background: var(--ui-text-muted); }
+
+  &__entete { display: flex; align-items: center; gap: 0.85rem; }
+  &__nom { flex: 1; min-width: 0; }
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--ui-brand);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  &__etudiants { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  &__grand { margin-right: 0.25rem; font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
+
+  &__chiffres {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.5rem;
+    margin: 0;
+
+    > div:nth-child(-n + 2) { grid-column: span 3; }
+    > div { grid-column: span 2; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--ui-surface-sunken); }
+    dt { font-size: 0.76rem; font-weight: 500; color: var(--ui-text-muted); }
+    dd { margin: 0; font-size: 1.1rem; font-weight: 700; }
+  }
+
+  &__pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ui-border);
+  }
+}
+
+.vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+  padding: 2.5rem 1rem;
+  color: var(--ui-text-muted);
+}
+
+/* ---------- Attente ---------- */
+.attente {
+  height: 100px;
+  animation: attente 1.4s ease-in-out infinite;
+
+  &--fiche { height: 300px; }
+}
+
+@keyframes attente { 50% { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .attente { animation: none; }
+}
+
+@media (max-width: 575.98px) {
+  .resume { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .resume__carte { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+  .recherche { width: 100%; }
+  .fiche__chiffres > div { padding: 0.55rem 0.45rem; }
+  .fiche__chiffres dt { font-size: 0.7rem; }
+}

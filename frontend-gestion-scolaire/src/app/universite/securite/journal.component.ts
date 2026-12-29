@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, of, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { telecharger } from '../telechargement';
 import { FiltreJournal, JournalDto, lisible } from './securite.model';
@@ -11,7 +11,7 @@ import { SecuriteService } from './securite.service';
 /** Qui a fait quoi, quand et d'où. Le journal se lit et s'exporte, il ne se modifie pas. */
 @Component({
   selector: 'app-journal',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './journal.component.html',
   styleUrls: ['../universite.scss'],
 })

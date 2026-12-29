@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ArchivesDto } from './dossiers.model';
 import { DossiersService } from './dossiers.service';
@@ -13,7 +13,7 @@ const MAXIMUM = 500;
 /** Archivage des dossiers arrivés à l'échéance (EF-DOS-10, ENF-DCP-05, ENF-DCP-06). */
 @Component({
   selector: 'app-archives',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './archives.component.html',
   styleUrls: ['../universite.scss'],
 })

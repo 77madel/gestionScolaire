@@ -29,7 +29,7 @@
       }
       @if (scolarite.estDirection) {
         @if (p.reglage.mentions.length < 10) { <button type="button" class="btn-pill btn-pill--contour" (click)="p.reglage.mentions.push({ nom: '', seuil: null })">Ajouter une mention</button> }
-        <div class="mt-3"><button type="submit" class="btn btn-primary" [disabled]="r.invalid">Enregistrer les règles</button></div>
+        <div class="mt-3"><button type="submit" class="btn btn-primary">Enregistrer les règles</button></div>
       }
     </fieldset>
   </form>
@@ -44,7 +44,7 @@
     @if (modele; as m) {
       <p>@if (m.valideLe) { Validé le {{ m.valideLe | date: 'dd/MM/yyyy' }}@if (m.validePar) { par {{ m.validePar }}}. Les documents déjà édités gardent leur texte. }
         @else { DoniSo propose une mise en page. Ajoutez le signataire, adaptez le reste, puis validez. }</p>
-      <form #f="ngForm" (ngSubmit)="valider()">
+      <form #controle="formulaire" (ngSubmit)="valider()">
         <fieldset [disabled]="!scolarite.estDirection">
           @if (m.type !== 'SUPPLEMENT' && (m.maquette || scolarite.estDirection)) {
             <app-maquette-document [modele]="m" [(maquette)]="m.maquette" [signatures]="signatures" [mots]="motsMaquette" [modifiable]="scolarite.estDirection"></app-maquette-document>
@@ -75,8 +75,8 @@
             @if (scolarite.estDirection && (m.secondSignataire || m.secondeSignatureId)) { <app-signature class="col-12 mb-3" [titulaire]="m.secondSignataire ?? ''" [signature]="m.secondeSignatureId" (signatureChange)="signer(m, 2, $event)" (imageChange)="montrer(2, $event)"></app-signature> }
           </div>
           @if (scolarite.estDirection) {
-            <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid">Valider ce modèle</button>
-            <button type="button" class="btn btn-outline-secondary" [disabled]="f.invalid" (click)="apercu()">Voir un exemple</button>
+            <button type="submit" class="btn btn-primary me-2">Valider ce modèle</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="controle.verifier() && apercu()">Voir un exemple</button>
             @if (m.maquette) { <button type="button" class="btn btn-link" (click)="retirerMaquette(m)">Revenir à la mise en page de DoniSo</button> }
           }
         </fieldset>

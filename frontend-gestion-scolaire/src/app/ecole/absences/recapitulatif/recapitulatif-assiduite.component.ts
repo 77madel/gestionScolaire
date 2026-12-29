@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -32,7 +32,7 @@ function dernierJourMois(date: Date): string {
 @Component({
   selector: 'app-recapitulatif-assiduite',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './recapitulatif-assiduite.component.html',
 })
 export class RecapitulatifAssiduiteComponent implements OnInit {

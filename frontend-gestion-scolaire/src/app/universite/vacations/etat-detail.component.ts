@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { demanderTexte, executer } from '../confirmation';
 import { LIBELLES_MODE, MODES_SAISIE } from '../finances/finances.model';
@@ -15,7 +15,7 @@ import { VacationsService } from './vacations.service';
 /** Un état de vacation : ses séances, son montant et son paiement. */
 @Component({
   selector: 'app-etat-vacation-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink],
   templateUrl: './etat-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

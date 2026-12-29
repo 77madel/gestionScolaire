@@ -1,9 +1,9 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ChampsReglesComponent } from '../evaluations/champs-regles.component';
 import { ETATS_EC, ReglesEvaluationDto, ResultatUeDto } from '../evaluations/evaluations.model';
@@ -22,7 +22,7 @@ export function filtrer(etudiants: EtudiantJuryDto[], vue: Vue, recherche: strin
 /** Séance du jury : décisions proposées, points de jury, simulation et signature (EF-JUR-03 à 08). */
 @Component({
   selector: 'app-deliberation',
-  imports: [DecimalPipe, NgTemplateOutlet, FormsModule, RouterLink, ChampsReglesComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, FORMULAIRE, RouterLink, ChampsReglesComponent],
   templateUrl: './deliberation.component.html',
   styleUrls: ['../universite.scss', '../evaluations/evaluations.scss'],
 })

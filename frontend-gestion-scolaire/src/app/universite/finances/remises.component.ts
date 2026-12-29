@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -14,7 +14,7 @@ import { FinancesService } from './finances.service';
 /** Bourses, exonérations, remises et prises en charge à valider par une autre personne (EF-FIN-08). */
 @Component({
   selector: 'app-remises',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './remises.component.html',
   styleUrls: ['../universite.scss'],
 })

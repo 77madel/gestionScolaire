@@ -6,7 +6,6 @@ import com.gestionscolaire.model.JournalAudit;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
-import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.impl.StatistiquePlateformeServiceImpl;
@@ -19,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,8 +44,6 @@ class StatistiquePlateformeServiceImplTest {
     @Mock
     private EleveRepository eleveRepository;
 
-    @Mock
-    private PaiementScolariteRepository paiementScolariteRepository;
 
     @Mock
     private JournalAuditService journalAuditService;
@@ -72,8 +68,6 @@ class StatistiquePlateformeServiceImplTest {
                 new ComptageRoleDto(Role.ELEVE, 500L));
         when(utilisateurRepository.compterParRolePourPlateforme()).thenReturn(comptesParRole);
         when(eleveRepository.count()).thenReturn(1240L);
-        when(paiementScolariteRepository.count()).thenReturn(3000L);
-        when(paiementScolariteRepository.sommeMontantsPourPlateforme()).thenReturn(new BigDecimal("15000000"));
 
         JournalAudit connexionEchouee = new JournalAudit();
         Page<JournalAudit> pageConnexionsEchouees = new org.springframework.data.domain.PageImpl<>(
@@ -83,8 +77,9 @@ class StatistiquePlateformeServiceImplTest {
 
         JournalAudit derniereAction = new JournalAudit();
         derniereAction.setId(UUID.randomUUID());
-        derniereAction.setAction("CREATION_ELEVE");
-        derniereAction.setEntiteConcernee("Eleve");
+        derniereAction.setAction("ENREGISTREMENT_PAIEMENT");
+        derniereAction.setEntiteConcernee("PaiementScolarite");
+        derniereAction.setNouvelleValeur("50000 (REC-1)");
         Page<JournalAudit> pageDernieresActions = new org.springframework.data.domain.PageImpl<>(List.of(derniereAction));
         when(journalAuditService.findPourPlateforme(isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(PageRequest.of(0, 5))))
                 .thenReturn(pageDernieresActions);
@@ -95,10 +90,9 @@ class StatistiquePlateformeServiceImplTest {
         assertThat(resultat.nombreEtablissementsActifs()).isEqualTo(10L);
         assertThat(resultat.comptesParRole()).isEqualTo(comptesParRole);
         assertThat(resultat.nombreEleves()).isEqualTo(1240L);
-        assertThat(resultat.nombrePaiements()).isEqualTo(3000L);
-        assertThat(resultat.montantTotalPaiements()).isEqualByComparingTo("15000000");
         assertThat(resultat.connexionsEchoueesDernieres24h()).isEqualTo(3L);
         assertThat(resultat.dernieresActions()).hasSize(1);
-        assertThat(resultat.dernieresActions().get(0).action()).isEqualTo("CREATION_ELEVE");
+        assertThat(resultat.dernieresActions().get(0).action()).isEqualTo("ENREGISTREMENT_PAIEMENT");
+        assertThat(resultat.dernieresActions().get(0).nouvelleValeur()).isNull();
     }
 }

@@ -63,7 +63,7 @@
             <form #g="ngForm" id="form-exemplaire" class="d-flex flex-wrap align-items-end gap-2 mt-2" (ngSubmit)="ajouter()">
               <div><label class="form-label mb-0" for="code">Code de l'étiquette</label><input id="code" name="code" class="form-control" [(ngModel)]="code" maxlength="40" placeholder="Vide : DoniSo le donne"></div>
               @if (!code.trim()) { <div style="width: 7rem"><label class="form-label mb-0" for="nombre">Nombre *</label><input id="nombre" name="nombre" type="number" class="form-control" [(ngModel)]="nombre" required min="1" max="50" step="1"></div> }
-              <button type="submit" class="btn btn-primary" [disabled]="g.invalid || envoi">Ajouter</button>
+              <button type="submit" class="btn btn-primary" [disabled]="envoi">Ajouter</button>
             </form>
           }
         </div>

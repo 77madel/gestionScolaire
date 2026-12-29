@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { ReglageBibliothequeDto } from './bibliotheque.model';
@@ -11,7 +11,7 @@ import { BibliothequeService } from './bibliotheque.service';
 /** Chaque université fixe ses règles de prêt (EF-BIB-03). */
 @Component({
   selector: 'app-reglage-bibliotheque',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   templateUrl: './reglage-bibliotheque.component.html',
   styleUrls: ['../universite.scss'],
 })

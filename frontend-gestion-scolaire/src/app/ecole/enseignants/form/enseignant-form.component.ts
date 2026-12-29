@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EnseignantService } from '@core';
@@ -20,7 +20,7 @@ function dateEmbaucheNonFuture(control: AbstractControl): ValidationErrors | nul
 @Component({
   selector: 'app-enseignant-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './enseignant-form.component.html',
 })
 export class EnseignantFormComponent implements OnInit {

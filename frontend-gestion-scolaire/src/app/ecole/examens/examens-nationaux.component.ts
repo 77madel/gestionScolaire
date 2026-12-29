@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import {
   AnneeScolaireService,
@@ -18,7 +18,7 @@ import {
 @Component({
   selector: 'app-examens-nationaux',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink],
   templateUrl: './examens-nationaux.component.html',
 })
 export class ExamensNationauxComponent implements OnInit {

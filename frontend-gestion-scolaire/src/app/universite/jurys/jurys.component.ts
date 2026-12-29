@@ -1,11 +1,11 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -25,7 +25,7 @@ interface Formulaire {
 /** Jurys d'un semestre pour le personnel ; pour un enseignant, ceux où il siège (EF-JUR-01, 02, 09 et 10). */
 @Component({
   selector: 'app-jurys',
-  imports: [DatePipe, NgTemplateOutlet, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, RelevesComponent],
+  imports: [DatePipe, NgTemplateOutlet, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, RelevesComponent],
   templateUrl: './jurys.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
@@ -31,7 +31,7 @@ const JOURS_ORDONNES: JourSemaine[] = [
 @Component({
   selector: 'app-emploi-du-temps-enseignant',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule],
   templateUrl: './emploi-du-temps-enseignant.component.html',
   styleUrls: ['./emploi-du-temps-enseignant.component.scss'],
 })

@@ -21,6 +21,6 @@
       }
     </div>
     @if (saisie.genre !== 'NUMERIQUE') { <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="surPlace" [(ngModel)]="saisie.surPlace"> Se consulte sur place, ne s'emprunte pas</label> }
-    <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
+    <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
   </form>
 </div>

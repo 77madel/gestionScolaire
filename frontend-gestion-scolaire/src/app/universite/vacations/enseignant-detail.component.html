@@ -45,7 +45,7 @@
                 <input id="heuresMax" name="heuresMax" type="number" class="form-control" [(ngModel)]="d.heuresMax" min="1" max="2000" step="1" placeholder="Comme son statut"></div>
             </div>
             <p class="text-muted small">Laissez les heures vides pour suivre la règle de son statut.</p>
-            <button type="submit" class="btn btn-primary me-2" [disabled]="fd.invalid || envoi">Enregistrer</button>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
             <button type="button" class="btn btn-light" (click)="dossier = null">Annuler</button>
           </form>
         } @else {
@@ -109,7 +109,7 @@
                 <div class="col-md-3 mb-2"><label class="form-label mb-0" for="taux">Prix de l'heure (FCFA)</label>
                   <input id="taux" name="taux" type="number" class="form-control" [(ngModel)]="c.taux" min="1" max="1000000" step="1" placeholder="Celui du grade"></div>
               </div>
-              <button type="submit" class="btn btn-primary me-2" [disabled]="fc.invalid || envoi">Créer</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Créer</button>
               <button type="button" class="btn btn-light" (click)="contrat = null">Annuler</button>
             </form>
           }
@@ -137,7 +137,7 @@
                     <input id="dernierJour" name="dernierJour" type="date" class="form-control" [(ngModel)]="a.dernierJour" required [min]="c.debut" [max]="c.fin"></div>
                   <div class="flex-grow-1"><label class="form-label mb-0" for="motifArret">Motif *</label>
                     <input id="motifArret" name="motifArret" class="form-control" [(ngModel)]="a.motif" required maxlength="500"></div>
-                  <button type="submit" class="btn btn-primary" [disabled]="fa.invalid || envoi">Arrêter le contrat</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="envoi">Arrêter le contrat</button>
                   <button type="button" class="btn btn-light" (click)="arret = null">Annuler</button>
                 </form>
               }

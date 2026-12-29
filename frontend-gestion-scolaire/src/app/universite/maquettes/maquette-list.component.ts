@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, forkJoin, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { demanderTexte } from '../confirmation';
 import { FormationDto, MaquetteResumeDto, STATUTS_MAQUETTE } from '../universite.model';
 import { UniversiteService } from '../universite.service';
@@ -11,7 +11,7 @@ import { UniversiteService } from '../universite.service';
 /** Versions de maquettes, toutes formations ou une seule (?formation=...). */
 @Component({
   selector: 'app-maquette-list',
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './maquette-list.component.html',
   styleUrls: ['../universite.scss'],
 })

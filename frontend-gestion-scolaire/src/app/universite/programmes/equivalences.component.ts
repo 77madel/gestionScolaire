@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
@@ -12,7 +12,7 @@ import { ProgrammesService } from './programmes.service';
 /** UE reconnues à un étudiant : études faites ailleurs, ou UE gardées par un redoublant (EF-ADM-10, RG-EVA-05). */
 @Component({
   selector: 'app-equivalences',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, FeatherModule],
   templateUrl: './equivalences.component.html',
   styleUrls: ['../universite.scss'],
 })

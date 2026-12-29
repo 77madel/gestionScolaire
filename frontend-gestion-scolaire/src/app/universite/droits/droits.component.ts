@@ -1,9 +1,9 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { Role } from '../../core/models/api/enums';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
@@ -16,7 +16,7 @@ import { DroitsService } from './droits.service';
 /** Ce que la scolarité et les responsables pédagogiques peuvent voir et faire. */
 @Component({
   selector: 'app-droits',
-  imports: [DatePipe, FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [DatePipe, FORMULAIRE, NgTemplateOutlet, RouterLink],
   templateUrl: './droits.component.html',
   styleUrls: ['../universite.scss'],
 })

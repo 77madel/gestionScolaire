@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { executer } from '../confirmation';
@@ -15,7 +15,7 @@ import { AvisService } from './avis.service';
 /** Périodes où les étudiants donnent leur avis sur leurs cours (EF-ENS-09). */
 @Component({
   selector: 'app-enquetes',
-  imports: [DatePipe, FormsModule, RouterLink, ChoixAnneeComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, ChoixAnneeComponent],
   templateUrl: './enquetes.component.html',
   styleUrls: ['../universite.scss'],
 })

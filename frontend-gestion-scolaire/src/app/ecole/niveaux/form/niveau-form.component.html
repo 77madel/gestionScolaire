@@ -9,19 +9,27 @@
   <div class="section-body">
     <div class="card">
       <div class="card-body">
-        <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+        @if (erreur) {
+          <div class="alert alert-danger">{{ erreur }}</div>
+        }
         <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
-          <div class="row" *ngIf="!modeEdition && referentiel.length">
-            <div class="col-md-5 mb-3">
-              <label class="form-label" for="referentiel">Choisir dans le référentiel</label>
-              <select id="referentiel" class="form-select" #choix (change)="choisirReferentiel(choix.value)">
-                <option value="">Saisie libre</option>
-                <optgroup *ngFor="let groupe of referentiel" [label]="libellesCycle[groupe.cycle]">
-                  <option *ngFor="let n of groupe.niveaux" [value]="groupe.cycle + '|' + n.libelle">{{ n.libelle }}</option>
-                </optgroup>
-              </select>
+          @if (!modeEdition && referentiel.length) {
+            <div class="row">
+              <div class="col-md-5 mb-3">
+                <label class="form-label" for="referentiel">Choisir dans le référentiel</label>
+                <select id="referentiel" class="form-select" #choix (change)="choisirReferentiel(choix.value)">
+                  <option value="">Saisie libre</option>
+                  @for (groupe of referentiel; track groupe) {
+                    <optgroup [label]="libellesCycle[groupe.cycle]">
+                      @for (n of groupe.niveaux; track n) {
+                        <option [value]="groupe.cycle + '|' + n.libelle">{{ n.libelle }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+              </div>
             </div>
-          </div>
+          }
           <div class="row">
             <div class="col-md-5 mb-3">
               <label class="form-label">Libellé *</label>
@@ -32,26 +40,38 @@
               <label class="form-label">Ordre *</label>
               <input type="number" class="form-control" formControlName="ordre" min="1"
                      [class.is-invalid]="form.get('ordre')?.invalid && form.get('ordre')?.touched">
-              <div class="invalid-feedback d-block" *ngIf="form.get('ordre')?.invalid && form.get('ordre')?.touched">
-                <span *ngIf="form.get('ordre')?.errors?.['required']">L'ordre est obligatoire.</span>
-                <span *ngIf="form.get('ordre')?.errors?.['min']">L'ordre doit être un nombre positif (1 ou plus).</span>
-              </div>
+              @if (form.get('ordre')?.invalid && form.get('ordre')?.touched) {
+                <div class="invalid-feedback d-block">
+                  @if (form.get('ordre')?.errors?.['required']) {
+                    <span>L'ordre est obligatoire.</span>
+                  }
+                  @if (form.get('ordre')?.errors?.['min']) {
+                    <span>L'ordre doit être un nombre positif (1 ou plus).</span>
+                  }
+                </div>
+              }
             </div>
             <div class="col-md-5 mb-3">
               <label class="form-label">Cycle *</label>
               <select class="form-select" formControlName="cycle"
                       [class.is-invalid]="form.get('cycle')?.invalid && form.get('cycle')?.touched">
                 <option [ngValue]="null" disabled>Choisir un cycle</option>
-                <option *ngFor="let c of cyclesAutorises" [ngValue]="c">{{ libellesCycle[c] }}</option>
+                @for (c of cyclesAutorises; track c) {
+                  <option [ngValue]="c">{{ libellesCycle[c] }}</option>
+                }
               </select>
-              <div class="invalid-feedback d-block" *ngIf="form.get('cycle')?.invalid && form.get('cycle')?.touched">
-                Le cycle est obligatoire.
-              </div>
+              @if (form.get('cycle')?.invalid && form.get('cycle')?.touched) {
+                <div class="invalid-feedback d-block">
+                  Le cycle est obligatoire.
+                </div>
+              }
             </div>
           </div>
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="enregistrement"></span>
+              @if (enregistrement) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
               Enregistrer
             </button>
             <a routerLink="/ecole/niveaux" class="btn btn-outline-secondary">Annuler</a>

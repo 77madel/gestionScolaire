@@ -40,7 +40,7 @@
             <small class="text-muted">Mots remplacés pour chaque stage : {{ mots }}</small>
           </div>
         </fieldset>
-        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button> }
         @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
       </form>
     } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

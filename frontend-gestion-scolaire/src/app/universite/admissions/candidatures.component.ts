@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ImportClasseurComponent } from '../import-classeur.component';
 import { CandidatureResumeDto, CibleImport, STATUTS_CANDIDATURE, StatutCandidature } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
@@ -11,7 +11,7 @@ import { ScolariteService } from '../scolarite.service';
 /** Candidatures d'une campagne, classées selon les critères de la campagne (EF-ADM-06). */
 @Component({
   selector: 'app-candidatures',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ImportClasseurComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ImportClasseurComponent],
   templateUrl: './candidatures.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -1,10 +1,10 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Subject, catchError, debounceTime, filter, finalize, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { ImportClasseurComponent } from '../import-classeur.component';
 import {
@@ -26,7 +26,7 @@ import { PagesComponent } from '../pages.component';
 /** Inscriptions de l'année choisie, et réinscription d'un étudiant connu. */
 @Component({
   selector: 'app-inscriptions-universite',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, ImportClasseurComponent, PagesComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, ImportClasseurComponent, PagesComponent],
   templateUrl: './inscriptions.component.html',
   styleUrls: ['../universite.scss'],
 })

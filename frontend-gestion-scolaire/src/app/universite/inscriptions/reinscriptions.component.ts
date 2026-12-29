@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { Bornes, aujourdHui } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
@@ -33,7 +33,7 @@ export function etatReinscription(a: AttenduDto): EtatReinscription {
 /** La scolarité décide des passages et redoublements, puis remet à chacun son code (EF-INS-05). */
 @Component({
   selector: 'app-reinscriptions',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './reinscriptions.component.html',
   styleUrls: ['../universite.scss'],
 })

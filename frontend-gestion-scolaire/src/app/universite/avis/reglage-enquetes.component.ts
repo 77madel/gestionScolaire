@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { ReglageEnqueteDto, questions } from './avis.model';
@@ -11,7 +11,7 @@ import { AvisService } from './avis.service';
 /** Questionnaire posé aux étudiants : chaque université écrit le sien. */
 @Component({
   selector: 'app-reglage-enquetes',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
@@ -21,7 +21,7 @@ import { AvisService } from './avis.service';
       <div class="section-body">
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
         @if (reglage; as r) {
-          <form #f="ngForm" class="carte-arrondie" (ngSubmit)="enregistrer()">
+          <form #f="ngForm" class="carte-arrondie" (ngSubmit)="enregistrer()" [manque]="probleme">
             <fieldset [disabled]="!scolarite.estDirection">
               <label class="form-label mb-0" for="questions">Phrases à noter, une par ligne *</label>
               <textarea id="questions" name="questions" class="form-control" style="min-height: 220px" [(ngModel)]="texte" required></textarea>
@@ -32,7 +32,7 @@ import { AvisService } from './avis.service';
               <p class="text-muted">En dessous, un résultat pourrait laisser deviner qui a répondu quoi. 3 au minimum.</p>
               <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="commentaires" [(ngModel)]="r.commentaires"> L'étudiant peut ajouter un commentaire</label>
             </fieldset>
-            @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !!probleme || envoi">Enregistrer</button>
+            @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
               <p class="text-muted mt-2 mb-0">Les enquêtes déjà créées gardent leur questionnaire.</p> }
             @else { <p class="text-muted mb-0">Seule la direction change le questionnaire.</p> }
           </form>

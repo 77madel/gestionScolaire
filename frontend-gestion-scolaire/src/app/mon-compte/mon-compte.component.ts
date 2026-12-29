@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -18,7 +18,7 @@ function motDePasseRobusteValidator(control: AbstractControl): ValidationErrors 
 @Component({
   selector: 'app-mon-compte',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule, FeatherModule],
+  imports: [RouterLink, ReactiveFormsModule, FeatherModule],
   templateUrl: './mon-compte.component.html',
   styleUrls: ['./mon-compte.component.scss'],
 })

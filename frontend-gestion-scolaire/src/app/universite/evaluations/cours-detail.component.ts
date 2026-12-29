@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { CoursDetailDto, DatesDto, EpreuveDto, EpreuveSaisie, STATUTS_CONTROLE, SessionDto, TYPES_EPREUVE, TypeEpreuve, estControleContinu, virgule } from './evaluations.model';
@@ -13,7 +13,7 @@ import { NotesLocalesService } from './notes-locales.service';
 /** Épreuves d'un cours, puis transmission et verrouillage de ses notes (EF-EVA-01 et 08). */
 @Component({
   selector: 'app-cours-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './cours-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { Diffusion } from '../stages/stages.model';
 import { ACCES, EtatExemplaire, ExemplaireDto, GENRES_OUVRAGE, OuvrageDetailDto, ReservationDto, disponibilite, etatExemplaire, etatReservation, reservable } from './bibliotheque.model';
@@ -14,7 +14,7 @@ import { SaisieOuvrageComponent } from './saisie-ouvrage.component';
 /** Notice d'un ouvrage, ses exemplaires et les lecteurs qui l'attendent. */
 @Component({
   selector: 'app-ouvrage-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SaisieOuvrageComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, SaisieOuvrageComponent],
   templateUrl: './ouvrage-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

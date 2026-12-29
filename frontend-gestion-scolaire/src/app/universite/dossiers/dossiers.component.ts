@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { EtatDossier, PageDossiersDto, ReglageDossierDto, etiquetteDossier } from './dossiers.model';
 import { DossiersService } from './dossiers.service';
@@ -13,7 +13,7 @@ import { DossiersService } from './dossiers.service';
 /** Recherche d'un étudiant et, pour la direction, règles de tenue des dossiers (EF-DOS-01). */
 @Component({
   selector: 'app-dossiers',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './dossiers.component.html',
   styleUrls: ['../universite.scss'],
 })

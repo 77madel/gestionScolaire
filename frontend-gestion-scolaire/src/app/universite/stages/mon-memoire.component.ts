@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { DIFFUSIONS, Diffusion, FONCTIONS, GENRES, GenreMemoire, MonMemoireDto, STATUTS_MEMOIRE, ThemeSaisie, etatStage } from './stages.model';
 import { StagesService } from './stages.service';
@@ -10,7 +10,7 @@ import { StagesService } from './stages.service';
 /** Stage et mémoire de l'étudiant connecté. */
 @Component({
   selector: 'app-mon-memoire',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, FeatherModule],
   templateUrl: './mon-memoire.component.html',
   styleUrls: ['../universite.scss'],
 })

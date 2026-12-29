@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { InscriptionDto } from '../scolarite.model';
@@ -30,7 +30,7 @@ type Formulaire = 'versement' | 'remise' | 'echeancier' | '';
 /** Compte d'un étudiant : solde, échéancier, bourses et paiements (EF-FIN-02 à 08). */
 @Component({
   selector: 'app-compte-etudiant',
-  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FORMULAIRE, FeatherModule],
   templateUrl: './compte-etudiant.component.html',
   styleUrls: ['../universite.scss'],
 })

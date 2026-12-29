@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
@@ -13,7 +13,7 @@ import { VacationsService } from './vacations.service';
 /** Statut, charge et dossier de chaque enseignant pour une année (EF-ENS-01 à 03). */
 @Component({
   selector: 'app-enseignants-universite',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './enseignants.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -63,7 +63,7 @@
           <div class="col-12 mb-3"><label class="form-label" for="complementDonnees">Texte à ajouter</label>
             <textarea id="complementDonnees" name="complementDonnees" class="form-control" rows="3" [(ngModel)]="r.complementDonnees" maxlength="2000"></textarea></div>
         </div>
-        <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
+        <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
       </form>
     }
   </div>

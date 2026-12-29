@@ -1,0 +1,105 @@
+<div class="carte-arrondie h-100">
+  <div class="carte-arrondie__entete align-items-start">
+    <div>
+      <h6 class="mb-0">{{ t.titre }}</h6>
+      @if (t.note) { <p class="note mb-0">{{ t.note }}</p> }
+    </div>
+    @if (graphique && graphique !== 'CARTE' && t.lignes.length) {
+      <div class="onglet-segmente bascule" role="group" [attr.aria-label]="'Affichage : ' + t.titre">
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="!enTableau" [attr.aria-pressed]="!enTableau" (click)="enTableau = false" title="Graphique" aria-label="Graphique"><i-feather name="bar-chart-2" class="icon-16"></i-feather></button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="enTableau" [attr.aria-pressed]="enTableau" (click)="enTableau = true" title="Tableau" aria-label="Tableau"><i-feather name="list" class="icon-16"></i-feather></button>
+      </div>
+    }
+  </div>
+
+  @if (!t.lignes.length) {
+    <div class="vide"><i-feather name="inbox" class="icon-32"></i-feather><span>Rien à compter pour le moment.</span></div>
+  } @else if (graphique === 'CARTE') {
+    <div class="table-responsive">
+      <table class="chaleur">
+        <thead><tr>@for (c of t.colonnes; track $index) { <th scope="col">{{ c.titre }}</th> }</tr></thead>
+        <tbody>
+          @for (l of t.lignes; track $index) {
+            <tr>
+              @for (v of l.valeurs; track $index) {
+                @if ($first) { <th scope="row">{{ v }}</th> }
+                @else { <td [style.background-color]="v ? teinte(v).fond : null" [style.color]="v ? teinte(v).texte : null" [title]="t.colonnes[$index].titre + ', ' + l.valeurs[0]">{{ formater(v, t.colonnes[$index].format) }}</td> }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="legende mt-3">@for (p of paliers; track p.libelle) { <span><i class="repere" [class.repere--vide]="$first" [style.background-color]="$first ? null : p.fond"></i>{{ p.libelle }}</span> }</div>
+  } @else if (graphique && !enTableau) {
+    @switch (graphique) {
+      @case ('PARTS') {
+        <div class="parts" aria-hidden="true">@for (b of barres; track $index) { @if (b.longueur) { <span [class]="'serie-' + ($index + 1)" [style.flex-grow]="b.longueur"></span> } }</div>
+        @for (b of barres; track $index) {
+          <div class="part">
+            <i class="repere" [class]="'serie-' + ($index + 1)"></i>
+            <span class="part__libelle">{{ b.libelle }}</span>
+            <strong>{{ b.valeur }}</strong><span class="part__taux">{{ b.detail }}</span>
+            @if (b.precedent !== null) { <small>{{ b.precedent }} en {{ anneePrecedente }}</small> }
+          </div>
+        }
+      }
+      @case ('MOIS') {
+        <div class="table-responsive">
+          <div class="mois">
+            @for (b of barres; track $index) {
+              <div class="mois__colonne" [title]="b.libelle + ' : ' + b.valeur">
+                <span class="mois__valeur">{{ b.court }}</span>
+                <span class="mois__barre" [style.height.%]="b.longueur * 0.72"></span>
+                <span class="mois__libelle">{{ b.libelle }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+      @default {
+        @if (comparable) { <div class="legende mb-2"><span><i class="repere serie-1"></i>{{ annee }}</span><span><i class="repere precedente"></i>{{ anneePrecedente }}</span></div> }
+        <ul class="barres">
+          @for (b of visibles; track $index) {
+            <li>
+              <div class="barres__texte">
+                <span>@if (b.lien) { <a [routerLink]="b.lien">{{ b.libelle }}</a> } @else { {{ b.libelle }} }@if (b.detail) { <small>{{ b.detail }}</small> }</span>
+                <span class="text-nowrap"><strong>{{ b.valeur }}</strong>@if (b.precedent !== null) { <small>contre {{ b.precedent }}</small> }</span>
+              </div>
+              <div class="piste" [class.piste--taux]="enTaux"><span class="serie-1" [style.width.%]="b.longueur"></span></div>
+              @if (comparable && b.precedent !== null) { <div class="piste piste--avant"><span class="precedente" [style.width.%]="b.longueurPrecedente"></span></div> }
+            </li>
+          }
+        </ul>
+        @if (barres.length > LIMITE) {
+          <button type="button" class="btn-pill btn-pill--contour mt-3" (click)="tout = !tout">{{ tout ? 'Voir moins' : 'Voir les ' + (barres.length - LIMITE) + ' autres' }}</button>
+        }
+      }
+    }
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-universite align-middle mb-0">
+        <thead>
+          <tr>@for (c of t.colonnes; track $index) { <th [class.text-end]="c.format !== 'TEXTE'">{{ c.titre }}</th> }</tr>
+        </thead>
+        <tbody>
+          @for (l of t.lignes; track $index) {
+            <tr>
+              @for (v of l.valeurs; track $index) {
+                @let texte = formater(v, t.colonnes[$index].format);
+                @if (t.colonnes[$index].format === 'TEXTE') {
+                  <td>@if (l.lien && !$index) { <a [routerLink]="l.lien">{{ texte }}</a> } @else { {{ texte }} }</td>
+                } @else { <td class="text-end text-nowrap">{{ texte }}</td> }
+              }
+            </tr>
+          }
+        </tbody>
+        @if (t.total) {
+          <tfoot>
+            <tr>@for (v of t.total; track $index) { <th class="text-nowrap" [class.text-end]="t.colonnes[$index].format !== 'TEXTE'">{{ v === null && $index ? '' : formater(v, t.colonnes[$index].format) }}</th> }</tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+  }
+</div>

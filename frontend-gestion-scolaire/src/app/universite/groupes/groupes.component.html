@@ -36,7 +36,7 @@
             <div class="col-md-3 mb-3"><label class="form-label" for="capacite">Effectif maximal *</label>
               <input id="capacite" name="capacite" type="number" class="form-control" [(ngModel)]="g.capacite" required min="1" max="5000" step="1"></div>
           </div>
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
         </form>
       </div>

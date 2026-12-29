@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer } from '../confirmation';
 import { LIBELLES_TYPE_UNITE, TypeUnite, UniteDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
@@ -11,7 +11,7 @@ import { UniversiteService } from '../universite.service';
 /** Facultés, instituts et écoles, avec leurs départements. */
 @Component({
   selector: 'app-structure-universite',
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './structure.component.html',
   styleUrls: ['../universite.scss'],
 })

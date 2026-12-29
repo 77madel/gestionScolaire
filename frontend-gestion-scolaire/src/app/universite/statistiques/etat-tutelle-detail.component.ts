@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FeatherModule } from 'angular-feather';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
 import { StatistiqueDto } from './statistiques.model';
@@ -10,7 +11,7 @@ import { TableauStatistiqueComponent } from './tableau-statistique.component';
 /** Un état de la tutelle, calculé pour l'année choisie. */
 @Component({
   selector: 'app-etat-tutelle-detail',
-  imports: [RouterLink, ChoixAnneeComponent, TableauStatistiqueComponent],
+  imports: [RouterLink, FeatherModule, ChoixAnneeComponent, TableauStatistiqueComponent],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
@@ -22,8 +23,8 @@ import { TableauStatistiqueComponent } from './tableau-statistique.component';
           <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
           @if (etat && annee) {
             <div class="d-flex gap-2 ms-auto">
-              <button type="button" class="btn-pill btn-pill--contour" (click)="service.exporterEtat(id, annee.id, false)">PDF</button>
-              <button type="button" class="btn-pill btn-pill--contour" (click)="service.exporterEtat(id, annee.id, true)">Excel</button>
+              <button type="button" class="btn-export btn-export--pdf" (click)="service.exporterEtat(id, annee.id, false)"><i-feather name="download" class="icon-16"></i-feather> PDF</button>
+              <button type="button" class="btn-export btn-export--excel" (click)="service.exporterEtat(id, annee.id, true)"><i-feather name="download" class="icon-16"></i-feather> Excel</button>
             </div>
           }
         </div>

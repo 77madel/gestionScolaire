@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -38,7 +38,7 @@ interface LigneAppel {
 @Component({
   selector: 'app-appel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule],
   templateUrl: './appel.component.html',
   styleUrls: ['./appel.component.scss'],
 })

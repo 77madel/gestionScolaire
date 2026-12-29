@@ -3,9 +3,11 @@
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Décisions de fin d'année</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Décisions de fin d'année</li>
-    <li class="breadcrumb-item ms-auto" *ngIf="anneeLibelle">
-      <span class="badge-annee">Année {{ anneeLibelle }}</span>
-    </li>
+    @if (anneeLibelle) {
+      <li class="breadcrumb-item ms-auto">
+        <span class="badge-annee">Année {{ anneeLibelle }}</span>
+      </li>
+    }
   </ul>
 
   <div class="section-body">
@@ -16,7 +18,9 @@
         <div class="formulaire-icone"><i-feather name="sliders" class="icon-20"></i-feather></div>
         <h6 class="mb-0">Réglages de la proposition automatique</h6>
       </div>
-      <div class="alert alert-danger py-1 px-2 small" *ngIf="reglagesErreur">{{ reglagesErreur }}</div>
+      @if (reglagesErreur) {
+        <div class="alert alert-danger py-1 px-2 small">{{ reglagesErreur }}</div>
+      }
 
       <div class="row g-3 align-items-end">
         <div class="col-md-5">
@@ -24,7 +28,9 @@
           <div class="d-flex gap-2">
             <select class="form-select champ-arrondi" [(ngModel)]="periodeFinaleId">
               <option value="" disabled>Choisir une période</option>
-              <option *ngFor="let p of periodes" [value]="p.id">{{ p.libelle }}{{ p.periodeFinale ? ' (actuelle)' : '' }}</option>
+              @for (p of periodes; track p) {
+                <option [value]="p.id">{{ p.libelle }}{{ p.periodeFinale ? ' (actuelle)' : '' }}</option>
+              }
             </select>
             <button type="button" class="btn-pill btn-pill--contour" [disabled]="!periodeFinaleId || reglagesEnregistrement"
                     (click)="enregistrerPeriodeFinale()">Définir</button>
@@ -55,13 +61,19 @@
         <div class="col-md-8">
           <select class="form-select champ-arrondi" [(ngModel)]="classeCampagneId">
             <option value="" disabled>Sélectionner une classe</option>
-            <option *ngFor="let classe of classes" [value]="classe.id">{{ classe.nom }}</option>
+            @for (classe of classes; track classe) {
+              <option [value]="classe.id">{{ classe.nom }}</option>
+            }
           </select>
         </div>
         <div class="col-md-4">
           <button type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="!classeCampagneId || campagneEnCours" (click)="genererPourClasse()">
-            <span class="spinner-border spinner-border-sm" *ngIf="campagneEnCours"></span>
-            <i-feather name="zap" class="icon-16" *ngIf="!campagneEnCours"></i-feather> Générer les propositions
+            @if (campagneEnCours) {
+              <span class="spinner-border spinner-border-sm"></span>
+            }
+            @if (!campagneEnCours) {
+              <i-feather name="zap" class="icon-16"></i-feather>
+            } Générer les propositions
           </button>
         </div>
       </div>
@@ -69,7 +81,9 @@
 
     <div class="carte-arrondie">
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
       <!-- Proposer une décision pour un élève isolé -->
       <div class="mb-4">
@@ -83,13 +97,17 @@
           <i-feather name="filter" class="icon-16"></i-feather> Rechercher
         </button>
 
-        <div class="resultats-eleves mt-2" *ngIf="resultatsEleves.length">
-          <button type="button" class="resultat-eleve" *ngFor="let eleve of resultatsEleves" [disabled]="propositionEnCours" (click)="proposerPour(eleve)">
-            <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
-            <span class="flex-grow-1">{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
-            <span class="badge-statut badge-statut--bleu">Proposer (automatique)</span>
-          </button>
-        </div>
+        @if (resultatsEleves.length) {
+          <div class="resultats-eleves mt-2">
+            @for (eleve of resultatsEleves; track eleve) {
+              <button type="button" class="resultat-eleve" [disabled]="propositionEnCours" (click)="proposerPour(eleve)">
+                <span class="resultat-eleve__avatar">{{ initiales(eleve) }}</span>
+                <span class="flex-grow-1">{{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}</span>
+                <span class="badge-statut badge-statut--bleu">Proposer (automatique)</span>
+              </button>
+            }
+          </div>
+        }
         <p class="text-muted small mt-2 mb-0">
           Le type et le niveau sont calculés automatiquement à partir du bulletin de la période finale ;
           ajustez-les au moment de la validation si besoin.
@@ -98,53 +116,77 @@
 
       <h6 class="mt-4 mb-3">Décisions en attente de validation</h6>
 
-      <div class="text-center py-4" *ngIf="chargement"><span class="spinner-border spinner-border-sm"></span></div>
+      @if (chargement) {
+        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-generique align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Élève</th><th>Type</th><th>Niveau proposé</th><th>Date proposition</th>
-              <th style="width: 220px">Niveau à valider</th><th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let decision of decisions">
-              <td>
-                <div class="eleve-cellule">
-                  <div class="eleve-cellule__avatar">{{ initialesEleveId(decision.eleveId) }}</div>
-                  <span class="eleve-cellule__nom">{{ nomEleve(decision.eleveId) }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="badge-statut badge-statut--vert" *ngIf="decision.typeDecision === TypeDecision.PASSAGE">Passage</span>
-                <span class="badge-statut badge-statut--orange" *ngIf="decision.typeDecision === TypeDecision.REDOUBLEMENT">Redoublement</span>
-                <span class="badge-statut badge-statut--rouge" *ngIf="decision.typeDecision === TypeDecision.SORTIE">Sortie</span>
-              </td>
-              <td>{{ libelleNiveau(decision.niveauProposeId) }}</td>
-              <td>{{ decision.dateProposition | date: 'dd/MM/yyyy' }}</td>
-              <td>
-                <select class="form-select form-select-sm champ-arrondi" *ngIf="necessiteNiveau(decision)"
-                        [(ngModel)]="niveauChoisiParDecision[decision.id]">
-                  <option value="" disabled>Choisir un niveau</option>
-                  <option *ngFor="let niveau of niveaux" [value]="niveau.id">{{ niveau.libelle }}</option>
-                </select>
-                <span class="text-muted" *ngIf="!necessiteNiveau(decision)">Non applicable</span>
-              </td>
-              <td class="text-end">
-                <button type="button" class="btn-action btn-action--vert" [disabled]="validationEnCours === decision.id" (click)="valider(decision)">
-                  <span class="spinner-border spinner-border-sm" *ngIf="validationEnCours === decision.id"></span>
-                  <i-feather name="check" class="icon-14" *ngIf="validationEnCours !== decision.id"></i-feather>
-                  Valider
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="!decisions.length">
-              <td colspan="6" class="text-center text-muted py-4">Aucune décision en attente.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-generique align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Élève</th><th>Type</th><th>Niveau proposé</th><th>Date proposition</th>
+                <th style="width: 220px">Niveau à valider</th><th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (decision of decisions; track decision) {
+                <tr>
+                  <td>
+                    <div class="eleve-cellule">
+                      <div class="eleve-cellule__avatar">{{ initialesEleveId(decision.eleveId) }}</div>
+                      <span class="eleve-cellule__nom">{{ nomEleve(decision.eleveId) }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    @if (decision.typeDecision === TypeDecision.PASSAGE) {
+                      <span class="badge-statut badge-statut--vert">Passage</span>
+                    }
+                    @if (decision.typeDecision === TypeDecision.REDOUBLEMENT) {
+                      <span class="badge-statut badge-statut--orange">Redoublement</span>
+                    }
+                    @if (decision.typeDecision === TypeDecision.SORTIE) {
+                      <span class="badge-statut badge-statut--rouge">Sortie</span>
+                    }
+                  </td>
+                  <td>{{ libelleNiveau(decision.niveauProposeId) }}</td>
+                  <td>{{ decision.dateProposition | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    @if (necessiteNiveau(decision)) {
+                      <select class="form-select form-select-sm champ-arrondi"
+                              [(ngModel)]="niveauChoisiParDecision[decision.id]">
+                        <option value="" disabled>Choisir un niveau</option>
+                        @for (niveau of niveaux; track niveau) {
+                          <option [value]="niveau.id">{{ niveau.libelle }}</option>
+                        }
+                      </select>
+                    }
+                    @if (!necessiteNiveau(decision)) {
+                      <span class="text-muted">Non applicable</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="btn-action btn-action--vert" [disabled]="validationEnCours === decision.id" (click)="valider(decision)">
+                      @if (validationEnCours === decision.id) {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      }
+                      @if (validationEnCours !== decision.id) {
+                        <i-feather name="check" class="icon-14"></i-feather>
+                      }
+                      Valider
+                    </button>
+                  </td>
+                </tr>
+              }
+              @if (!decisions.length) {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">Aucune décision en attente.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
     </div>
   </div>

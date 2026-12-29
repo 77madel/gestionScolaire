@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { ACCES, MemoireACataloguerDto, OuvrageDetailDto } from './bibliotheque.model';
@@ -14,7 +14,7 @@ import { SaisieOuvrageComponent } from './saisie-ouvrage.component';
 /** Catalogue de la bibliothèque, et mémoires qui attendent leur cote. */
 @Component({
   selector: 'app-catalogue',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ListeOuvragesComponent, SaisieOuvrageComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ListeOuvragesComponent, SaisieOuvrageComponent],
   templateUrl: './catalogue.component.html',
   styleUrls: ['../universite.scss'],
 })

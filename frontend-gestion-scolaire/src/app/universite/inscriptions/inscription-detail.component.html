@@ -77,7 +77,7 @@
                 <input id="motif" name="motif" class="form-control" [(ngModel)]="d.motif" required maxlength="500"></div>
               <div><label class="form-label mb-0" for="echeance">À régler avant le *</label>
                 <input id="echeance" name="echeance" type="date" class="form-control" [min]="jour" [max]="i.anneeFin" [(ngModel)]="d.echeance" required></div>
-              <button type="submit" class="btn btn-primary" [disabled]="fo.invalid">Accorder</button>
+              <button type="submit" class="btn btn-primary">Accorder</button>
               <button type="button" class="btn btn-outline-secondary" (click)="derogation = null">Annuler</button>
             </form>
           }

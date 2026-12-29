@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
 import { FormationDto } from '../universite.model';
@@ -21,7 +21,7 @@ interface Repassage {
 /** Moyennes et crédits d'un semestre avant le jury, et liste de rattrapage (EF-EVA-12). */
 @Component({
   selector: 'app-moyennes',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './moyennes.component.html',
   styleUrls: ['../universite.scss', './evaluations.scss'],
 })

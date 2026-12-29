@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Subscription } from 'rxjs';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { groupesDe, heure } from '../planning/planning.model';
 import { AppelsLocauxService, maintenant } from './appels-locaux.service';
@@ -14,7 +14,7 @@ import { PresencesService } from './presences.service';
 /** Séances du jour et état de leur appel : celles de l'enseignant connecté, ou toutes pour le personnel. */
 @Component({
   selector: 'app-appels-universite',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './appels.component.html',
   styleUrls: ['../../ecole/appel/appel.component.scss'],
 })

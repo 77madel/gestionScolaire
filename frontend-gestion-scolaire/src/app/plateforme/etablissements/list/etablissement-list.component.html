@@ -21,67 +21,77 @@
         </div>
       </div>
 
-      <div class="alert alert-danger" *ngIf="erreur">{{ erreur }}</div>
+      @if (erreur) {
+        <div class="alert alert-danger">{{ erreur }}</div>
+      }
 
-      <div class="table-responsive" *ngIf="!chargement">
-        <table class="table table-striped align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Établissement</th>
-              <th>Profil</th>
-              <th>Statut</th>
-              <th>Date de création</th>
-              <th>Comptes</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let etablissement of etablissements">
-              <td>{{ etablissement.nom }}</td>
-              <td>{{ libellesProfil[etablissement.profil] }}</td>
-              <td>
-                <span class="badge" [ngClass]="etablissement.statutActif ? 'bg-success' : 'bg-danger'">
-                  {{ etablissement.statutActif ? 'Actif' : 'Désactivé' }}
-                </span>
-              </td>
-              <td>{{ etablissement.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ etablissement.nombreUtilisateurs }}</td>
-              <td class="text-end">
-                <a class="btn-icone" title="Modifier"
-                   [routerLink]="['/plateforme/etablissements', etablissement.id]"
-                   [queryParams]="{ profil: etablissement.profil }">
-                  <i-feather name="edit-2" class="icon-16"></i-feather>
-                </a>
-                <button
-                  type="button"
-                  class="btn-icone"
-                  [title]="etablissement.statutActif ? 'Désactiver' : 'Activer'"
-                  [disabled]="actionEnCoursId === etablissement.id"
-                  (click)="basculerStatut(etablissement)"
-                >
-                  <i-feather [name]="etablissement.statutActif ? 'slash' : 'check-circle'" class="icon-16"></i-feather>
-                </button>
-                <button
-                  type="button"
-                  class="btn-icone btn-icone--rouge"
-                  title="Supprimer"
-                  [disabled]="actionEnCoursId === etablissement.id"
-                  (click)="supprimer(etablissement)"
-                >
-                  <i-feather name="trash-2" class="icon-16"></i-feather>
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="!etablissements.length">
-              <td colspan="6" class="text-center text-muted py-4">Aucun établissement créé.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      @if (!chargement) {
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Établissement</th>
+                <th>Profil</th>
+                <th>Statut</th>
+                <th>Date de création</th>
+                <th>Comptes</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (etablissement of etablissements; track etablissement) {
+                <tr>
+                  <td>{{ etablissement.nom }}</td>
+                  <td>{{ libellesProfil[etablissement.profil] }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="etablissement.statutActif ? 'bg-success' : 'bg-danger'">
+                      {{ etablissement.statutActif ? 'Actif' : 'Désactivé' }}
+                    </span>
+                  </td>
+                  <td>{{ etablissement.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ etablissement.nombreUtilisateurs }}</td>
+                  <td class="text-end">
+                    <a class="btn-icone" title="Modifier"
+                       [routerLink]="['/plateforme/etablissements', etablissement.id]"
+                       [queryParams]="{ profil: etablissement.profil }">
+                      <i-feather name="edit-2" class="icon-16"></i-feather>
+                    </a>
+                    <button
+                      type="button"
+                      class="btn-icone"
+                      [title]="etablissement.statutActif ? 'Désactiver' : 'Activer'"
+                      [disabled]="actionEnCoursId === etablissement.id"
+                      (click)="basculerStatut(etablissement)"
+                    >
+                      <i-feather [name]="etablissement.statutActif ? 'slash' : 'check-circle'" class="icon-16"></i-feather>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-icone btn-icone--rouge"
+                      title="Supprimer"
+                      [disabled]="actionEnCoursId === etablissement.id"
+                      (click)="supprimer(etablissement)"
+                    >
+                      <i-feather name="trash-2" class="icon-16"></i-feather>
+                    </button>
+                  </td>
+                </tr>
+              }
+              @if (!etablissements.length) {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">Aucun établissement créé.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
-      <div class="text-center py-4" *ngIf="chargement">
-        <span class="spinner-border spinner-border-sm" role="status"></span>
-      </div>
+      @if (chargement) {
+        <div class="text-center py-4">
+          <span class="spinner-border spinner-border-sm" role="status"></span>
+        </div>
+      }
     </div>
   </div>
 </section>

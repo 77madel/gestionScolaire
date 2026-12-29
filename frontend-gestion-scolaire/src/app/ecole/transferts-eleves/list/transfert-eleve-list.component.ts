@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -19,7 +19,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-transfert-eleve-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule],
   templateUrl: './transfert-eleve-list.component.html',
   styleUrls: ['./transfert-eleve-list.component.scss'],
 })

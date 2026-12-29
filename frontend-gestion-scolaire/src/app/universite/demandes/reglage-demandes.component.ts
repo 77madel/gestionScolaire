@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { NATURES, NatureDemande, ReglageDemandeDto, SERVICES, ServiceDemande, TypeDemandeDto, erreurCircuit, servicesAjoutables } from './demandes.model';
@@ -12,7 +12,7 @@ import { DemandesService } from './demandes.service';
 /** Chaque université choisit les demandes qu'elle accepte, leurs délais et les services qui répondent. */
 @Component({
   selector: 'app-reglage-demandes',
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './reglage-demandes.component.html',
   styleUrls: ['../universite.scss'],
 })

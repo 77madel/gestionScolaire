@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { CahierDto, EspaceCoursDto, SeanceCoursDto, nomSeance } from './cours.model';
 import { CoursService } from './cours.service';
@@ -8,7 +8,7 @@ import { CoursService } from './cours.service';
 /** Contenu traité et travail demandé, pour une séance ou pour un jour sans séance (EF-CRS-04). */
 @Component({
   selector: 'app-saisie-cahier',
-  imports: [FormsModule],
+  imports: [FORMULAIRE],
   templateUrl: './saisie-cahier.component.html',
   styleUrls: ['../universite.scss'],
 })

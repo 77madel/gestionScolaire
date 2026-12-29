@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -43,7 +43,7 @@ function champVide(taille = 10): ChampMaquette {
 @Component({
   selector: 'app-bulletin-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule],
   templateUrl: './bulletin-list.component.html',
   styleUrls: ['./bulletin-list.component.scss'],
 })

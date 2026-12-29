@@ -77,7 +77,7 @@
             }
             @if (correction?.case === c) {
               @if (correction; as k) {
-                <form #fc="ngForm" class="row w-100 mt-2" (ngSubmit)="demander()">
+                <form #fc="ngForm" class="row w-100 mt-2" (ngSubmit)="demander()" [manque]="erreurCorrection">
                   <div class="col-md-3 mb-2"><label class="form-label" for="kEtat">Situation</label>
                     <select id="kEtat" name="kEtat" class="form-select" [(ngModel)]="k.etat">@for (e of etats; track e.valeur) { <option [value]="e.valeur">{{ e.libelle }}</option> }</select></div>
                   @if (k.etat === 'NOTE') {
@@ -87,7 +87,7 @@
                   }
                   <div class="col-md-7 mb-2"><label class="form-label" for="kMotif">Motif *</label>
                     <input id="kMotif" name="kMotif" class="form-control" maxlength="500" [(ngModel)]="k.motif" required placeholder="Ex. une page de la copie n'était pas corrigée"></div>
-                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="fc.invalid || !!erreurCorrection || !k.motif.trim()">Envoyer la demande</button>
+                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm me-2">Envoyer la demande</button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" (click)="correction = null">Annuler</button></div>
                 </form>
               }

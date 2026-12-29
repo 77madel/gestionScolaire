@@ -61,7 +61,7 @@ class UtilisateurControllerTest extends ControllerTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpsSansEmail))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("email")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Email : ")));
     }
 
     @Test

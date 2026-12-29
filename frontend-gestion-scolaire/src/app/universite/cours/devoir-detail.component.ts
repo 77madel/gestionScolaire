@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { Champs, DepotDto, DevoirDetailDto, EspaceCoursDto, poids } from './cours.model';
 import { CoursService } from './cours.service';
@@ -13,7 +13,7 @@ import { SaisieDevoirComponent } from './saisie-devoir.component';
 /** Travaux remis pour un devoir, réponse de l'enseignant et étudiants qui n'ont rien remis. */
 @Component({
   selector: 'app-devoir-detail',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SaisieDevoirComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, SaisieDevoirComponent],
   templateUrl: './devoir-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

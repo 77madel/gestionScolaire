@@ -2,50 +2,62 @@
   <ul class="breadcrumb breadcrumb-style">
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Statistiques</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
-    <li class="breadcrumb-item"><a routerLink="/universite/statistiques/etats">États de la tutelle</a></li>
+    <li class="breadcrumb-item">Statistiques de l'université</li>
   </ul>
 
   <div class="section-body">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <div class="outils">
       <app-choix-annee (annee)="changerAnnee($event)"></app-choix-annee>
-      @if (annee && domaine === 'SALLES') {
-        <label class="mb-0" for="du">Du</label>
-        <input id="du" type="date" class="form-control w-auto" [(ngModel)]="du" (ngModelChange)="charger()" [min]="annee.dateDebut" [max]="au">
-        <label class="mb-0" for="au">au</label>
-        <input id="au" type="date" class="form-control w-auto" [(ngModel)]="au" (ngModelChange)="charger()" [min]="du" [max]="annee.dateFin">
-        <a routerLink="/universite/statistiques/reglage">Heures d'ouverture</a>
-      }
+      <a class="btn-pill btn-pill--contour" routerLink="/universite/statistiques/etats"><i-feather name="file-text" class="icon-16"></i-feather> États de la tutelle</a>
       @if (statistique) {
-        <div class="d-flex gap-2 ms-auto">
-          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter(false)">PDF</button>
-          <button type="button" class="btn-pill btn-pill--contour" (click)="exporter(true)">Excel</button>
+        <div class="d-flex gap-2 ms-md-auto">
+          <button type="button" class="btn-export btn-export--pdf" (click)="exporter(false)"><i-feather name="download" class="icon-16"></i-feather> PDF</button>
+          <button type="button" class="btn-export btn-export--excel" (click)="exporter(true)"><i-feather name="download" class="icon-16"></i-feather> Excel</button>
         </div>
       }
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Domaine">
+    <div class="onglet-segmente domaines" role="group" aria-label="Domaine">
       @for (d of domaines; track d.code) {
-        <button type="button" class="btn-pill" [class.btn-pill--plein]="d.code === domaine" [class.btn-pill--contour]="d.code !== domaine" [attr.aria-pressed]="d.code === domaine" (click)="choisir(d.code)">{{ d.libelle }}</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="d.code === domaine" [attr.aria-pressed]="d.code === domaine" (click)="choisir(d.code)"><i-feather [name]="d.icone" class="icon-16"></i-feather> {{ d.libelle }}</button>
       }
     </div>
 
+    @if (annee && domaine === 'SALLES') {
+      <div class="outils">
+        <label class="mb-0" for="du">Du</label>
+        <input id="du" type="date" class="form-control champ-arrondi w-auto" [(ngModel)]="du" (ngModelChange)="charger()" [min]="annee.dateDebut" [max]="au">
+        <label class="mb-0" for="au">au</label>
+        <input id="au" type="date" class="form-control champ-arrondi w-auto" [(ngModel)]="au" (ngModelChange)="charger()" [min]="du" [max]="annee.dateFin">
+        <a class="btn-pill btn-pill--contour" routerLink="/universite/statistiques/reglage"><i-feather name="settings" class="icon-16"></i-feather> Heures d'ouverture</a>
+      </div>
+    }
+
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     @if (statistique; as s) {
-      <div class="row">
+      <div class="chiffres">
         @for (c of s.chiffres; track c.titre) {
-          <div class="col-md-6 col-xl mb-3">
-            <div class="carte-arrondie h-100">
-              <div class="text-muted">{{ c.titre }}</div>
-              <div class="h4 mb-1">{{ formater(c.valeur, c.format) }}</div>
-              @if (comparaison(c); as texte) { <div class="mb-1">{{ texte }}</div> }
-              <small class="text-muted">{{ c.definition }}</small>
-            </div>
+          <div class="carte-arrondie chiffre" [class.chiffre--principal]="$first">
+            <div class="chiffre__titre">{{ c.titre }}</div>
+            <div class="chiffre__valeur" [class.chiffre__valeur--montant]="c.format === 'MONTANT'">{{ formater(c.valeur, c.format === 'MONTANT' ? 'NOMBRE' : c.format) }}@if (c.format === 'MONTANT' && c.valeur !== null) { <span>FCFA</span> }</div>
+            @if (c.format === 'TAUX' && c.valeur !== null) { <div class="piste piste--taux" aria-hidden="true"><span class="serie-1" [style.width.%]="min(c.valeur, 100)"></span></div> }
+            @if (evolution(c); as ecart) {
+              <div>
+                <span class="evolution">@if (ecart === 'comme') { Stable } @else { <i-feather [name]="ecart.startsWith('+') ? 'arrow-up' : 'arrow-down'" class="icon-14"></i-feather> {{ ecart }} }</span>
+                <small class="d-block mt-1">{{ formater(c.precedent, c.format) }} en {{ s.anneePrecedente }}</small>
+              </div>
+            }
+            <small class="chiffre__definition">{{ c.definition }}</small>
           </div>
         }
       </div>
-      @for (t of s.tableaux; track t.titre) { <app-tableau-statistique class="d-block mb-3" [tableau]="t"></app-tableau-statistique> }
+      <div class="blocs">
+        @for (t of s.tableaux; track t.titre) { <app-tableau-statistique [tableau]="t" [annee]="s.annee" [anneePrecedente]="s.anneePrecedente"></app-tableau-statistique> }
+      </div>
     } @else if (annee && !erreur) {
-      <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+      <span class="visually-hidden" role="status">Chargement</span>
+      <div class="chiffres" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <div class="carte-arrondie attente"></div> }</div>
+      <div class="carte-arrondie attente attente--bloc" aria-hidden="true"></div>
     }
   </div>
 </section>

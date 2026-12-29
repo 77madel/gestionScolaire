@@ -1,16 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { BornesAnnee, bornesAnnee } from '../bornes-dates';
 import { AnneeDto, AnneeSaisieDto, ETATS_ANNEE } from '../scolarite.model';
 import { ScolariteService } from '../scolarite.service';
 
 @Component({
   selector: 'app-annees-universite',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './annees.component.html',
   styleUrls: ['../universite.scss'],
 })

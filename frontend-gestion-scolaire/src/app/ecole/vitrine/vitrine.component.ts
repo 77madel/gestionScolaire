@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EtablissementDto, EtablissementService } from '@core';
@@ -37,7 +37,6 @@ interface EntreeMenu {
   selector: 'app-vitrine',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     FeatherModule,
     VitrineConfigComponent,
@@ -46,8 +45,8 @@ interface EntreeMenu {
     MembreEquipeTabComponent,
     TemoignageTabComponent,
     PartenaireTabComponent,
-    TexteListeTabComponent,
-  ],
+    TexteListeTabComponent
+],
   templateUrl: './vitrine.component.html',
   styleUrls: ['./vitrine-admin.scss'],
 })

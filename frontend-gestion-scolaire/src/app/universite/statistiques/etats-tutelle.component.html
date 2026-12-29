@@ -27,7 +27,7 @@
           <div class="col-12 mb-3"><label class="form-label mb-0" for="entete">En-tête du document</label>
             <textarea id="entete" name="entete" class="form-control" style="min-height: 80px" [(ngModel)]="s.entete" maxlength="500" placeholder="Ministère, direction, référence du formulaire"></textarea></div>
         </div>
-        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
         <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
       </form>
     }

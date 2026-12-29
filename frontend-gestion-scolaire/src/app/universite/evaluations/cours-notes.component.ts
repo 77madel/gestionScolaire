@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { executer } from '../confirmation';
 import { SurveillancesComponent } from '../examens/surveillances.component';
@@ -20,7 +20,7 @@ import { NotesLocalesService } from './notes-locales.service';
 /** Cours de l'enseignant connecté ; pour le personnel, avancement de la saisie d'un semestre (EF-EVA-11). */
 @Component({
   selector: 'app-cours-notes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent, SecondesCorrectionsComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, SurveillancesComponent, SecondesCorrectionsComponent],
   templateUrl: './cours-notes.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -5,7 +5,6 @@ import com.gestionscolaire.dto.JournalAuditDto;
 import com.gestionscolaire.dto.StatistiquesPlateformeDto;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
-import com.gestionscolaire.repository.PaiementScolariteRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.StatistiquePlateformeService;
@@ -29,7 +28,6 @@ public class StatistiquePlateformeServiceImpl implements StatistiquePlateformeSe
     private final EtablissementRepository etablissementRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final EleveRepository eleveRepository;
-    private final PaiementScolariteRepository paiementScolariteRepository;
     private final JournalAuditService journalAuditService;
 
     @Override
@@ -42,15 +40,13 @@ public class StatistiquePlateformeServiceImpl implements StatistiquePlateformeSe
 
         List<JournalAuditDto> dernieresActions = journalAuditService.findPourPlateforme(
                 null, null, null, null, null, null, PageRequest.of(0, 5))
-                .map(JournalAuditDto::fromEntity).getContent();
+                .map(JournalAuditDto::pourPlateforme).getContent();
 
         return new StatistiquesPlateformeDto(
                 etablissementRepository.count(),
                 etablissementRepository.countByStatutActifTrue(),
                 comptesParRole,
                 eleveRepository.count(),
-                paiementScolariteRepository.count(),
-                paiementScolariteRepository.sommeMontantsPourPlateforme(),
                 connexionsEchoueesDernieres24h,
                 dernieresActions);
     }

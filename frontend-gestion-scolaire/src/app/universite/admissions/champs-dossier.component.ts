@@ -1,12 +1,13 @@
 import { Component, Input } from '@angular/core';
-import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
+import { ControlContainer, NgForm } from '@angular/forms';
+import { FORMULAIRE } from '../formulaire';
 import { bornesNaissance } from '../bornes-dates';
 import { CandidatureSaisieDto, LIBELLES_LIEN_GARANT, LienGarant } from '../scolarite.model';
 
 /** Champs d'un dossier de candidature, communs à l'agent et au candidat en ligne ; à placer dans un formulaire. */
 @Component({
   selector: 'app-champs-dossier',
-  imports: [FormsModule],
+  imports: [FORMULAIRE],
   templateUrl: './champs-dossier.component.html',
   viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
 })

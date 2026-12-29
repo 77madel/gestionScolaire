@@ -3,7 +3,7 @@
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     @if (cours && enquete) {
-      <form class="carte-arrondie" (ngSubmit)="envoyer()">
+      <form class="carte-arrondie" (ngSubmit)="envoyer()" [manque]="!complet && 'Réponds à toutes les questions.'">
         <h6>{{ cours.ecIntitule }}, {{ cours.enseignant }}</h6>
         <p class="text-muted">Ton nom n'est pas gardé avec tes réponses. Une fois envoyées, elles ne se modifient plus.</p>
         @for (q of enquete.questions; track $index; let i = $index) {
@@ -23,7 +23,7 @@
             <small class="text-muted">L'enseignant lira ce texte tel quel. N'écris rien qui permette de te reconnaître.</small>
           </div>
         }
-        <button type="submit" class="btn btn-primary me-2 mt-2" [disabled]="!complet || envoi">Envoyer</button>
+        <button type="submit" class="btn btn-primary me-2 mt-2" [disabled]="envoi">Envoyer</button>
         <button type="button" class="btn btn-light mt-2" (click)="cours = null">Annuler</button>
         @if (!complet) { <span class="text-muted ms-2">Réponds à toutes les questions.</span> }
       </form>

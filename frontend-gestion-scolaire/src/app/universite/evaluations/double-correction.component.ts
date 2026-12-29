@@ -1,16 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { CopieDoubleDto, DoubleCorrectionDto, decrireNote, lireNote, virgule } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
 /** Choix du second correcteur, écart entre les deux notes, puis note retenue (EF-EVA-10). */
 @Component({
   selector: 'app-double-correction',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './double-correction.component.html',
   styleUrls: ['../universite.scss'],
 })

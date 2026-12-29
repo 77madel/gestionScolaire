@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { PARTIES_SYLLABUS, SyllabusDto, SyllabusSaisie } from './programmes.model';
 import { ProgrammesService } from './programmes.service';
@@ -10,7 +10,7 @@ import { ProgrammesService } from './programmes.service';
 /** Programme détaillé d'un EC, à lire, à écrire et à imprimer (EF-MAQ-09). */
 @Component({
   selector: 'app-syllabus',
-  imports: [DatePipe, FormsModule, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, FeatherModule],
   templateUrl: './syllabus.component.html',
   styleUrls: ['../universite.scss'],
 })

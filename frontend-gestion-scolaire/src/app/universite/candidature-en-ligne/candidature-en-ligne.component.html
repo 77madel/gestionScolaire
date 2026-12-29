@@ -100,7 +100,7 @@
               <small class="text-muted">Pour recevoir votre code et la décision.</small></div>
           </div>
           <app-mention-donnees [universite]="universite"></app-mention-donnees>
-          <button type="submit" class="btn btn-primary me-2" [disabled]="fo.invalid || enCours">Ouvrir mon dossier</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="enCours">Ouvrir mon dossier</button>
           <button type="button" class="btn btn-outline-secondary" (click)="ouverture = null; erreur = ''">Retour</button>
         </form>
       </div>
@@ -123,7 +123,7 @@
             <input id="numero" name="numero" class="form-control" [(ngModel)]="acces.numero" required maxlength="20" autocomplete="off" placeholder="Ex. C-2026-00012"></div>
           <div class="col-md-5 mb-3"><label class="form-label" for="code">Code d'accès</label>
             <input id="code" name="code" class="form-control" [(ngModel)]="acces.code" required maxlength="20" autocomplete="off"></div>
-          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="fr.invalid || enCours">Ouvrir</button></div>
+          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="enCours">Ouvrir</button></div>
         </form>
         <p class="text-muted mb-0">Code perdu ? Demandez-en un nouveau au service de la scolarité.</p>
       </div>

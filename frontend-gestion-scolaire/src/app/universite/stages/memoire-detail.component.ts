@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import {
   ChoixMemoireDto, DIFFUSIONS, FONCTIONS, FonctionJury, GENRES, MemoireDetailDto, STATUTS_MEMOIRE, SoutenanceSaisie, erreurSoutenance, soutenanceASaisir,
@@ -13,7 +13,7 @@ import { StagesService } from './stages.service';
 /** Un mémoire, du thème à la bibliothèque. Chacun y voit les actions de son rôle à l'étape en cours. */
 @Component({
   selector: 'app-memoire-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './memoire-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

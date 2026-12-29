@@ -82,7 +82,7 @@
               }
             </div>
             <app-champs-regles [regles]="r.evaluation" [creditsFixes]="!modifiable"></app-champs-regles>
-            <button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || enregistrement">Enregistrer</button>
+            <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer</button>
             <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
           </form>
         }
@@ -147,7 +147,7 @@
                     </div></fieldset>
                 }
               }
-              <button type="submit" class="btn btn-primary me-2" [disabled]="fu.invalid || enregistrement">Enregistrer l'UE</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer l'UE</button>
               <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
             </form>
           }
@@ -214,7 +214,7 @@
                           <div class="row"><div class="col-md-4 mb-2"><label class="form-label" for="ecCc">Contrôle continu de cet EC (%)</label>
                             <input id="ecCc" name="ecCc" type="number" class="form-control" [(ngModel)]="saisieEc.ec.poidsControleContinu" min="0" max="100" step="1" [placeholder]="m.regles.evaluation.poidsControleContinu + ', comme la maquette'">
                             <small class="text-muted">À remplir seulement s'il est différent. 100 : pas d'examen, par exemple pour un TP ou un stage.</small></div></div>
-                          <button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="fe.invalid || enregistrement">Enregistrer l'EC</button>
+                          <button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="enregistrement">Enregistrer l'EC</button>
                           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fermer()">Annuler</button>
                         </form>
                       </td></tr>

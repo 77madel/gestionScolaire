@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { TypeGroupe } from '../scolarite.model';
@@ -14,7 +14,7 @@ import { VacationsService } from './vacations.service';
 /** Règles de service, pièces demandées et prix des heures : chaque université fixe les siens. */
 @Component({
   selector: 'app-reglage-vacations',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink],
   templateUrl: './reglage-vacations.component.html',
   styleUrls: ['../universite.scss'],
 })

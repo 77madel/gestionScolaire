@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
@@ -13,7 +13,7 @@ import { ResultatCoursComponent } from './resultat-cours.component';
 /** Suivi d'une enquête, puis ses résultats une fois terminée. */
 @Component({
   selector: 'app-enquete-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, ResultatCoursComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, ResultatCoursComponent],
   templateUrl: './enquete-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

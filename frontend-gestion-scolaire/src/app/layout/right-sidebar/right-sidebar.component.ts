@@ -1,4 +1,4 @@
-import { DOCUMENT, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import {
   Component,
   Inject,
@@ -8,6 +8,7 @@ import {
   Renderer2,
   HostListener,
   ChangeDetectionStrategy,
+  DOCUMENT
 } from '@angular/core';
 
 import { ConfigService } from '../../config/config.service';
@@ -92,7 +93,7 @@ export class RightSidebarComponent implements OnInit, AfterViewInit {
       this.isDarTheme = this.config.layout.variant === 'dark' ? true : false;
     }
   }
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   windowResizecall() {
     this.setMenuHeight();
   }

@@ -59,7 +59,7 @@
           </div>
           @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
           <app-mention-donnees [universite]="universite"></app-mention-donnees>
-          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || enCours">Confirmer ma réinscription</button>
+          <button type="submit" class="btn btn-primary" [disabled]="enCours">Confirmer ma réinscription</button>
         </form>
       </div>
     }
@@ -73,7 +73,7 @@
           <input id="matricule" name="matricule" class="form-control" [(ngModel)]="acces.matricule" required maxlength="20" autocomplete="off"></div>
         <div class="col-md-5 mb-3"><label class="form-label" for="code">Code d'accès</label>
           <input id="code" name="code" class="form-control" [(ngModel)]="acces.code" required maxlength="20" autocomplete="off"></div>
-        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="fo.invalid || enCours">Ouvrir</button></div>
+        <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="enCours">Ouvrir</button></div>
       </form>
     </div>
   }
