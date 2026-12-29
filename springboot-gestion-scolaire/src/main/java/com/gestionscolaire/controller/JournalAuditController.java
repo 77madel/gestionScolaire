@@ -40,7 +40,7 @@ public class JournalAuditController {
     /**
      * Vue transversale tous établissements, réservée au SUPER_ADMIN (cf. SecurityConfig) - permet
      * de voir l'activité de n'importe quel établissement, ou de tous à la fois si aucun filtre
-     * n'est fourni.
+     * n'est fourni. Les valeurs modifiées restent dans l'établissement.
      */
     @GetMapping("/plateforme")
     public Page<JournalAuditDto> findPourPlateforme(
@@ -52,7 +52,7 @@ public class JournalAuditController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime jusqua,
             @PageableDefault(size = 20) Pageable pageable) {
         return journalAuditService.findPourPlateforme(etablissementId, utilisateurId, action, entiteConcernee,
-                depuis, jusqua, pageable).map(this::toDto);
+                depuis, jusqua, pageable).map(JournalAuditDto::pourPlateforme);
     }
 
     private JournalAuditDto toDto(JournalAudit j) {

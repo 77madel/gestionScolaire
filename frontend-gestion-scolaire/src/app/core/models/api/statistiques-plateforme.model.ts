@@ -17,8 +17,6 @@ export interface StatistiquesPlateformeDto {
   nombreEtablissementsActifs: number;
   comptesParRole: ComptageRoleDto[];
   nombreEleves: number;
-  nombrePaiements: number;
-  montantTotalPaiements: number;
   connexionsEchoueesDernieres24h: number;
   dernieresActions: JournalAuditDto[];
 }

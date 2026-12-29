@@ -254,8 +254,7 @@ class SecurityRulesTest extends ControllerTestSupport {
     @Test
     void statistiquesPlateforme_superAdmin_200() throws Exception {
         when(statistiquePlateformeService.genererStatistiquesPlateforme()).thenReturn(
-                new com.gestionscolaire.dto.StatistiquesPlateformeDto(0, 0, List.of(), 0, 0,
-                        java.math.BigDecimal.ZERO, 0, List.of()));
+                new com.gestionscolaire.dto.StatistiquesPlateformeDto(0, 0, List.of(), 0, 0, List.of()));
         mockMvc.perform(get("/api/statistiques/plateforme")
                         .header("Authorization", bearer("super.test", Role.SUPER_ADMIN)))
                 .andExpect(status().isOk());

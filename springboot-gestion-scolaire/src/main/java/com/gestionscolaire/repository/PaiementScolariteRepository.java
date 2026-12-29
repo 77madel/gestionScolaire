@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,10 +46,6 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
     @Query(value = "SELECT EXISTS(SELECT 1 FROM paiement_scolarite WHERE numero_recu = :numeroRecu AND etablissement_id = :etablissementId)", nativeQuery = true)
     boolean existsByNumeroRecuAndEtablissementIdIncludingDeleted(
             @Param("numeroRecu") String numeroRecu, @Param("etablissementId") UUID etablissementId);
-
-    /** Total tous établissements confondus - cf. StatistiquePlateformeServiceImpl. */
-    @Query("SELECT COALESCE(SUM(p.montant), 0) FROM PaiementScolarite p")
-    BigDecimal sommeMontantsPourPlateforme();
 
     /** Chiffre d'affaires de l'année, ventilé par type de paiement - cf. StatistiqueFinanciereDto. */
     @Query("SELECT new com.gestionscolaire.dto.SommeParTypeDto(p.type, COALESCE(SUM(p.montant), 0)) "

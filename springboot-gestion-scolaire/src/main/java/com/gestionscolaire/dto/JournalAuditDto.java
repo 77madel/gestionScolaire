@@ -27,4 +27,11 @@ public record JournalAuditDto(
                 j.getAction(), j.getEntiteConcernee(), j.getIdEntite(), j.getAncienneValeur(),
                 j.getNouvelleValeur(), j.getDateAction(), j.getEtablissementId());
     }
+
+    /** Pour le SUPER_ADMIN : qui a fait quoi et quand, sans les valeurs, où l'on lirait des notes et des montants. */
+    public static JournalAuditDto pourPlateforme(JournalAudit j) {
+        JournalAuditDto d = fromEntity(j);
+        return new JournalAuditDto(d.id(), d.utilisateurId(), d.utilisateurNom(), d.utilisateurPrenom(), d.action(),
+                d.entiteConcernee(), d.idEntite(), null, null, d.dateAction(), d.etablissementId());
+    }
 }

@@ -10,7 +10,7 @@ export interface FicheUniversiteDto {
   id: string;
   nom: string;
   active: boolean;
-  /** Années ouvertes, dont viennent les étudiants et les versements ; null s'il n'y en a pas. */
+  /** Années ouvertes, dont viennent les étudiants et les inscriptions en attente ; null s'il n'y en a pas. */
   annees: string | null;
   etudiants: number;
   inscriptionsEnAttente: number;
@@ -19,7 +19,6 @@ export interface FicheUniversiteDto {
   formations: number;
   enseignants: number;
   comptes: number;
-  verse: number;
   derniereConnexion: string | null;
 }
 

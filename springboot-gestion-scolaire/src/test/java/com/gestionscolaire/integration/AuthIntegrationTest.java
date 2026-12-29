@@ -83,7 +83,7 @@ class AuthIntegrationTest extends BaseIntegrationTest {
         UUID autre = UUID.randomUUID();
         String hash = jdbc.queryForObject("SELECT mot_de_passe_hash FROM utilisateur WHERE login = 'super.admin'", String.class);
         jdbc.update("INSERT INTO etablissement (id, nom, profil) VALUES (?, 'Autre école', 'SECONDAIRE')", autre);
-        jdbc.update("INSERT INTO journal_audit (id, action, entite_concernee, id_entite, date_action, etablissement_id) VALUES (gen_random_uuid(), 'ESSAI', 'Eleve', gen_random_uuid(), now(), ?)", autre);
+        jdbc.update("INSERT INTO journal_audit (id, action, entite_concernee, id_entite, ancienne_valeur, nouvelle_valeur, date_action, etablissement_id) VALUES (gen_random_uuid(), 'ESSAI', 'Note', gen_random_uuid(), '8', '14', now(), ?)", autre);
         jdbc.update("UPDATE utilisateur SET mot_de_passe_hash = (SELECT mot_de_passe_hash FROM utilisateur WHERE login = 'admin') WHERE login = 'super.admin'");
         try {
             String reponse = mockMvc.perform(post("/api/auth/login").contentType("application/json")
@@ -91,7 +91,8 @@ class AuthIntegrationTest extends BaseIntegrationTest {
             String jeton = "Bearer " + objectMapper.readTree(reponse).get("token").asText();
             mockMvc.perform(get("/api/statistiques/plateforme").header("Authorization", jeton)).andExpect(status().isOk());
             mockMvc.perform(get("/api/journal-audit/plateforme?action=ESSAI").header("Authorization", jeton))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].etablissementId").value(autre.toString()));
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].etablissementId").value(autre.toString()))
+                    .andExpect(jsonPath("$.content[0].ancienneValeur").isEmpty()).andExpect(jsonPath("$.content[0].nouvelleValeur").isEmpty());
         } finally {
             jdbc.update("UPDATE utilisateur SET mot_de_passe_hash = ? WHERE login = 'super.admin'", hash);
             jdbc.update("DELETE FROM journal_audit WHERE etablissement_id = ?", autre);

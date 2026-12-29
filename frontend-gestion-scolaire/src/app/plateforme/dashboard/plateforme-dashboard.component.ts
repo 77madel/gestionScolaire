@@ -55,7 +55,6 @@ export class PlateformeDashboardComponent implements OnInit {
     { titre: 'Établissements actifs', valeur: null, icone: 'briefcase', couleur: '#2e7d32', fond: '#e6f4ea' },
     { titre: 'Comptes (toutes écoles)', valeur: null, icone: 'users', couleur: '#3f8cff', fond: '#e8f1ff' },
     { titre: 'Élèves (toutes écoles)', valeur: null, icone: 'user-check', couleur: '#b26a00', fond: '#fff4e5' },
-    { titre: 'Paiements enregistrés', valeur: null, icone: 'credit-card', couleur: '#1baf7a', fond: '#e4f8f1' },
     { titre: 'Connexions échouées (24h)', valeur: null, icone: 'alert-triangle', couleur: '#d32f2f', fond: '#fdecea' },
   ];
 
@@ -81,8 +80,7 @@ export class PlateformeDashboardComponent implements OnInit {
         this.cartes[0].valeur = `${stats.nombreEtablissementsActifs} / ${stats.nombreEtablissements}`;
         this.cartes[1].valeur = stats.comptesParRole.reduce((somme, c) => somme + c.total, 0);
         this.cartes[2].valeur = stats.nombreEleves;
-        this.cartes[3].valeur = `${stats.nombrePaiements} (${this.formaterMontant(stats.montantTotalPaiements)})`;
-        this.cartes[4].valeur = stats.connexionsEchoueesDernieres24h;
+        this.cartes[3].valeur = stats.connexionsEchoueesDernieres24h;
 
         this.comptesParRoleChartOptions = {
           ...this.comptesParRoleChartOptions,
@@ -104,9 +102,5 @@ export class PlateformeDashboardComponent implements OnInit {
       ? `${entree.utilisateurPrenom ?? ''} ${entree.utilisateurNom ?? ''}`.trim()
       : 'Système';
     return `${nomUtilisateur} — ${entree.action} (${entree.entiteConcernee})`;
-  }
-
-  private formaterMontant(montant: number): string {
-    return new Intl.NumberFormat('fr-FR').format(montant);
   }
 }

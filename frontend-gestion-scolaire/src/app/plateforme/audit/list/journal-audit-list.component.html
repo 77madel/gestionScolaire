@@ -63,7 +63,6 @@
                 <th>Utilisateur</th>
                 <th>Action</th>
                 <th>Entité</th>
-                <th>Détail</th>
               </tr>
             </thead>
             <tbody>
@@ -74,19 +73,11 @@
                   <td>{{ nomUtilisateur(entree) }}</td>
                   <td><span class="badge-statut badge-statut--bleu">{{ entree.action }}</span></td>
                   <td>{{ entree.entiteConcernee }}</td>
-                  <td>
-                    @if (entree.ancienneValeur) {
-                      <span>{{ entree.ancienneValeur }} →&nbsp;</span>
-                    }
-                    @if (entree.nouvelleValeur) {
-                      <span>{{ entree.nouvelleValeur }}</span>
-                    }
-                  </td>
                 </tr>
               }
               @if (!entrees.length) {
                 <tr>
-                  <td colspan="6" class="text-center text-muted py-4">Aucune entrée trouvée.</td>
+                  <td colspan="5" class="text-center text-muted py-4">Aucune entrée trouvée.</td>
                 </tr>
               }
             </tbody>
