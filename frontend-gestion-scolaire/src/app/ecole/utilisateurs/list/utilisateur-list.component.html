@@ -61,7 +61,7 @@
                     }
                   </td>
                   <td class="text-end text-nowrap">
-                    @if (enAttente(utilisateur)) { <button type="button" class="btn-action btn-action--vert me-2" (click)="renvoyer(utilisateur)">Renvoyer l'accès</button> }
+                    @if (enAttente(utilisateur)) { <button type="button" class="btn-action btn-action--vert me-2" (click)="renvoyer(utilisateur)" title="Renvoyer le lien ou le code de connexion">Renvoyer</button> }
                     <a [routerLink]="['/ecole/utilisateurs/editer', utilisateur.id]" class="btn-action btn-action--bleu me-2">
                       Modifier
                     </a>
