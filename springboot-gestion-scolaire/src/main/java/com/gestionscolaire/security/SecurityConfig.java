@@ -59,12 +59,12 @@ public class SecurityConfig {
     private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
     /** Adresses du personnel que les motifs des familles couvriraient aussi. */
-    private static final String[] LECTURES_DU_PERSONNEL = {"/api/absences/appel", "/api/eleves/doublons", "/api/bulletins/classement"};
+    private static final String[] LECTURES_DU_PERSONNEL = {"/api/eleves/doublons", "/api/bulletins/classement"};
     private static final String[] LECTURES_DES_FAMILLES = {
             "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/**",
             "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
             "/api/eleves/*", "/api/eleves/*/photo", "/api/bulletins/*", "/api/bulletins/*/pdf", "/api/bulletins/eleve/*", "/api/notes/eleve/*",
-            "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
+            "/api/jours-non-travailles", "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
             "/api/cartes-eleves/*", "/api/cartes-eleves/*/pdf", "/api/cartes-eleves/eleve/**"};
 
     @Bean
@@ -225,6 +225,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/documents-scolaires/**").hasRole(ADMIN)
 
                 // --- Absences : administration, secrétariat, enseignants (appel) ---
+                // L'enseignant signale une absence ; seule la surveillance la justifie.
+                .requestMatchers(HttpMethod.POST, "/api/absences/*/*").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers("/api/appels/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)
+                .requestMatchers("/api/suivi-absences/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)
                 .requestMatchers(HttpMethod.PUT, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.DELETE, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)

@@ -1,5 +1,6 @@
 package com.gestionscolaire.edt;
 
+import com.gestionscolaire.absences.JoursNonTravaillesService;
 import com.gestionscolaire.dto.EdtDtos.AbsenceEnseignantDto;
 import com.gestionscolaire.dto.EdtDtos.CandidatDto;
 import com.gestionscolaire.dto.EdtDtos.ChoixDto;
@@ -61,6 +62,7 @@ public class RemplacementService {
     private final AnneeScolaireRepository anneeRepository;
     private final SalleRepository salleRepository;
     private final DisponibiliteService disponibilites;
+    private final JoursNonTravaillesService calendrier;
     private final AnnonceEdt annonces;
     private final AuteurCourant auteur;
 
@@ -74,7 +76,7 @@ public class RemplacementService {
         List<Occupation> cours = new ArrayList<>();
         JourSemaine jour = HoraireService.jour(date);
         AnneeScolaire annee = annee(date);
-        if (jour == null || annee == null) {
+        if (jour == null || annee == null || calendrier.ferme(date).isPresent()) {
             return cours;
         }
         Map<UUID, Absence> partis = new LinkedHashMap<>();
@@ -112,7 +114,7 @@ public class RemplacementService {
         List<CoursTouchesDto> touches = new ArrayList<>();
         for (LocalDate jour = debut; !jour.isAfter(fin); jour = jour.plusDays(1)) {
             AnneeScolaire annee = annee(jour);
-            if (annee == null) {
+            if (annee == null || calendrier.ferme(jour).isPresent()) {
                 continue;
             }
             if (connue == null || !connue.getId().equals(annee.getId())) {

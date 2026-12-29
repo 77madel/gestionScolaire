@@ -1,19 +1,16 @@
 package com.gestionscolaire.service;
 
-import com.gestionscolaire.exception.RegleGestionException;
+import com.gestionscolaire.absences.CoursPrevus;
+import com.gestionscolaire.absences.MessagesAbsenceService;
+import com.gestionscolaire.absences.SeuilsAbsenceService;
 import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Tuteur;
-import com.gestionscolaire.model.Utilisateur;
-import com.gestionscolaire.model.enums.CanalNotification;
 import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.TypeAbsence;
-import com.gestionscolaire.model.enums.TypeNotification;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
-import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.service.impl.AbsenceServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,10 +24,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,10 +37,16 @@ class AbsenceServiceImplTest {
     private AbsenceRepository absenceRepository;
 
     @Mock
-    private TuteurRepository tuteurRepository;
+    private MessagesAbsenceService messages;
 
     @Mock
-    private NotificationService notificationService;
+    private SeuilsAbsenceService seuils;
+
+    @Mock
+    private AuteurCourant auteur;
+
+    @Mock
+    private CoursPrevus coursPrevus;
 
     @Mock
     private NotificationInterneService notificationInterneService;
@@ -95,7 +96,7 @@ class AbsenceServiceImplTest {
     }
 
     @Test
-    void enregistrer_devraitNotifierParEmailEtSmsLesTuteursAyantUnCompteLie() {
+    void enregistrer_prepareLeMessageAuxFamilles_auLieuDeLEnvoyerToutDeSuite() {
         Eleve eleve = Eleve.builder().nom("Dupont").prenom("Léa").build();
         Absence absence = new Absence();
         absence.setEleve(eleve);
@@ -103,46 +104,10 @@ class AbsenceServiceImplTest {
         absence.setType(TypeAbsence.ABSENCE);
         when(absenceRepository.save(any())).thenReturn(absence);
 
-        Utilisateur compteTuteur = new Utilisateur();
-        compteTuteur.setEmail("parent@example.com");
-        compteTuteur.setTelephone("0600000000");
-        Tuteur tuteurAvecCompte = Tuteur.builder().utilisateur(compteTuteur).build();
-        Tuteur tuteurSansCompte = Tuteur.builder().utilisateur(null).build();
-        when(tuteurRepository.findPourAlertes(any())).thenReturn(List.of(tuteurAvecCompte, tuteurSansCompte));
-
         absenceService.enregistrer(absence);
 
-        verify(notificationService).envoyer(eq(compteTuteur), eq(TypeNotification.ABSENCE), eq(CanalNotification.EMAIL), any());
-        verify(notificationService).envoyer(eq(compteTuteur), eq(TypeNotification.ABSENCE), eq(CanalNotification.SMS), any());
-    }
-
-    @Test
-    void enregistrer_neDevraitPasNotifier_siAucunTuteurNaDeCompteLie() {
-        Eleve eleve = Eleve.builder().nom("Martin").prenom("Noah").build();
-        Absence absence = new Absence();
-        absence.setEleve(eleve);
-        absence.setDate(LocalDate.of(2026, 3, 10));
-        absence.setType(TypeAbsence.RETARD);
-        when(absenceRepository.save(any())).thenReturn(absence);
-        when(tuteurRepository.findPourAlertes(any())).thenReturn(List.of(Tuteur.builder().utilisateur(null).build()));
-
-        absenceService.enregistrer(absence);
-
-        verify(notificationService, never()).envoyer(any(), any(), any(), any());
-    }
-
-    /**
-     * L'appel (ABS-01) passait par un chemin distinct de enregistrer()/corriger() et n'appelait
-     * jamais validerDateAbsence() : une date future y était donc acceptée sans contrôle.
-     */
-    @Test
-    void enregistrerAppel_devraitEchouer_siDateDansLeFutur() {
-        LocalDate dateFuture = LocalDate.now().plusYears(1);
-
-        assertThatThrownBy(() -> absenceService.enregistrerAppel(
-                UUID.randomUUID(), UUID.randomUUID(), dateFuture, UUID.randomUUID(), List.of()))
-                .isInstanceOf(RegleGestionException.class)
-                .hasMessageContaining("ne peut pas être dans le futur");
+        verify(messages).suivre(eleve, absence.getDate());
+        verify(seuils).verifier(List.of(eleve));
     }
 
     @Test

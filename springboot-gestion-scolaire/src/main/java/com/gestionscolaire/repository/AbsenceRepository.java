@@ -80,4 +80,24 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
     @EntityGraph(attributePaths = {"creneau"})
     @Query("SELECT a FROM Absence a WHERE a.etablissementId = :etablissementId AND a.creneau IS NOT NULL AND a.date >= :date")
     List<Absence> findSurCoursDepuis(@Param("etablissementId") UUID etablissementId, @Param("date") LocalDate date);
+
+    /** Absences et retards d'élèves, avec le cours. */
+    @EntityGraph(attributePaths = {"eleve", "creneau", "creneau.classe", "creneau.matiere", "appel", "appel.classe"})
+    @Query("SELECT a FROM Absence a WHERE a.etablissementId = :etablissementId AND a.eleve IS NOT NULL AND a.date BETWEEN :debut AND :fin")
+    List<Absence> findDesEleves(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    @EntityGraph(attributePaths = {"eleve", "creneau", "creneau.matiere"})
+    List<Absence> findByEtablissementIdAndEleveIsNotNullAndStatutJustificationOrderByDate(UUID etablissementId, StatutJustification statut);
+
+    List<Absence> findByEleveIdAndDate(UUID eleveId, LocalDate date);
+
+    List<Absence> findByAppelId(UUID appelId);
+
+    /** Élève, absences et retards non justifiés de la période. */
+    @Query("""
+            SELECT a.eleve.id, SUM(CASE WHEN a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE THEN 1 ELSE 0 END), SUM(CASE WHEN a.type = com.gestionscolaire.model.enums.TypeAbsence.RETARD THEN 1 ELSE 0 END)
+            FROM Absence a WHERE a.etablissementId = :etablissementId AND a.eleve IS NOT NULL AND a.date BETWEEN :debut AND :fin
+              AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE GROUP BY a.eleve.id
+            """)
+    List<Object[]> compterNonJustifiees(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
 }

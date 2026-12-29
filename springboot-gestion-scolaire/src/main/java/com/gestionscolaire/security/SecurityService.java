@@ -316,6 +316,11 @@ public class SecurityService {
         throw new AccessDeniedException("Vous n'êtes pas autorisé à accéder à cette ressource.");
     }
 
+    /** Vrai pour un enseignant à qui la direction n'a pas ouvert davantage. */
+    public boolean limiteASesCours() {
+        return enseignantConnecteSiRestriction() != null;
+    }
+
     /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
     private Enseignant enseignantConnecteSiRestriction() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -97,6 +97,7 @@ export enum StatutJustification {
 export enum TypeMotifAbsence {
   MALADIE = 'MALADIE',
   AUTORISATION = 'AUTORISATION',
+  FAMILIAL = 'FAMILIAL',
   SANS_MOTIF = 'SANS_MOTIF',
 }
 

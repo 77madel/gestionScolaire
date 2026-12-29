@@ -45,19 +45,3 @@ export interface LigneRecapitulatifAssiduiteDto {
   alerteAbsences: boolean;
   alerteRetards: boolean;
 }
-
-/** Une ligne d'appel : un élève marqué absent ou en retard - cf. ABS-01. */
-export interface AppelEntree {
-  eleveId: string;
-  type: TypeAbsence;
-  motif?: string;
-}
-
-/** Appel d'une classe pour un créneau/date : seuls les absents/retards sont transmis - cf. ABS-01. */
-export interface AppelPayload {
-  classeId: string;
-  creneauId: string;
-  date: string;
-  saisiParId: string;
-  absents: AppelEntree[];
-}

@@ -6,137 +6,98 @@
   </ul>
 
   <div class="section-body">
+    @for (a of enAttente; track a.saisiLe) {
+      @if (a.autre) {
+        <div class="carte-arrondie mb-3">
+          <h6>Deux appels différents : {{ a.cours.classe }}, {{ a.cours.matiere }} du {{ a.cours.date | date: 'dd/MM/yyyy' }}</h6>
+          <div class="row g-3">
+            <div class="col-md-6"><strong>Le vôtre</strong>, à {{ a.saisiLe | date: 'HH:mm' }}<div>{{ noms(a, a.marques) }}</div>
+              <button type="button" class="btn-pill btn-pill--plein mt-2" (click)="trancher(a, true)">Garder le mien</button></div>
+            <div class="col-md-6"><strong>Celui de {{ a.autre.faitPar ?? 'l’école' }}</strong>, à {{ a.autre.faitLe | date: 'HH:mm' }}<div>{{ noms(a, a.autre.marques) }}</div>
+              <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="trancher(a, false)">Garder celui-ci</button></div>
+          </div>
+        </div>
+      } @else if (a.refus) {
+        <div class="alert alert-warning">L'appel de {{ a.cours.classe }} du {{ a.cours.date | date: 'dd/MM/yyyy' }} n'a pas été accepté. {{ a.refus }}
+          <button type="button" class="btn-pill btn-pill--contour ms-2" (click)="trancher(a, false)">Retirer</button></div>
+      } @else {
+        <div class="alert alert-info">L'appel de {{ a.cours.classe }}, {{ a.cours.matiere }} du {{ a.cours.date | date: 'dd/MM/yyyy' }} est gardé sur cet appareil. Il partira dès que la connexion revient.</div>
+      }
+    }
+
     <div class="carte-arrondie">
-
-      @if (erreur) {
-        <div class="alert alert-danger">{{ erreur }}</div>
-      }
-      @if (chargementInitial) {
-        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
-      }
-
-      @if (!chargementInitial) {
-
-
-        <!-- Sélection de l'enseignant (admin/secrétariat/pédagogie uniquement) -->
-        @if (!estEnseignant) {
-          <div class="row mb-3">
-            <div class="col-md-5">
-              <label class="form-label">Enseignant</label>
-              <select class="form-select champ-arrondi" [(ngModel)]="enseignantId" (change)="changerEnseignant()">
-                <option value="" disabled>Sélectionner un enseignant</option>
-                @for (e of enseignants; track e) {
-                  <option [value]="e.id">{{ e.nom }} {{ e.prenom }}</option>
-                }
+      @if (!cours) {
+        <div class="d-flex flex-wrap gap-3 align-items-end mb-3">
+          @if (!enseignant) {
+            <div>
+              <label class="form-label" for="classe">Classe</label>
+              <select id="classe" class="form-select champ-arrondi" [(ngModel)]="classeId" (ngModelChange)="charger()">
+                <option value="" disabled>Choisir une classe</option>
+                @for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
               </select>
             </div>
-          </div>
-        }
-
-        <!-- Liste "mes cours du jour" -->
-        @if (!creneauSelectionne && (estEnseignant || enseignantId)) {
+          }
           <div>
-            <h6 class="mb-3">Mes cours du jour</h6>
-            @if (chargementCreneaux) {
-              <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
-            }
-
-            @if (!chargementCreneaux) {
-
-              @for (c of creneauxDuJour; track c) {
-                <div class="creneau-carte">
-                  <div class="creneau-carte__icone">
-                    <i-feather name="clock" class="icon-20"></i-feather>
-                  </div>
-                  <div class="creneau-carte__infos">
-                    <div class="creneau-carte__heure">{{ c.heureDebut.substring(0,5) }} - {{ c.heureFin.substring(0,5) }}</div>
-                    <div class="creneau-carte__detail">
-                      {{ libelleClasse(c.classeId) }} — {{ libelleMatiere(c.matiereId) }}
-                      <span class="text-muted">({{ libelleSalle(c.salleId) }})</span>
-                    </div>
-                  </div>
-                  <button type="button" class="btn-pill btn-pill--plein" (click)="ouvrirAppel(c)">
-                    <i-feather name="check-square" class="icon-16"></i-feather> Faire l'appel
-                  </button>
-                </div>
-              }
-              @if (!creneauxDuJour.length) {
-                <p class="text-muted small mb-0">Aucun cours prévu aujourd'hui.</p>
-              }
-          
-  }
+            <label class="form-label" for="jour">Jour</label>
+            <input id="jour" type="date" class="form-control champ-arrondi" [(ngModel)]="date" [max]="max" (ngModelChange)="charger()">
           </div>
-        }
+          @if (classeId) {
+            <button type="button" class="btn-pill btn-pill--contour" (click)="feuilles()"><i-feather name="printer" class="icon-16"></i-feather> Feuilles de la semaine</button>
+          }
+        </div>
 
-        @if (!estEnseignant && !enseignantId) {
-          <p class="text-muted">
-            Sélectionnez un enseignant pour voir ses cours du jour.
-          </p>
-        }
-
-        <!-- Prise d'appel pour le créneau sélectionné -->
-        @if (creneauSelectionne) {
-          <div>
-            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-              <h6 class="mb-0">
-                Appel — {{ libelleClasse(creneauSelectionne.classeId) }} — {{ libelleMatiere(creneauSelectionne.matiereId) }}
-                ({{ creneauSelectionne.heureDebut.substring(0,5) }} - {{ creneauSelectionne.heureFin.substring(0,5) }})
-              </h6>
-              <button type="button" class="btn-pill btn-pill--contour" (click)="fermerAppel()">
-                <i-feather name="arrow-left" class="icon-16"></i-feather> Retour
-              </button>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        @if (!enseignant && !classeId) { <p class="text-muted mb-0">Choisissez une classe pour voir ses cours du jour.</p> }
+        @else if (appels) {
+          @for (c of appels.cours; track $index) {
+            <div class="creneau-carte">
+              <div class="creneau-carte__icone"><i-feather name="clock" class="icon-20"></i-feather></div>
+              <div class="creneau-carte__infos">
+                <div class="creneau-carte__heure">{{ court(c.debut) }} - {{ court(c.fin) }}</div>
+                <div class="creneau-carte__detail">{{ c.classe }}, {{ c.matiere }} ({{ enseignant ? c.salle : c.enseignant }})</div>
+                @if (local(c); as l) { <span class="badge-statut badge-statut--orange">{{ l.autre ? 'À trancher' : 'Gardé ici' }} : {{ resume(l.marques) }}</span> }
+                @else if (c.appel) { <span class="badge-statut badge-statut--vert">Fait à {{ c.appel.faitLe | date: 'HH:mm' }} : {{ resume(c.appel.marques) }}</span> }
+              </div>
+              <button type="button" class="btn-pill" [class.btn-pill--plein]="!c.appel && !local(c)" [class.btn-pill--contour]="c.appel || local(c)" (click)="ouvrir(c)">
+                <i-feather name="check-square" class="icon-16"></i-feather> {{ c.appel || local(c) ? 'Corriger' : "Faire l'appel" }}</button>
             </div>
+          } @empty { <p class="text-muted mb-0">{{ appels.fermes.length ? 'Pas de cours ce jour : ' + appels.fermes[0].libelle + '.' : 'Aucun cours ce jour.' }}</p> }
+        } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }
+      } @else {
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <h6 class="mb-0">{{ cours.classe }}, {{ cours.matiere }}, {{ court(cours.debut) }} - {{ court(cours.fin) }}</h6>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="revenir()"><i-feather name="arrow-left" class="icon-16"></i-feather> Retour</button>
+        </div>
+        <p class="text-muted small">Tous les élèves sont présents au départ. Touchez seulement ceux qui sont absents ou en retard, puis enregistrez.</p>
 
-            @if (chargementRoster) {
-              <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
-            }
-
-            @if (!chargementRoster) {
-              <p class="text-muted small">
-                Chaque statut est enregistré immédiatement : le bouton cliqué reste actif pour l'élève concerné.
-              </p>
-            }
-
-            @if (!chargementRoster) {
-              <div>
-                @for (ligne of lignes; track ligne) {
-                  <div class="appel-ligne">
-                    <div class="appel-ligne__eleve">
-                      <div class="appel-ligne__avatar">{{ initiales(ligne) }}</div>
-                      <span class="appel-ligne__nom">{{ ligne.eleve ? (ligne.eleve.prenom + ' ' + ligne.eleve.nom) : '…' }}</span>
-                    </div>
-
-                    <div class="appel-ligne__statuts">
-                      <button type="button" class="btn-statut btn-statut--vert" [class.btn-statut--actif]="ligne.statut === 'PRESENT'"
-                              [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'PRESENT')">Présent</button>
-                      <button type="button" class="btn-statut btn-statut--rouge" [class.btn-statut--actif]="ligne.statut === 'ABSENT'"
-                              [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'ABSENT')">Absent</button>
-                      <button type="button" class="btn-statut btn-statut--orange" [class.btn-statut--actif]="ligne.statut === 'RETARD'"
-                              [disabled]="ligne.enregistrement" (click)="definirStatut(ligne, 'RETARD')">Retard</button>
-                    </div>
-
-                    @if (ligne.statut !== 'PRESENT') {
-                      <input type="text" class="form-control form-control-sm champ-arrondi appel-ligne__motif"
-                             [(ngModel)]="ligne.motif" placeholder="Motif (optionnel)" (blur)="modifierMotif(ligne)">
-                    }
-
-                    @if (ligne.enregistrement) {
-                      <span class="spinner-border spinner-border-sm text-muted"></span>
-                    }
-                  </div>
+        @for (l of lignes; track l.eleve.id) {
+          <div class="appel-ligne">
+            <div class="appel-ligne__eleve">
+              <div class="appel-ligne__avatar">{{ l.eleve.prenom[0] }}{{ l.eleve.nom[0] }}</div>
+              <span class="appel-ligne__nom">{{ l.eleve.nom }} {{ l.eleve.prenom }}</span>
+            </div>
+            <div class="appel-ligne__statuts" role="group" [attr.aria-label]="l.eleve.prenom + ' ' + l.eleve.nom">
+              <button type="button" class="btn-statut btn-statut--vert" [class.btn-statut--actif]="!l.type" [attr.aria-pressed]="!l.type" (click)="marquer(l, null)">Présent</button>
+              <button type="button" class="btn-statut btn-statut--rouge" [class.btn-statut--actif]="l.type === TypeAbsence.ABSENCE" [attr.aria-pressed]="l.type === TypeAbsence.ABSENCE" (click)="marquer(l, TypeAbsence.ABSENCE)">Absent</button>
+              <button type="button" class="btn-statut btn-statut--orange" [class.btn-statut--actif]="l.type === TypeAbsence.RETARD" [attr.aria-pressed]="l.type === TypeAbsence.RETARD" (click)="marquer(l, TypeAbsence.RETARD)">Retard</button>
+            </div>
+            @if (l.type) {
+              <div class="d-flex gap-2 w-100">
+                @if (l.type === TypeAbsence.RETARD) {
+                  <input type="number" min="1" max="240" step="1" class="form-control form-control-sm champ-arrondi appel-ligne__minutes" [(ngModel)]="l.minutes" (ngModelChange)="modifie = true" placeholder="Minutes" aria-label="Minutes de retard">
                 }
+                <input type="text" maxlength="255" class="form-control form-control-sm champ-arrondi" [(ngModel)]="l.motif" (ngModelChange)="modifie = true" placeholder="Remarque (facultatif)" aria-label="Remarque">
               </div>
             }
-
-            <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="fermerAppel()">
-              <i-feather name="arrow-left" class="icon-16"></i-feather> Retour à mes cours
-            </button>
           </div>
-        }
+        } @empty { <p class="text-muted">Aucun élève inscrit dans cette classe.</p> }
 
-      
-}
-
+        <div class="appel-bas" [class.appel-bas--coupe]="reseau.coupe()">
+          <strong>{{ resume(marques) }} sur {{ lignes.length }}</strong>
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe || !lignes.length" (click)="enregistrer()">
+            @if (occupe) { <span class="spinner-border spinner-border-sm"></span> } Enregistrer l'appel</button>
+        </div>
+      }
     </div>
   </div>
 </section>

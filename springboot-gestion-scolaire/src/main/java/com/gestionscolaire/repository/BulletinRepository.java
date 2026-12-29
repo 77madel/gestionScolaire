@@ -83,4 +83,10 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
     @Query("SELECT b FROM Bulletin b JOIN FETCH b.periode p JOIN FETCH b.classe WHERE b.eleve.id = :eleveId AND p.anneeScolaire.id = :anneeId AND b.statut = com.gestionscolaire.model.enums.StatutBulletin.PUBLIE "
             + "AND b.version = (SELECT MAX(b2.version) FROM Bulletin b2 WHERE b2.eleve.id = b.eleve.id AND b2.periode.id = p.id AND b2.statut = com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) ORDER BY p.dateDebut")
     List<Bulletin> publiesDeLAnnee(@Param("eleveId") UUID eleveId, @Param("anneeId") UUID anneeId);
+
+    /** (élève, points perdus entre ses deux derniers bulletins publiés de l'année) */
+    @Query(value = "SELECT eleve_id, avant - moyenne_generale FROM (SELECT b.eleve_id, b.moyenne_generale, LAG(b.moyenne_generale) OVER w AS avant, ROW_NUMBER() OVER (PARTITION BY b.eleve_id ORDER BY p.date_debut DESC) AS rang "
+            + "FROM bulletin b JOIN periode p ON p.id = b.periode_id WHERE p.annee_scolaire_id = :anneeId AND b.statut = 'PUBLIE' AND b.moyenne_generale IS NOT NULL AND b.supprime = false "
+            + "WINDOW w AS (PARTITION BY b.eleve_id ORDER BY p.date_debut)) x WHERE rang = 1 AND avant - moyenne_generale >= :baisse", nativeQuery = true)
+    List<Object[]> baisses(@Param("anneeId") UUID anneeId, @Param("baisse") java.math.BigDecimal baisse);
 }

@@ -64,16 +64,6 @@ public interface AbsenceService {
 
     void deleteById(UUID id);
 
-    /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
-    List<Absence> findAppelExistant(UUID creneauId, LocalDate date);
-
-    /**
-     * Enregistre l'appel d'une classe pour un créneau/date : synchronise les lignes absence/retard
-     * avec la liste transmise (crée les nouvelles, met à jour celles qui changent de type, supprime
-     * celles qui ne sont plus cochées) - cf. ABS-01. Chaque nouvelle ligne déclenche la notification
-     * automatique des tuteurs ayant un compte lié - cf. ABS-06.
-     */
-    List<Absence> enregistrerAppel(UUID classeId, UUID creneauId, LocalDate date, UUID saisiParId, List<AppelEntree> entrees);
 
     /**
      * Génère la ligne récapitulative d'assiduité (absences/retards justifiés et non justifiés,

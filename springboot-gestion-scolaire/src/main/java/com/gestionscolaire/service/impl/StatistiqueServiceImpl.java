@@ -11,8 +11,6 @@ import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.pdf.TableauBordPdfGenerator;
 import com.gestionscolaire.model.enums.StatutDecision;
-import com.gestionscolaire.model.enums.StatutDossier;
-import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.ClasseRepository;
@@ -47,6 +45,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     private final ClasseRepository classeRepository;
     private final InscriptionRepository inscriptionRepository;
     private final CreneauEdtRepository creneauEdtRepository;
+    private final com.gestionscolaire.absences.CoursPrevus coursPrevus;
     private final AbsenceRepository absenceRepository;
     private final DecisionFinAnneeRepository decisionFinAnneeRepository;
 
@@ -83,7 +82,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
             // Approximation du volume de cours de la classe (cf. ABS-07, même convention que le
             // récapitulatif d'assiduité) : nombre de créneaux hebdomadaires x effectif.
             // Créneaux programmés depuis le début de l'année (et non ceux d'une seule semaine).
-            long creneauxAnnee = com.gestionscolaire.regles.CreneauxSurPlage.compter(
+            long creneauxAnnee = coursPrevus.compter(
                     creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(classe.getId(), anneeId, TenantContext.get()),
                     anneeActive.getDateDebut(), com.gestionscolaire.regles.CreneauxSurPlage.finEffective(anneeActive.getDateFin()));
             totalCreneauxPonderes += effectifClasse * creneauxAnnee;

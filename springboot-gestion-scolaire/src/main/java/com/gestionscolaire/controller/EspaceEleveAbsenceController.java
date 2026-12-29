@@ -7,6 +7,7 @@ import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutJustification;
+import com.gestionscolaire.model.enums.TypeMotifAbsence;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.PeriodeRepository;
@@ -15,6 +16,7 @@ import com.gestionscolaire.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.format.DateTimeFormatter;
@@ -39,6 +41,7 @@ public class EspaceEleveAbsenceController {
     private final EleveRepository eleveRepository;
     private final TuteurRepository tuteurRepository;
     private final PeriodeRepository periodeRepository;
+    private final com.gestionscolaire.absences.SuiviAbsencesService suivi;
 
     @GetMapping
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ELEVE','PARENT')")
@@ -55,6 +58,18 @@ public class EspaceEleveAbsenceController {
                 .filter(a -> periode == null || !a.getDate().isBefore(periode.getDateDebut()) && !a.getDate().isAfter(periode.getDateFin()))
                 .map(this::toDto)
                 .toList();
+    }
+
+    /** Le parent explique une absence, avec une photo s'il en a une. */
+    @PostMapping("/{id}/justificatif")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('PARENT')")
+    public void justifier(@PathVariable UUID id, @RequestParam UUID eleveId, @RequestParam TypeMotifAbsence typeMotif, @RequestParam(required = false) String motif,
+                          @RequestParam(required = false) MultipartFile fichier) {
+        if (motif != null && motif.length() > 255) {
+            throw new com.gestionscolaire.exception.RegleGestionException("L'explication ne doit pas dépasser 255 caractères.");
+        }
+        suivi.recevoir(resoudreEleveCible(utilisateurConnecte(), eleveId), id, typeMotif, motif, fichier);
     }
 
     @GetMapping("/resume")

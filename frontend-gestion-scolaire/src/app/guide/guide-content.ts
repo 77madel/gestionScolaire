@@ -280,7 +280,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'check-square',
         titre: 'Appel',
         description:
-          "Faites l'appel d'une classe ; les absents apparaissent aussitôt dans les absences.",
+          "Faites l'appel d'une classe, ou recopiez une feuille papier. La page marche aussi sans internet : l'appel part quand la connexion revient.",
         lien: '/ecole/appel',
         libelleLien: "Faire l'appel",
       },
@@ -288,7 +288,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'calendar',
         titre: 'Absences et discipline',
         description:
-          "Justifiez une absence, notez un incident, préparez une lettre d'avertissement.",
+          "Suivez les appels et les absents du jour. Dans « À traiter », répondez aux justificatifs des familles, validez les messages en attente et préparez les lettres.",
         lien: '/ecole/absences',
         libelleLien: 'Voir les absences',
       },
@@ -356,7 +356,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       {
         icone: 'check-square',
         titre: 'Appel',
-        description: 'Faites l\'appel (absences, retards) pour chacun de vos créneaux.',
+        description: 'Tous les élèves sont présents au départ : touchez seulement les absents et les retards. Cela marche aussi sans internet, l\'appel part quand la connexion revient.',
         lien: '/ecole/appel',
         libelleLien: "Faire l'appel",
       },
@@ -486,7 +486,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       {
         icone: 'calendar',
         titre: 'Absences',
-        description: 'Consultez l\'historique des absences et retards de votre enfant.',
+        description: 'Consultez les absences et les retards de votre enfant, et expliquez une absence avec une photo du mot ou du certificat.',
         lien: '/espace-eleve/absences',
         libelleLien: 'Voir les absences',
       },

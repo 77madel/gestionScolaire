@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AnneeScolaireDto, AnneeScolaireService, PeriodeDto, PeriodeService, StatutAnneeScolaire } from '@core';
 import Swal from 'sweetalert2';
+import { JoursSansCoursComponent } from './jours-sans-cours.component';
 
 /** La date de fin doit être postérieure à la date de début, par cohérence avec les années scolaires. */
 function datesCoherentesValidator(group: AbstractControl): ValidationErrors | null {
@@ -32,7 +33,7 @@ function dateLimiteDansPeriodeValidator(group: AbstractControl): ValidationError
 @Component({
   selector: 'app-periode-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, FeatherModule],
+  imports: [JoursSansCoursComponent, CommonModule, FormsModule, ReactiveFormsModule, RouterLink, FeatherModule],
   templateUrl: './periode-list.component.html',
   styleUrls: ['./periode-list.component.scss'],
 })

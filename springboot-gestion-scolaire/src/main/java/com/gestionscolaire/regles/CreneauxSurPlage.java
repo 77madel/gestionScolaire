@@ -2,13 +2,15 @@ package com.gestionscolaire.regles;
 
 import com.gestionscolaire.model.CreneauEdt;
 import com.gestionscolaire.model.EmploiDuTemps;
+import com.gestionscolaire.model.enums.DemiJournee;
 import com.gestionscolaire.model.enums.JourSemaine;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Nombre de créneaux de cours réellement programmés sur une plage de dates : chaque créneau
@@ -22,10 +24,16 @@ public final class CreneauxSurPlage {
     }
 
     public static long compter(List<CreneauEdt> creneauxHebdo, LocalDate debut, LocalDate fin) {
+        return compter(creneauxHebdo, debut, fin, Set.of(), false);
+    }
+
+    /** fermes : jours sans cours, qui ne comptent pas. demiJournee : plusieurs cours d'une même demi-journée comptent une fois. */
+    public static long compter(List<CreneauEdt> creneauxHebdo, LocalDate debut, LocalDate fin, Set<LocalDate> fermes, boolean demiJournee) {
         if (creneauxHebdo == null || creneauxHebdo.isEmpty() || debut == null || fin == null || fin.isBefore(debut)) {
             return 0;
         }
         long total = 0;
+        Set<String> demiJournees = new HashSet<>();
         for (CreneauEdt c : creneauxHebdo) {
             if (c.getJourSemaine() == null) {
                 continue;
@@ -35,8 +43,10 @@ public final class CreneauxSurPlage {
             LocalDate du = version == null || version.getDateEffet() == null || version.getDateEffet().isBefore(debut) ? debut : version.getDateEffet();
             LocalDate au = version == null || version.getFinEffet() == null || version.getFinEffet().isAfter(fin) ? fin : version.getFinEffet();
             LocalDate premier = du.with(TemporalAdjusters.nextOrSame(versDayOfWeek(c.getJourSemaine())));
-            if (!premier.isAfter(au)) {
-                total += ChronoUnit.WEEKS.between(premier, au) + 1;
+            for (LocalDate jour = premier; !jour.isAfter(au); jour = jour.plusWeeks(1)) {
+                if (!fermes.contains(jour) && (!demiJournee || demiJournees.add(jour + "/" + DemiJournee.de(c.getHeureDebut())))) {
+                    total++;
+                }
             }
         }
         return total;

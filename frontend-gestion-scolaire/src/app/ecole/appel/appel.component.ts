@@ -1,254 +1,136 @@
-import { Component, OnInit } from '@angular/core';
-
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
+import { switchMap } from 'rxjs';
 import {
-  AnneeScolaireService,
-  ClasseService,
-  ClasseDto,
-  MatiereService,
-  MatiereDto,
-  SalleService,
-  SalleDto,
-  EnseignantService,
-  EnseignantDto,
-  CreneauEdtService,
-  CreneauEdtDto,
-  InscriptionService,
-  EleveService,
-  EleveDto,
-  AbsenceService,
-  AuthService,
-  Role,
-  TypeAbsence,
+  AbsencesEcoleService, AnneeScolaireService, AppelLocal, AppelsDto, AppelsHorsLigneService, AuthService, ClasseDto, ClasseService, CoursAppelDto, EleveAppelDto, MarqueDto, Role, TypeAbsence,
+  aujourdhui, cleAppel, confirmer, executer, heure, montrerDocument, resumeAppel,
 } from '@core';
+import { HorsConnexionService } from '../../core/service/hors-connexion.service';
 import Swal from 'sweetalert2';
 
-type StatutAppel = 'PRESENT' | 'ABSENT' | 'RETARD';
+interface Ligne { eleve: EleveAppelDto; type: TypeAbsence | null; minutes: number | null; motif: string }
 
-interface LigneAppel {
-  eleveId: string;
-  eleve: EleveDto | null;
-  statut: StatutAppel;
-  motif: string;
-  enregistrement: boolean;
-}
-
+/** Appel d'une classe : tous présents au départ, même sans internet. L'enseignant voit ses cours ; la surveillance choisit la classe et le jour. */
 @Component({
   selector: 'app-appel',
-  standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
   templateUrl: './appel.component.html',
   styleUrls: ['./appel.component.scss'],
 })
 export class AppelComponent implements OnInit {
-  private anneeScolaireId = '';
-  enseignantId = '';
-  estEnseignant = false;
-
-  enseignants: EnseignantDto[] = [];
+  readonly TypeAbsence = TypeAbsence;
+  readonly court = heure;
+  readonly resume = resumeAppel;
+  readonly max = aujourdhui();
+  readonly enseignant: boolean;
+  date = aujourdhui();
   classes: ClasseDto[] = [];
-  matieres: MatiereDto[] = [];
-  salles: SalleDto[] = [];
-
-  creneauxDuJour: CreneauEdtDto[] = [];
-  creneauSelectionne: CreneauEdtDto | null = null;
-  lignes: LigneAppel[] = [];
-
-  chargementInitial = true;
-  chargementCreneaux = false;
-  chargementRoster = false;
+  classeId = '';
+  appels: AppelsDto | null = null;
   erreur = '';
 
-  constructor(
-    private anneeScolaireService: AnneeScolaireService,
-    private classeService: ClasseService,
-    private matiereService: MatiereService,
-    private salleService: SalleService,
-    private enseignantService: EnseignantService,
-    private creneauEdtService: CreneauEdtService,
-    private inscriptionService: InscriptionService,
-    private eleveService: EleveService,
-    private absenceService: AbsenceService,
-    private authService: AuthService
-  ) {}
+  cours: CoursAppelDto | null = null;
+  lignes: Ligne[] = [];
+  modifie = false;
+  occupe = false;
+  enAttente: AppelLocal[] = [];
+  private readonly fin = inject(DestroyRef);
+
+  constructor(private service: AbsencesEcoleService, private locaux: AppelsHorsLigneService, private annees: AnneeScolaireService, private classesService: ClasseService, readonly reseau: HorsConnexionService, auth: AuthService) {
+    this.enseignant = auth.sessionValue?.role === Role.ENSEIGNANT;
+  }
 
   ngOnInit(): void {
-    this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
-    this.salleService.findAll().subscribe({ next: (s) => (this.salles = s) });
+    this.locaux.change$.pipe(takeUntilDestroyed(this.fin)).subscribe(() => { this.enAttente = this.locaux.enAttente; if (!this.cours) this.charger(); });
+    this.enAttente = this.locaux.enAttente;
+    this.locaux.envoyer();
+    if (this.enseignant) this.charger();
+    else executer(this.annees.findActive().pipe(switchMap((a) => this.classesService.findByAnneeScolaire(a.id, { size: 200 }))), (p) => (this.classes = p.content));
+  }
 
-    const session = this.authService.sessionValue;
-    this.estEnseignant = session?.role === Role.ENSEIGNANT;
-
-    this.anneeScolaireService.findActive().subscribe({
-      next: (annee) => {
-        this.anneeScolaireId = annee.id;
-        this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({ next: (p) => (this.classes = p.content) });
-
-        if (this.estEnseignant && session) {
-          this.enseignantService.findParUtilisateur(session.userId).subscribe({
-            next: (enseignant) => {
-              this.enseignantId = enseignant.id;
-              this.chargementInitial = false;
-              this.chargerCreneauxDuJour();
-            },
-            error: () => {
-              this.erreur = "Aucun profil enseignant n'est lié à votre compte.";
-              this.chargementInitial = false;
-            },
-          });
-        } else {
-          this.enseignantService.findAll({ size: 200 }).subscribe({
-            next: (p) => {
-              this.enseignants = p.content;
-              this.chargementInitial = false;
-            },
-          });
-        }
-      },
-      error: () => {
-        this.erreur = "Aucune année scolaire active n'est configurée côté serveur.";
-        this.chargementInitial = false;
-      },
+  charger(): void {
+    if (!this.date || (!this.enseignant && !this.classeId)) return;
+    this.erreur = '';
+    const demande = `${this.date}${this.classeId}`;
+    this.locaux.duJour(this.date, this.classeId).subscribe({
+      next: (a) => { if (demande === `${this.date}${this.classeId}`) this.appels = a; },
+      error: (e: Error) => { this.appels = null; this.erreur = e.message; },
     });
   }
 
-  changerEnseignant(): void {
-    this.creneauSelectionne = null;
-    this.lignes = [];
-    if (this.enseignantId) this.chargerCreneauxDuJour();
+  local(c: CoursAppelDto): AppelLocal | null {
+    return this.enAttente.find((a) => cleAppel(a.cours) === cleAppel(c)) ?? null;
   }
 
-  chargerCreneauxDuJour(): void {
-    this.chargementCreneaux = true;
-    this.creneauEdtService.findAujourdhuiEnseignant(this.enseignantId, this.anneeScolaireId).subscribe({
-      next: (creneaux) => {
-        this.creneauxDuJour = creneaux.sort((a, b) => a.heureDebut.localeCompare(b.heureDebut));
-        this.chargementCreneaux = false;
-      },
-      error: () => {
-        this.erreur = "Impossible de charger les cours du jour.";
-        this.chargementCreneaux = false;
-      },
+  /** L'appel se fait pendant ou après le cours, jamais avant le jour. */
+  ouvrir(c: CoursAppelDto): void {
+    const marques = this.local(c)?.marques ?? c.appel?.marques ?? [];
+    const eleves = this.appels?.classes.find((x) => x.classeId === c.classeId)?.eleves ?? [];
+    this.lignes = eleves.map((eleve) => {
+      const m = marques.find((x) => x.eleveId === eleve.id);
+      return { eleve, type: m?.type ?? null, minutes: m?.minutes ?? null, motif: m?.motif ?? '' };
     });
+    this.modifie = false;
+    this.cours = c;
   }
 
-  libelleMatiere(id: string): string {
-    return this.matieres.find((m) => m.id === id)?.libelle ?? '-';
+  marquer(l: Ligne, type: TypeAbsence | null): void {
+    l.type = type;
+    if (type !== TypeAbsence.RETARD) l.minutes = null;
+    if (!type) l.motif = '';
+    this.modifie = true;
   }
 
-  libelleSalle(id: string): string {
-    return this.salles.find((s) => s.id === id)?.nom ?? '-';
+  get marques(): MarqueDto[] {
+    return this.lignes.filter((l) => l.type).map((l) => ({ eleveId: l.eleve.id, type: l.type!, minutes: l.minutes || null, motif: l.motif.trim() || null }));
   }
 
-  libelleClasse(id: string): string {
-    return this.classes.find((c) => c.id === id)?.nom ?? '-';
-  }
-
-  initiales(ligne: LigneAppel): string {
-    if (!ligne.eleve) return '…';
-    return `${ligne.eleve.prenom?.[0] ?? ''}${ligne.eleve.nom?.[0] ?? ''}`.toUpperCase();
-  }
-
-  private dateAujourdhui(): string {
-    return new Date().toISOString().substring(0, 10);
-  }
-
-  ouvrirAppel(creneau: CreneauEdtDto): void {
-    this.creneauSelectionne = creneau;
-    this.lignes = [];
-    this.chargementRoster = true;
-
-    this.inscriptionService.findByClasse(creneau.classeId, { size: 200, actifsUniquement: true }).subscribe({
-      next: (pageInscriptions) => {
-        const eleveIds = pageInscriptions.content.map((i) => i.eleveId);
-
-        this.absenceService.findAppelExistant(creneau.id, this.dateAujourdhui()).subscribe({
-          next: (existantes) => {
-            this.lignes = eleveIds.map((eleveId) => {
-              const existante = existantes.find((a) => a.eleveId === eleveId);
-              return {
-                eleveId,
-                eleve: null,
-                statut: existante?.type === TypeAbsence.RETARD ? 'RETARD' : existante ? 'ABSENT' : 'PRESENT',
-                motif: existante?.motif ?? '',
-                enregistrement: false,
-              };
-            });
-            this.chargementRoster = false;
-            this.chargerNomsEleves(eleveIds);
-          },
-          error: () => {
-            this.erreur = "Impossible de charger l'appel déjà enregistré.";
-            this.chargementRoster = false;
-          },
-        });
-      },
-      error: () => {
-        this.erreur = 'Impossible de charger les élèves de cette classe.';
-        this.chargementRoster = false;
-      },
-    });
-  }
-
-  private chargerNomsEleves(eleveIds: string[]): void {
-    eleveIds.forEach((id) => {
-      this.eleveService.findById(id).subscribe({
-        next: (eleve) => {
-          const ligne = this.lignes.find((l) => l.eleveId === id);
-          if (ligne) ligne.eleve = eleve;
-        },
+  enregistrer(): void {
+    if (this.marques.some((m) => m.minutes !== null && (!Number.isInteger(m.minutes) || m.minutes < 1 || m.minutes > 240))) {
+      Swal.fire({ icon: 'warning', title: 'Minutes de retard', text: 'Écrivez un nombre entier entre 1 et 240, ou laissez vide.' });
+      return;
+    }
+    this.occupe = true;
+    executer(this.locaux.enregistrer(this.cours!, this.lignes.map((l) => l.eleve), this.marques), (resultat) => {
+      this.fermer();
+      if (resultat === 'conflit') return;
+      Swal.fire({
+        icon: 'success', title: resultat === 'envoye' ? 'Appel enregistré' : 'Appel gardé sur cet appareil', timer: resultat === 'envoye' ? 1500 : undefined, showConfirmButton: resultat !== 'envoye',
+        text: resultat === 'envoye' ? '' : 'Il n’y a pas de connexion. L’appel partira tout seul dès qu’elle revient.',
       });
-    });
+    }, () => (this.occupe = false));
   }
 
-  fermerAppel(): void {
-    this.creneauSelectionne = null;
-    this.lignes = [];
+  revenir(): void {
+    if (!this.modifie) this.fermer();
+    else confirmer('Quitter sans enregistrer ?', 'Quitter', 'Les absents que vous venez de noter seront perdus.').subscribe(() => this.fermer());
   }
 
-  /** Changer le statut d'un élève l'enregistre immédiatement dans la table absence - cf. ABS-01. */
-  definirStatut(ligne: LigneAppel, statut: StatutAppel): void {
-    const ancienStatut = ligne.statut;
-    const ancienMotif = ligne.motif;
-    ligne.statut = statut;
-    if (statut === 'PRESENT') ligne.motif = '';
-    this.enregistrerLigne(ligne, ancienStatut, ancienMotif);
+  private fermer(): void {
+    this.occupe = false;
+    this.cours = null;
+    this.enAttente = this.locaux.enAttente;
+    this.charger();
   }
 
-  modifierMotif(ligne: LigneAppel): void {
-    this.enregistrerLigne(ligne, ligne.statut, ligne.motif);
+  nom(a: AppelLocal, eleveId: string): string {
+    const e = a.eleves.find((x) => x.id === eleveId);
+    return e ? `${e.prenom} ${e.nom}` : 'Élève parti';
   }
 
-  private enregistrerLigne(ligne: LigneAppel, ancienStatut: StatutAppel, ancienMotif: string): void {
-    if (!this.creneauSelectionne) return;
-    const creneau = this.creneauSelectionne;
-    const saisiParId = this.authService.sessionValue?.userId;
-    if (!saisiParId) return;
+  noms(a: AppelLocal, marques: MarqueDto[]): string {
+    return marques.map((m) => this.nom(a, m.eleveId) + (m.type === TypeAbsence.RETARD ? ' (retard)' : '')).join(', ') || 'Tous présents';
+  }
 
-    ligne.enregistrement = true;
-    const absents = this.lignes
-      .filter((l) => l.statut !== 'PRESENT')
-      .map((l) => ({ eleveId: l.eleveId, type: l.statut === 'RETARD' ? TypeAbsence.RETARD : TypeAbsence.ABSENCE, motif: l.motif || undefined }));
+  trancher(a: AppelLocal, garderLeMien: boolean): void {
+    executer(this.locaux.trancher(a, garderLeMien), () => (this.enAttente = this.locaux.enAttente));
+  }
 
-    this.absenceService.enregistrerAppel({
-      classeId: creneau.classeId,
-      creneauId: creneau.id,
-      date: this.dateAujourdhui(),
-      saisiParId,
-      absents,
-    }).subscribe({
-      next: () => {
-        ligne.enregistrement = false;
-      },
-      error: (err) => {
-        ligne.enregistrement = false;
-        // L'enregistrement a échoué : on revient à l'état précédent pour ne pas afficher un bouton "maintenu" qui ne reflète pas la base.
-        ligne.statut = ancienStatut;
-        ligne.motif = ancienMotif;
-        Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'enregistrement a échoué." });
-      },
-    });
+  feuilles(): void {
+    executer(this.service.feuilles(this.classeId, this.date), (pdf) => montrerDocument(pdf, "Feuilles d'appel.pdf"));
   }
 }

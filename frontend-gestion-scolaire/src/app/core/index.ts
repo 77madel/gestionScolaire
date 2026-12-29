@@ -80,6 +80,11 @@ export { VieClassesService } from './classes/classes.service';
 export * from './documents/documents.model';
 export { DocumentsEcoleService } from './documents/documents.service';
 
+// absences des écoles
+export * from './absences/absences.model';
+export { AbsencesEcoleService } from './absences/absences-ecole.service';
+export { AppelsHorsLigneService } from './absences/appels-hors-ligne.service';
+
 // formulaires
 export * from './formulaire/formulaire';
 export * from './formulaire/confirmation';

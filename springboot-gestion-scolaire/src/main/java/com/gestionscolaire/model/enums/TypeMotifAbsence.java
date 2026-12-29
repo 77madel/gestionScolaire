@@ -4,5 +4,6 @@ package com.gestionscolaire.model.enums;
 public enum TypeMotifAbsence {
     MALADIE,
     AUTORISATION,
+    FAMILIAL,
     SANS_MOTIF
 }

@@ -8,13 +8,11 @@ import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.AbsenceDto;
 import com.gestionscolaire.dto.AlerteAssiduiteDto;
-import com.gestionscolaire.dto.AppelDto;
 import com.gestionscolaire.dto.LigneRecapitulatifAssiduiteDto;
 import com.gestionscolaire.service.AlerteAssiduite;
 import com.gestionscolaire.service.LigneRecapitulatifAssiduite;
 import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
-import com.gestionscolaire.service.AppelEntree;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -217,23 +215,6 @@ public class AbsenceController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
-    @GetMapping("/appel")
-    public List<AbsenceDto> appelExistant(@RequestParam UUID creneauId,
-                                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return absenceService.findAppelExistant(creneauId, date).stream().map(this::toDto).toList();
-    }
-
-    /** Enregistre l'appel (absents/retards) d'une classe pour un créneau/date - cf. ABS-01. */
-    @PostMapping("/appel")
-    public List<AbsenceDto> enregistrerAppel(@Valid @RequestBody AppelDto dto) {
-        List<AppelEntree> entrees = dto.absents().stream()
-                .map(e -> new AppelEntree(e.eleveId(), e.type(), e.motif()))
-                .toList();
-        return absenceService.enregistrerAppel(dto.classeId(), dto.creneauId(), dto.date(), dto.saisiParId(), entrees)
-                .stream().map(this::toDto).toList();
-    }
-
     private Utilisateur utilisateurConnecte() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {
@@ -258,9 +239,6 @@ public class AbsenceController {
         a.setTypeMotif(dto.typeMotif());
         a.setDocumentJustificatif(dto.documentJustificatif());
         a.setNomFichierJustificatif(dto.nomFichierJustificatif());
-        if (dto.saisiParId() != null) {
-            utilisateurRepository.findById(dto.saisiParId()).ifPresent(a::setSaisiPar);
-        }
         a.setDateSaisie(dto.dateSaisie() != null ? dto.dateSaisie() : LocalDateTime.now());
         if (dto.enseignantId() != null) {
             enseignantRepository.findById(dto.enseignantId()).ifPresent(a::setEnseignant);

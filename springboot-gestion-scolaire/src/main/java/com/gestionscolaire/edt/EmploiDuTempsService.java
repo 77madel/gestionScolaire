@@ -12,6 +12,7 @@ import com.gestionscolaire.edt.ProgrammeService.Programme;
 import com.gestionscolaire.frais.Francs;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.model.AppelClasse;
 import com.gestionscolaire.model.AffectationEnseignant;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Classe;
@@ -23,6 +24,7 @@ import com.gestionscolaire.model.PlageHoraire;
 import com.gestionscolaire.model.Salle;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutEmploiDuTemps;
+import com.gestionscolaire.repository.AppelClasseRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.CreneauEdtRepository;
@@ -73,6 +75,7 @@ public class EmploiDuTempsService {
     private final EnseignantRepository enseignantRepository;
     private final EtablissementRepository etablissementRepository;
     private final AbsenceRepository absenceRepository;
+    private final AppelClasseRepository appelRepository;
     private final ProgrammeService programmes;
     private final AnnonceEdt annonces;
     private final AuteurCourant auteur;
@@ -300,6 +303,12 @@ public class EmploiDuTempsService {
                 a.setCreneau(nouveau);
             } else if (a.getEleve() == null) {
                 absenceRepository.delete(a);
+            }
+        }
+        for (AppelClasse a : appelRepository.findSurCoursDepuis(TenantContext.get(), effet)) {
+            CreneauEdt nouveau = nouveaux.get(trace.apply(a.getCreneau()));
+            if (nouveau != null) {
+                a.setCreneau(nouveau);
             }
         }
     }

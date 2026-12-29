@@ -8,15 +8,14 @@ import com.gestionscolaire.repository.EleveTuteurRepository;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AdressePublique;
 import com.gestionscolaire.service.NotificationInterneService;
+import com.gestionscolaire.util.TexteSms;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.text.Normalizer;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,7 +53,7 @@ class MessageFamille {
                 parti |= emailGateway.envoyer(t.getEmail(), titre + " - " + ecole, texte + "\n\n" + ecole);
             }
             if (smsGateway.estConfiguree() && t.getTelephone() != null && !t.getTelephone().isBlank()) {
-                parti |= smsGateway.envoyer(t.getTelephone(), sansAccent(ecole + " : " + texte));
+                parti |= smsGateway.envoyer(t.getTelephone(), TexteSms.sansAccent(ecole + " : " + texte));
             }
         }
         return parti;
@@ -64,10 +63,5 @@ class MessageFamille {
         List<EleveTuteur> responsables = lienRepository.findByEleveIdOrderByTuteurPrincipalDescId(eleveId);
         List<EleveTuteur> payeurs = responsables.stream().filter(l -> Boolean.TRUE.equals(l.getResponsablePaiement())).toList();
         return (payeurs.isEmpty() ? responsables.stream().limit(1) : payeurs.stream()).map(EleveTuteur::getTuteur).toList();
-    }
-
-    /** Un SMS sans accent tient en un seul message (annexe B). */
-    static String sansAccent(String texte) {
-        return Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace('’', '\'').replace("«", "\"").replace("»", "\"");
     }
 }

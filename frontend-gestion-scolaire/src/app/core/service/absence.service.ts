@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AbsenceDto, AlerteAssiduiteDto, AppelPayload, LigneRecapitulatifAssiduiteDto } from '../models/api/absence.model';
+import { AbsenceDto, AlerteAssiduiteDto, LigneRecapitulatifAssiduiteDto } from '../models/api/absence.model';
 import { Page } from '../models/api/page.model';
 import { TypeAbsence, TypeMotifAbsence } from '../models/api/enums';
 
@@ -66,17 +66,6 @@ export class AbsenceService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
-  }
-
-  /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
-  findAppelExistant(creneauId: string, date: string): Observable<AbsenceDto[]> {
-    const params = new HttpParams().set('creneauId', creneauId).set('date', date);
-    return this.http.get<AbsenceDto[]>(`${this.base}/appel`, { params });
-  }
-
-  /** Enregistre l'appel (absents/retards) d'une classe pour un créneau/date - cf. ABS-01. */
-  enregistrerAppel(payload: AppelPayload): Observable<AbsenceDto[]> {
-    return this.http.post<AbsenceDto[]>(`${this.base}/appel`, payload);
   }
 
   /** État récapitulatif d'assiduité d'un élève sur une période (mensuelle, trimestrielle, annuelle...) - cf. ABS-07. */

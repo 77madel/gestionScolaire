@@ -4,6 +4,9 @@ import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
 
+import com.gestionscolaire.absences.CoursPrevus;
+import com.gestionscolaire.absences.MessagesAbsenceService;
+import com.gestionscolaire.absences.SeuilsAbsenceService;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Absence;
@@ -11,15 +14,10 @@ import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.StatutScolarite;
-import com.gestionscolaire.model.CreneauEdt;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Tuteur;
-import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.Etablissement;
-import com.gestionscolaire.model.enums.CanalNotification;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
-import com.gestionscolaire.model.enums.TypeNotification;
 import com.gestionscolaire.pdf.RecapitulatifAssiduitePdfGenerator;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.ClasseRepository;
@@ -31,12 +29,12 @@ import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.service.AbsenceService;
 import com.gestionscolaire.service.AlerteAssiduite;
-import com.gestionscolaire.service.AppelEntree;
+import com.gestionscolaire.service.AuteurCourant;
+import com.gestionscolaire.model.enums.DemiJournee;
 import com.gestionscolaire.service.LigneRecapitulatifAssiduite;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NotificationInterneService;
-import com.gestionscolaire.service.NotificationService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -47,13 +45,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -71,10 +65,13 @@ public class AbsenceServiceImpl implements AbsenceService {
     private final UtilisateurRepository utilisateurRepository;
     private final StorageService storageService;
     private final EtablissementRepository etablissementRepository;
-    private final NotificationService notificationService;
     private final NotificationInterneService notificationInterneService;
     private final ClasseRepository classeRepository;
     private final SecurityService securityService;
+    private final CoursPrevus coursPrevus;
+    private final MessagesAbsenceService messages;
+    private final SeuilsAbsenceService seuils;
+    private final AuteurCourant auteur;
 
     @Override
     public Absence enregistrer(Absence absence) {
@@ -86,98 +83,18 @@ public class AbsenceServiceImpl implements AbsenceService {
         if (absence.getStatutJustification() == null) {
             absence.setStatutJustification(StatutJustification.NON_JUSTIFIE);
         }
+        if (absence.getSaisiPar() == null) {
+            absence.setSaisiPar(auteur.utilisateur());
+        }
+        if (absence.getCreneau() != null) {
+            absence.setDemiJournee(DemiJournee.de(absence.getCreneau().getHeureDebut()));
+        }
         Absence enregistree = absenceRepository.save(absence);
-        notifierTuteurs(enregistree);
+        if (absence.getEleve() != null) {
+            messages.suivre(absence.getEleve(), absence.getDate());
+            seuils.verifier(List.of(absence.getEleve()));
+        }
         return enregistree;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Absence> findAppelExistant(UUID creneauId, LocalDate date) {
-        return absenceRepository.findByCreneauIdAndDateAndTypeInAndEtablissementId(
-                creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD), TenantContext.get());
-    }
-
-    @Override
-    public List<Absence> enregistrerAppel(UUID classeId, UUID creneauId, LocalDate date, UUID saisiParId, List<AppelEntree> entrees) {
-        validerDateAbsence(date);
-        CreneauEdt creneau = creneauEdtRepository.findById(creneauId)
-                .orElseThrow(() -> new ResourceNotFoundException("Créneau emploi du temps", creneauId));
-        securityService.verifierMemeEtablissement(creneau.getEtablissementId());
-        if (!creneau.getClasse().getId().equals(classeId)) {
-            throw new RegleGestionException("Ce créneau n'appartient pas à la classe indiquée.");
-        }
-        Utilisateur saisiPar = utilisateurRepository.findById(saisiParId)
-                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", saisiParId));
-
-        List<Absence> existantes = absenceRepository.findByCreneauIdAndDateAndTypeInAndEtablissementId(
-                creneauId, date, List.of(TypeAbsence.ABSENCE, TypeAbsence.RETARD), TenantContext.get());
-        Map<UUID, Absence> existantesParEleve = existantes.stream()
-                .collect(Collectors.toMap(a -> a.getEleve().getId(), a -> a));
-        Set<UUID> eleveIdsSouhaites = entrees.stream().map(AppelEntree::eleveId).collect(Collectors.toSet());
-
-        for (Absence existante : existantes) {
-            if (!eleveIdsSouhaites.contains(existante.getEleve().getId())) {
-                absenceRepository.delete(existante);
-            }
-        }
-
-        List<Absence> resultat = new ArrayList<>();
-        for (AppelEntree entree : entrees) {
-            Absence existante = existantesParEleve.get(entree.eleveId());
-            if (existante != null) {
-                existante.setType(entree.type());
-                existante.setMotif(entree.motif());
-                resultat.add(absenceRepository.save(existante));
-            } else {
-                Eleve eleve = eleveRepository.findById(entree.eleveId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Élève", entree.eleveId()));
-                Absence nouvelle = Absence.builder()
-                        .eleve(eleve)
-                        .creneau(creneau)
-                        .date(date)
-                        .type(entree.type())
-                        .statutJustification(StatutJustification.NON_JUSTIFIE)
-                        .motif(entree.motif())
-                        .saisiPar(saisiPar)
-                        .dateSaisie(LocalDateTime.now())
-                        .build();
-                Absence enregistree = absenceRepository.save(nouvelle);
-                notifierTuteurs(enregistree);
-                resultat.add(enregistree);
-            }
-        }
-        return resultat;
-    }
-
-    /**
-     * Notifie automatiquement (SMS/e-mail) les tuteurs ayant un compte lié d'une nouvelle absence
-     * ou d'un nouveau retard élève - cf. ABS-06. Les tuteurs sans compte de connexion ne sont pas
-     * notifiables par ce mécanisme (limitation assumée).
-     */
-    private void notifierTuteurs(Absence absence) {
-        if (absence.getEleve() == null
-                || (absence.getType() != TypeAbsence.ABSENCE && absence.getType() != TypeAbsence.RETARD)) {
-            return;
-        }
-        TypeNotification type = absence.getType() == TypeAbsence.ABSENCE ? TypeNotification.ABSENCE : TypeNotification.RETARD;
-        String contenu = "Votre enfant " + absence.getEleve().getPrenom() + " " + absence.getEleve().getNom()
-                + " a été signalé(e) " + (absence.getType() == TypeAbsence.ABSENCE ? "absent(e)" : "en retard")
-                + " le " + absence.getDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".";
-
-        for (Tuteur tuteur : tuteurRepository.findPourAlertes(absence.getEleve().getId())) {
-            Utilisateur destinataire = tuteur.getUtilisateur();
-            if (destinataire == null) {
-                continue;
-            }
-            if (destinataire.getEmail() != null && !destinataire.getEmail().isBlank()) {
-                notificationService.envoyer(destinataire, type, CanalNotification.EMAIL, contenu);
-            }
-            if (destinataire.getTelephone() != null && !destinataire.getTelephone().isBlank()) {
-                notificationService.envoyer(destinataire, type, CanalNotification.SMS, contenu);
-            }
-        }
-        notificationInterneService.notifierNouvelleAbsence(absence);
     }
 
     @Override
@@ -185,12 +102,15 @@ public class AbsenceServiceImpl implements AbsenceService {
         Absence absence = findById(id);
         verifierAbsenceEleve(absence);
         if (typeMotif == null) {
-            throw new RegleGestionException("Le motif (maladie, autorisation ou sans motif) est obligatoire pour justifier une absence.");
+            throw new RegleGestionException("Le motif (maladie, autorisation, événement familial ou sans motif) est obligatoire pour justifier une absence.");
         }
         absence.setStatutJustification(StatutJustification.JUSTIFIE);
         absence.setTypeMotif(typeMotif);
         absence.setMotif(motif);
+        absence.setJustifiePar(auteur.utilisateur());
+        absence.setJustifieLe(LocalDateTime.now());
         Absence justifiee = absenceRepository.save(absence);
+        messages.suivre(absence.getEleve(), absence.getDate());
         notificationInterneService.notifierAbsenceJustifiee(justifiee);
         return justifiee;
     }
@@ -203,11 +123,28 @@ public class AbsenceServiceImpl implements AbsenceService {
         if (type != TypeAbsence.ABSENCE && type != TypeAbsence.RETARD) {
             throw new RegleGestionException("Le type corrigé doit être ABSENCE ou RETARD.");
         }
+        LocalDate avant = absence.getDate();
+        if (absence.getAppel() != null && !avant.equals(date)) {
+            throw new RegleGestionException("Cette absence vient d'un appel : sa date ne change pas.");
+        }
+        corrigerAppel(absence);
         absence.setDate(date);
         absence.setType(type);
         absence.setTypeMotif(typeMotif);
         absence.setMotif(motif);
-        return absenceRepository.save(absence);
+        Absence corrigee = absenceRepository.save(absence);
+        messages.suivre(absence.getEleve(), avant);
+        if (!avant.equals(date)) {
+            messages.suivre(absence.getEleve(), date);
+        }
+        return corrigee;
+    }
+
+    /** L'appareil de l'enseignant verra que l'appel a changé, au lieu de remettre sa version (règle 28). */
+    private static void corrigerAppel(Absence absence) {
+        if (absence.getAppel() != null) {
+            absence.getAppel().setVersion(absence.getAppel().getVersion() + 1);
+        }
     }
 
     @Override
@@ -306,7 +243,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Transactional(readOnly = true)
     public double tauxAssiduiteSurPeriode(UUID eleveId, UUID classeId, UUID anneeScolaireId, LocalDate debut, LocalDate fin) {
         LocalDate finEffective = com.gestionscolaire.regles.CreneauxSurPlage.finEffective(fin);
-        long creneaux = com.gestionscolaire.regles.CreneauxSurPlage.compter(
+        long creneaux = coursPrevus.compter(
                 creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(classeId, anneeScolaireId, TenantContext.get()),
                 debut, finEffective);
         return calculerTaux(compterNonJustifiees(eleveId, debut, fin), creneaux);
@@ -338,9 +275,13 @@ public class AbsenceServiceImpl implements AbsenceService {
 
     @Override
     public void deleteById(UUID id) {
-        findById(id);
+        Absence absence = findById(id);
+        corrigerAppel(absence);
         notificationInterneService.supprimerNotificationsAbsence(id);
-        absenceRepository.deleteById(id);
+        absenceRepository.delete(absence);
+        if (absence.getEleve() != null) {
+            messages.suivre(absence.getEleve(), absence.getDate());
+        }
     }
 
     @Override
@@ -423,7 +364,7 @@ public class AbsenceServiceImpl implements AbsenceService {
         // Créneaux réellement programmés sur la plage (et non ceux d'une seule semaine) ; un retard
         // n'est pas une absence et ne fait pas baisser le taux d'assiduité.
         long nombreCreneauxPeriode = classeId != null && etablissement != null && etablissement.getAnneeScolaireActive() != null
-                ? com.gestionscolaire.regles.CreneauxSurPlage.compter(creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
+                ? coursPrevus.compter(creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(
                         classeId, etablissement.getAnneeScolaireActive().getId(), TenantContext.get()),
                         debut, com.gestionscolaire.regles.CreneauxSurPlage.finEffective(fin))
                 : 0;

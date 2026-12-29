@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
   AbsenceDto,
@@ -15,12 +15,14 @@ import {
   IncidentDisciplineService,
   LettreAvertissementDto,
   LettreAvertissementService,
+  MOTIFS_ABSENCE,
   PeriodeDto,
   PeriodeService,
   SiDroitEcoleDirective,
   TypeMotifAbsence,
 } from '@core';
 import Swal from 'sweetalert2';
+import { OngletsAbsencesComponent } from '../onglets-absences.component';
 
 function formatDateISO(date: Date): string {
   return date.toISOString().substring(0, 10);
@@ -29,7 +31,7 @@ function formatDateISO(date: Date): string {
 @Component({
   selector: 'app-absence-list',
   standalone: true,
-  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [OngletsAbsencesComponent, SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule],
   templateUrl: './absence-list.component.html',
   styleUrls: ['./absence-list.component.scss'],
 })
@@ -75,10 +77,16 @@ export class AbsenceListComponent implements OnInit {
     private anneeScolaireService: AnneeScolaireService,
     private periodeService: PeriodeService,
     private lettreAvertissementService: LettreAvertissementService,
-    private authService: AuthService
+    private authService: AuthService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
+    // Depuis « À traiter » ou « Du jour » : l'élève et l'onglet sont déjà choisis.
+    const p = this.route.snapshot.queryParamMap, eleve = p.get('eleve');
+    this.debut = p.get('debut') ?? this.debut;
+    if (p.get('onglet') === 'lettres') this.ongletActif = 'lettres';
+    if (eleve) this.eleveService.findById(eleve).subscribe({ next: (e) => this.selectionnerEleve(e) });
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.periodeService.findByAnneeScolaire(annee.id).subscribe({
@@ -222,12 +230,7 @@ export class AbsenceListComponent implements OnInit {
   }
 
   libelleTypeMotif(type: TypeMotifAbsence | null): string {
-    switch (type) {
-      case TypeMotifAbsence.MALADIE: return 'Maladie';
-      case TypeMotifAbsence.AUTORISATION: return 'Autorisation';
-      case TypeMotifAbsence.SANS_MOTIF: return 'Sans motif';
-      default: return '';
-    }
+    return type ? MOTIFS_ABSENCE[type] : '';
   }
 
   justifier(absence: AbsenceDto): void {
@@ -235,9 +238,7 @@ export class AbsenceListComponent implements OnInit {
       title: "Justifier l'absence",
       html:
         '<select id="swal-type-motif" class="swal2-select">' +
-        `<option value="${TypeMotifAbsence.MALADIE}">Maladie</option>` +
-        `<option value="${TypeMotifAbsence.AUTORISATION}">Autorisation</option>` +
-        `<option value="${TypeMotifAbsence.SANS_MOTIF}">Sans motif</option>` +
+        Object.entries(MOTIFS_ABSENCE).map(([cle, libelle]) => `<option value="${cle}">${libelle}</option>`).join('') +
         '</select>' +
         '<input id="swal-motif" class="swal2-input" placeholder="Détail (facultatif)">',
       showCancelButton: true,

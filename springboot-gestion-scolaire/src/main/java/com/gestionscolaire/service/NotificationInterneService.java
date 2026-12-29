@@ -28,9 +28,6 @@ public interface NotificationInterneService {
 
     void marquerToutLu(UUID utilisateurId);
 
-    /** Notifie l'élève et ses tuteurs ayant un compte d'une nouvelle absence/retard - cf. ABS-06. */
-    void notifierNouvelleAbsence(Absence absence);
-
     /** Notifie l'élève et ses tuteurs qu'une absence/retard vient d'être justifié. */
     void notifierAbsenceJustifiee(Absence absence);
 

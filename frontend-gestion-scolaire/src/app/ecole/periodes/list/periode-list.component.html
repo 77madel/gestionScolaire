@@ -1,6 +1,6 @@
 <section class="main-content periodes">
   <ul class="breadcrumb breadcrumb-style ">
-    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Périodes</h5></li>
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Périodes et jours fériés</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Périodes</li>
   </ul>
@@ -201,6 +201,7 @@
         </div>
 
       </div>
+      @if (anneeSelectionnee; as annee) { <app-jours-sans-cours [annee]="annee" /> }
     }
   </div>
 </section>

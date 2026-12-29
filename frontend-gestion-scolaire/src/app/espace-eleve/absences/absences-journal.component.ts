@@ -17,12 +17,13 @@ import {
   StatutJustification,
   TuteurService,
 } from '@core';
+import { JustifierAbsenceComponent } from './justifier-absence.component';
 
 /** Espace élève/parent "Journal d'absences" - cf. EspaceEleveAbsenceController côté backend. */
 @Component({
   selector: 'app-absences-journal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [JustifierAbsenceComponent, CommonModule, FormsModule, RouterLink, FeatherModule],
   templateUrl: './absences-journal.component.html',
   styleUrls: ['./absences-journal.component.scss'],
 })
@@ -30,6 +31,8 @@ export class AbsencesJournalComponent implements OnInit {
   readonly StatutJustification = StatutJustification;
 
   eleveId = '';
+  estParent = false;
+  aJustifier = '';
   absenceIdSurlignee: string | null = null;
 
   matiereIdFiltre = '';
@@ -66,8 +69,8 @@ export class AbsencesJournalComponent implements OnInit {
       next: (annee) => this.periodeService.findByAnneeScolaire(annee.id).subscribe({ next: (p) => (this.periodes = p) }),
     });
 
-    const estParent = this.authService.sessionValue?.role === Role.PARENT;
-    if (estParent) {
+    this.estParent = this.authService.sessionValue?.role === Role.PARENT;
+    if (this.estParent) {
       if (eleveIdParam) {
         this.eleveId = eleveIdParam;
         this.charger();
@@ -94,6 +97,11 @@ export class AbsencesJournalComponent implements OnInit {
   }
 
   changerFiltre(): void {
+    this.charger();
+  }
+
+  justifiee(): void {
+    this.aJustifier = '';
     this.charger();
   }
 

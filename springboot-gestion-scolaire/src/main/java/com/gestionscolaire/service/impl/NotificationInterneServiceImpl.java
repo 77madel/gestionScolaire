@@ -11,7 +11,6 @@ import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.model.enums.StatutDemandeTransfert;
-import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeNotificationInterne;
 import com.gestionscolaire.repository.InscriptionRepository;
@@ -76,27 +75,6 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
     }
 
     @Override
-    public void notifierNouvelleAbsence(Absence absence) {
-        if (absence.getEleve() == null
-                || (absence.getType() != TypeAbsence.ABSENCE && absence.getType() != TypeAbsence.RETARD)) {
-            return;
-        }
-        boolean estRetard = absence.getType() == TypeAbsence.RETARD;
-        String matiere = matiereDe(absence);
-        String dateFormatee = absence.getDate().format(FORMAT_DATE);
-        String lienCible = lienJournal(absence);
-
-        String motEvenement = estRetard ? "retard" : "absence";
-        String messageEleve = "Une " + motEvenement + " vous a été attribuée"
-                + (matiere != null ? " en " + matiere : "") + " pour la séance du " + dateFormatee;
-        String nomComplet = absence.getEleve().getPrenom() + " " + absence.getEleve().getNom();
-        String messageParent = "Une " + motEvenement + " a été attribuée à " + nomComplet
-                + (matiere != null ? " en " + matiere : "") + " pour la séance du " + dateFormatee;
-
-        creerPourEleveEtTuteurs(absence, TypeNotificationInterne.ABSENCE, "Journal", messageEleve, messageParent, lienCible);
-    }
-
-    @Override
     public void notifierAbsenceJustifiee(Absence absence) {
         if (absence.getEleve() == null
                 || (absence.getType() != TypeAbsence.ABSENCE && absence.getType() != TypeAbsence.RETARD)) {
@@ -111,7 +89,7 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
         String messageEleve = "Votre " + motEvenement + " du " + dateFormatee
                 + (matiere != null ? " en " + matiere : "") + " a été justifié" + (estRetard ? "" : "e") + ".";
         String nomComplet = absence.getEleve().getPrenom() + " " + absence.getEleve().getNom();
-        String messageParent = "Le " + (estRetard ? "retard" : "L'absence") + " de " + nomComplet
+        String messageParent = (estRetard ? "Le retard" : "L'absence") + " de " + nomComplet
                 + " du " + dateFormatee + (matiere != null ? " en " + matiere : "") + " a été justifié"
                 + (estRetard ? "" : "e") + ".";
 

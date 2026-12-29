@@ -54,9 +54,9 @@ public enum DroitEcole {
     DEPENSES("Finances", "Voir et saisir les dépenses", Set.of(ECONOME), Set.of(), "GET|POST|PUT|DELETE /api/depenses/**"),
 
     ABSENCES_VOIR("Absences et discipline", "Voir les absences et les lettres d'avertissement", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
-            "GET /api/absences/**", "GET /api/lettres-avertissement/**"),
+            "GET /api/absences/**", "GET /api/appels/**", "GET /api/suivi-absences/**", "GET /api/lettres-avertissement/**"),
     ABSENCES_GERER("Absences et discipline", "Faire l'appel, justifier une absence, envoyer une lettre", Set.of(SURVEILLANCE), Set.of(ABSENCES_VOIR),
-            "POST|PUT|DELETE /api/absences/**", "POST /api/lettres-avertissement"),
+            "POST|PUT|DELETE /api/absences/**", "PUT /api/appels", "POST /api/suivi-absences/**", "POST /api/lettres-avertissement"),
     DISCIPLINE_VOIR("Absences et discipline", "Voir la discipline", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/incidents-discipline/**"),
     DISCIPLINE_GERER("Absences et discipline", "Noter et retirer un incident ou une sanction", Set.of(SURVEILLANCE), Set.of(DISCIPLINE_VOIR), "POST|DELETE /api/incidents-discipline/**"),
 
@@ -68,7 +68,7 @@ public enum DroitEcole {
             "GET /api/creneaux-edt/**", "GET /api/export/edt/**", "GET /api/emplois-du-temps/**", "GET /api/grilles-horaires", "GET /api/disponibilites/*", "GET /api/affectations-enseignants/**", "GET /api/enseignants", "GET /api/enseignants/*"),
     EDT_GERER("Classes et emploi du temps", "Composer les emplois du temps et gérer les salles", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(EDT_VOIR),
             "POST|PUT|DELETE /api/emplois-du-temps/**", "PUT|DELETE /api/grilles-horaires/**", "PUT /api/disponibilites/*", "POST|PUT|DELETE /api/salles/**"),
-    PERIODES_GERER("Classes et emploi du temps", "Régler les périodes et les dates limites de saisie", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(), "POST|PUT|DELETE /api/periodes/**"),
+    PERIODES_GERER("Classes et emploi du temps", "Régler les périodes, les dates limites de saisie, les jours fériés et les congés", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(), "POST|PUT|DELETE /api/periodes/**", "POST|PUT|DELETE /api/jours-non-travailles/**"),
 
     ENSEIGNANTS_VOIR("Personnel", "Voir les enseignants et leur charge", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME), Set.of(),
             "GET /api/enseignants", "GET /api/enseignants/**", "GET /api/affectations-enseignants/**", "GET /api/export/enseignants/**"),
@@ -96,12 +96,12 @@ public enum DroitEcole {
     /** Ouvertes à tout le personnel : son compte, et ce qui sert à remplir les listes de choix. */
     static final List<String> COMMUNES = List.of(
             "GET|POST|PUT /api/mon-compte/**", "GET|POST /api/auth/**", "GET|POST|PUT|DELETE /api/public/**", "GET|POST /api/espace-eleve/notifications/**", "GET /api/droits/moi", "GET /api/ma-journee",
-            "GET /api/etablissement", "GET /api/etablissement/profil", "GET /api/etablissement/*/logo", "GET /api/annees-scolaires/**", "GET /api/periodes/**", "GET /api/classes/**", "GET /api/niveaux/**",
+            "GET /api/etablissement", "GET /api/etablissement/profil", "GET /api/etablissement/*/logo", "GET /api/annees-scolaires/**", "GET /api/periodes/**", "GET /api/jours-non-travailles", "GET /api/classes/**", "GET /api/niveaux/**",
             "GET /api/filieres/**", "GET /api/matieres/**", "GET /api/matiere-niveau/**", "GET /api/salles/**", "GET /api/cartes-eleves/controle/*", "GET /actuator/**");
 
     /** Jamais ouvertes par un droit : elles restent à la direction, à l'enseignant du cours, à la plateforme ou aux familles. */
     static final List<String> RESERVEES = List.of(
-            "GET|POST|PUT|DELETE /api/utilisateurs/**", "GET|POST|PUT|DELETE /api/securite/**", "GET|POST|PUT|DELETE /api/droits/**", "GET /api/journal-audit/**", "GET|POST|DELETE /api/sauvegardes/**",
+            "GET|POST|PUT|DELETE /api/utilisateurs/**", "GET|POST|PUT|DELETE /api/securite/**", "GET|POST|PUT|DELETE /api/droits/**", "GET /api/journal-audit/**", "GET|PUT /api/reglage-absences", "GET|POST|DELETE /api/sauvegardes/**",
             "GET|PUT /api/eleves/*/sante", "GET /api/eleves/moi", "GET /api/tuteurs/moi", "GET|POST /api/demandes-transfert/**",
             "POST /api/inscriptions/valider-lot", "POST /api/inscriptions/*/valider", "POST /api/inscriptions/*/provisoire", "POST /api/inscriptions/*/correction", "POST /api/inscriptions/*/rejeter", "PUT /api/inscriptions/reglages",
             "POST /api/paiements-scolarite/*/annulation/*", "POST /api/paiements-scolarite/*/remboursement", "GET /api/paiements-scolarite/a-decider", "PUT|DELETE /api/paiements-scolarite/echeancier/*",
