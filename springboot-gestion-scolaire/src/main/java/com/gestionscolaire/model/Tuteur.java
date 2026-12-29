@@ -53,4 +53,30 @@ public class Tuteur extends EntiteEtablissement {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "utilisateur_id")
     private Utilisateur utilisateur;
+
+    /** L'école lui a demandé son accord sur WhatsApp. */
+    @Column(name = "whatsapp_demande_le")
+    private java.time.LocalDateTime whatsappDemandeLe;
+
+    /** Il a répondu « OUI » depuis ce numéro : le numéro est donc vérifié. */
+    @Column(name = "whatsapp_accord_le")
+    private java.time.LocalDateTime whatsappAccordLe;
+
+    @Column(name = "whatsapp_arret_le")
+    private java.time.LocalDateTime whatsappArretLe;
+
+    @Column(name = "injoignable_le")
+    private java.time.LocalDateTime injoignableLe;
+
+    @Column(name = "injoignable_motif")
+    private String injoignableMotif;
+
+    /** Le numéro qui sert à WhatsApp : le sien, sinon le téléphone. */
+    public String whatsapp() {
+        return numeroWhatsapp == null || numeroWhatsapp.isBlank() ? telephone : numeroWhatsapp;
+    }
+
+    public boolean accepteWhatsapp() {
+        return whatsappAccordLe != null && whatsappArretLe == null;
+    }
 }

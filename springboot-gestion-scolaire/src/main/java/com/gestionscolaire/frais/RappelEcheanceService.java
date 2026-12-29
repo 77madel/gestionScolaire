@@ -6,6 +6,7 @@ import com.gestionscolaire.model.RappelEcheance;
 import com.gestionscolaire.model.ReglageFrais;
 import com.gestionscolaire.model.enums.EtapeRappel;
 import com.gestionscolaire.model.enums.StatutAnneeScolaire;
+import com.gestionscolaire.model.enums.TypeMessageFamille;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.RappelEcheanceRepository;
 import com.gestionscolaire.security.TenantContext;
@@ -36,7 +37,7 @@ public class RappelEcheanceService {
     private final RappelEcheanceRepository rappelRepository;
     private final ComptesScolarite comptes;
     private final ReglageFraisService reglageService;
-    private final MessageFamille messages;
+    private final MessagesPaiement messages;
     private final AuteurCourant auteur;
 
     public void rappeler() {
@@ -58,9 +59,8 @@ public class RappelEcheanceService {
                 return;
             }
             String eleve = compte.inscription().getEleve().getPrenom() + " " + compte.inscription().getEleve().getNom().charAt(0) + ".";
-            String texte = "la somme de " + Francs.nombre(montant) + " F CFA pour " + eleve + (etape == EtapeRappel.APRES ? " était attendue le " : " est attendue le ") + date.format(JOUR_MOIS)
-                    + ". Si c'est déjà réglé, merci d'ignorer ce message.";
-            if (messages.envoyer(compte.inscription().getEleve().getId(), "Frais de scolarité", Character.toUpperCase(texte.charAt(0)) + texte.substring(1))) {
+            if (messages.envoyer(compte.inscription().getEleve().getId(), TypeMessageFamille.ECHEANCE, "Frais de scolarité", Map.of("montant", Francs.nombre(montant), "date", date.format(JOUR_MOIS),
+                    "attendue", etape == EtapeRappel.APRES ? "était attendue" : "est attendue"))) {
                 rappelRepository.save(RappelEcheance.builder().inscriptionId(compte.inscription().getId()).dateEcheance(date).etape(etape).montant(montant).envoyeLe(LocalDateTime.now()).build());
                 auteur.tracer("RAPPEL_ECHEANCE", "Inscription", compte.inscription().getId(), null, eleve + " : " + Francs.ecrire(montant) + ", échéance du " + date.format(Francs.DATE));
             }

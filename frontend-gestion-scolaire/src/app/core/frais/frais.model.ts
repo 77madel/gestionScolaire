@@ -179,6 +179,8 @@ export interface ReglageFraisDto {
   confirmerPaiement: boolean;
   comptageExige: boolean;
   fratriePourcentage: number;
+  /** Des espèces peuvent être reçues sans réseau, avec une série de reçus par appareil. */
+  caisseSansInternet: boolean;
   /** L'envoi de SMS est réglé sur le serveur. */
   smsPret: boolean;
 }

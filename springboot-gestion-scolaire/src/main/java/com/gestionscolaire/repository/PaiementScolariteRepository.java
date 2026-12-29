@@ -3,7 +3,6 @@ package com.gestionscolaire.repository;
 import com.gestionscolaire.dto.SommeParAnneeDto;
 import com.gestionscolaire.dto.SommeParTypeDto;
 import com.gestionscolaire.model.PaiementScolarite;
-import com.gestionscolaire.model.enums.StatutPaiement;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -74,6 +73,11 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
     @Query(value = "INSERT INTO compteur_recu (etablissement_id, dernier) VALUES (:etablissementId, 1) "
             + "ON CONFLICT (etablissement_id) DO UPDATE SET dernier = compteur_recu.dernier + 1 RETURNING dernier", nativeQuery = true)
     long numeroSuivant(@Param("etablissementId") UUID etablissementId);
+
+    /** Même verrou, sans prendre de numéro : le reçu en a déjà un, dans la série d'un appareil. */
+    @Query(value = "INSERT INTO compteur_recu (etablissement_id, dernier) VALUES (:etablissementId, 0) "
+            + "ON CONFLICT (etablissement_id) DO UPDATE SET dernier = compteur_recu.dernier RETURNING dernier", nativeQuery = true)
+    long verrouillerCompteur(@Param("etablissementId") UUID etablissementId);
 
     /** Chiffre d'affaires de l'année, ventilé par type de paiement - cf. StatistiqueFinanciereDto. */
     @Query("SELECT new com.gestionscolaire.dto.SommeParTypeDto(KEY(i), SUM(VALUE(i))) "

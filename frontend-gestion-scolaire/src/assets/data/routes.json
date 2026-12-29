@@ -160,6 +160,20 @@
       ]
     },
     {
+      "path": "/ecole/messages",
+      "title": "Messages",
+      "iconType": "feather",
+      "icon": "message-square",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "ANNONCES"
+      ]
+    },
+    {
       "path": "/ecole/decisions-fin-annee",
       "title": "Décisions de fin d'année",
       "iconType": "feather",

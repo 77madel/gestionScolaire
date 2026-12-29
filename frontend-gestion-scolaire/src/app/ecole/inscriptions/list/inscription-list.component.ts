@@ -25,15 +25,17 @@ import {
   TypeInscription,
   TYPES_INSCRIPTION,
   VieClassesService,
+  estCoupure,
   executer,
 } from '@core';
 import { changerDeClasse } from '../../partage/changer-classe';
 import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 import Swal from 'sweetalert2';
+import { FichesGardeesComponent } from '../sans-internet/fiches-gardees.component';
 
 @Component({
   selector: 'app-inscription-list',
-  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, StatutDossierComponent],
+  imports: [FichesGardeesComponent, SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, StatutDossierComponent],
   templateUrl: './inscription-list.component.html',
   styleUrls: ['./inscription-list.component.scss'],
 })
@@ -89,8 +91,8 @@ export class InscriptionListComponent implements OnInit {
           },
         });
       },
-      error: () => {
-        this.erreur = "Aucune année scolaire active n'est configurée côté serveur.";
+      error: (e: Error) => {
+        this.erreur = estCoupure(e) ? 'La liste des inscriptions s’affiche seulement avec internet.' : "Aucune année scolaire active n'est configurée côté serveur.";
         this.chargementClasses = false;
       },
     });

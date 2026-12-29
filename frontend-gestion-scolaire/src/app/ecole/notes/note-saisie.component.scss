@@ -3,3 +3,12 @@
 .table-notes {
   @extend .table-generique;
 }
+
+.colonne-note { width: 150px; }
+
+@media (max-width: 575px) {
+  .table-notes { min-width: 0; table-layout: fixed; }
+  .colonne-note { width: 110px; }
+  .table-notes td, .table-notes th { padding-inline: 0.25rem; }
+  .eleve-cellule__nom { white-space: normal; overflow-wrap: anywhere; }
+}

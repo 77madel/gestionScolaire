@@ -153,6 +153,13 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         libelleLien: 'Ouvrir les frais',
       },
       {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Envoyez une annonce, invitez les parents, suivez chaque message. Dans « Réglages » : le budget du mois, WhatsApp et les textes.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
+      },
+      {
         icone: 'database',
         titre: 'Sauvegardes',
         description: 'Téléchargez une sauvegarde complète de la base, ou restaurez-en une précédente.',
@@ -191,6 +198,13 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         description: 'Constituez et modifiez les dossiers élèves (identité, parents, photo, accord de la famille).',
         lien: '/ecole/eleves',
         libelleLien: 'Voir les élèves',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Envoyez une annonce, invitez les parents à un rendez-vous et corrigez les numéros qui ne répondent plus.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
       },
       {
         icone: 'phone',
@@ -291,6 +305,13 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
           "Suivez les appels et les absents du jour. Dans « À traiter », répondez aux justificatifs des familles, validez les messages en attente et préparez les lettres.",
         lien: '/ecole/absences',
         libelleLien: 'Voir les absences',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Convoquez un parent, suivez sa réponse et vérifiez que les messages sont arrivés.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
       },
       {
         icone: 'users',
@@ -503,6 +524,13 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         description: 'Voyez ce qui reste à payer, les dates, et tous vos reçus.',
         lien: '/espace-eleve/frais',
         libelleLien: 'Voir les frais',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages et rendez-vous',
+        description: "Relisez les messages de l'école, confirmez un rendez-vous ou demandez-en un.",
+        lien: '/espace-eleve/messages',
+        libelleLien: 'Voir les messages',
       },
     ],
   },

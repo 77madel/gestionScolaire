@@ -1,15 +1,14 @@
 package com.gestionscolaire.absences;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
-import com.gestionscolaire.gateway.EmailGateway;
-import com.gestionscolaire.gateway.SmsGateway;
+import com.gestionscolaire.messages.MessagesFamilles;
+import com.gestionscolaire.messages.MessagesFamilles.Message;
 import com.gestionscolaire.model.*;
 import com.gestionscolaire.model.enums.*;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AuteurCourant;
 import com.gestionscolaire.service.NotificationInterneService;
-import com.gestionscolaire.util.TexteSms;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,8 +41,7 @@ public class MessagesAbsenceService {
     private final ReglageAbsenceService reglages;
     private final JoursNonTravaillesService calendrier;
     private final NotificationInterneService notifications;
-    private final EmailGateway emailGateway;
-    private final SmsGateway smsGateway;
+    private final MessagesFamilles messagesFamilles;
     private final AuteurCourant auteur;
     private final TransactionTemplate transaction;
 
@@ -51,11 +49,9 @@ public class MessagesAbsenceService {
     public void suivre(Eleve eleve, LocalDate jour) {
         absenceRepository.flush();
         ReglageAbsence reglage = reglages.courant();
-        List<Absence> absences = absenceRepository.findByEleveIdAndDate(eleve.getId(), jour).stream()
-                .filter(a -> a.getStatutJustification() == StatutJustification.NON_JUSTIFIE && (a.getType() == TypeAbsence.ABSENCE || a.getType() == TypeAbsence.RETARD && reglage.isMessagesRetard())).toList();
         List<MessageAbsence> messages = repository.findByEleveIdAndDateAndStatutNot(eleve.getId(), jour, StatutMessageAbsence.ANNULE);
         for (DemiJournee demi : DemiJournee.values()) {
-            suivre(eleve, jour, demi, absences.stream().filter(a -> demi(a) == demi).min(Comparator.comparing(Absence::getType)).orElse(null),
+            suivre(eleve, jour, demi, aDire(eleve, jour, demi, reglage),
                     messages.stream().filter(m -> m.getDemiJournee() == demi).toList(), reglage);
         }
     }
@@ -71,7 +67,7 @@ public class MessagesAbsenceService {
         if (messages.isEmpty() && (!reglage.isMessagesActifs() || calendrier.ferme(jour).isPresent())) {
             return;
         }
-        String texte = texte(eleve, absence, demi);
+        String texte = messagesFamilles.texte(type(absence), valeurs(eleve, absence, demi));
         if (!messages.isEmpty()) {
             messages.forEach(m -> m.setContenu(texte));
             return;
@@ -83,19 +79,27 @@ public class MessagesAbsenceService {
         }
     }
 
+    /** Le fait le plus grave de la demi-journée, s'il reste à expliquer. */
+    private Absence aDire(Eleve eleve, LocalDate jour, DemiJournee demi, ReglageAbsence reglage) {
+        return absenceRepository.findByEleveIdAndDate(eleve.getId(), jour).stream().filter(a -> demi(a) == demi && a.getStatutJustification() == StatutJustification.NON_JUSTIFIE
+                && (a.getType() == TypeAbsence.ABSENCE || a.getType() == TypeAbsence.RETARD && reglage.isMessagesRetard())).min(Comparator.comparing(Absence::getType)).orElse(null);
+    }
+
     /** Une absence sans précision vaut pour la journée : elle compte avec le matin. */
     private static DemiJournee demi(Absence a) {
         return a.getDemiJournee() == null ? DemiJournee.MATIN : a.getDemiJournee();
     }
 
-    private String texte(Eleve eleve, Absence a, DemiJournee demi) {
-        Etablissement ecole = etablissementRepository.findById(TenantContext.get()).orElseThrow();
-        String classe = ecole.getAnneeScolaireActive() == null ? "" : inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), ecole.getAnneeScolaireActive().getId())
-                .map(i -> ", classe " + i.getClasse().getNom() + ",").orElse("");
-        String quand = " " + JOUR.format(a.getDate()) + (a.getDemiJournee() == null ? "" : demi == DemiJournee.MATIN ? " matin" : " après-midi");
-        String fait = a.getType() == TypeAbsence.ABSENCE ? " est absent(e)" : " est arrivé(e) en retard" + (a.getMinutesRetard() == null ? "" : " de " + a.getMinutesRetard() + " min");
-        String appeler = ecole.getTelephone() == null || ecole.getTelephone().isBlank() ? "" : " Merci d'appeler la surveillance au " + ecole.getTelephone().trim() + ".";
-        return ecole.getNom() + " : " + eleve.getPrenom() + " " + eleve.getNom().charAt(0) + "." + classe + fait + (a.getDate().equals(LocalDate.now()) ? " ce" : " le") + quand + "." + appeler;
+    private static TypeMessageFamille type(Absence a) {
+        return a.getType() == TypeAbsence.ABSENCE ? TypeMessageFamille.ABSENCE : TypeMessageFamille.RETARD;
+    }
+
+    private Map<String, String> valeurs(Eleve eleve, Absence a, DemiJournee demi) {
+        AnneeScolaire annee = etablissementRepository.findById(TenantContext.get()).orElseThrow().getAnneeScolaireActive();
+        String classe = annee == null ? "-" : inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), annee.getId()).map(i -> i.getClasse().getNom()).orElse("-");
+        return Map.of("enfant", eleve.getPrenom() + " " + eleve.getNom().charAt(0) + ".", "classe", classe,
+                "jour", (a.getDate().equals(LocalDate.now()) ? "ce " : "le ") + JOUR.format(a.getDate()) + (a.getDemiJournee() == null ? "" : demi == DemiJournee.MATIN ? " matin" : " après-midi"),
+                "retard", "en retard" + (a.getMinutesRetard() == null ? "" : " de " + a.getMinutesRetard() + " min"));
     }
 
     /** Envoie ce qui est arrivé à son heure. Chaque message a sa transaction : un échec n'arrête pas les autres. */
@@ -138,20 +142,17 @@ public class MessagesAbsenceService {
         Eleve eleve = m.getEleve();
         boolean premier = repository.findByEleveIdAndDateAndStatutNot(eleve.getId(), m.getDate(), StatutMessageAbsence.ANNULE).stream()
                 .noneMatch(x -> x.getDemiJournee() == m.getDemiJournee() && x.getStatut() == StatutMessageAbsence.ENVOYE);
+        Absence absence = aDire(eleve, m.getDate(), m.getDemiJournee(), reglages.courant());
+        if (absence == null) {
+            m.setStatut(StatutMessageAbsence.ANNULE);
+            return;
+        }
+        Map<String, String> valeurs = valeurs(eleve, absence, m.getDemiJournee());
+        m.setContenu(messagesFamilles.texte(type(absence), valeurs));
         if (premier && eleve.getUtilisateur() != null) {
             notifications.signaler(eleve.getUtilisateur(), "Absence notée", m.getContenu(), LIEN, null);
         }
-        boolean parti = false;
-        if (t.getUtilisateur() != null) {
-            notifications.signaler(t.getUtilisateur(), "Absence de " + eleve.getPrenom(), m.getContenu(), LIEN + "?eleveId=" + eleve.getId(), null);
-            parti = true;
-        }
-        if (smsGateway.estConfiguree() && t.getTelephone() != null && !t.getTelephone().isBlank()) {
-            parti |= smsGateway.envoyer(t.getTelephone(), TexteSms.sansAccent(m.getContenu()));
-        }
-        if (t.getEmail() != null && !t.getEmail().isBlank()) {
-            parti |= emailGateway.envoyer(t.getEmail(), "Absence de " + eleve.getPrenom(), m.getContenu());
-        }
+        boolean parti = messagesFamilles.envoyer(new Message(t, eleve, type(absence), "Absence de " + eleve.getPrenom(), valeurs, LIEN + "?eleveId=" + eleve.getId(), null));
         m.setStatut(parti ? StatutMessageAbsence.ENVOYE : StatutMessageAbsence.ECHEC);
         m.setEnvoyeLe(LocalDateTime.now());
         m.setErreur(parti ? null : "Aucun moyen de joindre " + t.getPrenom() + " " + t.getNom() + " : ni compte, ni SMS, ni e-mail.");

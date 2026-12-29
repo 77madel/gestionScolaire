@@ -78,6 +78,15 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             + "(com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) ORDER BY i.eleve.nom, i.eleve.prenom")
     List<Inscription> findComptes(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
 
+    @Query("SELECT i FROM Inscription i JOIN FETCH i.eleve e JOIN FETCH i.classe c JOIN FETCH c.niveau WHERE i.anneeScolaire.id = :anneeScolaireId AND i.etablissementId = :etablissementId "
+            + "AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE ORDER BY e.nom, e.prenom")
+    List<Inscription> nonRefusees(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
+
+    /** Élèves présents dans ces classes, par ordre alphabétique. */
+    @Query("SELECT i FROM Inscription i JOIN FETCH i.eleve e JOIN FETCH i.classe c WHERE c.id IN :classes AND e.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI "
+            + "AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE ORDER BY e.nom, e.prenom")
+    List<Inscription> pourLesNotes(@Param("classes") java.util.Collection<UUID> classes);
+
     @EntityGraph(attributePaths = {"classe"})
     List<Inscription> findByEleveIdIn(java.util.Collection<UUID> eleveIds);
 

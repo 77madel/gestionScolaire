@@ -1,8 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, effect, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AnneeScolaireDto, AnneeScolaireService, AuthService, DroitsEcoleService, FraisService, Role, StatutAnneeScolaire } from '@core';
+import { FeatherModule } from 'angular-feather';
+import { AnneeScolaireDto, AnneeScolaireService, AuthService, CaisseHorsLigneService, DroitsEcoleService, FraisService, Role, StatutAnneeScolaire, estCoupure } from '@core';
+import { HorsConnexionService } from '../../core/service/hors-connexion.service';
 import { ADeciderComponent } from './a-decider.component';
+import { CaisseSansInternetComponent } from './caisse-sans-internet.component';
 import { CaissesComponent } from './caisses.component';
 import { EncaisserComponent } from './encaisser.component';
 import { ImpayesComponent } from './impayes.component';
@@ -14,7 +17,7 @@ import { TarifsComponent } from './tarifs.component';
 /** Frais et caisse : chacun n'y trouve que ses tâches. */
 @Component({
   selector: 'app-finances-ecole',
-  imports: [FormsModule, RouterLink, EncaisserComponent, MaCaisseComponent, ADeciderComponent, CaissesComponent, ImpayesComponent, ReductionsComponent, StatistiquesFinancieresComponent, TarifsComponent],
+  imports: [FeatherModule, FormsModule, RouterLink, CaisseSansInternetComponent, EncaisserComponent, MaCaisseComponent, ADeciderComponent, CaissesComponent, ImpayesComponent, ReductionsComponent, StatistiquesFinancieresComponent, TarifsComponent],
   templateUrl: './finances.component.html',
   styleUrls: ['../_ui-ecole.scss'],
 })
@@ -25,10 +28,17 @@ export class FinancesEcoleComponent implements OnInit {
   anneeId = '';
   attente = 0;
   erreur = '';
+  /** Le serveur ne répond pas : seules les espèces se reçoivent encore. */
+  readonly coupe = signal(false);
   readonly direction: boolean;
 
-  constructor(private service: FraisService, private anneesService: AnneeScolaireService, private droits: DroitsEcoleService, private route: ActivatedRoute, private router: Router, auth: AuthService) {
+  constructor(private service: FraisService, private anneesService: AnneeScolaireService, private droits: DroitsEcoleService, private route: ActivatedRoute, private router: Router, private caisse: CaisseHorsLigneService,
+              reseau: HorsConnexionService, auth: AuthService) {
     this.direction = auth.sessionValue?.role === Role.ADMINISTRATEUR;
+    effect(() => {
+      const coupe = reseau.coupe();
+      untracked(() => (coupe ? this.coupe.set(true) : this.charger()));
+    });
   }
 
   ngOnInit(): void {
@@ -47,15 +57,25 @@ export class FinancesEcoleComponent implements OnInit {
       const demande = p.get('onglet');
       this.onglet = this.onglets.find((o) => o.cle === demande)?.cle ?? this.onglets[0]?.cle ?? '';
     });
+  }
+
+  charger(): void {
+    this.erreur = '';
     this.anneesService.findAll().subscribe({
       next: (annees) => {
+        this.coupe.set(false);
         this.annees = annees;
-        this.anneeId = (annees.find((a) => a.statut === StatutAnneeScolaire.ACTIVE) ?? annees[0])?.id ?? '';
+        this.anneeId = (annees.find((a) => a.id === this.anneeId) ?? annees.find((a) => a.statut === StatutAnneeScolaire.ACTIVE) ?? annees[0])?.id ?? '';
         if (!this.anneeId) this.erreur = "Créez d'abord une année scolaire.";
+        else if (this.droits.peut('PAIEMENTS_ENCAISSER')) this.caisse.preparer().subscribe({ error: () => undefined });
+        this.compter();
       },
-      error: (e: Error) => (this.erreur = e.message),
+      error: (e: Error) => (estCoupure(e) ? this.coupe.set(true) : (this.erreur = e.message)),
     });
-    this.compter();
+  }
+
+  get peutEncaisser(): boolean {
+    return this.droits.peut('PAIEMENTS_ENCAISSER');
   }
 
   get annee(): AnneeScolaireDto | undefined {

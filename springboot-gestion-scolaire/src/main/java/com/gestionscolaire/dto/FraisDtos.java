@@ -109,6 +109,6 @@ public final class FraisDtos {
 
     /** smsPret : l'envoi de SMS est réglé sur le serveur. */
     public record ReglageFraisDto(boolean rappelsActifs, @Min(1) @Max(30) int rappelAvantJours, @Min(1) @Max(60) int rappelApresJours, boolean confirmerPaiement, boolean comptageExige,
-                                  @Min(0) @Max(100) int fratriePourcentage, boolean smsPret) {
+                                  @Min(0) @Max(100) int fratriePourcentage, boolean caisseSansInternet, boolean smsPret) {
     }
 }

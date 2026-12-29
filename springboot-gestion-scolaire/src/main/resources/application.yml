@@ -152,6 +152,15 @@ app:
     api-key: ${SMS_API_KEY:}
     sender: ${SMS_SENDER:EcoleGestion}
 
+  whatsapp:
+    # Interface officielle de Meta. Chaque école met l'identifiant de son numéro dans ses réglages ; les secrets restent ici.
+    url: ${WHATSAPP_URL:https://graph.facebook.com/v26.0}
+    token: ${WHATSAPP_TOKEN:}
+    # Clé secrète de l'application Meta : elle signe les accusés de réception et les réponses des familles.
+    secret: ${WHATSAPP_SECRET:}
+    # Mot choisi par nous, à recopier chez Meta quand on déclare l'adresse /api/public/whatsapp.
+    verification: ${WHATSAPP_VERIFICATION:}
+
 logging:
   level:
     # "debug" loggue l'intégralité des requêtes SQL (utile en développement) : sous forte charge,

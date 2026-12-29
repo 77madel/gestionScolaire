@@ -26,7 +26,7 @@ public enum DroitEcole {
     ELEVES_DOSSIER("Élèves", "Voir tout le dossier : naissance, adresse, parents, inscriptions", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
             "GET /api/tuteurs", "GET /api/tuteurs/eleve/**", "GET /api/inscriptions/*", "GET /api/inscriptions/*/dossier", "GET /api/inscriptions/eleve/*/changements-classe", "GET /api/sorties-eleves/**"),
     INSCRIRE("Élèves", "Inscrire : fiches, parents, pièces et préinscriptions", Set.of(SECRETARIAT), Set.of(ELEVES_DOSSIER),
-            "POST|PUT /api/eleves/**", "GET|POST|PUT|DELETE /api/tuteurs/**", "POST /api/inscriptions", "GET /api/inscriptions/dossiers/**", "GET /api/inscriptions/dossiers", "GET /api/inscriptions/reglages",
+            "POST|PUT /api/eleves/**", "GET|POST|PUT|DELETE /api/tuteurs/**", "POST /api/inscriptions", "GET|POST /api/inscriptions/sans-internet", "GET /api/inscriptions/dossiers/**", "GET /api/inscriptions/dossiers", "GET /api/inscriptions/reglages",
             "POST /api/inscriptions/*/soumettre", "POST /api/inscriptions/*/rappel-pieces", "POST /api/inscriptions/*/incomplet",
             "GET|POST|DELETE /api/pieces-justificatives/**", "GET|POST /api/preinscriptions/**"),
     ELEVES_SUPPRIMER("Élèves", "Supprimer une fiche ou une inscription, et rétablir une fiche supprimée", Set.of(), Set.of(INSCRIRE),
@@ -43,7 +43,8 @@ public enum DroitEcole {
     PAIEMENTS_ENCAISSER("Finances", "Encaisser, donner un reçu et voir ce que doit un élève", Set.of(SECRETARIAT, ECONOME), Set.of(ELEVES_LISTE),
             "GET|POST /api/paiements-scolarite", "GET /api/paiements-scolarite/*", "GET /api/paiements-scolarite/situation", "GET /api/paiements-scolarite/recherche",
             "GET /api/paiements-scolarite/*/recu/pdf", "POST /api/paiements-scolarite/*/annulation", "GET|POST /api/remises-scolarite",
-            "GET /api/caisses/mienne", "POST /api/caisses/*/compter", "POST /api/caisses/*/reprendre", "GET /api/caisses/*", "GET /api/caisses/*/pdf"),
+            "GET /api/caisses/mienne", "POST /api/caisses/*/compter", "POST /api/caisses/*/reprendre", "GET /api/caisses/*", "GET /api/caisses/*/pdf",
+            "GET|POST /api/caisses/sans-internet", "POST /api/caisses/sans-internet/preparer", "POST /api/caisses/sans-internet/*/reprendre"),
     PAIEMENTS_ENSEMBLE("Finances", "Voir les totaux, les retards et la liste des impayés, et les exporter", Set.of(ECONOME), Set.of(ELEVES_LISTE),
             "GET /api/paiements-scolarite/comptes", "GET /api/paiements-scolarite/impayes/excel", "GET /api/paiements-scolarite/statistiques", "GET /api/paiements-scolarite/ecritures",
             "GET /api/remises-scolarite/annee/*"),
@@ -87,7 +88,8 @@ public enum DroitEcole {
     PASSAGE("Notes et bulletins", "Préparer et décider les passages en fin d'année", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**"),
 
     STATISTIQUES("Pilotage", "Voir et exporter les statistiques", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET /api/statistiques/tableau-bord/**"),
-    ANNONCES("Pilotage", "Envoyer des annonces", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET|POST /api/notifications/**"),
+    ANNONCES("Pilotage", "Écrire aux familles : annonces, rendez-vous, et suivi des messages", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
+            "GET|POST /api/messages-ecole/**", "GET|POST /api/rendez-vous/**"),
     VITRINE("Pilotage", "Modifier le site de l'école", Set.of(), Set.of(), "GET|POST|PUT|DELETE /api/vitrine/**", "PUT /api/etablissement/*/vitrine");
 
     /** Rôles dont la direction règle les droits. */
@@ -101,11 +103,11 @@ public enum DroitEcole {
 
     /** Jamais ouvertes par un droit : elles restent à la direction, à l'enseignant du cours, à la plateforme ou aux familles. */
     static final List<String> RESERVEES = List.of(
-            "GET|POST|PUT|DELETE /api/utilisateurs/**", "GET|POST|PUT|DELETE /api/securite/**", "GET|POST|PUT|DELETE /api/droits/**", "GET /api/journal-audit/**", "GET|PUT /api/reglage-absences", "GET|POST|DELETE /api/sauvegardes/**",
+            "GET|POST|PUT|DELETE /api/utilisateurs/**", "GET|POST|PUT|DELETE /api/securite/**", "GET|POST|PUT|DELETE /api/droits/**", "GET /api/journal-audit/**", "GET|PUT /api/reglage-absences", "GET|POST|PUT|DELETE /api/reglage-messages/**", "GET|POST|DELETE /api/sauvegardes/**",
             "GET|PUT /api/eleves/*/sante", "GET /api/eleves/moi", "GET /api/tuteurs/moi", "GET|POST /api/demandes-transfert/**",
             "POST /api/inscriptions/valider-lot", "POST /api/inscriptions/*/valider", "POST /api/inscriptions/*/provisoire", "POST /api/inscriptions/*/correction", "POST /api/inscriptions/*/rejeter", "PUT /api/inscriptions/reglages",
             "POST /api/paiements-scolarite/*/annulation/*", "POST /api/paiements-scolarite/*/remboursement", "GET /api/paiements-scolarite/a-decider", "PUT|DELETE /api/paiements-scolarite/echeancier/*",
-            "POST /api/remises-scolarite/*/*",
+            "POST /api/remises-scolarite/*/*", "POST /api/caisses/sans-internet/*/annuler",
             "GET|POST|PUT|DELETE /api/documents-scolaires/reglages/**", "GET|PUT /api/documents-scolaires/reglages", "POST /api/documents-scolaires/*/annuler",
             "POST /api/bulletins/*/publier", "POST /api/bulletins/*/nouvelle-version", "POST /api/bulletins/*/restaurer", "DELETE /api/bulletins/*", "GET /api/bulletins/supprimes",
             "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",

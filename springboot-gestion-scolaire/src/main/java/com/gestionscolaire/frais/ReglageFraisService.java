@@ -28,14 +28,15 @@ public class ReglageFraisService {
     @Transactional(readOnly = true)
     public ReglageFraisDto lire() {
         ReglageFrais r = courant();
-        return new ReglageFraisDto(r.isRappelsActifs(), r.getRappelAvantJours(), r.getRappelApresJours(), r.isConfirmerPaiement(), r.isComptageExige(), r.getFratriePourcentage(), smsGateway.estConfiguree());
+        return new ReglageFraisDto(r.isRappelsActifs(), r.getRappelAvantJours(), r.getRappelApresJours(), r.isConfirmerPaiement(), r.isComptageExige(), r.getFratriePourcentage(), r.isCaisseSansInternet(), smsGateway.estConfiguree());
     }
 
     public ReglageFraisDto enregistrer(ReglageFraisDto dto) {
         repository.save(ReglageFrais.builder().etablissementId(TenantContext.get()).rappelsActifs(dto.rappelsActifs()).rappelAvantJours(dto.rappelAvantJours())
-                .rappelApresJours(dto.rappelApresJours()).confirmerPaiement(dto.confirmerPaiement()).comptageExige(dto.comptageExige()).fratriePourcentage(dto.fratriePourcentage()).build());
+                .rappelApresJours(dto.rappelApresJours()).confirmerPaiement(dto.confirmerPaiement()).comptageExige(dto.comptageExige()).fratriePourcentage(dto.fratriePourcentage())
+                .caisseSansInternet(dto.caisseSansInternet()).build());
         auteur.tracer("REGLAGE_FRAIS", "Etablissement", TenantContext.get(), null, "Rappels " + (dto.rappelsActifs() ? "ouverts" : "fermés") + ", messages de paiement "
-                + (dto.confirmerPaiement() ? "ouverts" : "fermés") + ", comptage quotidien " + (dto.comptageExige() ? "exigé" : "conseillé") + ", fratrie " + dto.fratriePourcentage() + " %");
+                + (dto.confirmerPaiement() ? "ouverts" : "fermés") + ", comptage quotidien " + (dto.comptageExige() ? "exigé" : "conseillé") + ", fratrie " + dto.fratriePourcentage() + " %, caisse sans internet " + (dto.caisseSansInternet() ? "ouverte" : "fermée"));
         return lire();
     }
 }

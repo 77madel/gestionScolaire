@@ -316,7 +316,7 @@ class SecurityRulesTest extends ControllerTestSupport {
     @ParameterizedTest
     @ValueSource(strings = {"/api/export/eleves/excel", "/api/tuteurs", "/api/tuteurs/eleve/" + ID, "/api/notes/" + ID, "/api/notes/moyenne-matiere", "/api/inscriptions/" + ID, "/api/inscriptions/classe/" + ID,
             "/api/lettres-avertissement/eleve/" + ID, "/api/incidents-discipline/" + ID, "/api/sorties-eleves/eleve/" + ID, "/api/devoir-soumissions/devoir/" + ID, "/api/bulletin-matiere/bulletin/" + ID,
-            "/api/notifications/" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/eleves/doublons", "/api/appels", "/api/suivi-absences/a-traiter", "/api/adresse-ajoutee-demain"})
+            "/api/messages-ecole", "/api/messages-ecole/annonces", "/api/rendez-vous?du=2026-10-01&au=2026-10-31", "/api/reglage-messages", "/api/pieces-justificatives/inscription/" + ID, "/api/eleves/doublons", "/api/appels", "/api/suivi-absences/a-traiter", "/api/adresse-ajoutee-demain"})
     void unEleveOuUnParentNeLitPasLesDonneesDesAutres(String adresse) throws Exception {
         for (Role role : List.of(Role.ELEVE, Role.PARENT)) {
             mockMvc.perform(get(adresse).header("Authorization", bearer("famille." + role, role))).andExpect(status().isForbidden());

@@ -4,5 +4,7 @@ package com.gestionscolaire.model.enums;
 public enum PorteeAnnonce {
     CLASSE,
     NIVEAU,
-    ETABLISSEMENT
+    CYCLE,
+    ETABLISSEMENT,
+    PERSONNEL
 }

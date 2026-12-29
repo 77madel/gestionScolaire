@@ -79,6 +79,22 @@ public class CaisseJourneeService {
         return caisse;
     }
 
+    /** Espèces reçues sans réseau un jour donné. Une caisse déjà contrôlée ne change plus : elles entrent alors dans celle d'aujourd'hui. */
+    CaisseJournee pourEspecesDeja(Utilisateur caissier, LocalDate jour, String recu) {
+        CaisseJournee caisse = caisseRepository.findByCaissierIdAndJour(caissier.getId(), jour).map(c -> verrouiller(c.getId()))
+                .orElseGet(() -> caisseRepository.saveAndFlush(CaisseJournee.builder().caissier(caissier).jour(jour).statut(StatutCaisse.OUVERTE).build()));
+        if (caisse.getStatut() == StatutCaisse.VALIDEE) {
+            if (jour.equals(LocalDate.now())) {
+                throw new RegleGestionException("La caisse du jour est déjà contrôlée : reprenez ce reçu demain.");
+            }
+            return pourEspecesDeja(caissier, LocalDate.now(), recu);
+        }
+        if (caisse.getStatut() == StatutCaisse.COMPTEE) {
+            rouvrir(caisse, "Le reçu " + recu + ", donné sans internet, est arrivé : recomptez.");
+        }
+        return caisse;
+    }
+
     /** Un reçu annulé ou rendu change le total attendu : une caisse déjà comptée se recompte. Une caisse contrôlée ne change plus. */
     void apresRetrait(PaiementScolarite paiement) {
         if (paiement.getCaisse() == null) {

@@ -122,6 +122,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*", "/api/public/documents-scolaires/*").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
                 .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
+                // Appelée par Meta : la signature de chaque envoi est vérifiée.
+                .requestMatchers("/api/public/whatsapp").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -183,7 +185,7 @@ public class SecurityConfig {
                 // --- Inscription & scolarité : administration + secrétariat ---
                 // Un paiement ne s'efface pas : son annulation se demande, puis la direction l'accepte ou la refuse.
                 .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/annulation/*").hasRole(ADMIN)
-                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/remboursement", "/api/remises-scolarite/*/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/remboursement", "/api/remises-scolarite/*/*", "/api/caisses/sans-internet/*/annuler").hasRole(ADMIN)
                 .requestMatchers("/api/paiements-scolarite/echeancier/*").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/paiements-scolarite/**").denyAll()
                 .requestMatchers("/api/tarifs-scolarite/**", "/api/remises-scolarite/**", "/api/caisses/**").hasAnyRole(ADMIN, SECRETARIAT)
@@ -262,7 +264,8 @@ public class SecurityConfig {
                         .hasAnyRole(ADMIN, ENSEIGNANT)
 
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---
-                .requestMatchers(HttpMethod.POST, "/api/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/messages-ecole/**", "/api/rendez-vous/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/reglage-messages/**").hasRole(ADMIN)
 
                 // --- Espace université (404 hors profil Université, cf. ModuleRequis) : personnel uniquement.
                 // La direction valide les maquettes, le responsable pédagogique les compose, la scolarité

@@ -18,6 +18,10 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     List<Note> findByEvaluationId(UUID evaluationId);
 
+    /** Évaluation, élève et note, sans charger les fiches. */
+    @Query("SELECT n.evaluation.id, n.eleve.id, n.valeur FROM Note n WHERE n.evaluation.id IN :evaluations")
+    List<Object[]> valeurs(@Param("evaluations") List<UUID> evaluations);
+
     Optional<Note> findByEvaluationIdAndEleveId(UUID evaluationId, UUID eleveId);
 
     List<Note> findByEleveId(UUID eleveId);

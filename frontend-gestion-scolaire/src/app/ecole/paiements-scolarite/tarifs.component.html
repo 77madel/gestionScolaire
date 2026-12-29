@@ -76,7 +76,8 @@
     }
     <div class="form-check form-switch mb-2"><input id="confirmation" name="confirmation" type="checkbox" class="form-check-input" [(ngModel)]="r.confirmerPaiement"><label class="form-check-label" for="confirmation">Écrire à la famille quand un paiement est reçu</label></div>
     @if ((r.rappelsActifs || r.confirmerPaiement) && !r.smsPret) { <p class="text-muted">Les SMS ne sont pas encore branchés : le message part par e-mail et dans l'espace du parent.</p> }
-    <div class="form-check form-switch mb-3"><input id="comptage" name="comptage" type="checkbox" class="form-check-input" [(ngModel)]="r.comptageExige"><label class="form-check-label" for="comptage">Refuser les espèces tant que la caisse de la veille n'est pas comptée</label></div>
+    <div class="form-check form-switch mb-2"><input id="comptage" name="comptage" type="checkbox" class="form-check-input" [(ngModel)]="r.comptageExige"><label class="form-check-label" for="comptage">Refuser les espèces tant que la caisse de la veille n'est pas comptée</label></div>
+    <div class="form-check form-switch mb-3"><input id="sansInternet" name="sansInternet" type="checkbox" class="form-check-input" [(ngModel)]="r.caisseSansInternet"><label class="form-check-label" for="sansInternet">Permettre de recevoir des espèces sans internet : chaque appareil a sa série de reçus (A, B, C…)</label></div>
     <div class="row g-3 mb-3"><div class="col-md-4"><label class="form-label" for="fratrie">Réduction proposée aux frères et sœurs (% de la scolarité) *</label><input id="fratrie" name="fratrie" type="number" step="1" min="0" max="100" class="form-control champ-arrondi" [(ngModel)]="r.fratriePourcentage" required></div></div>
     <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours">Enregistrer</button> @if (regle) { <span class="text-success ms-2" role="status">Enregistré.</span> }
   </form>

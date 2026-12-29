@@ -9,7 +9,7 @@ import com.gestionscolaire.model.enums.StatutDecision;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.model.enums.TypeEvaluation;
-import com.gestionscolaire.model.enums.TypeNotification;
+import com.gestionscolaire.model.enums.TypeMessageFamille;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -93,7 +93,10 @@ class BulletinServiceImplTest {
     private DecisionFinAnneeRepository decisionFinAnneeRepository;
 
     @Mock
-    private NotificationService notificationService;
+    private com.gestionscolaire.messages.MessagesFamilles messagesFamilles;
+
+    @Mock
+    private com.gestionscolaire.repository.TuteurRepository tuteurRepository;
 
     /** Vraies règles par cycle (pas de mock) : le calcul testé est celui de production. */
     @org.mockito.Spy
@@ -258,11 +261,14 @@ class BulletinServiceImplTest {
         when(bulletinRepository.findById(bulletin.getId())).thenReturn(Optional.of(bulletin));
         when(bulletinRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        Tuteur parent = Tuteur.builder().id(UUID.randomUUID()).build();
+        when(tuteurRepository.findPourBulletins(eleve.getId())).thenReturn(List.of(parent));
+
         Bulletin resultat = bulletinService.publier(bulletin.getId());
 
         assertThat(resultat.getStatut()).isEqualTo(StatutBulletin.PUBLIE);
-        org.mockito.Mockito.verify(notificationService)
-                .notifierTuteursEleve(eq(eleve.getId()), eq(TypeNotification.BULLETIN_PUBLIE), any());
+        org.mockito.Mockito.verify(messagesFamilles).envoyer(org.mockito.ArgumentMatchers.<com.gestionscolaire.messages.MessagesFamilles.Message>argThat(
+                m -> m.type() == TypeMessageFamille.BULLETIN && m.tuteur() == parent && "Trimestre 1".equals(m.valeurs().get("periode"))));
     }
 
     @Test

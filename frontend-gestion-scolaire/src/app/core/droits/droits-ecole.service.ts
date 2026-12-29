@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, distinctUntilChanged, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Role } from '../models/api/enums';
 import { AuthService } from '../service/auth.service';
 import { ProfilService } from '../service/profil.service';
+import { estCoupure } from '../utils/coupure.util';
 import { DroitEcole, DroitPersonneSaisieDto, DroitsEcoleDto, Exigence } from './droits-ecole.model';
 
 const FRAICHEUR_MS = 60_000;
@@ -55,7 +56,8 @@ export class DroitsEcoleService {
     if (!this.chargement$ || Date.now() - this.lusLe > FRAICHEUR_MS) {
       this.lusLe = Date.now();
       this.chargement$ = this.profil.charger().pipe(
-        switchMap(() => (this.profil.moduleActif('LMD') ? of([]) : this.http.get<DroitEcole[]>(`${this.base}/moi`))),
+        switchMap(() => (this.profil.moduleActif('LMD') ? of([]) : this.http.get<DroitEcole[]>(`${this.base}/moi`).pipe(
+          tap((droits) => localStorage.setItem(this.cleCopie, JSON.stringify(droits))), catchError((e) => this.copie(e))))),
         tap((droits) => this.droits.set(new Set(droits))),
         map(() => undefined),
         catchError(() => {
@@ -67,6 +69,16 @@ export class DroitsEcoleService {
       if (this.droits()) this.chargement$.subscribe();
     }
     return this.droits() ? of(undefined) : this.chargement$;
+  }
+
+  /** Sans connexion, les derniers droits lus par ce compte : sinon, la caisse et les inscriptions ne s'ouvriraient pas. */
+  private copie(erreur: unknown): Observable<DroitEcole[]> {
+    const texte = estCoupure(erreur) ? localStorage.getItem(this.cleCopie) : null;
+    return texte ? of(JSON.parse(texte) as DroitEcole[]) : throwError(() => erreur);
+  }
+
+  private get cleCopie(): string {
+    return `doniso.droits.${this.auth.sessionValue?.userId}`;
   }
 
   // --- Réglage par la direction ---

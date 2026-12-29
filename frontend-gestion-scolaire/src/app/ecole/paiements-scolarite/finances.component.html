@@ -5,6 +5,10 @@
   </ul>
 
   <div class="section-body">
+    @if (coupe() && peutEncaisser) {
+      <app-caisse-sans-internet></app-caisse-sans-internet>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="charger()"><i-feather name="refresh-cw" class="icon-16"></i-feather> La connexion est revenue</button>
+    } @else {
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
       <div class="onglet-segmente flex-wrap me-auto">
         @for (o of onglets; track o.cle) {
@@ -31,6 +35,7 @@
         @case ('statistiques') { <app-statistiques-financieres [annee]="a"></app-statistiques-financieres> }
         @case ('tarifs') { <app-tarifs [annee]="a"></app-tarifs> }
       }
+    }
     }
   </div>
 </section>

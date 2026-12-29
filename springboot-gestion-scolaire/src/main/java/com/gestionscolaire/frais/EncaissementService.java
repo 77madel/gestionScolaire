@@ -27,6 +27,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Encaissements et reçus. Un paiement ne se modifie pas : il s'annule avec un motif, par une autre personne (FRA-04, FRA-05, règles 19 et 26). */
 @Service
@@ -114,23 +115,32 @@ public class EncaissementService {
             throw new RegleGestionException("Indiquez le numéro du chèque, du virement ou de la transaction.");
         }
         // Le numéro d'abord : il verrouille l'école, donc ce que l'élève doit ne change plus avant la fin.
-        long numero = paiementRepository.numeroSuivant(TenantContext.get());
+        String numero = "RECU-" + Year.now().getValue() + "-" + String.format("%04d", paiementRepository.numeroSuivant(TenantContext.get()));
         if (dto.mode().estMobile()) {
             paiementRepository.recusAvecReference(TenantContext.get(), dto.mode(), reference).stream().findFirst().ifPresent(recu -> {
                 throw new RegleGestionException("Cette transaction est déjà enregistrée : reçu " + recu + ".");
             });
         }
+        return enregistrer(dto, eleve, annee, reference, numero, moi, () -> caisse(dto, moi));
+    }
+
+    /** Espèces déjà reçues sans réseau : elles entrent dans la caisse du jour où la famille a payé, avec le numéro du reçu qu'elle tient. */
+    RecuDto encaisserSansInternet(EncaissementDto dto, Utilisateur caissier, String numero) {
+        paiementRepository.verrouillerCompteur(TenantContext.get());
+        return enregistrer(dto, eleve(dto.eleveId()), comptes.annee(dto.anneeScolaireId()), null, numero, caissier, () -> caisses.pourEspecesDeja(caissier, dto.datePaiement(), numero));
+    }
+
+    private RecuDto enregistrer(EncaissementDto dto, Eleve eleve, AnneeScolaire annee, String reference, String numero, Utilisateur caissier, Supplier<CaisseJournee> caisse) {
         SituationPaiementDto situation = comptes.situation(eleve.getId(), annee.getId());
         RemiseScolarite priseEnCharge = dto.priseEnChargeId() == null ? null : priseEnCharge(dto, situation);
         Map<TypePaiement, BigDecimal> parts = priseEnCharge != null ? new EnumMap<>(Map.of(priseEnCharge.getFrais(), dto.montant())) : parts(dto, situation);
         PaiementScolarite p = paiementRepository.saveAndFlush(PaiementScolarite.builder().eleve(eleve).anneeScolaire(annee).type(parts.size() == 1 ? parts.keySet().iterator().next() : null)
                 .imputations(parts).montant(dto.montant()).mode(dto.mode()).reference(reference).datePaiement(dto.datePaiement()).enregistreLe(LocalDateTime.now()).statut(StatutPaiement.PAYE)
-                .numeroRecu("RECU-" + Year.now().getValue() + "-" + String.format("%04d", numero)).codeVerification(code()).encaissePar(moi).priseEnCharge(priseEnCharge)
-                .inscriptionEnAttente(situation.statutInscription() != null && !situation.statutInscription().estAdmis()).caisse(caisse(dto, moi)).build());
+                .numeroRecu(numero).codeVerification(code()).encaissePar(caissier).priseEnCharge(priseEnCharge)
+                .inscriptionEnAttente(situation.statutInscription() != null && !situation.statutInscription().estAdmis()).caisse(caisse.get()).build());
         auteur.tracer("ENREGISTREMENT_PAIEMENT", "PaiementScolarite", p.getId(), null, resume(p));
         if (priseEnCharge == null && reglageService.courant().isConfirmerPaiement()) {
-            evenements.publishEvent(new PaiementEnregistre(eleve.getId(), TenantContext.get(), "Paiement reçu", "Nous avons bien reçu " + Francs.nombre(p.getMontant()) + " F CFA pour "
-                    + eleve.getPrenom() + " " + eleve.getNom().charAt(0) + ". Reçu n° " + p.getNumeroRecu() + ". Merci de votre confiance."));
+            evenements.publishEvent(new PaiementEnregistre(eleve.getId(), TenantContext.get(), Francs.nombre(p.getMontant()), p.getNumeroRecu()));
         }
         return PresentationFrais.recu(p);
     }

@@ -4,15 +4,16 @@ import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Observable, catchError, finalize } from 'rxjs';
 import {
-  AccesPreinscriptionDto, AccueilPreinscriptionDto, DemandePreinscriptionDto, FORMULAIRE, LANGUES_FAMILLE, PIECES, PreinscriptionService, SuiviPreinscriptionDto, TypePieceJustificative,
+  AccesPreinscriptionDto, AccueilPreinscriptionDto, DemandePreinscriptionDto, FORMULAIRE, PIECES, PreinscriptionService, SuiviPreinscriptionDto, TypePieceJustificative,
   confirmer, executer,
 } from '@core';
+import { ChampsEnfantComponent, ChampsResponsableComponent, ficheVide } from '../partage/champs-fiche.component';
 import { ChoixFichierComponent } from '../partage/choix-fichier.component';
 
 /** Page publique : une famille dépose sa demande depuis son téléphone, envoie les pièces et suit la réponse (INS-09). */
 @Component({
   selector: 'app-preinscription-publique',
-  imports: [DatePipe, FORMULAIRE, FeatherModule, ChoixFichierComponent],
+  imports: [DatePipe, FORMULAIRE, FeatherModule, ChampsEnfantComponent, ChampsResponsableComponent, ChoixFichierComponent],
   templateUrl: './preinscription-publique.component.html',
   styleUrls: ['../_ui-ecole.scss', './preinscription-publique.component.scss'],
 })
@@ -20,7 +21,6 @@ export class PreinscriptionPubliqueComponent implements OnInit {
   ecole = '';
   accueil: AccueilPreinscriptionDto | null = null;
   demande: DemandePreinscriptionDto | null = null;
-  annee: number | null = null;
   /** Vient d'être créé : la famille doit noter son code avant de continuer. */
   nouvelAcces: AccesPreinscriptionDto | null = null;
   acces: AccesPreinscriptionDto = { numero: '', code: '' };
@@ -29,9 +29,6 @@ export class PreinscriptionPubliqueComponent implements OnInit {
   enCours = false;
   erreur = '';
   readonly pieces = PIECES;
-  readonly langues = LANGUES_FAMILLE;
-  readonly liens = ['Père', 'Mère', 'Oncle', 'Tante', 'Grand-père', 'Grand-mère', 'Frère', 'Sœur', 'Tuteur légal'];
-  readonly aujourdHui = new Date().toISOString().slice(0, 10);
   readonly anneeEnCours = new Date().getFullYear();
 
   constructor(private service: PreinscriptionService, private route: ActivatedRoute) {}
@@ -56,17 +53,12 @@ export class PreinscriptionPubliqueComponent implements OnInit {
 
   commencer(): void {
     this.erreur = '';
-    this.demande = {
-      nom: '', prenom: '', dateNaissance: '', naissanceApproximative: false, lieuNaissance: null, sexe: '' as 'M', nationalite: 'Malienne', nomPere: null, nomMere: null, adresse: null,
-      commune: null, niveauId: '', etablissementOrigine: null, tuteurNom: '', tuteurPrenom: '', tuteurLien: '', tuteurTelephone: '', tuteurWhatsapp: null, tuteurEmail: null,
-      tuteurLangue: 'Français', accordDonnees: false, accordPhoto: false,
-    };
+    this.demande = ficheVide();
   }
 
   deposer(): void {
     const d = this.demande;
     if (!d) return;
-    if (d.naissanceApproximative) d.dateNaissance = `${this.annee}-01-01`;
     this.attendre(this.service.deposer(this.ecole, { ...d, tuteurEmail: d.tuteurEmail?.trim() || null })).subscribe((a) => {
       this.demande = null;
       this.nouvelAcces = a;

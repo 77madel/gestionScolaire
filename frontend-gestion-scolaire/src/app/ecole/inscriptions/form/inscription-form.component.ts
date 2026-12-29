@@ -3,13 +3,14 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import {
-  AnneeScolaireService, ClasseDto, ClasseService, EleveDto, EleveService, FORMULAIRE, InscriptionService, ORIGINES_INSCRIPTION, OrigineInscription, TYPES_INSCRIPTION, TypeInscription, naissance,
+  AnneeScolaireService, ClasseDto, ClasseService, EleveDto, EleveService, FORMULAIRE, InscriptionService, ORIGINES_INSCRIPTION, OrigineInscription, TYPES_INSCRIPTION, SiDroitEcoleDirective, TypeInscription, naissance,
 } from '@core';
+import { FichesGardeesComponent } from '../sans-internet/fiches-gardees.component';
 
 /** Inscrire un élève déjà enregistré dans une classe de l'année en cours. */
 @Component({
   selector: 'app-inscription-form',
-  imports: [FORMULAIRE, NgTemplateOutlet, RouterLink],
+  imports: [FichesGardeesComponent, SiDroitEcoleDirective, FORMULAIRE, NgTemplateOutlet, RouterLink],
   templateUrl: './inscription-form.component.html',
   styleUrls: ['../../_ui-ecole.scss', './inscription-form.component.scss'],
 })

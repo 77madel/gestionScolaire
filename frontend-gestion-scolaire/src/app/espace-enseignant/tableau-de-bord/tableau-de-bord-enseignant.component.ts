@@ -19,6 +19,7 @@ import {
   CreneauEdtDto,
   SalleService,
   SalleDto,
+  estCoupure,
 } from '@core';
 
 interface LigneClasse {
@@ -42,6 +43,8 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
   chargement = true;
   erreur = '';
+  /** Sans connexion, l'appel et les notes marchent encore. */
+  coupe = false;
 
   classes: ClasseDto[] = [];
   matieres: MatiereDto[] = [];
@@ -103,8 +106,9 @@ export class TableauDeBordEnseignantComponent implements OnInit {
           },
         });
       },
-      error: () => {
-        this.erreur = "Aucun profil enseignant n'est lié à votre compte.";
+      error: (e: Error) => {
+        this.coupe = estCoupure(e);
+        if (!this.coupe) this.erreur = "Aucun profil enseignant n'est lié à votre compte.";
         this.chargement = false;
       },
     });

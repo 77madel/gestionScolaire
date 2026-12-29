@@ -1,5 +1,6 @@
 <app-page-loader></app-page-loader>
 <router-outlet></router-outlet>
 @if (horsConnexion.coupe()) {
+  <div class="hors-connexion-place" aria-hidden="true"></div>
   <div class="hors-connexion" role="status">Pas de connexion. Vous voyez les dernières informations gardées sur cet appareil.</div>
 }

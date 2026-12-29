@@ -12,6 +12,7 @@
   </ng-template>
 
   <div class="section-body">
+    <app-fiches-gardees *siDroitEcole="'INSCRIRE'"></app-fiches-gardees>
     <div class="carte-arrondie">
       @if (!eleve) {
         <form class="row align-items-end" (ngSubmit)="chercher()">

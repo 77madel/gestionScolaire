@@ -3,11 +3,12 @@ import { Component, OnInit } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import { CaisseDto, FORMULAIRE, FraisService, MODES, MaCaisseDto, STATUTS_CAISSE, confirmer, executer } from '@core';
+import { RecusSansInternetComponent } from './recus-sans-internet.component';
 
 /** Les espèces que l'on a en main : les compter à la fin de la journée. */
 @Component({
   selector: 'app-ma-caisse',
-  imports: [FORMULAIRE, DatePipe, DecimalPipe, FeatherModule, NgTemplateOutlet],
+  imports: [RecusSansInternetComponent, FORMULAIRE, DatePipe, DecimalPipe, FeatherModule, NgTemplateOutlet],
   templateUrl: './ma-caisse.component.html',
   styleUrls: ['../_ui-ecole.scss'],
 })

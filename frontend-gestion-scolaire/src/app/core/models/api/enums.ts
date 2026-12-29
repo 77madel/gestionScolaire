@@ -74,19 +74,6 @@ export enum TypeAbsence {
   DEPLACEMENT = 'DEPLACEMENT',
 }
 
-export enum TypeNotification {
-  ABSENCE = 'ABSENCE',
-  RETARD = 'RETARD',
-  BULLETIN_PUBLIE = 'BULLETIN_PUBLIE',
-  ANNONCE_GENERALE = 'ANNONCE_GENERALE',
-  MODIFICATION_EDT = 'MODIFICATION_EDT',
-}
-
-export enum CanalNotification {
-  SMS = 'SMS',
-  EMAIL = 'EMAIL',
-}
-
 export enum StatutJustification {
   NON_JUSTIFIE = 'NON_JUSTIFIE',
   JUSTIFIE = 'JUSTIFIE',

@@ -169,6 +169,31 @@ const MENU_DOCUMENTS_FAMILLE: RouteInfo = {
   submenu: [],
 };
 
+/** Ce que l'école écrit au parent, et ses rendez-vous. */
+const MENU_MESSAGES_PARENT: RouteInfo = {
+  path: '/espace-eleve/messages',
+  title: 'Messages',
+  iconType: 'feather',
+  icon: 'message-square',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
+const MENU_RENDEZ_VOUS_PARENT: RouteInfo = {
+  path: '/espace-eleve/rendez-vous',
+  title: 'Rendez-vous',
+  iconType: 'feather',
+  icon: 'users',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
 /** Les frais ne se montrent qu'aux parents, jamais à l'élève. */
 const MENU_FRAIS_PARENT: RouteInfo = {
   path: '/espace-eleve/frais',
@@ -372,7 +397,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_DOCUMENTS_FAMILLE, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
       this.siUniversite(MENU_ETUDIANT);
     } else if (role === Role.PARENT) {
-      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_DOCUMENTS_FAMILLE, MENU_FRAIS_PARENT, MENU_GUIDE];
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_DOCUMENTS_FAMILLE, MENU_FRAIS_PARENT, MENU_MESSAGES_PARENT, MENU_RENDEZ_VOUS_PARENT, MENU_GUIDE];
       this.siUniversite(MENU_GARANT, []);
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];

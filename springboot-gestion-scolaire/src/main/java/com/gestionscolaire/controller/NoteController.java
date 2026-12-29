@@ -123,10 +123,8 @@ public class NoteController {
         evaluationRepository.findById(dto.evaluationId()).ifPresent(n::setEvaluation);
         eleveRepository.findById(dto.eleveId()).ifPresent(n::setEleve);
         n.setValeur(dto.valeur());
-        if (dto.saisiParId() != null) {
-            utilisateurRepository.findById(dto.saisiParId()).ifPresent(n::setSaisiPar);
-        }
-        n.setDateSaisie(dto.dateSaisie() != null ? dto.dateSaisie() : LocalDateTime.now());
+        n.setSaisiPar(utilisateurConnecte());
+        n.setDateSaisie(LocalDateTime.now());
         return n;
     }
 

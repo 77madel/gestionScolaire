@@ -52,8 +52,16 @@ public class ComptesScolarite {
 
     /** Tous les élèves admis de l'année, par ordre alphabétique. */
     public List<Compte> deLAnnee(UUID anneeId) {
+        return calculer(anneeId, inscriptionRepository.findComptes(anneeId, TenantContext.get()));
+    }
+
+    /** Avec ceux dont l'inscription attend encore sa validation : ils peuvent déjà payer. */
+    List<Compte> deTousLesInscrits(UUID anneeId) {
+        return calculer(anneeId, inscriptionRepository.nonRefusees(anneeId, TenantContext.get()));
+    }
+
+    private List<Compte> calculer(UUID anneeId, List<Inscription> inscriptions) {
         AnneeScolaire annee = annee(anneeId);
-        List<Inscription> inscriptions = inscriptionRepository.findComptes(anneeId, TenantContext.get());
         List<UUID> ids = inscriptions.stream().map(Inscription::getId).toList();
         Tarifs tarifs = tarifs(anneeId);
         Map<UUID, List<EcheanceEleve>> convenues = grouper(convenueRepository.findByInscriptionIdInOrderByDateEcheance(ids), EcheanceEleve::getInscriptionId);

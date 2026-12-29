@@ -10,7 +10,6 @@ import com.gestionscolaire.dto.BulletinGenerationNiveauResultatDto;
 import com.gestionscolaire.model.*;
 import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.model.enums.StatutDecision;
-import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.TypeEvaluation;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.pdf.BulletinPdfGenerator;
@@ -18,11 +17,10 @@ import com.gestionscolaire.pdf.MaquetteBulletinConfig;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
-import com.gestionscolaire.model.enums.TypeNotification;
+import com.gestionscolaire.model.enums.TypeMessageFamille;
 import com.gestionscolaire.service.AbsenceService;
 import com.gestionscolaire.service.BulletinService;
 import com.gestionscolaire.service.NoteService;
-import com.gestionscolaire.service.NotificationService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +31,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -69,7 +66,8 @@ public class BulletinServiceImpl implements BulletinService {
     private final SecurityService securityService;
     private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
     private final DecisionFinAnneeRepository decisionFinAnneeRepository;
-    private final NotificationService notificationService;
+    private final com.gestionscolaire.messages.MessagesFamilles messagesFamilles;
+    private final com.gestionscolaire.repository.TuteurRepository tuteurRepository;
 
     @Override
     public Bulletin genererBulletin(UUID eleveId, UUID classeId, UUID periodeId) {
@@ -390,7 +388,7 @@ public class BulletinServiceImpl implements BulletinService {
         }
     }
 
-    /** Notifie les tuteurs ayant un compte à la publication du bulletin - cf. COM-01. */
+    /** Prévient les responsables qui reçoivent les bulletins (COM-01). */
     @Override
     public Bulletin publier(UUID id) {
         Bulletin bulletin = findById(id);
@@ -400,9 +398,9 @@ public class BulletinServiceImpl implements BulletinService {
         bulletin.setStatut(StatutBulletin.PUBLIE);
         Bulletin publie = bulletinRepository.save(bulletin);
 
-        notificationService.notifierTuteursEleve(publie.getEleve().getId(), TypeNotification.BULLETIN_PUBLIE,
-                "Le bulletin de " + publie.getEleve().getPrenom() + " " + publie.getEleve().getNom()
-                        + " pour la période " + publie.getPeriode().getLibelle() + " est disponible.");
+        Eleve eleve = publie.getEleve();
+        tuteurRepository.findPourBulletins(eleve.getId()).forEach(t -> messagesFamilles.envoyer(new com.gestionscolaire.messages.MessagesFamilles.Message(t, eleve, TypeMessageFamille.BULLETIN, "Bulletin de " + eleve.getPrenom(),
+                Map.of("enfant", eleve.getPrenom() + " " + eleve.getNom().charAt(0) + ".", "periode", publie.getPeriode().getLibelle()), "/espace-eleve/bulletins", null)));
 
         return publie;
     }

@@ -11,6 +11,11 @@ jwt:
 
 app:
   # Aucun envoi automatique pendant les tests : il prendrait les messages qu'un test attend encore.
+  whatsapp:
+    url: http://localhost:1
+    token: ""
+    secret: ""
+    verification: ""
   messages:
     depart: PT12H
   storage:

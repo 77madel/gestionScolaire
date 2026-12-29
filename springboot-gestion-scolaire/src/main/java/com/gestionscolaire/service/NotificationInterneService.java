@@ -13,8 +13,7 @@ import java.util.UUID;
 
 /**
  * Fil d'actualité in-app (page "Mes notifications") : génère et expose les cartes de
- * notification affichées à l'élève et à ses tuteurs, indépendamment des envois SMS/e-mail
- * déjà gérés par {@link NotificationService}.
+ * notification affichées à l'élève et à ses tuteurs, indépendamment des envois par SMS, WhatsApp ou e-mail.
  */
 public interface NotificationInterneService {
 

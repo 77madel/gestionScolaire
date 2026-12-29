@@ -362,6 +362,13 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/absences/absences.routes').then((m) => m.ABSENCES_ROUTE),
             },
             {
+                path: 'ecole/messages',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF, droits: ['ANNONCES'] },
+                loadChildren: () =>
+                    import('./ecole/messages/messages.routes').then((m) => m.MESSAGES_ECOLE_ROUTE),
+            },
+            {
                 path: 'ecole/decisions-fin-annee',
                 canActivate: [RoleGuard],
                 data: { roles: DIRECTION, droits: ['PASSAGE'] },
@@ -396,6 +403,18 @@ export const APP_ROUTE: Route[] = [
                 canActivate: [RoleGuard],
                 data: { roles: [Role.ELEVE, Role.PARENT] },
                 loadComponent: () => import('./espace-eleve/documents/documents-famille.component').then((m) => m.DocumentsFamilleComponent),
+            },
+            {
+                path: 'espace-eleve/messages',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/messages/messages-famille.component').then((m) => m.MessagesFamilleComponent),
+            },
+            {
+                path: 'espace-eleve/rendez-vous',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/messages/rendez-vous-famille.component').then((m) => m.RendezVousFamilleComponent),
             },
             {
                 path: 'espace-eleve/frais',

@@ -58,6 +58,7 @@ class ElevesFamillesTest extends BaseIntegrationTest {
     @Autowired private DossierInscriptionService dossiers;
     @Autowired private PreinscriptionService preinscriptions;
     @MockitoBean private EmailGateway emailGateway;
+    @Autowired private com.gestionscolaire.messages.EnvoiMessagesFamilles envoi;
     private final Map<String, String> jetons = new ConcurrentHashMap<>();
     /** Lettres propres à chaque essai : les noms ne se ressemblent pas d'un essai à l'autre. */
     private String marque;
@@ -67,6 +68,7 @@ class ElevesFamillesTest extends BaseIntegrationTest {
         marque = UUID.randomUUID().toString().replaceAll("[^a-f0-9]", "").chars().limit(12).mapToObj(c -> String.valueOf((char) ('a' + Character.digit(c, 16)))).reduce("", String::concat);
         jdbc.update("DELETE FROM reglage_inscription WHERE etablissement_id = ?::uuid", ECOLE);
         when(emailGateway.envoyer(any(), any(), any())).thenReturn(true);
+        when(emailGateway.estConfiguree()).thenReturn(true);
     }
 
     // --- Dossier et parents ---
@@ -217,6 +219,7 @@ class ElevesFamillesTest extends BaseIntegrationTest {
         reglages(Map.of("relancesActives", true));
         auNomDeLEcole(relances::relancerAutomatiquement);
         auNomDeLEcole(relances::relancerAutomatiquement);
+        envoi.envoyer();
         verify(emailGateway, times(1)).envoyer(eq(email), any(), contains("extrait de naissance"));
         assertThat(jdbc.queryForObject("SELECT nombre_relances FROM inscription WHERE id = ?::uuid", Integer.class, b)).isEqualTo(1);
         appel(409, HttpMethod.POST, "/api/inscriptions/" + a + "/rappel-pieces", SECRETAIRE, null);
@@ -224,6 +227,7 @@ class ElevesFamillesTest extends BaseIntegrationTest {
         jdbc.update("UPDATE inscription SET derniere_relance_le = CURRENT_DATE - 7, nombre_relances = 3 WHERE id IN (?::uuid, ?::uuid)", a, b);
         clearInvocations(emailGateway);
         auNomDeLEcole(relances::relancerAutomatiquement);
+        envoi.envoyer();
         verify(emailGateway, never()).envoyer(eq(email), any(), any());
     }
 

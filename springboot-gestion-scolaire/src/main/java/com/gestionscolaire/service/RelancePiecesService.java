@@ -1,13 +1,14 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.exception.RegleGestionException;
-import com.gestionscolaire.gateway.EmailGateway;
-import com.gestionscolaire.gateway.SmsGateway;
+import com.gestionscolaire.messages.MessagesFamilles;
+import com.gestionscolaire.messages.MessagesFamilles.Message;
 import com.gestionscolaire.model.EleveTuteur;
 import com.gestionscolaire.model.Inscription;
 import com.gestionscolaire.model.ReglageInscription;
 import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.enums.StatutDossier;
+import com.gestionscolaire.model.enums.TypeMessageFamille;
 import com.gestionscolaire.repository.EleveTuteurRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.security.TenantContext;
@@ -36,9 +37,7 @@ public class RelancePiecesService {
     private final PiecesDossier pieces;
     private final ReglageInscriptionService reglageService;
     private final InscriptionService inscriptionService;
-    private final AdressePublique adresse;
-    private final EmailGateway emailGateway;
-    private final SmsGateway smsGateway;
+    private final MessagesFamilles messages;
     private final AuteurCourant auteur;
 
     private record Manque(Inscription inscription, String texte) {
@@ -89,9 +88,8 @@ public class RelancePiecesService {
         int jointes = 0;
         for (Tuteur t : familles.values()) {
             List<Manque> siens = manques.get(t.getId());
-            String ecole = adresse.nom();
-            boolean envoye = envoyer(t, ecole, "Bonjour, il manque une pièce au dossier d'inscription. " + String.join(" ; ", siens.stream().map(Manque::texte).toList())
-                    + ". Merci de l'apporter au secrétariat. " + ecole);
+            boolean envoye = messages.envoyer(new Message(t, siens.get(0).inscription().getEleve(), TypeMessageFamille.PIECES, "Pièces à fournir",
+                    Map.of("pieces", String.join(" ; ", siens.stream().map(Manque::texte).toList())), "/espace-eleve/messages", null));
             siens.forEach(m -> {
                 // Un envoi raté se retente à la prochaine échéance, sans compter comme un rappel reçu.
                 m.inscription().setDerniereRelanceLe(LocalDate.now());
@@ -103,11 +101,5 @@ public class RelancePiecesService {
             jointes += envoye ? 1 : 0;
         }
         return jointes;
-    }
-
-    private boolean envoyer(Tuteur t, String ecole, String texte) {
-        boolean parMail = t.getEmail() != null && !t.getEmail().isBlank() && emailGateway.envoyer(t.getEmail(), "Pièces à fournir - " + ecole, texte);
-        boolean parSms = smsGateway.estConfiguree() && t.getTelephone() != null && smsGateway.envoyer(t.getTelephone(), texte);
-        return parMail || parSms;
     }
 }

@@ -41,6 +41,11 @@ public class ReglageFrais {
     @Builder.Default
     private boolean comptageExige = true;
 
+    /** Des espèces peuvent être reçues sans réseau, avec une série de reçus par appareil. */
+    @Column(name = "caisse_sans_internet", nullable = false)
+    @Builder.Default
+    private boolean caisseSansInternet = true;
+
     /** Réduction proposée sur la scolarité quand un frère ou une sœur est déjà inscrit ; 0 : aucune. */
     @Column(name = "fratrie_pourcentage", nullable = false)
     private int fratriePourcentage;

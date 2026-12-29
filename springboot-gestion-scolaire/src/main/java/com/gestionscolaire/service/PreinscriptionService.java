@@ -1,6 +1,7 @@
 package com.gestionscolaire.service;
 
 import com.gestionscolaire.dto.DoublonDtos.RechercheDto;
+import com.gestionscolaire.dto.DoublonDtos.RessemblanceDto;
 import com.gestionscolaire.dto.PreinscriptionDtos.*;
 import com.gestionscolaire.dto.TuteurDto;
 import com.gestionscolaire.exception.RegleGestionException;
@@ -99,13 +100,8 @@ public class PreinscriptionService {
         if (!reglageService.courant().isPreinscriptionOuverte()) {
             throw new RegleGestionException("Les préinscriptions en ligne sont fermées : adressez-vous au secrétariat.");
         }
+        verifier(dto);
         LocalDate jour = LocalDate.now();
-        if (dto.dateNaissance().isAfter(jour) || dto.dateNaissance().isBefore(jour.minusYears(AGE_MAX))) {
-            throw new RegleGestionException("Vérifiez la date de naissance.");
-        }
-        if (dto.tuteurTelephone().replaceAll("\\D", "").length() < 8) {
-            throw new RegleGestionException("Le numéro de téléphone doit avoir au moins huit chiffres.");
-        }
         Niveau niveau = niveauRepository.findById(dto.niveauId()).filter(n -> n.getEtablissementId().equals(TenantContext.get()))
                 .orElseThrow(() -> new ResourceNotFoundException("Niveau", dto.niveauId()));
         if (repository.countByEtablissementIdAndDeposeeLeAfter(TenantContext.get(), LocalDateTime.now().minusHours(1)) >= DEPOTS_PAR_HEURE) {
@@ -114,15 +110,31 @@ public class PreinscriptionService {
         repository.verrouiller(TenantContext.get());
         String debut = "P" + jour.getYear() + "-";
         String code = CodeAcces.tirerCode();
-        Preinscription p = repository.save(Preinscription.builder().numero(debut + String.format("%05d", repository.dernierNumero(TenantContext.get(), debut) + 1))
-                .codeEmpreinte(CodeAcces.empreinte(code)).nom(dto.nom().trim()).prenom(dto.prenom().trim())
+        Preinscription p = fiche(dto, niveau);
+        p.setNumero(debut + String.format("%05d", repository.dernierNumero(TenantContext.get(), debut) + 1));
+        p.setCodeEmpreinte(CodeAcces.empreinte(code));
+        p = repository.save(p);
+        return new AccesDto(p.getNumero(), code);
+    }
+
+    static void verifier(DemandeDto dto) {
+        LocalDate jour = LocalDate.now();
+        if (dto.dateNaissance().isAfter(jour) || dto.dateNaissance().isBefore(jour.minusYears(AGE_MAX))) {
+            throw new RegleGestionException("Vérifiez la date de naissance.");
+        }
+        if (dto.tuteurTelephone().replaceAll("\\D", "").length() < 8) {
+            throw new RegleGestionException("Le numéro de téléphone doit avoir au moins huit chiffres.");
+        }
+    }
+
+    static Preinscription fiche(DemandeDto dto, Niveau niveau) {
+        return Preinscription.builder().nom(dto.nom().trim()).prenom(dto.prenom().trim())
                 .dateNaissance(dto.naissanceApproximative() ? dto.dateNaissance().withDayOfYear(1) : dto.dateNaissance()).naissanceApproximative(dto.naissanceApproximative())
                 .lieuNaissance(vide(dto.lieuNaissance())).sexe(dto.sexe()).nationalite(vide(dto.nationalite())).nomPere(vide(dto.nomPere())).nomMere(vide(dto.nomMere()))
                 .adresse(vide(dto.adresse())).commune(vide(dto.commune())).niveau(niveau).etablissementOrigine(vide(dto.etablissementOrigine())).tuteurNom(dto.tuteurNom().trim())
                 .tuteurPrenom(dto.tuteurPrenom().trim()).tuteurLien(dto.tuteurLien().trim()).tuteurTelephone(dto.tuteurTelephone().trim()).tuteurWhatsapp(vide(dto.tuteurWhatsapp()))
                 .tuteurEmail(vide(dto.tuteurEmail())).tuteurLangue(dto.tuteurLangue().trim()).accordPhoto(dto.accordPhoto()).statut(StatutPreinscription.DEPOSEE)
-                .deposeeLe(LocalDateTime.now()).build());
-        return new AccesDto(p.getNumero(), code);
+                .deposeeLe(LocalDateTime.now()).build();
     }
 
     @Transactional(readOnly = true)
@@ -188,24 +200,13 @@ public class PreinscriptionService {
                 p.getNomPere(), p.getNomMere(), p.getAdresse(), p.getCommune(), p.getNiveau().getId(), p.getNiveau().getLibelle(), p.getEtablissementOrigine(), p.getTuteurNom(),
                 p.getTuteurPrenom(), p.getTuteurLien(), p.getTuteurTelephone(), p.getTuteurWhatsapp(), p.getTuteurEmail(), p.getTuteurLangue(), p.isAccordPhoto(), p.getStatut(), p.getMotif(),
                 p.getDeposeeLe(), p.getInscriptionId(), pieceRepository.findByPreinscriptionIdOrderByType(p.getId()).stream().map(x -> new PieceDto(x.getId(), x.getType(), x.getNomFichier())).toList(),
-                p.getStatut() != StatutPreinscription.DEPOSEE ? List.of() : doublonService.chercher(new RechercheDto(null, p.getNom(), p.getPrenom(), p.getDateNaissance(), p.isNaissanceApproximative(),
-                        p.getNomPere(), p.getNomMere(), List.of(p.getTuteurTelephone()))));
+                p.getStatut() != StatutPreinscription.DEPOSEE ? List.of() : doublons(p));
     }
 
     /** Vérifiée par le secrétariat : le dossier est créé et part à la validation de la direction. */
     public UUID accepter(UUID id, AcceptationDto dto) {
         Preinscription p = aTraiter(id);
-        Classe classe = classeRepository.findById(dto.classeId()).orElseThrow(() -> new ResourceNotFoundException("Classe", dto.classeId()));
-        securityService.verifierMemeEtablissement(classe.getEtablissementId());
-        Eleve eleve = dto.eleveId() != null ? eleveService.findById(dto.eleveId()) : creerEleve(p);
-        boolean connu = dto.eleveId() != null && !inscriptionRepository.findByEleveIdOrderByAnneeScolaireIdDesc(eleve.getId()).isEmpty();
-        TuteurDto responsable = new TuteurDto(null, eleve.getId(), p.getTuteurNom(), p.getTuteurPrenom(), p.getTuteurLien(), p.getTuteurTelephone(), p.getTuteurEmail(), p.getAdresse(),
-                lienRepository.findByEleveIdAndTuteurPrincipalTrue(eleve.getId()).isEmpty(), null, null, null, null, p.getTuteurWhatsapp(), null, p.getTuteurLangue(), true, true, null, null);
-        if (dto.eleveId() == null || lienRepository.findByEleveIdOrderByTuteurPrincipalDescId(eleve.getId()).isEmpty()) {
-            tuteurService.rattacher(responsable);
-        }
-        Inscription inscription = inscriptionService.inscrire(eleve, classe, connu ? TypeInscription.REINSCRIPTION : TypeInscription.NOUVELLE, new InscriptionService.Provenance(
-                p.getEtablissementOrigine() != null ? OrigineInscription.TRANSFERT : OrigineInscription.FAMILLE, p.getEtablissementOrigine(), CanalSaisie.EN_LIGNE));
+        Inscription inscription = inscrire(p, dto.classeId(), dto.eleveId(), CanalSaisie.EN_LIGNE);
         for (PreinscriptionPiece piece : pieceRepository.findByPreinscriptionIdOrderByType(id)) {
             pieceJustificativeRepository.save(PieceJustificative.builder().inscription(inscription).type(piece.getType()).nomFichierOriginal(piece.getNomFichier())
                     .cheminFichier(piece.getCheminFichier()).build());
@@ -214,6 +215,26 @@ public class PreinscriptionService {
         traiter(p, StatutPreinscription.ACCEPTEE, null);
         dossierService.annoncerAttente();
         return inscription.getId();
+    }
+
+    /** Crée l'élève et son responsable, ou reprend un élève déjà enregistré, puis l'inscrit. */
+    Inscription inscrire(Preinscription p, UUID classeId, UUID eleveId, CanalSaisie canal) {
+        Classe classe = classeRepository.findById(classeId).orElseThrow(() -> new ResourceNotFoundException("Classe", classeId));
+        securityService.verifierMemeEtablissement(classe.getEtablissementId());
+        Eleve eleve = eleveId != null ? eleveService.findById(eleveId) : creerEleve(p);
+        boolean connu = eleveId != null && !inscriptionRepository.findByEleveIdOrderByAnneeScolaireIdDesc(eleve.getId()).isEmpty();
+        TuteurDto responsable = new TuteurDto(null, eleve.getId(), p.getTuteurNom(), p.getTuteurPrenom(), p.getTuteurLien(), p.getTuteurTelephone(), p.getTuteurEmail(), p.getAdresse(),
+                lienRepository.findByEleveIdAndTuteurPrincipalTrue(eleve.getId()).isEmpty(), null, null, null, null, p.getTuteurWhatsapp(), null, p.getTuteurLangue(), true, true, null, null);
+        if (eleveId == null || lienRepository.findByEleveIdOrderByTuteurPrincipalDescId(eleve.getId()).isEmpty()) {
+            tuteurService.rattacher(responsable);
+        }
+        return inscriptionService.inscrire(eleve, classe, connu ? TypeInscription.REINSCRIPTION : TypeInscription.NOUVELLE, new InscriptionService.Provenance(
+                p.getEtablissementOrigine() != null ? OrigineInscription.TRANSFERT : OrigineInscription.FAMILLE, p.getEtablissementOrigine(), canal));
+    }
+
+    List<RessemblanceDto> doublons(Preinscription p) {
+        return doublonService.chercher(new RechercheDto(null, p.getNom(), p.getPrenom(), p.getDateNaissance(), p.isNaissanceApproximative(), p.getNomPere(), p.getNomMere(),
+                List.of(p.getTuteurTelephone())));
     }
 
     private Eleve creerEleve(Preinscription p) {

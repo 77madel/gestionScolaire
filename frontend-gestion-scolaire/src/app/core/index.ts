@@ -18,7 +18,6 @@ export { CarteEleveService } from './service/carte-eleve.service';
 export { AbsenceService } from './service/absence.service';
 export { PeriodeService } from './service/periode.service';
 export { EvaluationService } from './service/evaluation.service';
-export { NoteService } from './service/note.service';
 export { BulletinService } from './service/bulletin.service';
 export { BulletinMatiereService } from './service/bulletin-matiere.service';
 export { SalleService } from './service/salle.service';
@@ -35,7 +34,6 @@ export { FiliereService } from './service/filiere.service';
 export { AffectationEnseignantService } from './service/affectation-enseignant.service';
 export { ExportService } from './service/export.service';
 export type { ExportElevesFiltres } from './service/export.service';
-export { NotificationService } from './service/notification.service';
 export { LettreAvertissementService } from './service/lettre-avertissement.service';
 export { ParametrageEvaluationService } from './service/parametrage-evaluation.service';
 export { CoursService } from './service/cours.service';
@@ -84,6 +82,16 @@ export { DocumentsEcoleService } from './documents/documents.service';
 export * from './absences/absences.model';
 export { AbsencesEcoleService } from './absences/absences-ecole.service';
 export { AppelsHorsLigneService } from './absences/appels-hors-ligne.service';
+export * from './messages/messages-ecole.model';
+export { MessagesEcoleService } from './messages/messages-ecole.service';
+export { nombreDeSms } from './utils/sms.util';
+
+// travail sans internet
+export * from './sans-internet/sans-internet.model';
+export { NotesGardees, NotesHorsLigneService } from './sans-internet/notes-hors-ligne.service';
+export { FicheGardee, InscriptionsHorsLigneService } from './sans-internet/inscriptions-hors-ligne.service';
+export { CaisseHorsLigneService, EleveAEncaisser, RecuGarde } from './sans-internet/caisse-hors-ligne.service';
+export { estCoupure } from './utils/coupure.util';
 
 // formulaires
 export * from './formulaire/formulaire';
@@ -125,7 +133,6 @@ export * from './models/api/sortie-eleve.model';
 export * from './models/api/journal-audit.model';
 export * from './models/api/filiere.model';
 export * from './models/api/affectation-enseignant.model';
-export * from './models/api/notification.model';
 export * from './models/api/lettre-avertissement.model';
 export * from './models/api/parametrage-evaluation.model';
 export * from './models/api/cours.model';

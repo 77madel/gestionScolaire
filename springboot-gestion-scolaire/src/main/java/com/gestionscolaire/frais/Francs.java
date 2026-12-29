@@ -16,13 +16,13 @@ public final class Francs {
     }
 
     /** « 15 000 », avec une espace que toutes les polices et tous les téléphones savent écrire. */
-    static String nombre(BigDecimal montant) {
+    public static String nombre(BigDecimal montant) {
         DecimalFormatSymbols signes = new DecimalFormatSymbols(Locale.FRANCE);
         signes.setGroupingSeparator(' ');
         return new DecimalFormat("#,##0.##", signes).format(montant);
     }
 
-    static String ecrire(BigDecimal montant) {
+    public static String ecrire(BigDecimal montant) {
         return nombre(montant) + " FCFA";
     }
 }

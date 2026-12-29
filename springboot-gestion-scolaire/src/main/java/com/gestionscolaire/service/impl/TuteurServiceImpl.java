@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -76,6 +77,7 @@ public class TuteurServiceImpl implements TuteurService {
     }
 
     private TuteurDto enregistrer(EleveTuteur lien, Tuteur parent, TuteurDto dto) {
+        String telephone = finDuNumero(parent.getTelephone()), whatsapp = parent.getTelephone() == null ? null : finDuNumero(parent.whatsapp());
         parent.setNom(dto.nom().trim());
         parent.setPrenom(dto.prenom().trim());
         parent.setTelephone(dto.telephone().trim());
@@ -86,6 +88,16 @@ public class TuteurServiceImpl implements TuteurService {
         parent.setNumeroWhatsapp(garder(dto.numeroWhatsapp(), parent.getNumeroWhatsapp(), ajout));
         parent.setCanalPrefere(dto.canalPrefere() != null ? dto.canalPrefere() : parent.getCanalPrefere() != null ? parent.getCanalPrefere() : CanalFamille.SMS);
         parent.setLangue(dto.langue() != null && !dto.langue().isBlank() ? dto.langue().trim() : parent.getLangue() != null ? parent.getLangue() : "Français");
+
+        if (!Objects.equals(telephone, finDuNumero(parent.getTelephone()))) {
+            parent.setInjoignableLe(null);
+            parent.setInjoignableMotif(null);
+        }
+        if (!Objects.equals(whatsapp, finDuNumero(parent.whatsapp()))) {
+            // L'accord vaut pour le numéro qui l'a donné.
+            parent.setWhatsappDemandeLe(null);
+            parent.setWhatsappAccordLe(null);
+        }
 
         Optional<Utilisateur> aPrevenir = Optional.empty();
         if (lien.getEleve().getStatutDossier() != null && lien.getEleve().getStatutDossier().estAdmis()) {
