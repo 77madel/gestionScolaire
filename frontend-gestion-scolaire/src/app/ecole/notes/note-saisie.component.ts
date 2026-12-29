@@ -6,14 +6,18 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, map, switchMap } from 'rxjs';
 import {
-  AnneeScolaireService, AuthService, ClasseFeuilleDto, ClasseService, ConflitNoteDto, EleveFeuilleDto, EvaluationService, FeuilleDto, FeuillesDto, NoteSaisieDto, NotesGardees, NotesHorsLigneService,
-  Role, confirmer, estCoupure, executer,
+  AnneeScolaireService, AuthService, CelluleDto, ClasseFeuilleDto, ClasseService, ConflitNoteDto, EleveFeuilleDto, EvaluationService, FeuilleDto, FeuillesDto, NoteSaisieDto, NotesGardees, NotesHorsLigneService,
+  Role, StatutNote, confirmer, estCoupure, executer,
 } from '@core';
 import Swal from 'sweetalert2';
 
-interface Ligne { eleve: EleveFeuilleDto; valeur: number | null }
+interface Ligne { eleve: EleveFeuilleDto; statut: StatutNote; valeur: number | null }
 
 const TYPES: Record<string, string> = { DEVOIR: 'Devoir', INTERROGATION: 'Interrogation', COMPOSITION: 'Composition', EXAMEN: 'Examen' };
+
+const STATUTS: { valeur: StatutNote; libelle: string }[] = [
+  { valeur: 'NOTE', libelle: 'Noté' }, { valeur: 'ABSENT_JUSTIFIE', libelle: 'Absent justifié' }, { valeur: 'ABSENT_NON_JUSTIFIE', libelle: 'Absent non justifié' }, { valeur: 'NON_NOTE', libelle: 'Non noté' },
+];
 
 /** Notes d'une classe pour une évaluation, même sans internet. Un enseignant n'a que ses évaluations ; les autres choisissent d'abord la classe. */
 @Component({
@@ -23,6 +27,7 @@ const TYPES: Record<string, string> = { DEVOIR: 'Devoir', INTERROGATION: 'Interr
   styleUrls: ['./note-saisie.component.scss'],
 })
 export class NoteSaisieComponent implements OnInit {
+  readonly statuts = STATUTS;
   readonly enseignant: boolean;
   classes: { id: string; nom: string }[] = [];
   donnees: FeuillesDto | null = null;
@@ -31,6 +36,8 @@ export class NoteSaisieComponent implements OnInit {
   feuille: FeuilleDto | null = null;
   lignes: Ligne[] = [];
   gardees: NotesGardees[] = [];
+  /** Lignes du classeur que le serveur n’a pas comprises. */
+  erreursClasseur: string[] = [];
   chargement = false;
   occupe = false;
   erreur = '';
@@ -103,7 +110,7 @@ export class NoteSaisieComponent implements OnInit {
   }
 
   libelle(f: FeuilleDto): string {
-    return `${f.matiere}, ${(TYPES[f.type] ?? f.type).toLowerCase()} du ${f.date.split('-').reverse().join('/')}`;
+    return `${f.matiere}, ${(TYPES[f.type] ?? f.type).toLowerCase()} du ${f.date.split('-').reverse().join('/')}${f.libelle ? `, ${f.libelle}` : ''}`;
   }
 
   get classe(): ClasseFeuilleDto | undefined {
@@ -113,13 +120,17 @@ export class NoteSaisieComponent implements OnInit {
   private ouvrir(f: FeuilleDto | null): void {
     this.feuille = f;
     this.evaluationId = f?.id ?? '';
-    this.lignes = (this.classe?.eleves ?? []).map((eleve) => ({ eleve, valeur: this.connue(eleve.id) }));
+    this.erreursClasseur = [];
+    this.lignes = (this.classe?.eleves ?? []).map((eleve) => {
+      const connue = this.connue(eleve.id);
+      return { eleve, statut: connue?.statut ?? 'NOTE', valeur: connue?.valeur ?? null };
+    });
   }
 
   /** Dernière note écrite : celle de l'appareil si elle n'est pas encore partie. */
-  private connue(eleveId: string): number | null {
+  private connue(eleveId: string): CelluleDto | null {
     const gardee = this.gardee?.notes.find((n) => n.eleveId === eleveId);
-    return gardee ? gardee.valeur : this.feuille?.notes[eleveId] ?? null;
+    return gardee ? gardee.note : this.feuille?.notes[eleveId] ?? null;
   }
 
   get gardee(): NotesGardees | undefined {
@@ -127,11 +138,26 @@ export class NoteSaisieComponent implements OnInit {
   }
 
   invalide(l: Ligne): boolean {
-    return l.valeur !== null && (l.valeur < 0 || l.valeur > (this.feuille?.bareme ?? 20) || Math.round(l.valeur * 100) !== l.valeur * 100);
+    return l.valeur !== null && (l.valeur < 0 || l.valeur > (this.feuille?.bareme ?? 20) || Math.abs(Math.round(l.valeur * 100) - l.valeur * 100) > 1e-6);
   }
 
   changee(l: Ligne): boolean {
-    return l.valeur !== this.connue(l.eleve.id);
+    return !this.pareilles(this.cellule(l), this.connue(l.eleve.id));
+  }
+
+  /** Une case vide n'est pas un zéro : elle reste à remplir. */
+  private cellule(l: Ligne): CelluleDto | null {
+    if (l.statut !== 'NOTE') return { statut: l.statut, valeur: null };
+    return l.valeur === null ? null : { statut: 'NOTE', valeur: l.valeur };
+  }
+
+  private pareilles(a: CelluleDto | null, b: CelluleDto | null): boolean {
+    return a?.statut === b?.statut && (a?.valeur ?? null) === (b?.valeur ?? null);
+  }
+
+  changerStatut(l: Ligne, statut: StatutNote): void {
+    l.statut = statut;
+    if (statut !== 'NOTE') l.valeur = null;
   }
 
   get modifie(): boolean {
@@ -139,7 +165,7 @@ export class NoteSaisieComponent implements OnInit {
   }
 
   get saisies(): number {
-    return this.lignes.filter((l) => l.valeur !== null).length;
+    return this.lignes.filter((l) => this.cellule(l)).length;
   }
 
   enregistrer(): void {
@@ -148,8 +174,11 @@ export class NoteSaisieComponent implements OnInit {
       Swal.fire({ icon: 'warning', title: 'Note à corriger', text: `Une note va de 0 à ${f.bareme}, avec deux chiffres au plus après la virgule.` });
       return;
     }
-    const avant = (id: string): number | null => this.gardee?.notes.find((n) => n.eleveId === id)?.avant ?? f.notes[id] ?? null;
-    const notes: NoteSaisieDto[] = this.lignes.map((l) => ({ eleveId: l.eleve.id, avant: avant(l.eleve.id), valeur: l.valeur })).filter((n) => n.valeur !== n.avant);
+    const avant = (id: string): CelluleDto | null => {
+      const gardee = this.gardee?.notes.find((n) => n.eleveId === id);
+      return gardee ? gardee.avant : f.notes[id] ?? null;
+    };
+    const notes: NoteSaisieDto[] = this.lignes.map((l) => ({ eleveId: l.eleve.id, avant: avant(l.eleve.id), note: this.cellule(l) })).filter((n) => !this.pareilles(n.note, n.avant));
     if (!notes.length) {
       if (this.gardee) this.notes.retirer(this.gardee);
       return;
@@ -167,10 +196,41 @@ export class NoteSaisieComponent implements OnInit {
     });
   }
 
+  // --- Classeur et papier ---
+
+  modele(): void {
+    this.notes.modele(this.feuille as FeuilleDto, this.classe?.nom ?? '');
+  }
+
+  ficheVierge(): void {
+    this.notes.ficheVierge(this.classeId, this.classes.find((c) => c.id === this.classeId)?.nom ?? '');
+  }
+
+  /** Le classeur remplit la page ; rien n'est enregistré avant le bouton. */
+  importer(champ: HTMLInputElement): void {
+    const fichier = champ.files?.[0], f = this.feuille;
+    champ.value = '';
+    if (!fichier || !f) return;
+    this.occupe = true;
+    executer(this.notes.lire(f.id, fichier).pipe(finalize(() => (this.occupe = false))), (lu) => {
+      if (this.feuille?.id !== f.id) return;
+      this.erreursClasseur = lu.erreurs;
+      let remplies = 0;
+      for (const l of this.lignes) {
+        const c = lu.notes[l.eleve.id];
+        if (!c) continue;
+        l.statut = c.statut;
+        l.valeur = c.valeur;
+        remplies++;
+      }
+      Swal.fire({ icon: remplies ? 'success' : 'warning', title: `${remplies} note${remplies > 1 ? 's lues' : ' lue'} dans le classeur`, text: remplies ? 'Relisez-les, puis enregistrez.' : '' });
+    });
+  }
+
   /** Entrée passe à l'élève suivant. */
   suivant(evenement: Event): void {
     evenement.preventDefault();
-    const champs = Array.from(document.querySelectorAll<HTMLInputElement>('.champ-note'));
+    const champs = Array.from(document.querySelectorAll<HTMLInputElement>('.champ-note:enabled'));
     champs[champs.indexOf(evenement.target as HTMLInputElement) + 1]?.focus();
   }
 
@@ -181,8 +241,14 @@ export class NoteSaisieComponent implements OnInit {
     return e ? `${e.prenom} ${e.nom}` : 'Élève parti';
   }
 
-  valeur(g: NotesGardees, c: ConflitNoteDto): number | null {
-    return g.notes.find((n) => n.eleveId === c.eleveId)?.valeur ?? null;
+  /** « 12,5 », « absent justifié » ou « aucune note ». */
+  ecrite(c: CelluleDto | null | undefined): string {
+    if (!c) return 'aucune note';
+    return c.statut === 'NOTE' ? (c.valeur ?? 0).toLocaleString('fr-FR') : (STATUTS.find((s) => s.valeur === c.statut)?.libelle ?? c.statut).toLowerCase();
+  }
+
+  mienne(g: NotesGardees, c: ConflitNoteDto): CelluleDto | null {
+    return g.notes.find((n) => n.eleveId === c.eleveId)?.note ?? null;
   }
 
   trancher(g: NotesGardees, c: ConflitNoteDto, laMienne: boolean): void {

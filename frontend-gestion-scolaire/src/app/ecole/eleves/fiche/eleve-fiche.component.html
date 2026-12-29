@@ -232,30 +232,24 @@
         <div class="carte-arrondie">
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Date de génération</th><th>Moyenne générale</th><th>Rang</th><th>Statut</th><th class="text-end">PDF</th></tr></thead>
+              <thead><tr><th>Période</th><th>Moyenne</th><th>Rang</th><th>Statut</th><th class="text-end">Bulletin</th></tr></thead>
               <tbody>
-                @for (b of bulletins; track b) {
+                @for (h of bulletins; track h.bulletin.id) {
+                  @let b = h.bulletin;
                   <tr>
-                    <td>{{ b.dateGeneration | date:'dd/MM/yyyy' }}</td>
-                    <td>{{ b.moyenneGenerale ?? '—' }}</td>
-                    <td>{{ b.rang || 'Non classé' }}</td>
-                    <td>
-                      @if (b.statut === 'PUBLIE') {
-                        <span class="badge-statut badge-statut--vert">Publié</span>
-                      }
-                      @if (b.statut === 'BROUILLON') {
-                        <span class="badge-statut badge-statut--gris">Brouillon</span>
-                      }
-                    </td>
+                    <td>{{ h.periode }}<small class="d-block text-muted">{{ h.classe }}, {{ h.annee }}</small></td>
+                    <td>{{ b.moyenne === null ? 'Pas de note' : (b.moyenne | number: '1.2-2') + ' sur ' + h.bareme }}</td>
+                    <td>{{ b.rang ?? 'Non classé' }}</td>
+                    <td><span class="badge-statut badge-statut--{{ statutsBulletin[b.statut].couleur }}">{{ statutsBulletin[b.statut].libelle }}</span>
+                      @if (b.remise === 'RETENU') { <span class="badge-statut badge-statut--orange ms-1">Retenu</span> }
+                      @if (b.version > 1) { <small class="d-block text-muted">version {{ b.version }}</small> }</td>
                     <td class="text-end">
-                      <button type="button" class="btn-icone" [disabled]="!b.fichierPdf" title="Télécharger" (click)="telechargerBulletin(b)">
-                        <i-feather name="download" class="icon-16"></i-feather>
-                      </button>
+                      <button type="button" class="btn-icone" title="Voir le bulletin" [disabled]="b.remise === 'RETENU'" (click)="voirBulletin(h)"><i-feather name="file-text" class="icon-16"></i-feather></button>
                     </td>
                   </tr>
                 }
                 @if (!bulletins.length) {
-                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun bulletin généré.</td></tr>
+                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun bulletin pour cet élève.</td></tr>
                 }
               </tbody>
             </table>

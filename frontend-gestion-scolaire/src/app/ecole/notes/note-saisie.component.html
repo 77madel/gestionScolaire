@@ -13,9 +13,9 @@
           <h6>Quelqu'un d'autre a changé ces notes : {{ g.classe.nom }}, {{ libelle(g.feuille) }}</h6>
           @for (c of g.conflits; track c.eleveId) {
             <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
-              <span class="me-auto"><strong>{{ nom(g, c.eleveId) }}</strong> : vous avez mis {{ (valeur(g, c) | number: '1.0-2') ?? 'aucune note' }}.
+              <span class="me-auto"><strong>{{ nom(g, c.eleveId) }}</strong> : vous avez mis {{ ecrite(mienne(g, c)) }}.
                 @if (c.motif) { {{ c.motif }} }
-                @else { {{ c.par ?? 'L’école' }} {{ c.actuelle === null ? 'l’a retirée' : 'a mis ' + (c.actuelle | number: '1.0-2') }}@if (c.le) { le {{ c.le | date: 'dd/MM à HH:mm' }}}. }</span>
+                @else { {{ c.par ?? 'L’école' }} {{ c.actuelle === null ? 'l’a retirée' : 'a mis ' + ecrite(c.actuelle) }}@if (c.le) { le {{ c.le | date: 'dd/MM à HH:mm' }}}. }</span>
               @if (!c.motif) { <button type="button" class="btn-pill btn-pill--plein" (click)="trancher(g, c, true)">Garder la mienne</button> }
               <button type="button" class="btn-pill btn-pill--contour" (click)="trancher(g, c, false)">{{ c.motif ? 'Retirer' : 'Garder l’autre' }}</button>
             </div>
@@ -52,6 +52,17 @@
         <p class="text-muted">Notes sur {{ f.bareme | number: '1.0-2' }}. {{ saisies }} sur {{ lignes.length }} élève{{ lignes.length > 1 ? 's' : '' }}.
           @if (f.ouverte) { @if (f.limite) { À saisir avant le {{ f.limite | date: 'dd/MM/yyyy' }} au soir. } }
           @else { <strong>La date limite est passée : la direction peut accorder un délai.</strong> }</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="ficheVierge()"><i-feather name="printer" class="icon-16"></i-feather> Fiche à remplir à la main</button>
+          @if (f.ouverte && lignes.length) {
+            <button type="button" class="btn-pill btn-pill--contour" (click)="modele()"><i-feather name="download" class="icon-16"></i-feather> Fichier Excel de la classe</button>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> Importer le fichier Excel</button>
+            <input #champ type="file" class="d-none" accept=".xlsx" aria-label="Fichier Excel des notes" (change)="importer(champ)">
+          }
+        </div>
+        @if (erreursClasseur.length) {
+          <div class="alert alert-warning"><strong>Lignes du fichier à revoir</strong>@for (x of erreursClasseur; track x) { <span class="d-block">{{ x }}</span> }</div>
+        }
         <form (ngSubmit)="enregistrer()">
           <div class="table-responsive">
             <table class="table table-notes align-middle mb-0">
@@ -61,8 +72,11 @@
                   <tr>
                     <td><label class="eleve-cellule mb-0" [for]="'n' + l.eleve.id"><span class="eleve-cellule__avatar">{{ l.eleve.prenom[0] }}{{ l.eleve.nom[0] }}</span>
                       <span class="eleve-cellule__nom">{{ l.eleve.nom }} {{ l.eleve.prenom }}<span class="eleve-cellule__matricule d-block">{{ l.eleve.matricule }}</span></span></label></td>
-                    <td><input [id]="'n' + l.eleve.id" [name]="'n' + l.eleve.id" type="number" inputmode="decimal" min="0" [max]="f.bareme" step="0.01" class="form-control champ-arrondi champ-note"
-                               [(ngModel)]="l.valeur" [disabled]="!f.ouverte" [class.is-invalid]="invalide(l)" (keydown.enter)="suivant($event)"></td>
+                    <td><div class="case-note"><input [id]="'n' + l.eleve.id" [name]="'n' + l.eleve.id" type="number" inputmode="decimal" min="0" [max]="f.bareme" step="0.01" class="form-control champ-arrondi champ-note"
+                               [(ngModel)]="l.valeur" [disabled]="!f.ouverte || l.statut !== 'NOTE'" [class.is-invalid]="invalide(l)" (keydown.enter)="suivant($event)">
+                      <select [name]="'s' + l.eleve.id" class="form-select champ-arrondi" [attr.aria-label]="'Situation de ' + l.eleve.prenom + ' ' + l.eleve.nom" [disabled]="!f.ouverte" [ngModel]="l.statut" (ngModelChange)="changerStatut(l, $event)">
+                        @for (s of statuts; track s.valeur) { <option [value]="s.valeur">{{ s.libelle }}</option> }
+                      </select></div></td>
                   </tr>
                 } @empty { <tr><td colspan="2" class="text-center text-muted py-4">Aucun élève inscrit dans cette classe.</td></tr> }
               </tbody>

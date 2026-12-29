@@ -52,7 +52,7 @@
               @for (evaluation of evaluations; track evaluation) {
                 <tr>
                   <td>{{ libelleMatiere(evaluation.matiereId) }}</td>
-                  <td>{{ libelleType(evaluation.typeEvaluation) }}</td>
+                  <td>{{ libelleType(evaluation.typeEvaluation) }}@if (evaluation.libelle) { <small class="d-block text-muted">{{ evaluation.libelle }}</small> }</td>
                   <td>{{ evaluation.date }}</td>
                   <td>{{ evaluation.bareme }}</td>
                   <td>{{ evaluation.coefficient }}</td>

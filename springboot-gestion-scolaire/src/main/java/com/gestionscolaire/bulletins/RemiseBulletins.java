@@ -237,7 +237,7 @@ public class RemiseBulletins {
             le = d.getOuvertLe();
         } else if (m == null) {
             suivi = "SANS_ADRESSE";
-            erreur = "Aucun moyen de le joindre.";
+            erreur = (t.getTelephone() == null || t.getTelephone().isBlank()) && (t.getEmail() == null || t.getEmail().isBlank()) ? "Ni téléphone, ni e-mail." : null;
         } else {
             le = m.getEnvoyeLe() != null ? m.getEnvoyeLe() : m.getCreeLe();
             erreur = m.getErreur();

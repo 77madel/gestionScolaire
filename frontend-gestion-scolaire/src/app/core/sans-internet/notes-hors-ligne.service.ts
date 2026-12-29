@@ -2,10 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { executer } from '../formulaire/confirmation';
+import { montrerDocument, telecharger } from '../formulaire/fichiers';
 import { AuthService } from '../service/auth.service';
 import { maintenant } from './memoire-appareil';
 import { SaisieGardee, SaisiesGardees } from './saisies-gardees';
-import { ClasseFeuilleDto, ConflitNoteDto, FeuilleDto, FeuilleEnregistreeDto, FeuillesDto, NoteSaisieDto } from './sans-internet.model';
+import { ClasseFeuilleDto, ConflitNoteDto, FeuilleDto, FeuilleEnregistreeDto, FeuillesDto, NoteSaisieDto, NotesLuesDto } from './sans-internet.model';
 
 /** Notes d'une évaluation que le serveur n'a pas encore toutes acceptées. */
 export interface NotesGardees extends SaisieGardee {
@@ -63,6 +65,22 @@ export class NotesHorsLigneService extends SaisiesGardees<NotesGardees> {
       return new Observable((o) => { o.next(); o.complete(); });
     }
     return this.http.post<FeuilleEnregistreeDto>(`${this.base}/${gardees.id}`, { notes: note, remplacer: true }).pipe(tap((r) => this.noter(r.feuille)), map(ranger));
+  }
+
+  // --- Classeur et papier : avec internet seulement ---
+
+  modele(f: FeuilleDto, classe: string): void {
+    executer(this.http.get(`${this.base}/${f.id}/excel`, { responseType: 'blob' }), (b) => telecharger(b, `notes-${classe}-${f.matiere}.xlsx`));
+  }
+
+  lire(evaluationId: string, fichier: File): Observable<NotesLuesDto> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.post<NotesLuesDto>(`${this.base}/${evaluationId}/excel`, corps);
+  }
+
+  ficheVierge(classeId: string, classe: string): void {
+    executer(this.http.get(`${this.base}/fiche-vierge/${classeId}`, { responseType: 'blob' }), (b) => montrerDocument(b, `fiche-de-notes-${classe}.pdf`));
   }
 
   protected override peutPartir(s: NotesGardees): boolean {

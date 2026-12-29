@@ -514,7 +514,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       {
         icone: 'file-text',
         titre: 'Bulletins',
-        description: 'Téléchargez les bulletins déjà publiés de votre enfant.',
+        description: "Ouvrez le bulletin de votre enfant, dites à l'école que vous l'avez reçu, et demandez un rendez-vous si besoin.",
         lien: '/espace-eleve/bulletins',
         libelleLien: 'Voir les bulletins',
       },

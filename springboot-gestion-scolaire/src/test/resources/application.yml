@@ -1,4 +1,9 @@
 spring:
+  # Chaque groupe de tests garde son application ouverte : sans cela, elles prennent ensemble toutes les connexions de PostgreSQL.
+  datasource:
+    hikari:
+      minimum-idle: 1
+      idle-timeout: 10000
   mail:
     host: localhost
     port: 25

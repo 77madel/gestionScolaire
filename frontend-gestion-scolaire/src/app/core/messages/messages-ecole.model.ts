@@ -1,6 +1,6 @@
 import { Cycle } from '../models/api/profil.model';
 
-export type TypeMessageFamille = 'ABSENCE' | 'RETARD' | 'BULLETIN' | 'ECHEANCE' | 'PAIEMENT' | 'PIECES' | 'CONVOCATION' | 'RENDEZ_VOUS' | 'REUNION' | 'ANNONCE' | 'ACCORD' | 'REPONSE';
+export type TypeMessageFamille = 'ABSENCE' | 'RETARD' | 'BULLETIN' | 'BULLETIN_RETENU' | 'ECHEANCE' | 'PAIEMENT' | 'PIECES' | 'CONVOCATION' | 'RENDEZ_VOUS' | 'REUNION' | 'ANNONCE' | 'ACCORD' | 'REPONSE' | 'CODE';
 export type CanalMessageFamille = 'APPLICATION' | 'WHATSAPP' | 'SMS' | 'EMAIL';
 export type StatutMessageFamille = 'EN_ATTENTE' | 'ENVOYE' | 'DELIVRE' | 'LU' | 'ECHEC' | 'PLAFOND' | 'ESSAI';
 export type PorteeAnnonce = 'ETABLISSEMENT' | 'CYCLE' | 'NIVEAU' | 'CLASSE' | 'PERSONNEL';
@@ -8,8 +8,8 @@ export type TypeRendezVous = 'RENDEZ_VOUS' | 'CONVOCATION' | 'REUNION';
 export type StatutRendezVous = 'PROPOSE' | 'CONFIRME' | 'REPORTE' | 'HONORE' | 'ABSENT' | 'ANNULE';
 
 export const TYPES_MESSAGE: Record<TypeMessageFamille, string> = {
-  ABSENCE: 'Absence', RETARD: 'Retard', BULLETIN: 'Bulletin', ECHEANCE: "Rappel d'échéance", PAIEMENT: 'Paiement reçu', PIECES: 'Pièces à fournir', CONVOCATION: 'Convocation', RENDEZ_VOUS: 'Rendez-vous',
-  REUNION: 'Réunion de parents', ANNONCE: 'Annonce', ACCORD: 'Accord pour WhatsApp', REPONSE: 'Réponse automatique',
+  ABSENCE: 'Absence', RETARD: 'Retard', BULLETIN: 'Bulletin', BULLETIN_RETENU: 'Bulletin retenu', ECHEANCE: "Rappel d'échéance", PAIEMENT: 'Paiement reçu', PIECES: 'Pièces à fournir', CONVOCATION: 'Convocation', RENDEZ_VOUS: 'Rendez-vous',
+  REUNION: 'Réunion de parents', ANNONCE: 'Annonce', ACCORD: 'Accord pour WhatsApp', REPONSE: 'Réponse automatique', CODE: 'Code pour ouvrir un bulletin',
 };
 export const CANAUX_MESSAGE: Record<CanalMessageFamille, string> = { APPLICATION: 'Application', WHATSAPP: 'WhatsApp', SMS: 'SMS', EMAIL: 'E-mail' };
 export const STATUTS_MESSAGE: Record<StatutMessageFamille, { libelle: string; couleur: string }> = {

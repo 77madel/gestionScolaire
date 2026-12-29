@@ -9,8 +9,9 @@ import {
   AbsenceService,
   AnneeScolaireService,
   AuthService,
-  BulletinDto,
-  BulletinService,
+  BulletinsEcoleService,
+  HistoriqueBulletinDto,
+  STATUTS_BULLETIN,
   ChangementClasseDto,
   CarteEleveDto,
   CarteEleveService,
@@ -79,7 +80,8 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   inscriptionActuelle: InscriptionDto | undefined;
   classesParId = new Map<string, ClasseDto>();
   absences: AbsenceDto[] = [];
-  bulletins: BulletinDto[] = [];
+  bulletins: HistoriqueBulletinDto[] = [];
+  readonly statutsBulletin = STATUTS_BULLETIN;
   readonly modes = MODES;
   paiements: RecuDto[] = [];
   cartes: CarteEleveDto[] = [];
@@ -105,7 +107,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private inscriptionService: InscriptionService,
     private classeService: ClasseService,
     private absenceService: AbsenceService,
-    private bulletinService: BulletinService,
+    private bulletinService: BulletinsEcoleService,
     private fraisService: FraisService,
     private carteService: CarteEleveService,
     private pieceService: PieceJustificativeService,
@@ -151,7 +153,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
           tuteurs: this.siOuvert('ELEVES_DOSSIER', this.tuteurService.findByEleve(id), [] as TuteurDto[]),
           historique: this.inscriptionService.historiqueEleve(id, { size: 50 }).pipe(catchError(() => of({ content: [] as InscriptionDto[] } as any))),
           absences: this.siOuvert('ABSENCES_VOIR', this.absenceService.findByEleve(id, annee.dateDebut, annee.dateFin, { size: 200 }), { content: [] as AbsenceDto[] } as any),
-          bulletins: this.siOuvert('NOTES_VOIR', this.bulletinService.findByEleve(id, { size: 50 }), { content: [] as BulletinDto[] } as any),
+          bulletins: this.siOuvert('NOTES_VOIR', this.bulletinService.deLEleve(id), [] as HistoriqueBulletinDto[]),
           paiements: this.siOuvert('PAIEMENTS_ENCAISSER', this.fraisService.recus(id, annee.id), [] as RecuDto[]),
           cartes: this.siOuvert('CARTES_VOIR', this.carteService.historique(id), [] as CarteEleveDto[]),
           sortie: this.siOuvert('ELEVES_DOSSIER', this.sortieService.findByEleve(id), null as SortieEleveDto | null),
@@ -164,7 +166,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
             (a: InscriptionDto, b: InscriptionDto) => b.dateInscription.localeCompare(a.dateInscription),
           );
           this.absences = (resultats.absences.content ?? []).sort((a: AbsenceDto, b: AbsenceDto) => b.date.localeCompare(a.date));
-          this.bulletins = (resultats.bulletins.content ?? []).sort((a: BulletinDto, b: BulletinDto) => b.dateGeneration.localeCompare(a.dateGeneration));
+          this.bulletins = resultats.bulletins;
           this.paiements = resultats.paiements;
           this.cartes = resultats.cartes;
           this.sortie = resultats.sortie;
@@ -256,8 +258,8 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     this.carteService.telecharger(carte.id, `carte-${this.eleve?.matricule}-v${carte.numeroVersion}.pdf`);
   }
 
-  telechargerBulletin(bulletin: BulletinDto): void {
-    this.bulletinService.telecharger(bulletin.id, `bulletin-${this.eleve?.matricule}.pdf`);
+  voirBulletin(b: HistoriqueBulletinDto): void {
+    this.bulletinService.montrer(b.bulletin.id, b.bulletin.eleve);
   }
 
   voirPiece(piece: PieceJustificativeDto): void {

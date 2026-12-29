@@ -39,10 +39,21 @@ export function montrerDocument(contenu: Blob, nom: string): void {
   Swal.fire({ titleText: nom, html: corps, width: 720, showCancelButton: true, confirmButtonText: 'Télécharger', cancelButtonText: 'Fermer', didDestroy: () => setTimeout(() => URL.revokeObjectURL(url), 1000) }).then(
     (r) => {
       if (!r.isConfirmed) return;
-      const lien = document.createElement('a');
-      lien.href = url;
-      lien.download = nom;
-      lien.click();
+      lancer(url, nom);
     }
   );
+}
+
+/** Télécharge sans montrer : le navigateur ne sait pas afficher un classeur. */
+export function telecharger(contenu: Blob, nom: string): void {
+  const url = URL.createObjectURL(contenu);
+  lancer(url, nom);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function lancer(url: string, nom: string): void {
+  const lien = document.createElement('a');
+  lien.href = url;
+  lien.download = nom;
+  lien.click();
 }

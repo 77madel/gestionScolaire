@@ -1,0 +1,94 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Bulletins{{ donnees ? ', ' + donnees.classe : '' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/bulletins" [queryParams]="{ periode: periodeId }">Bulletins</a></li>
+    <li class="breadcrumb-item">{{ donnees?.periode }}</li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (donnees; as d) {
+      @if (onglets.length > 1) {
+        <div class="onglet-segmente flex-wrap mb-3">
+          @for (o of onglets; track o.cle) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === o.cle" (click)="ouvrir(o.cle)">{{ o.libelle }}</button> }
+        </div>
+      }
+      @switch (onglet) {
+        @case ('appreciations') { <app-appreciations-bulletins [classeId]="classeId" [periodeId]="periodeId" [matieres]="d.matieres" [bareme]="d.bareme" /> }
+        @case ('conseil') { <app-conseil-bulletins [bulletins]="d.bulletins" [bareme]="d.bareme" (ecrit)="charger()" /> }
+        @case ('envois') { <app-envois-bulletins [classeId]="classeId" [periodeId]="periodeId" [classe]="d.classe" /> }
+        @default {
+          @if (d.anomalies.length) {
+            <div class="carte-arrondie mb-3">
+              <h6>À vérifier avant de publier</h6>
+              <ul class="mb-0 ps-3">
+                @for (a of toutVoir ? d.anomalies : d.anomalies.slice(0, 6); track $index) { <li>@if (a.matiere) { <strong>{{ a.matiere }}.</strong> } {{ a.texte }}</li> }
+              </ul>
+              @if (d.anomalies.length > 6) { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="toutVoir = !toutVoir">{{ toutVoir ? 'Montrer moins' : 'Montrer les ' + d.anomalies.length }}</button> }
+            </div>
+          }
+          <div class="carte-arrondie">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              @if (d.conseil) {
+                <button type="button" class="btn-pill" [class.btn-pill--plein]="!d.bulletins.length" [class.btn-pill--contour]="d.bulletins.length" [disabled]="occupe" (click)="calculer()">{{ d.bulletins.length ? 'Refaire le calcul' : 'Calculer les bulletins' }}</button>
+              }
+              @if (pedagogie && compter('BROUILLON')) { <button type="button" class="btn-pill" [class.btn-pill--plein]="!direction" [class.btn-pill--contour]="direction" [disabled]="occupe" (click)="controler()">Marquer comme contrôlés</button> }
+              @if (direction && aPublier.length) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="publier()">Publier la classe</button> }
+              @if (d.bulletins.length) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="imprimer()"><i-feather name="printer" class="icon-16"></i-feather> Imprimer la classe</button> }
+              @if (occupe) { <span class="spinner-border spinner-border-sm align-self-center" role="status"></span> }
+            </div>
+            @if (d.bulletins.length) {
+              <p class="text-muted">
+                @if (d.moyenneClasse !== null) { Moyenne de la classe : {{ d.moyenneClasse | number: '1.2-2' }} sur {{ d.bareme }}, de {{ d.moyenneMin | number: '1.2-2' }} à {{ d.moyenneMax | number: '1.2-2' }}. }
+                @if (d.sansBulletin) { <strong>{{ d.sansBulletin }} élève{{ d.sansBulletin > 1 ? 's' : '' }} sans bulletin : refaites le calcul.</strong> }
+              </p>
+              <div class="table-responsive">
+                <table class="table table-generique align-middle mb-0">
+                  <thead><tr><th>Élève</th><th>Moyenne</th><th>Rang</th><th>Mention</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+                  <tbody>
+                    @for (b of d.bulletins; track b.id) {
+                      <tr>
+                        <td><span class="eleve-cellule__nom">{{ b.eleve }}</span><small class="d-block text-muted">{{ b.matricule }}</small></td>
+                        <td>@if (b.moyenne !== null) { <strong>{{ b.moyenne | number: '1.2-2' }}</strong> } @else { <span class="text-muted">Pas de note</span> }
+                          @if (b.moyenneAnnuelle !== null) { <small class="d-block text-muted">année : {{ b.moyenneAnnuelle | number: '1.2-2' }}</small> }</td>
+                        <td>@if (b.rang) { {{ b.rang }}{{ b.rang === 1 ? 'er' : 'e' }}{{ b.exAequo ? ' ex æquo' : '' }} } @else { <span class="text-muted">Non classé</span> }</td>
+                        <td>{{ b.mention }}</td>
+                        <td><span class="badge-statut badge-statut--{{ statuts[b.statut].couleur }}">{{ statuts[b.statut].libelle }}</span>
+                          @if (b.remise === 'RETENU') { <span class="badge-statut badge-statut--orange ms-1">Retenu, {{ b.montantDu | number: '1.0-0' }} F CFA dus</span> }
+                          @if (b.version > 1) { <small class="d-block text-muted">version {{ b.version }}</small> }</td>
+                        <td class="text-end text-nowrap">
+                          <button type="button" class="btn-icone" title="Voir les matières" (click)="voir(b)"><i-feather name="list" class="icon-16"></i-feather></button>
+                          <button type="button" class="btn-icone" title="Imprimer" [disabled]="occupe || b.remise === 'RETENU'" (click)="imprimer(b)"><i-feather name="printer" class="icon-16"></i-feather></button>
+                          @if (direction && b.statut === 'PUBLIE') { <button type="button" class="btn-icone" title="Préparer un bulletin corrigé" (click)="corriger(b)"><i-feather name="edit-2" class="icon-16"></i-feather></button> }
+                          @if (direction && (b.statut === 'BROUILLON' || b.statut === 'CONTROLE')) {
+                            <button type="button" class="btn-icone btn-icone--vert" title="Publier" [disabled]="occupe || b.moyenne === null" (click)="publier(b)"><i-feather name="check" class="icon-16"></i-feather></button>
+                            <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer ce projet" (click)="supprimer(b)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+                          }
+                        </td>
+                      </tr>
+                      @if (detail === b.id) {
+                        <tr><td colspan="6">
+                          @if (lignes; as ls) {
+                            <table class="table table-sm mb-2">
+                              <thead><tr><th>Matière</th><th>Classe</th><th>Composition</th><th>Moyenne</th><th>Coef.</th><th>Rang</th><th>Appréciation</th></tr></thead>
+                              <tbody>
+                                @for (l of ls; track l.id) {
+                                  <tr><td>{{ l.matiere }}</td><td>{{ l.noteClasse | number: '1.0-2' }}</td><td>{{ l.noteComposition | number: '1.0-2' }}</td><td>{{ (l.moyenne | number: '1.2-2') ?? 'pas de note' }}</td><td>{{ l.coefficient | number: '1.0-2' }}</td><td>{{ l.rang }}</td><td>{{ l.appreciation }}</td></tr>
+                                }
+                              </tbody>
+                            </table>
+                            <p class="mb-0 text-muted">Conduite : {{ (b.conduite | number: '1.0-2') ?? 'pas de note' }}. Absences : {{ (b.heuresAbsence | number: '1.0-1') ?? 0 }} h, retards : {{ b.retards ?? 0 }}.@if (b.appreciation) { Conseil : {{ b.appreciation }} }</p>
+                          } @else { <span class="spinner-border spinner-border-sm" role="status"></span> }
+                        </td></tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else { <p class="text-muted mb-0">Les bulletins ne sont pas encore calculés.@if (!d.conseil) { Le professeur principal ou la direction les prépare. }</p> }
+          </div>
+        }
+      }
+    } @else if (!erreur) { <div class="text-center py-5"><span class="spinner-border" role="status"></span></div> }
+  </div>
+</section>

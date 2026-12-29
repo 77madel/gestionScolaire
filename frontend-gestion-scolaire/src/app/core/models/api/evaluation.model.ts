@@ -13,4 +13,6 @@ export interface EvaluationDto {
   coefficient: number;
   /** Dérogation exceptionnelle de date limite de saisie accordée par la direction (null = aucune) - cf. NOT-05. */
   dateLimiteDerogation: string | null;
+  /** Pour distinguer deux devoirs de la même matière. */
+  libelle?: string | null;
 }

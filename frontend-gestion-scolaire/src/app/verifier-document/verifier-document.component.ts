@@ -13,7 +13,7 @@ interface DocumentPublic {
   annuleLe: string | null;
 }
 
-/** Page ouverte par le QR code d'un certificat, d'une attestation ou d'un relevé, sans compte (DOC-02). */
+/** Page ouverte par le QR code d'un certificat, d'une attestation, d'un relevé ou d'un bulletin, sans compte (DOC-02). */
 @Component({
   selector: 'app-verifier-document',
   imports: [DatePipe],
@@ -22,7 +22,7 @@ interface DocumentPublic {
       <h1 class="h4 mb-3">Vérification d'un document</h1>
       @if (d; as x) {
         <div class="carte-arrondie">
-          @if (x.annuleLe) { <div class="alert alert-danger"><strong>Ce document est annulé depuis le {{ x.annuleLe | date: 'dd/MM/yyyy' }}.</strong></div> }
+          @if (x.annuleLe) { <div class="alert alert-danger"><strong>Ce document n'est plus valable depuis le {{ x.annuleLe | date: 'dd/MM/yyyy' }}.</strong></div> }
           @else { <div class="alert alert-success"><strong>Document authentique.</strong></div> }
           <h2 class="h5 mb-1">{{ x.document }}</h2>
           <p class="mb-0">{{ x.etablissement }}<br>Numéro {{ x.numero }}, délivré le {{ x.delivreLe | date: 'dd/MM/yyyy' }}<br>{{ x.concerne }}</p>

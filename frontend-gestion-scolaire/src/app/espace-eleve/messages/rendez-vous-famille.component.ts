@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FORMULAIRE, MessagesEcoleService, RendezVousDto, STATUTS_RENDEZ_VOUS, TYPES_RENDEZ_VOUS, TuteurDto, TuteurService, aujourdhui, confirmer, demanderTexte, executer } from '@core';
 import Swal from 'sweetalert2';
 
@@ -66,14 +67,18 @@ export class RendezVousFamilleComponent implements OnInit {
   occupe = false;
   erreur = '';
 
-  constructor(private service: MessagesEcoleService, private tuteurs: TuteurService) {}
+  constructor(private service: MessagesEcoleService, private tuteurs: TuteurService, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
     this.charger();
     this.tuteurs.moi().subscribe({
       next: (e) => {
         this.enfants = e;
-        this.eleveId = e[0]?.eleveId ?? '';
+        // Venu d'un bulletin : la demande est déjà commencée.
+        const venu = this.route.snapshot.queryParamMap;
+        this.eleveId = e.find((x) => x.eleveId === venu.get('eleve'))?.eleveId ?? e[0]?.eleveId ?? '';
+        this.objet = venu.get('objet')?.slice(0, 200) ?? '';
+        this.formulaire = !!this.objet;
       },
       error: () => undefined,
     });

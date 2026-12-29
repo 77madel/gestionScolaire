@@ -31,7 +31,11 @@ public final class BulletinsDtos {
     }
 
     /** sansBulletin : élèves de la classe pour qui rien n'est encore calculé. conseil : la personne peut écrire l'avis du conseil. */
-    public record ClasseBulletinsDto(int bareme, int sansBulletin, BigDecimal moyenneClasse, BigDecimal moyenneMax, BigDecimal moyenneMin, boolean conseil, List<AnomalieDto> anomalies,
+    public record MatiereChoixDto(UUID id, String libelle) {
+    }
+
+    /** conseil : la personne écrit pour le conseil de classe. matieres : celles dont elle écrit les appréciations. */
+    public record ClasseBulletinsDto(String classe, String periode, List<MatiereChoixDto> matieres, int bareme, int sansBulletin, BigDecimal moyenneClasse, BigDecimal moyenneMax, BigDecimal moyenneMin, boolean conseil, List<AnomalieDto> anomalies,
                                      List<BulletinResumeDto> bulletins) {
     }
 

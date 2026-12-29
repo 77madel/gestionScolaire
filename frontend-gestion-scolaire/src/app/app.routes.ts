@@ -651,7 +651,12 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./verifier-recu/verifier-recu.component').then((m) => m.VerifierRecuComponent),
     },
     {
-        // Vérification d'un certificat ou d'une attestation d'école : page ouverte par son QR code.
+        // Bulletin d'école reçu par un lien personnel et un code.
+        path: 'bulletin/:jeton',
+        loadComponent: () => import('./bulletin-recu/bulletin-recu.component').then((m) => m.BulletinRecuComponent),
+    },
+    {
+        // Vérification d'un certificat, d'une attestation ou d'un bulletin d'école : page ouverte par son QR code.
         path: 'verifier-document/:code',
         loadComponent: () => import('./verifier-document/verifier-document.component').then((m) => m.VerifierDocumentComponent),
     },

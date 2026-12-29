@@ -90,13 +90,9 @@ export enum TypeMotifAbsence {
 
 export enum TypeEvaluation {
   DEVOIR = 'DEVOIR',
+  INTERROGATION = 'INTERROGATION',
   COMPOSITION = 'COMPOSITION',
   EXAMEN = 'EXAMEN',
-}
-
-export enum StatutBulletin {
-  BROUILLON = 'BROUILLON',
-  PUBLIE = 'PUBLIE',
 }
 
 export enum TypePieceJustificative {

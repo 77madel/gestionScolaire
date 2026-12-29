@@ -10,7 +10,6 @@ import {
   AuthService,
   BAREME_MAX_PAR_CYCLE,
   BAREME_MAX_PAR_DEFAUT,
-  Cycle,
   NiveauService,
   ClasseService,
   ClasseDto,
@@ -56,8 +55,8 @@ export class EvaluationFormComponent implements OnInit {
   /** Barème/coefficient configurés par niveau/matière, utilisés pour pré-remplir le formulaire - cf. NOT-02. */
   private parametrages: ParametrageEvaluationDto[] = [];
 
-  /** Cycle de chaque niveau, pour borner le barème (10 au plus en 1er cycle du fondamental). */
-  private cycleParNiveau = new Map<string, Cycle>();
+  /** Note la plus haute de chaque niveau : celle du niveau, sinon celle de son cycle. */
+  private baremeParNiveau = new Map<string, number>();
   baremeMax = BAREME_MAX_PAR_DEFAUT;
 
   get periodeSelectionnee(): PeriodeDto | null {
@@ -98,6 +97,7 @@ export class EvaluationFormComponent implements OnInit {
         enseignantId: ['', Validators.required],
         periodeId: ['', Validators.required],
         typeEvaluation: [TypeEvaluation.DEVOIR, Validators.required],
+        libelle: ['', Validators.maxLength(100)],
         date: [new Date().toISOString().substring(0, 10), Validators.required],
         bareme: [BAREME_MAX_PAR_DEFAUT, [Validators.required, Validators.min(1), Validators.max(BAREME_MAX_PAR_DEFAUT)]],
         coefficient: [1, [Validators.required, Validators.min(0.5)]],
@@ -111,7 +111,7 @@ export class EvaluationFormComponent implements OnInit {
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
     this.niveauService.findAll().subscribe({
       next: (niveaux) => {
-        this.cycleParNiveau = new Map(niveaux.filter((n) => n.id && n.cycle).map((n) => [n.id, n.cycle]));
+        this.baremeParNiveau = new Map(niveaux.filter((n) => n.id && n.cycle).map((n) => [n.id, n.bareme ?? BAREME_MAX_PAR_CYCLE[n.cycle]]));
         this.appliquerBaremeMax();
       },
     });
@@ -179,8 +179,7 @@ export class EvaluationFormComponent implements OnInit {
   /** Borne le barème à la note maximale du cycle de la classe choisie. */
   appliquerBaremeMax(): void {
     const niveauId = this.classesDisponibles.find((c) => c.id === this.form.value.classeId)?.niveauId;
-    const cycle = niveauId ? this.cycleParNiveau.get(niveauId) : undefined;
-    this.baremeMax = cycle ? BAREME_MAX_PAR_CYCLE[cycle] : BAREME_MAX_PAR_DEFAUT;
+    this.baremeMax = (niveauId && this.baremeParNiveau.get(niveauId)) || BAREME_MAX_PAR_DEFAUT;
     const bareme = this.form.get('bareme');
     bareme?.setValidators([Validators.required, Validators.min(1), Validators.max(this.baremeMax)]);
     if (Number(bareme?.value) > this.baremeMax) {
@@ -220,6 +219,7 @@ export class EvaluationFormComponent implements OnInit {
     }
     const suggestions: Record<TypeEvaluation, number> = {
       [TypeEvaluation.DEVOIR]: 1,
+      [TypeEvaluation.INTERROGATION]: 1,
       [TypeEvaluation.COMPOSITION]: 2,
       [TypeEvaluation.EXAMEN]: 3,
     };

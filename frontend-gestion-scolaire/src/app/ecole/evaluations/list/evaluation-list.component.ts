@@ -103,6 +103,7 @@ export class EvaluationListComponent implements OnInit {
   libelleType(type: TypeEvaluation): string {
     switch (type) {
       case TypeEvaluation.DEVOIR: return 'Devoir';
+      case TypeEvaluation.INTERROGATION: return 'Interrogation';
       case TypeEvaluation.COMPOSITION: return 'Composition';
       case TypeEvaluation.EXAMEN: return 'Examen';
       default: return type;

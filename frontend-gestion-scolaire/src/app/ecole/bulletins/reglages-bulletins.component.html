@@ -1,0 +1,105 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Bulletins</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item">Réglages</li>
+  </ul>
+  <div class="section-body">
+    <app-onglets-bulletins />
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (ecole && reglages) {
+      @let e = ecole; @let r = reglages;
+      <form (ngSubmit)="enregistrer()">
+        <div class="carte-arrondie mb-3">
+          <h6>Moyenne d'une matière</h6>
+          <p class="text-muted">Poids de la note de classe (la moyenne des devoirs) et de la composition. Si un élève n'a que l'une des deux, sa moyenne est celle-là.</p>
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label" for="classe1">1er cycle : note de classe</label><input id="classe1" name="classe1" type="number" class="form-control champ-arrondi" required min="0" max="99" step="0.5" [(ngModel)]="e.bulletinCoefClasseCycle1"></div>
+            <div class="col-md-3"><label class="form-label" for="compo1">1er cycle : composition</label><input id="compo1" name="compo1" type="number" class="form-control champ-arrondi" required min="0" max="99" step="0.5" [(ngModel)]="e.bulletinCoefCompositionCycle1"></div>
+            <div class="col-md-3"><label class="form-label" for="classe2">2nd cycle et lycée : note de classe</label><input id="classe2" name="classe2" type="number" class="form-control champ-arrondi" required min="0" max="99" step="0.5" [(ngModel)]="e.bulletinCoefDevoir"></div>
+            <div class="col-md-3"><label class="form-label" for="compo2">2nd cycle et lycée : composition</label><input id="compo2" name="compo2" type="number" class="form-control champ-arrondi" required min="0" max="99" step="0.5" [(ngModel)]="e.bulletinCoefExamen"></div>
+            <div class="col-md-3"><label class="form-label" for="decimales">Chiffres après la virgule</label><input id="decimales" name="decimales" type="number" class="form-control champ-arrondi" required min="0" max="4" [(ngModel)]="e.bulletinDecimalesMoyenne"></div>
+          </div>
+          <div class="form-check form-switch mt-3"><input id="zero" name="zero" type="checkbox" class="form-check-input" [(ngModel)]="r.zeroAbsenceNonJustifiee"><label class="form-check-label" for="zero">Un élève absent sans justification à une évaluation a zéro</label></div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Note de conduite</h6>
+          <p class="text-muted">Chaque absence non justifiée et chaque incident retire des points. Les retards n'en retirent pas.</p>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="depart">Note de départ, sur 20</label><input id="depart" name="depart" type="number" class="form-control champ-arrondi" required min="0" max="20" step="0.5" [(ngModel)]="e.bulletinConduiteNoteBase"></div>
+            <div class="col-md-4"><label class="form-label" for="penalite">Points retirés à chaque fois</label><input id="penalite" name="penalite" type="number" class="form-control champ-arrondi" required min="0" step="0.5" [(ngModel)]="e.bulletinConduitePenalite"></div>
+            <div class="col-md-4"><label class="form-label" for="conduite">Coefficient</label><input id="conduite" name="conduite" type="number" class="form-control champ-arrondi" required min="0" step="0.5" [(ngModel)]="e.bulletinCoefConduite"><small class="text-muted">0 : la conduite ne compte pas.</small></div>
+          </div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Mentions</h6>
+          <p class="text-muted">Moyenne sur 20 à partir de laquelle la mention est donnée. Une case vide : votre école ne s'en sert pas.</p>
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label" for="felicitations">Félicitations</label><input id="felicitations" name="felicitations" type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="e.bulletinSeuilFelicitations"></div>
+            <div class="col-md-3"><label class="form-label" for="tableau">Tableau d'honneur</label><input id="tableau" name="tableau" type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="r.seuilTableauHonneur"></div>
+            <div class="col-md-3"><label class="form-label" for="encouragements">Encouragements</label><input id="encouragements" name="encouragements" type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="e.bulletinSeuilEncouragements"></div>
+            <div class="col-md-3"><label class="form-label" for="avertissement">Avertissement, en dessous de</label><input id="avertissement" name="avertissement" type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="e.bulletinSeuilAvertissement"></div>
+          </div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Sur le bulletin</h6>
+          <div class="form-check form-switch"><input id="rang" name="rang" type="checkbox" class="form-check-input" [(ngModel)]="e.bulletinAfficherRang"><label class="form-check-label" for="rang">Le rang de l'élève dans la classe</label></div>
+          <div class="form-check form-switch"><input id="rangMatiere" name="rangMatiere" type="checkbox" class="form-check-input" [(ngModel)]="r.afficherRangMatiere"><label class="form-check-label" for="rangMatiere">Son rang dans chaque matière</label></div>
+          <div class="form-check form-switch"><input id="assiduite" name="assiduite" type="checkbox" class="form-check-input" [(ngModel)]="e.bulletinAfficherAssiduite"><label class="form-check-label" for="assiduite">Les absences et les retards</label></div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Saisie des notes</h6>
+          <div class="form-check form-switch mb-3"><input id="relances" name="relances" type="checkbox" class="form-check-input" [(ngModel)]="r.relancesEnseignants"><label class="form-check-label" for="relances">Rappeler aux enseignants les notes qui manquent, 7 jours, 3 jours et 1 jour avant la date limite</label></div>
+          <div class="row"><div class="col-md-5"><label class="form-label" for="ecart">Signaler une moyenne qui change de plus de</label><input id="ecart" name="ecart" type="number" class="form-control champ-arrondi" required min="0.5" max="20" step="0.5" [(ngModel)]="r.ecartInhabituel"><small class="text-muted">points sur 20 par rapport à la période d'avant.</small></div></div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Remise aux parents</h6>
+          <div class="row mb-3"><div class="col-md-5"><label class="form-label" for="jours">Le lien reçu par message marche pendant</label><input id="jours" name="jours" type="number" class="form-control champ-arrondi" required min="1" max="90" [(ngModel)]="r.lienJours"><small class="text-muted">jours.</small></div></div>
+          <div class="form-check form-switch"><input id="retenue" name="retenue" type="checkbox" class="form-check-input" [(ngModel)]="r.retenueImpayes"><label class="form-check-label" for="retenue">Garder le bulletin tant que des frais échus ne sont pas payés</label></div>
+          @if (r.retenueImpayes) { <div class="alert alert-warning mt-2 mb-0">Cette règle doit être écrite dans le règlement intérieur de l'école. Seule la personne qui paie est prévenue du montant ; vous pouvez remettre un bulletin malgré tout, avec un motif.</div> }
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Votre propre maquette</h6>
+          <p class="text-muted">Sans maquette, le bulletin suit le modèle officiel. Si votre école a déjà son bulletin en PDF, déposez-le : DoniSo écrit dessus.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="champ.click()">{{ e.bulletinMaquettePdf ? 'Changer la maquette' : 'Déposer une maquette PDF' }}</button>
+            <input #champ type="file" class="d-none" accept="application/pdf" aria-label="Maquette PDF" (change)="deposer(champ)">
+            @if (e.bulletinMaquettePdf) { <button type="button" class="btn-pill btn-pill--contour" (click)="voir()">Voir la maquette</button> }
+          </div>
+          @if (e.bulletinMaquettePdf) {
+            <p class="text-muted mt-3">Placez chaque information : X en partant de la gauche, Y en partant du bas. Une page A4 mesure 595 sur 842 points.</p>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <thead><tr><th>Information</th><th>X</th><th>Y</th><th>Taille</th></tr></thead>
+                <tbody>
+                  @for (c of champs; track c.cle) {
+                    @let p = positions[c.cle];
+                    <tr>
+                      <td><div class="form-check"><input [id]="c.cle" [name]="c.cle" type="checkbox" class="form-check-input" [(ngModel)]="p.actif"><label class="form-check-label" [for]="c.cle">{{ c.libelle }}</label></div></td>
+                      <td><input type="number" class="form-control form-control-sm" [name]="c.cle + 'x'" [attr.aria-label]="c.libelle + ', X'" [disabled]="!p.actif" [(ngModel)]="p.x"></td>
+                      <td><input type="number" class="form-control form-control-sm" [name]="c.cle + 'y'" [attr.aria-label]="c.libelle + ', Y'" [disabled]="!p.actif" [(ngModel)]="p.y"></td>
+                      <td><input type="number" class="form-control form-control-sm" [name]="c.cle + 't'" [attr.aria-label]="c.libelle + ', taille'" [disabled]="!p.actif" [(ngModel)]="p.taille"></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="form-check mb-2"><input id="tableauActif" name="tableauActif" type="checkbox" class="form-check-input" [(ngModel)]="tableauActif"><label class="form-check-label" for="tableauActif">Tableau des matières</label></div>
+            @if (tableauActif) {
+              <div class="row g-3">
+                @for (c of colonnes; track c.cle) { <div class="col-md-2"><label class="form-label" [for]="'t' + c.cle">{{ c.libelle }}</label><input [id]="'t' + c.cle" [name]="'t' + c.cle" type="number" class="form-control form-control-sm" [(ngModel)]="tableau[c.cle]"></div> }
+              </div>
+            }
+          }
+        </div>
+        <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">@if (occupe) { <span class="spinner-border spinner-border-sm"></span> } Enregistrer les réglages</button>
+      </form>
+    } @else if (!erreur) { <div class="text-center py-5"><span class="spinner-border" role="status"></span></div> }
+  </div>
+</section>

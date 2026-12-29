@@ -7,6 +7,10 @@ import { DemandePreinscriptionDto } from '../models/api/preinscription.model';
 export interface EleveFeuilleDto { id: string; matricule: string; nom: string; prenom: string }
 export interface ClasseFeuilleDto { id: string; nom: string; eleves: EleveFeuilleDto[] }
 
+export type StatutNote = 'NOTE' | 'ABSENT_JUSTIFIE' | 'ABSENT_NON_JUSTIFIE' | 'NON_NOTE';
+/** Une case vide n'existe pas : c'est `null` ou rien. */
+export interface CelluleDto { statut: StatutNote; valeur: number | null }
+
 export interface FeuilleDto {
   id: string;
   classeId: string;
@@ -16,19 +20,22 @@ export interface FeuilleDto {
   periode: string;
   type: string;
   date: string;
+  libelle: string | null;
   bareme: number;
   coefficient: number;
   limite: string | null;
   ouverte: boolean;
   /** Par élève. */
-  notes: Record<string, number>;
+  notes: Record<string, CelluleDto>;
 }
 
 export interface FeuillesDto { classes: ClasseFeuilleDto[]; feuilles: FeuilleDto[] }
 /** avant : la note vue au moment d'écrire. */
-export interface NoteSaisieDto { eleveId: string; avant: number | null; valeur: number | null }
+export interface NoteSaisieDto { eleveId: string; avant: CelluleDto | null; note: CelluleDto | null }
+/** Classeur relu par le serveur : rien n’est enregistré. */
+export interface NotesLuesDto { notes: Record<string, CelluleDto>; erreurs: string[] }
 /** motif : la note ne peut pas entrer, même en remplaçant l'autre. */
-export interface ConflitNoteDto { eleveId: string; actuelle: number | null; par: string | null; le: string | null; motif: string | null }
+export interface ConflitNoteDto { eleveId: string; actuelle: CelluleDto | null; par: string | null; le: string | null; motif: string | null }
 export interface FeuilleEnregistreeDto { feuille: FeuilleDto; conflits: ConflitNoteDto[] }
 
 // --- Caisse ---

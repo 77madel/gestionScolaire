@@ -67,7 +67,7 @@ public class BulletinsService {
         }
         boolean direction = direction();
         Bulletin un = derniers.values().stream().max(Comparator.comparing(Bulletin::getDateGeneration)).orElse(null);
-        return new ClasseBulletinsDto(bareme(classe), (int) calcul.eleves(classe).stream().filter(i -> !derniers.containsKey(i.getEleve().getId())).count(), un == null ? null : un.getMoyenneClasse(),
+        return new ClasseBulletinsDto(classe.getNom(), periode.getLibelle(), matieres(classe), bareme(classe), (int) calcul.eleves(classe).stream().filter(i -> !derniers.containsKey(i.getEleve().getId())).count(), un == null ? null : un.getMoyenneClasse(),
                 un == null ? null : un.getMoyenneMax(), un == null ? null : un.getMoyenneMin(), conseil(classe), verification.anomalies(classe, periode),
                 derniers.values().stream().map(b -> resume(b, sansNote.getOrDefault(b.getId(), 0), direction)).toList());
     }
@@ -365,6 +365,12 @@ public class BulletinsService {
             throw new RegleGestionException("Cette période n'est pas de la même année que la classe.");
         }
         return periode;
+    }
+
+    private List<MatiereChoixDto> matieres(Classe classe) {
+        Set<UUID> miennes = !securite.limiteASesCours() ? null : enseignantRepository.findByUtilisateurId(auteur.id()).map(e -> affectationRepository.findByEnseignantIdAndAnneeScolaireId(e.getId(), classe.getAnneeScolaire().getId()).stream()
+                .filter(a -> a.getClasse().getId().equals(classe.getId())).map(a -> a.getMatiere().getId()).collect(Collectors.toSet())).orElse(Set.of());
+        return calcul.programme(classe).stream().map(MatiereNiveau::getMatiere).filter(m -> miennes == null || miennes.contains(m.getId())).map(m -> new MatiereChoixDto(m.getId(), m.getLibelle())).toList();
     }
 
     private boolean conseil(Classe classe) {

@@ -18,8 +18,6 @@ export { CarteEleveService } from './service/carte-eleve.service';
 export { AbsenceService } from './service/absence.service';
 export { PeriodeService } from './service/periode.service';
 export { EvaluationService } from './service/evaluation.service';
-export { BulletinService } from './service/bulletin.service';
-export { BulletinMatiereService } from './service/bulletin-matiere.service';
 export { SalleService } from './service/salle.service';
 export { CreneauEdtService } from './service/creneau-edt.service';
 export { EtablissementService } from './service/etablissement.service';
@@ -78,6 +76,10 @@ export { VieClassesService } from './classes/classes.service';
 export * from './documents/documents.model';
 export { DocumentsEcoleService } from './documents/documents.service';
 
+// bulletins des écoles
+export * from './bulletins/bulletins.model';
+export { BulletinsEcoleService } from './bulletins/bulletins.service';
+
 // absences des écoles
 export * from './absences/absences.model';
 export { AbsencesEcoleService } from './absences/absences-ecole.service';
@@ -121,7 +123,6 @@ export * from './models/api/absence.model';
 export * from './models/api/periode.model';
 export * from './models/api/evaluation.model';
 export * from './models/api/note.model';
-export * from './models/api/bulletin.model';
 export * from './models/api/salle.model';
 export * from './models/api/creneau-edt.model';
 export * from './models/api/etablissement.model';
