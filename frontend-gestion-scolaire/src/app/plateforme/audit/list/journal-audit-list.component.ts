@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EtablissementResumeDto, EtablissementService, JournalAuditDto, JournalAuditService } from '@core';
 
 /** Écran plateforme (rôle SUPER_ADMIN) : activité de TOUS les établissements, filtrable. */
@@ -32,9 +32,11 @@ export class JournalAuditListComponent implements OnInit {
   constructor(
     private journalAuditService: JournalAuditService,
     private etablissementService: EtablissementService,
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
+    this.etablissementId = this.route.snapshot.queryParamMap.get('etablissementId') ?? '';
     this.etablissementService.listerTous().subscribe({ next: (etablissements) => (this.etablissements = etablissements) });
     this.charger();
   }

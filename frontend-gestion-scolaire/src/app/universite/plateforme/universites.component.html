@@ -3,34 +3,84 @@
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Universités</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/plateforme/dashboard"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Plateforme</li>
+    <li class="breadcrumb-item ms-auto"><a class="btn-pill btn-pill--plein" routerLink="/plateforme/etablissements/nouveau"><i-feather name="plus" class="icon-16"></i-feather> Nouvelle université</a></li>
   </ul>
 
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     @if (chargement) {
-      <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
-    } @else {
-      @for (u of universites; track u.id) {
-        <div class="carte-arrondie mb-3">
-          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <h6 class="mb-0">{{ u.nom }}</h6>
-            <span class="badge-statut" [class.badge-statut--vert]="u.active" [class.badge-statut--gris]="!u.active">{{ u.active ? 'Active' : 'Désactivée' }}</span>
-            <span class="text-muted ms-md-auto">{{ u.annees ? 'Année ouverte : ' + u.annees : 'Aucune année ouverte' }}</span>
+      <span class="visually-hidden" role="status">Chargement</span>
+      <div class="resume" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) { <div class="carte-arrondie attente"></div> }</div>
+      <div class="fiches" aria-hidden="true">@for (i of [1, 2]; track i) { <div class="carte-arrondie attente attente--fiche"></div> }</div>
+    } @else if (universites.length) {
+      <div class="resume">
+        @for (r of resume; track r.titre) {
+          <div class="carte-arrondie resume__carte" [class.resume__carte--principale]="$first">
+            <span class="resume__icone"><i-feather [name]="r.icone" class="icon-20"></i-feather></span>
+            <div>
+              <div class="resume__titre">{{ r.titre }}</div>
+              <div class="resume__valeur">{{ r.valeur | number }}</div>
+              <small>{{ r.detail }}</small>
+            </div>
           </div>
-          <div class="row g-3">
-            <div class="col-6 col-md-3"><div class="text-muted small">Étudiants inscrits</div><strong>{{ u.etudiants | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Inscriptions en attente</div><strong>{{ u.inscriptionsEnAttente | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Enseignants</div><strong>{{ u.enseignants | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Facultés</div><strong>{{ u.facultes | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Départements</div><strong>{{ u.departements | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Formations</div><strong>{{ u.formations | number }}</strong></div>
-            <div class="col-6 col-md-3"><div class="text-muted small">Comptes actifs</div><strong>{{ u.comptes | number }}</strong></div>
-          </div>
-          <p class="text-muted small mb-0 mt-3">Dernière connexion : {{ u.derniereConnexion ? (u.derniereConnexion | date: "dd/MM/yyyy 'à' HH:mm") : 'jamais' }}</p>
+        }
+      </div>
+
+      <div class="outils">
+        <div class="onglet-segmente" role="group" aria-label="Universités affichées">
+          @for (f of filtres; track f.code) {
+            <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="f.code === filtre" [attr.aria-pressed]="f.code === filtre" (click)="filtre = f.code">{{ f.libelle }} <span class="nombre">{{ f.nombre }}</span></button>
+          }
         </div>
-      } @empty {
-        @if (!erreur) { <div class="carte-arrondie text-center text-muted py-4">Aucune université inscrite.</div> }
-      }
+        <div class="recherche-icone recherche">
+          <i-feather name="search" class="icon-16"></i-feather>
+          <input type="search" class="form-control champ-arrondi champ-recherche" [(ngModel)]="recherche" placeholder="Chercher une université" aria-label="Chercher une université">
+        </div>
+      </div>
+
+      <div class="fiches">
+        @for (u of visibles; track u.id) {
+          <article class="carte-arrondie fiche" [class.fiche--inactive]="!u.active">
+            <header class="fiche__entete">
+              <span class="fiche__avatar" aria-hidden="true">{{ initiales(u.nom) }}</span>
+              <div class="fiche__nom">
+                <h6 class="mb-0">{{ u.nom }}</h6>
+                @if (u.annees) { <small>Année ouverte : {{ u.annees }}</small> }
+              </div>
+              <span class="badge-statut" [class.badge-statut--vert]="u.active" [class.badge-statut--gris]="!u.active">{{ u.active ? 'Active' : 'Désactivée' }}</span>
+            </header>
+
+            @if (alertes(u); as liste) {
+              @if (liste.length) {
+                <div class="d-flex flex-wrap gap-2">@for (a of liste; track a) { <span class="badge-statut badge-statut--orange"><i-feather name="alert-triangle" class="icon-14"></i-feather> {{ a }}</span> }</div>
+              }
+            }
+
+            <div class="fiche__etudiants">
+              <div><span class="fiche__grand">{{ u.etudiants | number }}</span> étudiants inscrits</div>
+              @if (u.inscriptionsEnAttente) { <span class="badge-statut badge-statut--bleu">{{ u.inscriptionsEnAttente | number }} en attente</span> }
+            </div>
+
+            <dl class="fiche__chiffres">
+              <div><dt>Enseignants</dt><dd>{{ u.enseignants | number }}</dd></div>
+              <div><dt>Comptes actifs</dt><dd>{{ u.comptes | number }}</dd></div>
+              <div><dt>Facultés</dt><dd>{{ u.facultes | number }}</dd></div>
+              <div><dt>Départements</dt><dd>{{ u.departements | number }}</dd></div>
+              <div><dt>Formations</dt><dd>{{ u.formations | number }}</dd></div>
+            </dl>
+
+            <footer class="fiche__pied">
+              <small><i-feather name="clock" class="icon-14"></i-feather> {{ u.derniereConnexion ? 'Dernière connexion le ' + (u.derniereConnexion | date: "dd/MM/yyyy 'à' HH:mm") : 'Aucune connexion' }}</small>
+              <div class="d-flex gap-2">
+                <a class="btn-pill btn-pill--contour" routerLink="/plateforme/audit" [queryParams]="{ etablissementId: u.id }" [attr.aria-label]="'Activité de ' + u.nom"><i-feather name="activity" class="icon-16"></i-feather> Activité</a>
+                <a class="btn-pill btn-pill--contour" [routerLink]="['/plateforme/etablissements', u.id]" [attr.aria-label]="'Modifier ' + u.nom"><i-feather name="edit-2" class="icon-16"></i-feather> Modifier</a>
+              </div>
+            </footer>
+          </article>
+        } @empty { <div class="carte-arrondie vide"><i-feather name="search" class="icon-32"></i-feather><span>Aucune université ne correspond.</span></div> }
+      </div>
+    } @else if (!erreur) {
+      <div class="carte-arrondie vide"><i-feather name="book-open" class="icon-32"></i-feather><span>Aucune université inscrite.</span></div>
     }
   </div>
 </section>
