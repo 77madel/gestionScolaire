@@ -73,4 +73,14 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
     @Modifying
     @Query(value = "UPDATE bulletin SET supprime = false, date_suppression = null WHERE id = :id AND etablissement_id = :etablissementId", nativeQuery = true)
     int restaurer(@Param("id") UUID id, @Param("etablissementId") UUID etablissementId);
+
+    /** (élève, dernière moyenne publiée) */
+    @Query(value = "SELECT DISTINCT ON (eleve_id) eleve_id, moyenne_generale FROM bulletin WHERE eleve_id IN (:eleveIds) AND statut = 'PUBLIE' AND moyenne_generale IS NOT NULL AND supprime = false "
+            + "ORDER BY eleve_id, date_generation DESC", nativeQuery = true)
+    List<Object[]> dernieresMoyennes(@Param("eleveIds") java.util.Collection<UUID> eleveIds);
+
+    /** Dernière version publiée de chaque période de l'année, dans l'ordre. */
+    @Query("SELECT b FROM Bulletin b JOIN FETCH b.periode p JOIN FETCH b.classe WHERE b.eleve.id = :eleveId AND p.anneeScolaire.id = :anneeId AND b.statut = com.gestionscolaire.model.enums.StatutBulletin.PUBLIE "
+            + "AND b.version = (SELECT MAX(b2.version) FROM Bulletin b2 WHERE b2.eleve.id = b.eleve.id AND b2.periode.id = p.id AND b2.statut = com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) ORDER BY p.dateDebut")
+    List<Bulletin> publiesDeLAnnee(@Param("eleveId") UUID eleveId, @Param("anneeId") UUID anneeId);
 }

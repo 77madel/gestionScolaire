@@ -62,12 +62,11 @@ public final class FicheChargePdfGenerator {
                 cs.stroke();
                 y -= 16;
 
-                BigDecimal total = BigDecimal.ZERO;
+                BigDecimal total = com.gestionscolaire.regles.ChargeHoraire.total(affectations);
                 for (AffectationEnseignant affectation : affectations) {
                     texte(cs, affectation.getClasse().getNom(), xClasse, y, PDType1Font.HELVETICA, 10);
                     texte(cs, affectation.getMatiere().getLibelle(), xMatiere, y, PDType1Font.HELVETICA, 10);
                     texte(cs, affectation.getVolumeHoraire() + " h", xVolume, y, PDType1Font.HELVETICA, 10);
-                    total = total.add(affectation.getVolumeHoraire());
                     y -= 18;
                     if (y < MARGE + 80) break; // garde-fou simple : pas de gestion multi-page dans cette version
                 }

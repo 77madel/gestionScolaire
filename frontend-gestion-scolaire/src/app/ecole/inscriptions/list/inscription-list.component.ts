@@ -17,15 +17,17 @@ import {
   EleveService,
   InscriptionDto,
   InscriptionService,
-  JournalAuditDto,
-  JournalAuditService,
   NiveauDto,
   NiveauService,
+  Role,
   SiDroitEcoleDirective,
   TypeDecision,
   TypeInscription,
   TYPES_INSCRIPTION,
+  VieClassesService,
+  executer,
 } from '@core';
+import { changerDeClasse } from '../../partage/changer-classe';
 import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 import Swal from 'sweetalert2';
 
@@ -65,10 +67,10 @@ export class InscriptionListComponent implements OnInit {
     private eleveService: EleveService,
     private niveauService: NiveauService,
     private inscriptionService: InscriptionService,
+    private vieClasses: VieClassesService,
     private decisionFinAnneeService: DecisionFinAnneeService,
     private authService: AuthService,
     private droits: DroitsEcoleService,
-    private journalAuditService: JournalAuditService
   ) {}
 
   ngOnInit(): void {
@@ -206,83 +208,10 @@ export class InscriptionListComponent implements OnInit {
     return `${eleve.prenom?.[0] ?? ''}${eleve.nom?.[0] ?? ''}`.toUpperCase();
   }
 
-  /** Transfert de classe en cours d'année, tracé dans le journal d'audit - cf. CLS-03. */
   transferer(inscription: InscriptionDto): void {
-    const autresClasses = this.classes.filter((c) => c.id !== inscription.classeId);
-    if (!autresClasses.length) {
-      Swal.fire({ icon: 'info', title: 'Aucune autre classe disponible', text: "Il n'y a pas d'autre classe pour cette année scolaire." });
-      return;
-    }
-
-    Swal.fire({
-      title: 'Transférer vers une autre classe',
-      html: `
-        <div class="text-start">
-          <label class="form-label">Nouvelle classe *</label>
-          <select id="swal-classe" class="form-select mb-2">
-            <option value="" disabled selected>Choisir une classe</option>
-            ${autresClasses.map((c) => `<option value="${c.id}">${c.nom}</option>`).join('')}
-          </select>
-          <label class="form-label">Motif (optionnel)</label>
-          <input id="swal-motif" type="text" class="form-control" placeholder="Ex. rapprochement familial, effectif...">
-        </div>`,
-      showCancelButton: true,
-      confirmButtonText: 'Transférer',
-      cancelButtonText: 'Annuler',
-      preConfirm: () => {
-        const classeId = (document.getElementById('swal-classe') as HTMLSelectElement)?.value;
-        const motif = (document.getElementById('swal-motif') as HTMLInputElement)?.value;
-        if (!classeId) {
-          Swal.showValidationMessage('Veuillez choisir une classe.');
-          return false;
-        }
-        return { classeId, motif };
-      },
-    }).then((result) => {
-      if (!result.isConfirmed || !result.value) return;
-      const utilisateurId = this.authService.sessionValue?.userId;
-      if (!utilisateurId) return;
-      this.inscriptionService.transferer(inscription.id, result.value.classeId, utilisateurId, result.value.motif || undefined).subscribe({
-        next: () => {
-          this.changerClasse();
-          Swal.fire({ icon: 'success', title: 'Élève transféré', timer: 1200, showConfirmButton: false });
-        },
-        error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || 'Le transfert a échoué.' }),
-      });
-    });
-  }
-
-  /** Historique des transferts de classe de cette inscription - cf. CLS-03. */
-  voirHistoriqueTransferts(inscription: InscriptionDto): void {
-    this.journalAuditService.findByEntite('Inscription', inscription.id, { size: 50 }).subscribe({
-      next: (page) => {
-        const entrees = page.content.filter((j) => j.action === 'TRANSFERT_CLASSE');
-        if (!entrees.length) {
-          Swal.fire({ icon: 'info', title: 'Aucun transfert', text: "Cette inscription n'a fait l'objet d'aucun transfert de classe." });
-          return;
-        }
-
-        const ligneHtml = (j: JournalAuditDto) => `
-          <tr>
-            <td>${new Date(j.dateAction).toLocaleString('fr-FR')}</td>
-            <td>${j.ancienneValeur ?? '-'}</td>
-            <td>${j.nouvelleValeur ?? '-'}</td>
-          </tr>`;
-
-        Swal.fire({
-          title: 'Historique des transferts de classe',
-          width: 600,
-          html: `
-            <div class="table-responsive text-start">
-              <table class="table table-sm">
-                <thead><tr><th>Date</th><th>Ancienne classe</th><th>Nouvelle classe</th></tr></thead>
-                <tbody>${entrees.map(ligneHtml).join('')}</tbody>
-              </table>
-            </div>`,
-          confirmButtonText: 'Fermer',
-        });
-      },
-      error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: "Impossible de charger l'historique (réservé à l'administration)." }),
+    executer(changerDeClasse(this.vieClasses, inscription, this.nomCompletEleve(inscription.eleveId), this.classes, this.authService.sessionValue?.role === Role.ADMINISTRATEUR), () => {
+      this.changerClasse();
+      Swal.fire({ icon: 'success', title: 'Élève changé de classe', timer: 1500, showConfirmButton: false });
     });
   }
 

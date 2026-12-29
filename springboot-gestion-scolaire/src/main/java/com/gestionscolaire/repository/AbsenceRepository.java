@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -65,63 +64,20 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     List<Absence> findByCreneauIdAndDateAndTypeInAndEtablissementId(UUID creneauId, LocalDate date, List<TypeAbsence> types, UUID etablissementId);
 
-    /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe - cf. EDT-06. */
+    /** Cours remplacés, déplacés ou qui n'ont pas lieu entre ces deux jours, y compris ceux qui arrivent d'un autre jour (EDT-06). */
+    @EntityGraph(attributePaths = {"creneau", "creneau.classe", "creneau.matiere", "creneau.enseignant", "creneau.salle", "enseignant", "enseignantRemplacant", "nouvelleSalle"})
     @Query("""
             SELECT a FROM Absence a
-            WHERE a.creneau.classe.id = :classeId
+            WHERE a.etablissementId = :etablissementId
               AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE_ENSEIGNANT,
                               com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT,
                               com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT)
-              AND a.date BETWEEN :debut AND :fin
-            ORDER BY a.date
+              AND (a.date BETWEEN :debut AND :fin OR a.nouvelleDate BETWEEN :debut AND :fin)
+            ORDER BY a.date, a.creneau.heureDebut
             """)
-    List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
-                                                        @Param("debut") LocalDate debut,
-                                                        @Param("fin") LocalDate fin);
+    List<Absence> findModifications(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
 
-    /** Variante filtrée par établissement de findModificationsPonctuellesClasse - cf. docs/MULTI_ETABLISSEMENT.md. */
-    @Query("""
-            SELECT a FROM Absence a
-            WHERE a.creneau.classe.id = :classeId
-              AND a.etablissementId = :etablissementId
-              AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE_ENSEIGNANT,
-                              com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT,
-                              com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT)
-              AND a.date BETWEEN :debut AND :fin
-            ORDER BY a.date
-            """)
-    List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
-                                                        @Param("debut") LocalDate debut,
-                                                        @Param("fin") LocalDate fin,
-                                                        @Param("etablissementId") UUID etablissementId);
-
-    /** Empêche d'affecter deux fois le même remplaçant sur le même jour/heure - cf. EDT-06. */
-    @Query("""
-            SELECT a FROM Absence a
-            WHERE a.enseignantRemplacant.id = :enseignantId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT
-              AND a.date = :date
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-              AND a.creneau.heureDebut < :heureFin AND a.creneau.heureFin > :heureDebut
-            """)
-    List<Absence> findConflitsRemplacant(@Param("enseignantId") UUID enseignantId,
-                                          @Param("date") LocalDate date,
-                                          @Param("heureDebut") LocalTime heureDebut,
-                                          @Param("heureFin") LocalTime heureFin,
-                                          @Param("excludeId") UUID excludeId);
-
-    /** Empêche de déplacer deux cours vers la même salle au même jour/heure - cf. EDT-06. */
-    @Query("""
-            SELECT a FROM Absence a
-            WHERE a.nouvelleSalle.id = :salleId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT
-              AND a.nouvelleDate = :date
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-              AND a.nouvelHeureDebut < :heureFin AND a.nouvelHeureFin > :heureDebut
-            """)
-    List<Absence> findConflitsDeplacementSalle(@Param("salleId") UUID salleId,
-                                                @Param("date") LocalDate date,
-                                                @Param("heureDebut") LocalTime heureDebut,
-                                                @Param("heureFin") LocalTime heureFin,
-                                                @Param("excludeId") UUID excludeId);
+    @EntityGraph(attributePaths = {"creneau"})
+    @Query("SELECT a FROM Absence a WHERE a.etablissementId = :etablissementId AND a.creneau IS NOT NULL AND a.date >= :date")
+    List<Absence> findSurCoursDepuis(@Param("etablissementId") UUID etablissementId, @Param("date") LocalDate date);
 }

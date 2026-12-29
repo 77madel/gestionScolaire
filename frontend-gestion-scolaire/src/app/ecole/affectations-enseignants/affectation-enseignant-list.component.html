@@ -66,9 +66,12 @@
               </div>
             </div>
 
-            <p class="text-muted small">Un même enseignant peut être affecté à plusieurs classes et matières - cf. CLS-05.</p>
+            <div *siDroitEcole="'ENSEIGNANTS_GERER'" class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="btn-pill btn-pill--contour" (click)="confierUneClasse()">Lui confier toute une classe</button>
+              @if (choisies.size > 1) { <button type="button" class="btn-pill btn-pill--contour" (click)="reunir()">Réunir les {{ choisies.size }} classes cochées</button> }
+            </div>
 
-            @if (enseignantSelectionne?.volumeHoraireMax != null) {
+            @if (enseignantSelectionne.volumeHoraireMax != null) {
               <div class="mb-3">
                 <span class="badge-statut" [class.badge-statut--rouge]="depasseLaCharge" [class.badge-statut--bleu]="!depasseLaCharge">
                   Charge horaire : {{ totalVolumeHoraire }} h / {{ enseignantSelectionne!.volumeHoraireMax }} h maximum
@@ -120,15 +123,18 @@
               <div class="table-responsive">
                 <table class="table table-affectations align-middle mb-0">
                   <thead>
-                    <tr><th>Classe</th><th>Matière</th><th>Vol. horaire/sem.</th><th class="text-end">Actions</th></tr>
+                    <tr><th></th><th>Classe</th><th>Matière</th><th>Vol. horaire/sem.</th><th class="text-end">Actions</th></tr>
                   </thead>
                   <tbody>
                     @for (affectation of affectationsEnseignant; track affectation) {
                       <tr>
-                        <td>{{ nomClasse(affectation.classeId) }}</td>
+                        <td><input type="checkbox" class="form-check-input" [checked]="choisies.has(affectation.id)" (change)="cocher(affectation.id)" [attr.aria-label]="'Choisir ' + nomClasse(affectation.classeId) + ', ' + libelleMatiere(affectation.matiereId)"></td>
+                        <td>{{ nomClasse(affectation.classeId) }} @if (affectation.codeRegroupement) { <small class="d-block text-muted">avec {{ classesReunies(affectation) }}</small> }</td>
                         <td>{{ libelleMatiere(affectation.matiereId) }}</td>
                         <td>{{ affectation.volumeHoraire }} h</td>
                         <td class="text-end">
+                          @if (affectation.codeRegroupement) { <button *siDroitEcole="'ENSEIGNANTS_GERER'" type="button" class="btn-pill btn-pill--contour me-1" (click)="separer(affectation)">Séparer</button> }
+                          <button *siDroitEcole="'ENSEIGNANTS_GERER'" type="button" class="btn-pill btn-pill--contour me-1" (click)="remplacer(affectation)">Changer d'enseignant</button>
                           <button *siDroitEcole="'ENSEIGNANTS_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimerAffectation(affectation)" title="Retirer">
                             <i-feather name="trash-2" class="icon-16"></i-feather>
                           </button>
@@ -137,14 +143,14 @@
                     }
                     @if (!affectationsEnseignant.length) {
                       <tr>
-                        <td colspan="4" class="text-center text-muted py-4">Aucune affectation pour cet enseignant cette année.</td>
+                        <td colspan="5" class="text-center text-muted py-4">Aucune affectation pour cet enseignant cette année.</td>
                       </tr>
                     }
                   </tbody>
                   @if (affectationsEnseignant.length) {
                     <tfoot>
                       <tr>
-                        <th colspan="2" class="text-end">Total charge horaire</th>
+                        <th colspan="3" class="text-end">Total charge horaire</th>
                         <th>{{ totalVolumeHoraire }} h</th>
                         <th></th>
                       </tr>
@@ -181,7 +187,7 @@
           <div class="table-responsive">
             <table class="table table-affectations align-middle mb-0">
               <thead>
-                <tr><th>Enseignant</th><th>Matière</th><th>Vol. horaire/sem.</th></tr>
+                <tr><th>Enseignant</th><th>Matière</th><th>Vol. horaire/sem.</th><th></th></tr>
               </thead>
               <tbody>
                 @for (affectation of affectationsClasse; track affectation) {
@@ -194,11 +200,12 @@
                     </td>
                     <td>{{ libelleMatiere(affectation.matiereId) }}</td>
                     <td>{{ affectation.volumeHoraire }} h</td>
+                    <td class="text-end"><button *siDroitEcole="'ENSEIGNANTS_GERER'" type="button" class="btn-pill btn-pill--contour" (click)="remplacer(affectation)">Changer d'enseignant</button></td>
                   </tr>
                 }
                 @if (!affectationsClasse.length) {
                   <tr>
-                    <td colspan="3" class="text-center text-muted py-4">Aucun enseignant affecté à cette classe.</td>
+                    <td colspan="4" class="text-center text-muted py-4">Aucun enseignant affecté à cette classe.</td>
                   </tr>
                 }
               </tbody>

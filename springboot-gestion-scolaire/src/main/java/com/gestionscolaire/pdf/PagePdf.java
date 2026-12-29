@@ -60,6 +60,13 @@ public final class PagePdf implements AutoCloseable {
         y -= taille + 5;
     }
 
+    public void centre(String texte, PDType1Font police, float taille) throws IOException {
+        reserver(taille + 5);
+        float place = police.getStringWidth(TextePdf.imprimable(texte)) / 1000 * taille;
+        EcriturePdf.ecrire(flux, texte, MARGE + Math.max(0, (largeur() - place) / 2), y, police, taille, largeur());
+        y -= taille + 5;
+    }
+
     /** Coupe un long texte entre les mots. */
     public void paragraphe(String texte, float taille) throws IOException {
         StringBuilder ligne = new StringBuilder();

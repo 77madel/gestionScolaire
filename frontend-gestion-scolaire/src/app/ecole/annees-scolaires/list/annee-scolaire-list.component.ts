@@ -4,6 +4,7 @@ import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGr
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AnneeScolaireDto, AnneeScolaireService, StatutAnneeScolaire } from '@core';
+import { CopieAnneeComponent } from './copie-annee.component';
 import Swal from 'sweetalert2';
 
 /** La date de fin doit être postérieure à la date de début - cf. contrainte SQL ck_annee_scolaire_dates. */
@@ -54,7 +55,7 @@ function libelleCoherentAvecDatesValidator(group: AbstractControl): ValidationEr
 @Component({
   selector: 'app-annee-scolaire-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, FeatherModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, FeatherModule, CopieAnneeComponent],
   templateUrl: './annee-scolaire-list.component.html',
   styleUrls: ['./annee-scolaire-list.component.scss'],
 })
@@ -69,6 +70,9 @@ export class AnneeScolaireListComponent implements OnInit {
   anneeEnEdition: AnneeScolaireDto | null = null;
   enregistrement = false;
   formErreur = '';
+
+  /** Année qui reçoit la copie. */
+  cible: AnneeScolaireDto | null = null;
 
   activationEnCours: string | null = null;
 
@@ -102,6 +106,12 @@ export class AnneeScolaireListComponent implements OnInit {
         this.chargement = false;
       },
     });
+  }
+
+  ouvrirCopie(annee: AnneeScolaireDto): void {
+    // Un composant neuf pour chaque année.
+    this.cible = null;
+    setTimeout(() => (this.cible = annee));
   }
 
   modifier(annee: AnneeScolaireDto): void {

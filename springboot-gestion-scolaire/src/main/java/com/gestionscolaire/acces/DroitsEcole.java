@@ -36,7 +36,7 @@ public class DroitsEcole implements ReglesAcces {
     /** L'administrateur ne connaît jamais le mot de passe d'une autre personne : il lui renvoie un code ou un lien. */
     private static final PathPattern MOT_DE_PASSE_D_UN_AUTRE = PathPatternParser.defaultInstance.parse("/api/utilisateurs/*/mot-de-passe");
     /** Règles 25 et 26 du cahier : un enseignant ne voit ni le dossier de la famille, ni ses finances. */
-    private static final Set<DroitEcole> FERMES_AUX_ENSEIGNANTS = EnumSet.of(DroitEcole.ELEVES_DOSSIER, DroitEcole.INSCRIRE, DroitEcole.ELEVES_SUPPRIMER, DroitEcole.ELEVES_EXPORTER, DroitEcole.SORTIES_GERER,
+    private static final Set<DroitEcole> FERMES_AUX_ENSEIGNANTS = EnumSet.of(DroitEcole.ELEVES_DOSSIER, DroitEcole.DOCUMENTS_DELIVRER, DroitEcole.INSCRIRE, DroitEcole.ELEVES_SUPPRIMER, DroitEcole.ELEVES_EXPORTER, DroitEcole.SORTIES_GERER,
             DroitEcole.PAIEMENTS_ENCAISSER, DroitEcole.PAIEMENTS_ENSEMBLE, DroitEcole.TARIFS_GERER, DroitEcole.CAISSES_CONTROLER, DroitEcole.DEPENSES);
     private static final List<Adresse> ADRESSES = lireAdresses();
 

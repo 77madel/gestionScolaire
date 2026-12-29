@@ -9,6 +9,7 @@ import com.gestionscolaire.model.enums.TypePieceJustificative;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.repository.ReglageInscriptionRepository;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.classes.RepartitionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class ReglageInscriptionService {
     private final ReglageInscriptionRepository repository;
     private final AdressePublique adresse;
     private final AuteurCourant auteur;
+    private final RepartitionService repartition;
 
     /** Les universités ont leur propre inscription. */
     static boolean estEcole(Etablissement e) {
@@ -51,6 +53,7 @@ public class ReglageInscriptionService {
         if (dto.pieces().stream().anyMatch(p -> p.type() == TypePieceJustificative.AUTRE || p.type() == TypePieceJustificative.JUGEMENT_SUPPLETIF)) {
             throw new RegleGestionException("Le jugement supplétif tient lieu d'extrait de naissance, et « autre » ne désigne aucune pièce : retirez-les de la liste.");
         }
+        boolean fermeture = courant().isPreinscriptionOuverte() && !dto.preinscriptionOuverte();
         repository.save(ReglageInscription.builder().etablissementId(TenantContext.get())
                 .pieces(dto.pieces().stream().map(p -> p.type() + ":" + p.cas()).collect(Collectors.joining(","))).relancesActives(dto.relancesActives())
                 .premiereRelanceJours(dto.premiereRelanceJours()).intervalleJours(dto.intervalleJours()).relancesMax(dto.relancesMax())
@@ -58,6 +61,9 @@ public class ReglageInscriptionService {
                 .preinscriptionMessage(dto.preinscriptionMessage() == null || dto.preinscriptionMessage().isBlank() ? null : dto.preinscriptionMessage().trim()).build());
         auteur.tracer("REGLAGE_INSCRIPTIONS", "Etablissement", TenantContext.get(), null,
                 "Rappels " + (dto.relancesActives() ? "ouverts" : "fermés") + ", préinscription " + (dto.preinscriptionOuverte() ? "ouverte" : "fermée"));
+        if (fermeture) {
+            repartition.annoncerLaFermeture();
+        }
         return lire();
     }
 }

@@ -76,6 +76,18 @@
             }
           </div>
 
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="vacation">Présence des élèves</label>
+              <select id="vacation" class="form-select" formControlName="vacation">@for (v of vacations; track v.valeur) { <option [value]="v.valeur">{{ v.libelle }}</option> }</select>
+              <small class="text-muted">Le matin ou l'après-midi : deux classes peuvent partager une salle.</small>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label" for="salle">Salle habituelle</label>
+              <select id="salle" class="form-select" formControlName="salleId"><option value="">Aucune</option>@for (s of salles; track s.id) { <option [value]="s.id">{{ s.nom }}, {{ s.capacite }} places</option> }</select>
+            </div>
+          </div>
+
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement || anneeActiveManquante">
               @if (enregistrement) {

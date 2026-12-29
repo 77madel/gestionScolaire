@@ -61,7 +61,7 @@ public class SecurityConfig {
     /** Adresses du personnel que les motifs des familles couvriraient aussi. */
     private static final String[] LECTURES_DU_PERSONNEL = {"/api/absences/appel", "/api/eleves/doublons", "/api/bulletins/classement"};
     private static final String[] LECTURES_DES_FAMILLES = {
-            "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/*",
+            "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/**",
             "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
             "/api/eleves/*", "/api/eleves/*/photo", "/api/bulletins/*", "/api/bulletins/*/pdf", "/api/bulletins/eleve/*", "/api/notes/eleve/*",
             "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
@@ -119,7 +119,7 @@ public class SecurityConfig {
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/cartes-eleves/controle/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*", "/api/public/documents-scolaires/*").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
                 .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
 
@@ -208,16 +208,21 @@ public class SecurityConfig {
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
                 .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
-                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/salles/**", "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.PUT, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/salles/**",
-                        "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.DELETE, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
-                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/salles/**", "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                .requestMatchers("/api/emplois-du-temps/**", "/api/grilles-horaires/**", "/api/disponibilites/**", "/api/remplacements/**", "/api/repartition-classes").hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                // Documents administratifs : la direction, et le personnel à qui elle en donne le droit.
+                .requestMatchers("/api/documents-scolaires/**").hasRole(ADMIN)
 
                 // --- Absences : administration, secrétariat, enseignants (appel) ---
                 .requestMatchers(HttpMethod.POST, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)

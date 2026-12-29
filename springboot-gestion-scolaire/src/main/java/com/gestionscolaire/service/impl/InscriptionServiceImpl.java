@@ -11,7 +11,6 @@ import com.gestionscolaire.model.Classe;
 import com.gestionscolaire.model.DecisionFinAnnee;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Inscription;
-import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.StatutDecision;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.StatutScolarite;
@@ -132,38 +131,6 @@ public class InscriptionServiceImpl implements InscriptionService {
         findById(id);
         inscription.setId(id);
         return inscriptionRepository.save(inscription);
-    }
-
-    /**
-     * Transfert de classe en cours d'année - cf. CLS-03. L'ancienne et la nouvelle classe sont
-     * tracées dans le journal d'audit (Inscription.classe n'étant pas versionnée elle-même,
-     * c'est le seul moyen de retrouver l'historique des classes successives d'un élève).
-     */
-    @Override
-    public Inscription transfererClasse(UUID inscriptionId, UUID nouvelleClasseId, UUID utilisateurId, String motif) {
-        Inscription inscription = findById(inscriptionId);
-        Classe ancienneClasse = inscription.getClasse();
-
-        Classe nouvelleClasse = classeRepository.findById(nouvelleClasseId)
-                .orElseThrow(() -> new ResourceNotFoundException("Classe", nouvelleClasseId));
-
-        if (nouvelleClasse.getId().equals(ancienneClasse.getId())) {
-            throw new RegleGestionException("L'élève est déjà inscrit dans cette classe.");
-        }
-        if (!nouvelleClasse.getAnneeScolaire().getId().equals(inscription.getAnneeScolaire().getId())) {
-            throw new RegleGestionException(
-                    "La nouvelle classe doit appartenir à la même année scolaire que l'inscription en cours.");
-        }
-
-        inscription.setClasse(nouvelleClasse);
-        Inscription transferee = inscriptionRepository.save(inscription);
-
-        Utilisateur auteur = utilisateurId != null ? utilisateurRepository.findById(utilisateurId).orElse(null) : null;
-        String nouvelleValeur = nouvelleClasse.getNom() + (motif != null && !motif.isBlank() ? " (motif : " + motif + ")" : "");
-        journalAuditService.tracer(auteur, "TRANSFERT_CLASSE", "Inscription", inscriptionId,
-                ancienneClasse.getNom(), nouvelleValeur);
-
-        return transferee;
     }
 
     @Override

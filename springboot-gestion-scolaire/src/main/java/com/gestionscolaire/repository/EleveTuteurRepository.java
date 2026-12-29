@@ -44,4 +44,7 @@ public interface EleveTuteurRepository extends JpaRepository<EleveTuteur, UUID> 
     @Query(value = "SELECT l FROM EleveTuteur l JOIN FETCH l.eleve e JOIN FETCH l.tuteur t" + FILTRE,
             countQuery = "SELECT COUNT(l) FROM EleveTuteur l JOIN l.eleve e JOIN l.tuteur t" + FILTRE)
     Page<EleveTuteur> rechercher(@Param("etablissementId") UUID etablissementId, @Param("q") String q, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"eleve", "tuteur"})
+    List<EleveTuteur> findByEleveIdIn(Collection<UUID> eleveIds);
 }

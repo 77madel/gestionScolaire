@@ -26,4 +26,8 @@ public class Matiere extends EntiteEtablissement {
 
     @Column(unique = true, length = 10)
     private String code;
+
+    /** Type de salle nécessaire (laboratoire, terrain...), le même que Salle.typeEquipement ; vide : une salle ordinaire. */
+    @Column(name = "type_salle", length = 100)
+    private String typeSalle;
 }

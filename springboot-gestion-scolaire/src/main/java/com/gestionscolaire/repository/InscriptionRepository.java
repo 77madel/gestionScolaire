@@ -97,6 +97,31 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
     long countAdmis(@Param("classeId") UUID classeId);
 
+    /** (classe, nombre d'élèves admis et présents) */
+    @Query("SELECT i.classe.id, COUNT(i) FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId AND i.etablissementId = :etablissementId "
+            + "AND i.eleve.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) GROUP BY i.classe.id")
+    List<Object[]> compterParClasse(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
+
+    /** (classe, élèves admis et présents, dont filles, dossiers pas encore admis) */
+    @Query("SELECT i.classe.id, SUM(CASE WHEN i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) THEN 1 ELSE 0 END), "
+            + "SUM(CASE WHEN i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) AND i.eleve.sexe = com.gestionscolaire.model.enums.Sexe.F THEN 1 ELSE 0 END), "
+            + "SUM(CASE WHEN i.statut IN (com.gestionscolaire.model.enums.StatutDossier.EN_ATTENTE, com.gestionscolaire.model.enums.StatutDossier.INCOMPLET, com.gestionscolaire.model.enums.StatutDossier.A_CORRIGER) THEN 1 ELSE 0 END) "
+            + "FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId AND i.etablissementId = :etablissementId "
+            + "AND i.eleve.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI GROUP BY i.classe.id")
+    List<Object[]> compterEffectifs(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
+
+    /** Classes où un élève a été admis ou est arrivé d'une autre classe depuis ce moment. */
+    @Query("SELECT DISTINCT i.classe.id FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId AND (i.decideLe >= :depuis "
+            + "OR EXISTS (SELECT c FROM ChangementClasse c WHERE c.inscription = i AND c.enregistreLe >= :depuis))")
+    List<UUID> classesAvecArrivees(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("depuis") java.time.LocalDateTime depuis);
+
+    /** Comptes des élèves de ces classes et de leurs responsables, avec leur classe. */
+    @Query("SELECT DISTINCT u, i.classe.nom FROM Inscription i JOIN Utilisateur u ON (u = i.eleve.utilisateur OR u IN (SELECT l.tuteur.utilisateur FROM EleveTuteur l WHERE l.eleve = i.eleve)) "
+            + "WHERE i.classe.id IN :classeIds AND i.eleve.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI AND u.statutActif = TRUE "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
+    List<Object[]> comptesDesFamilles(@Param("classeIds") java.util.Collection<UUID> classeIds);
+
     /**
      * Liste des inscriptions de l'année scolaire active, filtrable par classe, niveau et statut
      * de scolarité de l'élève - sert à l'export PDF/Excel de la liste des élèves inscrits.

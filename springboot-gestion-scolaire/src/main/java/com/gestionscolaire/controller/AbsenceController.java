@@ -217,44 +217,6 @@ public class AbsenceController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Tuteurs notifiables (compte lié) des élèves de la classe - pour notifier manuellement après une modification ponctuelle (cf. EDT-06). */
-    @GetMapping("/classe/{classeId}/destinataires")
-    public List<DestinataireDto> destinatairesClasse(@PathVariable UUID classeId) {
-        return absenceService.findDestinatairesClasse(classeId).stream()
-                .map(u -> new DestinataireDto(u.getId(), u.getNom(), u.getPrenom()))
-                .toList();
-    }
-
-    public record DestinataireDto(UUID utilisateurId, String nom, String prenom) {}
-
-    /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe - cf. EDT-06. */
-    @GetMapping("/classe/{classeId}/modifications-ponctuelles")
-    public List<AbsenceDto> modificationsPonctuellesClasse(@PathVariable UUID classeId,
-                                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
-                                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return absenceService.findModificationsPonctuellesClasse(classeId, debut, fin).stream().map(this::toDto).toList();
-    }
-
-    /** Déclare l'absence d'un enseignant sur une occurrence précise (créneau + date) - cf. EDT-06. */
-    @PostMapping("/enseignant")
-    public ResponseEntity<AbsenceDto> declarerAbsenceEnseignant(@Valid @RequestBody AbsenceDto dto) {
-        Absence declaree = absenceService.declarerAbsenceEnseignant(toEntity(dto));
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(declaree));
-    }
-
-    /** Affecte un enseignant remplaçant à une absence enseignant déjà déclarée - cf. EDT-06. */
-    @PostMapping("/{id}/remplacant")
-    public AbsenceDto affecterRemplacant(@PathVariable UUID id, @RequestParam UUID enseignantRemplacantId) {
-        return toDto(absenceService.affecterRemplacant(id, enseignantRemplacantId));
-    }
-
-    /** Déplace une occurrence précise d'un cours vers une nouvelle date/heure/salle - cf. EDT-06. */
-    @PostMapping("/deplacement")
-    public ResponseEntity<AbsenceDto> deplacerCours(@Valid @RequestBody AbsenceDto dto) {
-        Absence deplacee = absenceService.deplacerCours(toEntity(dto));
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(deplacee));
-    }
-
     /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
     @GetMapping("/appel")
     public List<AbsenceDto> appelExistant(@RequestParam UUID creneauId,

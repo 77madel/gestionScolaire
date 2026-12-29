@@ -38,14 +38,6 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
     private final Map<String, String> jetons = new ConcurrentHashMap<>();
 
     @Test
-    void lEmploiDuTempsNUtiliseQueLesSallesDeLEcole() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM salle WHERE etablissement_id <> ?::uuid", Long.class, ECOLE)).isPositive();
-        JsonNode r = corps(200, HttpMethod.POST, "/api/creneaux-edt/generer?classeId=" + CLASSE + "&anneeScolaireId=" + ANNEE, DIRECTION,
-                Map.of("jours", new String[]{"LUNDI", "MARDI"}, "heureDebutMatin", "08:00", "heureFinMatin", "12:00", "dureeCreneauMinutes", 60));
-        assertThat(r.toString()).contains(C + "05a11");
-    }
-
-    @Test
     void uneMereDeDeuxElevesGardeUnSeulCompte() throws Exception {
         String premier = eleve(), second = eleve(), email = "fanta." + premier.substring(0, 8) + "@exemple.ml";
         for (String enfant : new String[]{premier, second}) {

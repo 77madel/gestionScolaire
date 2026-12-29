@@ -47,6 +47,22 @@ const SECTION_SITE_VITRINE: SectionGuide = {
   libelleLien: 'Personnaliser mon site',
 };
 
+/** Même travail pour la direction et le responsable pédagogique. */
+const SECTION_EMPLOI_DU_TEMPS: SectionGuide = {
+  icone: 'clock',
+  titre: 'Emploi du temps',
+  nouveau: true,
+  description: "Préparez un projet, vérifiez-le, puis publiez-le à la date voulue. Personne ne voit le projet avant.",
+  etapes: [
+    "Réglez d'abord les heures de cours dans « Horaires », et les heures des vacataires dans « Disponibilités ».",
+    "Dans « Préparer », commencez un projet et cliquez sur « Placer automatiquement ». Glissez ensuite les cours à la main pour corriger.",
+    "« À vérifier » dit ce qui bloque et comment le régler. Cliquez sur « Publier » : enseignants et familles sont prévenus.",
+    "Un enseignant est absent ? « Absences et remplacements » propose ceux qui sont libres à cette heure.",
+  ],
+  lien: '/ecole/emploi-du-temps',
+  libelleLien: "Gérer l'emploi du temps",
+};
+
 export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
   [Role.ADMINISTRATEUR]: {
     intro:
@@ -59,16 +75,30 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         titre: 'Années scolaires',
         description:
           "Créez l'année scolaire et activez-la : elle devient la référence pour les inscriptions, " +
-          "l'emploi du temps et les bulletins.",
+          "l'emploi du temps et les bulletins. Le bouton « Copier » reprend les classes de l'an dernier, sans les élèves.",
         lien: '/ecole/annees-scolaires',
         libelleLien: 'Gérer les années scolaires',
       },
       {
         icone: 'grid',
         titre: 'Classes, niveaux, filières, matières',
-        description: "Structurez l'organisation pédagogique de l'établissement avant le début des inscriptions.",
+        description: "Créez vos classes et voyez celles qui se remplissent : vous pouvez en dédoubler une et répartir les élèves équitablement.",
         lien: '/ecole/classes',
         libelleLien: 'Gérer les classes',
+      },
+      SECTION_EMPLOI_DU_TEMPS,
+      {
+        icone: 'file',
+        titre: 'Documents',
+        nouveau: true,
+        description: 'Certificats, attestations, relevés de notes et listes de classe, avec un numéro et un QR code à scanner.',
+        etapes: [
+          "Dans « Modèles et signature », écrivez l'en-tête, la ville et le nom du signataire, puis ajoutez la signature et le cachet.",
+          "Dans « Délivrer », cherchez l'élève, choisissez le document et imprimez-le. Une seconde impression porte la mention « Duplicata ».",
+          "« Anciens élèves » retrouve un élève parti et télécharge tout son dossier.",
+        ],
+        lien: '/ecole/documents',
+        libelleLien: 'Délivrer un document',
       },
       {
         icone: 'shield',
@@ -217,13 +247,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         lien: '/ecole/affectations-enseignants',
         libelleLien: 'Gérer les affectations',
       },
-      {
-        icone: 'clock',
-        titre: 'Emploi du temps',
-        description: 'Construisez et modifiez les créneaux de cours de chaque classe.',
-        lien: '/ecole/emploi-du-temps',
-        libelleLien: "Gérer l'emploi du temps",
-      },
+      SECTION_EMPLOI_DU_TEMPS,
       {
         icone: 'map-pin',
         titre: 'Salles',

@@ -1,0 +1,44 @@
+@if (r; as x) {
+  <form class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+    <h6>Sur tous les documents</h6>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="entete">En-tête officiel</label><textarea id="entete" name="entete" class="form-control champ-arrondi" style="height: auto" rows="4" maxlength="600" [(ngModel)]="x.reglage.enTete"></textarea><small class="text-muted">Une ligne par ligne imprimée. Le nom et le logo de l'école sont ajoutés dessous.</small></div>
+      <div class="col-md-6 row g-2 align-content-start">
+        <div class="col-12"><label class="form-label" for="ville">Ville (« Fait à... »)</label><input id="ville" name="ville" class="form-control champ-arrondi" maxlength="100" [(ngModel)]="x.reglage.ville" placeholder="Ex. Bamako"></div>
+        <div class="col-md-6"><label class="form-label" for="signataire">Nom du signataire</label><input id="signataire" name="signataire" class="form-control champ-arrondi" maxlength="150" [(ngModel)]="x.reglage.signataire"></div>
+        <div class="col-md-6"><label class="form-label" for="fonction">Sa fonction</label><input id="fonction" name="fonction" class="form-control champ-arrondi" maxlength="100" [(ngModel)]="x.reglage.fonctionSignataire" placeholder="Ex. Le Directeur"></div>
+      </div>
+      <div class="col-12"><label><input type="checkbox" name="familles" [(ngModel)]="x.reglage.visibleFamilles"> Les familles voient les documents de leur enfant dans leur espace, avec la mention « Copie »</label></div>
+    </div>
+    <button type="submit" class="btn-pill btn-pill--plein mt-3" [disabled]="occupe">Enregistrer</button>
+  </form>
+
+  <div class="row g-3 mb-3">
+    @for (q of images; track q) {
+      <div class="col-md-6"><div class="carte-arrondie h-100">
+        <h6>{{ q === 'signature' ? 'Signature' : 'Cachet' }}</h6>
+        @if (apercus[q]) { <img [src]="apercus[q]" [alt]="q" style="max-height: 90px; max-width: 100%; background: #fff" class="d-block mb-2"> } @else { <p class="text-muted">Aucune image : vous signez à la main sur le papier.</p> }
+        <app-choix-fichier [nom]="q" accepte="image/png,image/jpeg" [coteMax]="800" [occupe]="occupe" (fichier)="deposer(q, $event)"></app-choix-fichier>
+        @if (apercus[q]) { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="retirer(q)">Retirer</button> }
+      </div></div>
+    }
+  </div>
+
+  <div class="carte-arrondie">
+    <h6>Textes</h6>
+    <div class="onglet-segmente flex-wrap mb-3">
+      @for (m of x.modeles; track m.type) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="modele?.type === m.type" (click)="choisir(m)">{{ m.libelle }}</button> }
+    </div>
+    @if (modele; as m) {
+      <form #f="formulaire" (ngSubmit)="ecrire()">
+        <label class="form-label" for="titre">Titre *</label><input id="titre" name="titre" class="form-control champ-arrondi mb-2" required maxlength="100" [(ngModel)]="m.titre">
+        <label class="form-label" for="texte">Texte *</label><textarea #texte id="texte" name="texte" class="form-control champ-arrondi" style="height: auto" rows="8" required maxlength="3000" [(ngModel)]="m.texte"></textarea>
+        <p class="text-muted small mt-2 mb-1">Touchez un mot pour l'ajouter ; il est remplacé par la vraie valeur à l'impression.</p>
+        <div class="d-flex flex-wrap gap-1 mb-3">@for (v of m.variables; track v.nom) { <button type="button" class="pastille-compte border-0" [title]="v.sens" (click)="inserer(texte, v.nom)">{{ '{' + v.nom + '}' }}</button> }</div>
+        <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="occupe">Enregistrer</button>
+        <button type="button" class="btn-pill btn-pill--contour me-2" (click)="f.verifier() && voir()">Aperçu</button>
+        @if (m.personnalise) { <button type="button" class="btn-pill btn-pill--contour" (click)="revenir()">Revenir au texte de départ</button> }
+      </form>
+    }
+  </div>
+} @else { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }

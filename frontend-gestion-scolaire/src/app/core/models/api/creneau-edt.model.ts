@@ -11,17 +11,3 @@ export interface CreneauEdtDto {
   heureDebut: string; // HH:mm:ss
   heureFin: string;
 }
-
-export interface ParametresGenerationEdt {
-  jours: JourSemaine[];
-  heureDebutMatin: string; // HH:mm
-  heureFinMatin: string;
-  heureDebutApresMidi?: string | null;
-  heureFinApresMidi?: string | null;
-  dureeCreneauMinutes: number;
-}
-
-export interface ResultatGenerationEdt {
-  creneauxCrees: CreneauEdtDto[];
-  avertissements: string[];
-}

@@ -30,11 +30,6 @@ public interface InscriptionService {
 
     Inscription update(UUID id, Inscription inscription);
 
-    /**
-     * Transfère l'élève vers une autre classe de la même année scolaire (en cours d'année) et
-     * trace l'ancienne/nouvelle classe dans le journal d'audit - cf. CLS-03.
-     */
-    Inscription transfererClasse(UUID inscriptionId, UUID nouvelleClasseId, UUID utilisateurId, String motif);
 
     Inscription findById(UUID id);
 

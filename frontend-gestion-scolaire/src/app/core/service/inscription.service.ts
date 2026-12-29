@@ -96,13 +96,6 @@ export class InscriptionService {
     return this.http.put<ReglageInscriptionDto>(`${this.base}/reglages`, reglages);
   }
 
-  /** Transfert de classe en cours d'année, tracé dans le journal d'audit - cf. CLS-03. */
-  transferer(id: string, classeId: string, utilisateurId: string, motif?: string): Observable<InscriptionDto> {
-    let params = new HttpParams().set('classeId', classeId).set('utilisateurId', utilisateurId);
-    if (motif) params = params.set('motif', motif);
-    return this.http.post<InscriptionDto>(`${this.base}/${id}/transferer`, {}, { params });
-  }
-
   /** Valide le dossier et déclenche la génération automatique de la carte d'élève (PDF inclus). */
   valider(id: string): Observable<CarteEleveDto> {
     return this.http.post<CarteEleveDto>(`${this.base}/${id}/valider`, {});

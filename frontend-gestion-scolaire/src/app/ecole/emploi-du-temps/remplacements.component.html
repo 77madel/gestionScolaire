@@ -1,0 +1,85 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+<div class="carte-arrondie mb-3">
+  <div class="onglet-segmente mb-3">
+    <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="mode === 'absence'" (click)="changer('absence')">Un enseignant est absent</button>
+    <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="mode === 'deplacement'" (click)="changer('deplacement')">Déplacer un cours</button>
+  </div>
+  <form class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="chercher()">
+    <div><label class="form-label" for="enseignant">Enseignant *</label>
+      <select id="enseignant" name="enseignant" class="form-select champ-arrondi" required [(ngModel)]="enseignantId" (ngModelChange)="cours = null">
+        <option value="" disabled>Choisir</option>@for (e of enseignants; track e.id) { <option [value]="e.id">{{ e.nom }} {{ e.prenom }}</option> }
+      </select></div>
+    <div><label class="form-label" for="debut">{{ mode === 'absence' ? 'Du' : 'Jour du cours' }}</label><input id="debut" name="debut" type="date" class="form-control champ-arrondi" required [(ngModel)]="debut" (ngModelChange)="cours = null; fin = fin < debut ? debut : fin"></div>
+    @if (mode === 'absence') { <div><label class="form-label" for="fin">Au</label><input id="fin" name="fin" type="date" class="form-control champ-arrondi" required [min]="debut" [(ngModel)]="fin" (ngModelChange)="cours = null"></div> }
+    <button type="submit" class="btn-pill btn-pill--contour" [disabled]="occupe">Voir les cours</button>
+  </form>
+
+  @if (cours && !cours.length) { <p class="text-muted mt-3 mb-0">Cet enseignant n'a pas cours à cette date.</p> }
+
+  @if (cours?.length && mode === 'absence') {
+    <form class="mt-3" (ngSubmit)="noter()">
+      <div class="table-responsive"><table class="table table-generique align-middle mb-2">
+        <thead><tr><th>Cours</th><th>Classe</th><th>Remplacé par</th></tr></thead>
+        <tbody>
+          @for (c of cours; track c.creneauId + c.date) {
+            <tr>
+              <td>{{ c.date | date: 'dd/MM/yyyy' }}, {{ court(c.debut) }} à {{ court(c.fin) }}<small class="d-block text-muted">{{ c.matiere }}</small></td>
+              <td>{{ c.classe }}</td>
+              <td>
+                <select class="form-select champ-arrondi" [name]="'r' + $index" [attr.aria-label]="'Remplaçant, ' + c.classe" [(ngModel)]="c.remplacantId">
+                  <option [ngValue]="null">Personne : le cours n'a pas lieu</option>
+                  @for (p of c.candidats; track p.enseignantId) { <option [ngValue]="p.enseignantId">{{ p.enseignant }}{{ precision(p) }}</option> }
+                </select>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+      <label class="form-label" for="motif">Motif</label>
+      <input id="motif" name="motif" class="form-control champ-arrondi mb-2" maxlength="255" [(ngModel)]="motif" placeholder="Ex. Maladie">
+      <p class="text-muted small">Seuls les enseignants libres à cette heure sont proposés. Les familles et les remplaçants sont prévenus ; le motif ne leur est pas donné.</p>
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Enregistrer et prévenir</button>
+    </form>
+  }
+
+  @if (cours?.length && mode === 'deplacement') {
+    <form class="mt-3 row g-2" (ngSubmit)="deplacer()">
+      <div class="col-md-6"><label class="form-label" for="cours">Cours à déplacer *</label>
+        <select id="cours" name="cours" class="form-select champ-arrondi" required [(ngModel)]="creneauId" (ngModelChange)="reprendre()">
+          <option value="" disabled>Choisir</option>@for (c of cours; track c.creneauId) { <option [value]="c.creneauId">{{ court(c.debut) }} à {{ court(c.fin) }}, {{ c.matiere }}, {{ c.classe }}</option> }
+        </select></div>
+      <div class="col-md-6"><label class="form-label" for="salle">Salle *</label>
+        <select id="salle" name="salle" class="form-select champ-arrondi" required [(ngModel)]="salleId"><option value="" disabled>Choisir</option>@for (s of salles; track s.id) { <option [value]="s.id">{{ s.nom }}</option> }</select></div>
+      <div class="col-md-4"><label class="form-label" for="nouvelle">Nouveau jour *</label><input id="nouvelle" name="nouvelle" type="date" class="form-control champ-arrondi" required [min]="jour" [(ngModel)]="nouvelleDate"></div>
+      <div class="col-md-4"><label class="form-label" for="nd">De *</label><input id="nd" name="nd" type="time" class="form-control champ-arrondi" required [(ngModel)]="nouveauDebut"></div>
+      <div class="col-md-4"><label class="form-label" for="nf">À *</label><input id="nf" name="nf" type="time" class="form-control champ-arrondi" required [(ngModel)]="nouvelleFin"></div>
+      <div class="col-12"><label class="form-label" for="motifd">Motif</label><input id="motifd" name="motifd" class="form-control champ-arrondi" maxlength="255" [(ngModel)]="motif"></div>
+      <div class="col-12"><button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Déplacer et prévenir</button></div>
+    </form>
+  }
+</div>
+
+<div class="carte-arrondie">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h6 class="mb-0 me-auto">Changements</h6>
+    <select class="form-select champ-arrondi w-auto" [(ngModel)]="periode" (ngModelChange)="lister()" aria-label="Période"><option value="venir">À venir</option><option value="passes">Les 60 derniers jours</option></select>
+  </div>
+  <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+    <thead><tr><th>Cours</th><th>Classe</th><th>Changement</th><th></th></tr></thead>
+    <tbody>
+      @for (m of changements; track m.id) {
+        <tr>
+          <td>{{ m.date | date: 'dd/MM/yyyy' }}, {{ court(m.debut) }}<small class="d-block text-muted">{{ m.matiere }}, {{ m.enseignant }}</small></td>
+          <td>{{ m.classe }}</td>
+          <td>
+            @if (m.type === 'REMPLACEMENT') { <span class="badge-statut badge-statut--vert">Remplacé</span> par {{ m.remplacant }} }
+            @else if (m.type === 'DEPLACEMENT') { <span class="badge-statut badge-statut--bleu">Déplacé</span> au {{ m.nouvelleDate | date: 'dd/MM/yyyy' }}, {{ court(m.nouveauDebut!) }} à {{ court(m.nouvelleFin!) }}, {{ m.nouvelleSalle }} }
+            @else { <span class="badge-statut badge-statut--orange">N'a pas lieu</span> }
+            @if (m.motif) { <small class="d-block text-muted">{{ m.motif }}</small> }
+          </td>
+          <td class="text-end">@if (m.date >= jour) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="annuler(m)">Annuler</button> }</td>
+        </tr>
+      } @empty { <tr><td colspan="4" class="text-center text-muted py-4">Aucun changement.</td></tr> }
+    </tbody>
+  </table></div>
+</div>

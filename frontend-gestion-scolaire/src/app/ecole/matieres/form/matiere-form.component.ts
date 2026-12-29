@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   MatiereService,
+  SalleService,
   MatiereNiveauService,
   MatiereNiveauDto,
   NiveauService,
@@ -43,6 +44,7 @@ interface LigneCoefficient {
 })
 export class MatiereFormComponent implements OnInit {
   form!: UntypedFormGroup;
+  typesSalle: string[] = [];
   modeEdition = false;
   matiereId: string | null = null;
   enregistrement = false;
@@ -59,6 +61,7 @@ export class MatiereFormComponent implements OnInit {
     private niveauService: NiveauService,
     private filiereService: FiliereService,
     private parametrageEvaluationService: ParametrageEvaluationService,
+    private salleService: SalleService,
     private route: ActivatedRoute,
     private router: Router
   ) {}
@@ -67,7 +70,9 @@ export class MatiereFormComponent implements OnInit {
     this.form = this.fb.group({
       libelle: ['', Validators.required],
       code: [''],
+      typeSalle: [''],
     });
+    this.salleService.findAll().subscribe({ next: (s) => this.proposerTypes(s.map((x) => x.typeEquipement)), error: () => undefined });
 
     this.niveauService.findAll().subscribe({ next: (n) => (this.niveaux = n) });
     this.filiereService.findAll().subscribe({ next: (f) => (this.filieres = f) });
@@ -77,7 +82,10 @@ export class MatiereFormComponent implements OnInit {
       this.modeEdition = true;
       this.matiereId = id;
       this.matiereService.findById(id).subscribe({
-        next: (matiere) => this.form.patchValue(matiere),
+        next: (matiere) => {
+          this.proposerTypes([matiere.typeSalle]);
+          this.form.patchValue({ ...matiere, typeSalle: matiere.typeSalle ?? '' });
+        },
         error: () => (this.erreur = 'Impossible de charger la matière.'),
       });
       this.matiereNiveauService.findByMatiere(id).subscribe({
@@ -94,6 +102,10 @@ export class MatiereFormComponent implements OnInit {
         },
       });
     }
+  }
+
+  private proposerTypes(types: (string | null)[]): void {
+    this.typesSalle = [...new Set([...this.typesSalle, ...types.filter((t): t is string => !!t)])].sort((a, b) => a.localeCompare(b, 'fr'));
   }
 
   private parametragesParDefaut(): LigneParametrageEvaluation[] {

@@ -72,6 +72,14 @@ export * from './libelles/baremes';
 export * from './frais/frais.model';
 export { FraisService } from './frais/frais.service';
 
+// emploi du temps, classes et documents des écoles
+export * from './edt/edt.model';
+export { EdtService } from './edt/edt.service';
+export * from './classes/classes.model';
+export { VieClassesService } from './classes/classes.service';
+export * from './documents/documents.model';
+export { DocumentsEcoleService } from './documents/documents.service';
+
 // formulaires
 export * from './formulaire/formulaire';
 export * from './formulaire/confirmation';

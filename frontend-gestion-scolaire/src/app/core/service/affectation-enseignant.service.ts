@@ -21,7 +21,7 @@ export class AffectationEnseignantService {
   }
 
   /** La charge horaire de l'enseignant est automatiquement contrôlée côté serveur si une limite est renseignée sur sa fiche (cf. CLS-06). */
-  affecter(payload: Omit<AffectationEnseignantDto, 'id'>): Observable<AffectationEnseignantDto> {
+  affecter(payload: Omit<AffectationEnseignantDto, 'id' | 'codeRegroupement'>): Observable<AffectationEnseignantDto> {
     return this.http.post<AffectationEnseignantDto>(this.base, payload);
   }
 

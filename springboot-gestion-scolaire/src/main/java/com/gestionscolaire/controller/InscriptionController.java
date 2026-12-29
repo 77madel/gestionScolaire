@@ -21,7 +21,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -84,13 +83,6 @@ public class InscriptionController {
                 carte.getAnneeScolaire().getId(), carte.getNumeroVersion(), carteEleveService.lien(carte),
                 carte.getDateEdition(), carte.getDateValidite(), carte.getFichierPdf(), carte.getStatut());
         return ResponseEntity.ok(dto);
-    }
-
-    /** Transfert de classe en cours d'année, avec historique via le journal d'audit - cf. CLS-03. */
-    @PostMapping("/{id}/transferer")
-    public InscriptionDto transferer(@PathVariable UUID id, @RequestParam UUID classeId,
-                                      @RequestParam UUID utilisateurId, @RequestParam(required = false) String motif) {
-        return toDto(inscriptionService.transfererClasse(id, classeId, utilisateurId, motif));
     }
 
     /** Marque le dossier comme incomplet (pièces manquantes...) avec motif - cf. INS-06. */

@@ -156,6 +156,19 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
   },
 ];
 
+/** Certificats et attestations délivrés par l'école. */
+const MENU_DOCUMENTS_FAMILLE: RouteInfo = {
+  path: '/espace-eleve/documents',
+  title: 'Documents',
+  iconType: 'feather',
+  icon: 'file',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
 /** Les frais ne se montrent qu'aux parents, jamais à l'élève. */
 const MENU_FRAIS_PARENT: RouteInfo = {
   path: '/espace-eleve/frais',
@@ -356,10 +369,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const role = this.authService.sessionValue?.role;
     if (role === Role.ELEVE) {
-      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_DOCUMENTS_FAMILLE, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
       this.siUniversite(MENU_ETUDIANT);
     } else if (role === Role.PARENT) {
-      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_FRAIS_PARENT, MENU_GUIDE];
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_DOCUMENTS_FAMILLE, MENU_FRAIS_PARENT, MENU_GUIDE];
       this.siUniversite(MENU_GARANT, []);
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];

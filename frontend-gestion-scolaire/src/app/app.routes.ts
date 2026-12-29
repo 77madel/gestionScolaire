@@ -385,6 +385,19 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/sorties-eleves/sorties-eleves.routes').then((m) => m.SORTIES_ELEVES_ROUTE),
             },
             {
+                path: 'ecole/documents',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR], droits: ['DOCUMENTS_DELIVRER'] },
+                loadChildren: () =>
+                    import('./ecole/documents/documents.routes').then((m) => m.DOCUMENTS_ECOLE_ROUTE),
+            },
+            {
+                path: 'espace-eleve/documents',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/documents/documents-famille.component').then((m) => m.DocumentsFamilleComponent),
+            },
+            {
                 path: 'espace-eleve/frais',
                 canActivate: [RoleGuard],
                 data: { roles: [Role.PARENT] },
@@ -435,7 +448,7 @@ export const APP_ROUTE: Route[] = [
             {
                 path: 'ecole/classes',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF, droits: ['CLASSES_GERER'] },
+                data: { roles: STAFF, droits: ['CLASSES_GERER', 'CLASSES_REPARTIR'] },
                 loadChildren: () =>
                     import('./ecole/classes/classes.routes').then((m) => m.CLASSES_ROUTE),
             },
@@ -617,6 +630,11 @@ export const APP_ROUTE: Route[] = [
         // Vérification d'un reçu d'école : page ouverte par son QR code.
         path: 'verifier-recu/:code',
         loadComponent: () => import('./verifier-recu/verifier-recu.component').then((m) => m.VerifierRecuComponent),
+    },
+    {
+        // Vérification d'un certificat ou d'une attestation d'école : page ouverte par son QR code.
+        path: 'verifier-document/:code',
+        loadComponent: () => import('./verifier-document/verifier-document.component').then((m) => m.VerifierDocumentComponent),
     },
     {
         // Vérification d'un relevé de notes : page ouverte par son QR code.

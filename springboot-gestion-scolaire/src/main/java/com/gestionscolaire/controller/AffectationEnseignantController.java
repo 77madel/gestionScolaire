@@ -77,6 +77,6 @@ public class AffectationEnseignantController {
 
     private AffectationEnseignantDto toDto(AffectationEnseignant a) {
         return new AffectationEnseignantDto(a.getId(), a.getEnseignant().getId(), a.getClasse().getId(),
-                a.getMatiere().getId(), a.getAnneeScolaire().getId(), a.getVolumeHoraire());
+                a.getMatiere().getId(), a.getAnneeScolaire().getId(), a.getVolumeHoraire(), a.getCodeRegroupement());
     }
 }

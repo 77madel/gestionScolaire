@@ -24,6 +24,8 @@ import {
   JourSemaine,
 } from '@core';
 
+import { ChangementsCoursComponent } from '../../ecole/partage/changements-cours.component';
+
 const JOURS_ORDONNES: JourSemaine[] = [
   JourSemaine.LUNDI,
   JourSemaine.MARDI,
@@ -37,7 +39,7 @@ const JOURS_ORDONNES: JourSemaine[] = [
 @Component({
   selector: 'app-emploi-du-temps-eleve',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FormsModule, RouterLink, FeatherModule, ChangementsCoursComponent],
   templateUrl: './emploi-du-temps-eleve.component.html',
   styleUrls: ['./emploi-du-temps-eleve.component.scss'],
 })
@@ -49,6 +51,7 @@ export class EmploiDuTempsEleveComponent implements OnInit {
   eleveId = '';
   eleve: EleveDto | null = null;
   classeNom = '';
+  classeId = '';
 
   chargement = true;
   erreur = '';
@@ -119,7 +122,7 @@ export class EmploiDuTempsEleveComponent implements OnInit {
   private chargerPourEleve(eleve: EleveDto): void {
     this.eleve = eleve;
     this.eleveId = eleve.id;
-    this.classeNom = '';
+    this.classeNom = this.classeId = '';
     this.creneaux = [];
     this.chargement = false;
 
@@ -129,6 +132,7 @@ export class EmploiDuTempsEleveComponent implements OnInit {
           next: (page) => {
             const inscriptionActive = page.content.find((i) => i.anneeScolaireId === annee.id);
             if (!inscriptionActive) return;
+            this.classeId = inscriptionActive.classeId;
             this.classeService.findById(inscriptionActive.classeId).subscribe({ next: (c) => (this.classeNom = c.nom) });
             this.creneauEdtService.findByClasse(inscriptionActive.classeId, annee.id).subscribe({
               next: (c) => (this.creneaux = c),

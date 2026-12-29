@@ -7,10 +7,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /** Écriture des sommes et des dates dans les messages et les documents. */
-final class Francs {
+public final class Francs {
 
-    static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
+    public static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    public static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
 
     private Francs() {
     }

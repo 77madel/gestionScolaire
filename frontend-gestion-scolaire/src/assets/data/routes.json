@@ -192,6 +192,20 @@
       ]
     },
     {
+      "path": "/ecole/documents",
+      "title": "Documents",
+      "iconType": "feather",
+      "icon": "file",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DOCUMENTS_DELIVRER"
+      ]
+    },
+    {
       "path": "/ecole/sorties-eleves",
       "title": "Sorties d'élèves",
       "iconType": "feather",
@@ -272,7 +286,8 @@
       "badgeClass": "",
       "submenu": [],
       "droits": [
-        "CLASSES_GERER"
+        "CLASSES_GERER",
+        "CLASSES_REPARTIR"
       ]
     },
     {

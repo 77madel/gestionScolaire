@@ -1,13 +1,14 @@
 package com.gestionscolaire.regles;
 
 import com.gestionscolaire.model.CreneauEdt;
+import com.gestionscolaire.model.EmploiDuTemps;
 import com.gestionscolaire.model.enums.JourSemaine;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.EnumMap;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Nombre de créneaux de cours réellement programmés sur une plage de dates : chaque créneau
@@ -24,14 +25,21 @@ public final class CreneauxSurPlage {
         if (creneauxHebdo == null || creneauxHebdo.isEmpty() || debut == null || fin == null || fin.isBefore(debut)) {
             return 0;
         }
-        Map<DayOfWeek, Long> joursDansLaPlage = new EnumMap<>(DayOfWeek.class);
-        for (LocalDate jour = debut; !jour.isAfter(fin); jour = jour.plusDays(1)) {
-            joursDansLaPlage.merge(jour.getDayOfWeek(), 1L, Long::sum);
+        long total = 0;
+        for (CreneauEdt c : creneauxHebdo) {
+            if (c.getJourSemaine() == null) {
+                continue;
+            }
+            // Un cours ne compte que pendant la version de l'emploi du temps qui le porte.
+            EmploiDuTemps version = c.getEmploiDuTemps();
+            LocalDate du = version == null || version.getDateEffet() == null || version.getDateEffet().isBefore(debut) ? debut : version.getDateEffet();
+            LocalDate au = version == null || version.getFinEffet() == null || version.getFinEffet().isAfter(fin) ? fin : version.getFinEffet();
+            LocalDate premier = du.with(TemporalAdjusters.nextOrSame(versDayOfWeek(c.getJourSemaine())));
+            if (!premier.isAfter(au)) {
+                total += ChronoUnit.WEEKS.between(premier, au) + 1;
+            }
         }
-        return creneauxHebdo.stream()
-                .filter(c -> c.getJourSemaine() != null)
-                .mapToLong(c -> joursDansLaPlage.getOrDefault(versDayOfWeek(c.getJourSemaine()), 0L))
-                .sum();
+        return total;
     }
 
     /** Fin de plage ramenée à aujourd'hui : une période en cours ne compte pas les cours à venir. */
@@ -40,7 +48,7 @@ public final class CreneauxSurPlage {
         return fin != null && fin.isAfter(aujourdHui) ? aujourdHui : fin;
     }
 
-    private static DayOfWeek versDayOfWeek(JourSemaine jour) {
+    public static DayOfWeek versDayOfWeek(JourSemaine jour) {
         return switch (jour) {
             case LUNDI -> DayOfWeek.MONDAY;
             case MARDI -> DayOfWeek.TUESDAY;

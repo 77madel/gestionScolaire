@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      <div class="onglet-segmente no-print mb-3 onglet-segmente--scroll">
+      <div class="onglet-segmente no-print mb-3 flex-wrap">
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'identite'" (click)="verOnglet('identite')">Identité</button>
         <button *siDroitEcole="'ELEVES_DOSSIER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'scolarite'" (click)="verOnglet('scolarite')">Scolarité</button>
@@ -62,7 +62,8 @@
         <button *siDroitEcole="'NOTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
         <button *siDroitEcole="'PAIEMENTS_ENCAISSER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
         <button *siDroitEcole="'CARTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
-        <button *siDroitEcole="'INSCRIRE'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Documents</button>
+        <button *siDroitEcole="'INSCRIRE'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Pièces</button>
+        <button *siDroitEcole="'DOCUMENTS_DELIVRER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'certificats'" (click)="verOnglet('certificats')">Certificats</button>
         <button *siDroitEcole="'DISCIPLINE_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
         @if (direction) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'sante'" (click)="verOnglet('sante')">Santé</button> }
       </div>
@@ -143,7 +144,10 @@
       <!-- Scolarité -->
       @if (ongletActif === 'scolarite') {
         <div class="carte-arrondie">
-          <p class="text-muted small mb-3">Historique des inscriptions, de la plus récente à la plus ancienne.</p>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="text-muted small me-auto">Historique des inscriptions, de la plus récente à la plus ancienne.</span>
+            @if (inscriptionActuelle) { <button *siDroitEcole="'CLASSES_REPARTIR'" type="button" class="btn-pill btn-pill--contour" (click)="changerClasse()">Changer de classe</button> }
+          </div>
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
               <thead><tr><th>Date</th><th>Classe</th><th>Type</th><th>Statut</th></tr></thead>
@@ -166,8 +170,17 @@
               </tbody>
             </table>
           </div>
+          @if (changements.length) {
+            <h6 class="mt-4">Changements de classe</h6>
+            @for (c of changements; track c.id) {
+              <p class="mb-1">Le {{ c.dateEffet | date: 'dd/MM/yyyy' }}, de {{ c.ancienne }} en {{ c.nouvelle }}. <span class="text-muted">{{ c.motif }}, décidé par {{ c.decidePar }}</span></p>
+            }
+          }
         </div>
       }
+
+      <!-- Certificats, attestations et dossier -->
+      @if (ongletActif === 'certificats') { <div class="carte-arrondie"><app-documents-eleve [eleve]="eleve"></app-documents-eleve></div> }
 
       <!-- Absences -->
       @if (ongletActif === 'absences') {

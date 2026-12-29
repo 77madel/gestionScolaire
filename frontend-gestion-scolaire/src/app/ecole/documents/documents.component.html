@@ -1,0 +1,52 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Documents</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+  <div class="section-body">
+    <div class="onglet-segmente flex-wrap mb-3">
+      @for (o of onglets; track o.cle) {
+        <a class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === o.cle" [routerLink]="[]" [queryParams]="{ onglet: o.cle }">{{ o.libelle }}</a>
+      }
+    </div>
+
+    @switch (onglet) {
+      @case ('delivrer') {
+        <div class="carte-arrondie mb-3">
+          @if (eleve; as e) {
+            <div class="eleve-bandeau flex-wrap mb-3">
+              <span class="eleve-bandeau__avatar">{{ e.prenom[0] }}{{ e.nom[0] }}</span><span class="eleve-bandeau__nom">{{ e.prenom }} {{ e.nom }}, {{ e.matricule }}</span>
+              <a class="btn-pill btn-pill--contour ms-auto" [routerLink]="[]" [queryParams]="{ onglet: 'delivrer' }">Changer d'élève</a>
+            </div>
+            <app-documents-eleve [eleve]="e"></app-documents-eleve>
+          } @else {
+            <h6>À un élève</h6>
+            <form class="d-flex flex-wrap gap-2" (ngSubmit)="chercher()">
+              <input class="form-control champ-arrondi flex-grow-1 w-auto" name="recherche" [(ngModel)]="recherche" required maxlength="60" placeholder="Nom, prénom ou matricule" aria-label="Élève">
+              <button type="submit" class="btn-pill btn-pill--plein">Rechercher</button>
+            </form>
+            @if (eleves) {
+              <div class="resultats-eleves mt-3">
+                @for (x of eleves; track x.id) {
+                  <a class="resultat-eleve" [routerLink]="[]" [queryParams]="{ onglet: 'delivrer', eleve: x.id }"><span class="resultat-eleve__avatar">{{ x.prenom[0] }}{{ x.nom[0] }}</span> <span>{{ x.prenom }} {{ x.nom }}, {{ x.matricule }}</span></a>
+                } @empty { <p class="text-muted p-3 mb-0">Aucun élève trouvé. S'il est parti, cherchez dans « Anciens élèves ».</p> }
+              </div>
+            }
+          }
+        </div>
+        @if (!eleve) {
+          <div class="carte-arrondie">
+            <h6>Liste d'une classe</h6>
+            <form class="d-flex flex-wrap gap-2" (ngSubmit)="imprimerListe()">
+              <select class="form-select champ-arrondi w-auto" name="classe" required [(ngModel)]="classeId" aria-label="Classe"><option value="" disabled>Choisir une classe</option>@for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select>
+              <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Délivrer la liste</button>
+            </form>
+          </div>
+        }
+      }
+      @case ('registre') { <app-registre-documents></app-registre-documents> }
+      @case ('anciens') { <app-anciens-eleves></app-anciens-eleves> }
+      @case ('modeles') { <app-modeles-documents></app-modeles-documents> }
+    }
+  </div>
+</section>

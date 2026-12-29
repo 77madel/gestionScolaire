@@ -25,6 +25,9 @@ public interface MatiereNiveauRepository extends JpaRepository<MatiereNiveau, UU
     /** Lignes spécifiques à une filière précise du niveau - cf. CLS-04. */
     List<MatiereNiveau> findByNiveauIdAndFiliereId(UUID niveauId, UUID filiereId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"matiere"})
+    List<MatiereNiveau> findByEtablissementId(UUID etablissementId);
+
     List<MatiereNiveau> findByNiveauIdAndEtablissementId(UUID niveauId, UUID etablissementId);
 
     List<MatiereNiveau> findByMatiereIdAndEtablissementId(UUID matiereId, UUID etablissementId);

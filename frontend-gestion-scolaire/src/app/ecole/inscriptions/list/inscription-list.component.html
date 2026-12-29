@@ -89,12 +89,10 @@
                             <i-feather name="more-vertical" class="icon-16"></i-feather>
                           </button>
                           <div ngbDropdownMenu class="dropdown-menu-end">
-                            <button ngbDropdownItem type="button" (click)="transferer(inscription)">
-                              <i-feather name="shuffle" class="icon-14 me-2"></i-feather> Transférer de classe
+                            <button *siDroitEcole="'CLASSES_REPARTIR'" ngbDropdownItem type="button" (click)="transferer(inscription)">
+                              <i-feather name="shuffle" class="icon-14 me-2"></i-feather> Changer de classe
                             </button>
-                            <button ngbDropdownItem type="button" (click)="voirHistoriqueTransferts(inscription)">
-                              <i-feather name="clock" class="icon-14 me-2"></i-feather> Historique des transferts
-                            </button>
+                            <a ngbDropdownItem [routerLink]="['/ecole/eleves', inscription.eleveId, 'fiche']"><i-feather name="user" class="icon-14 me-2"></i-feather> Voir la fiche</a>
                             <div class="dropdown-divider"></div>
                             <button *siDroitEcole="'ELEVES_SUPPRIMER'" ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
                               <i-feather name="trash-2" class="icon-14 me-2"></i-feather> Supprimer

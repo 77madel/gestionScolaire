@@ -53,33 +53,6 @@ export class ExportService {
     });
   }
 
-  /** Télécharge l'emploi du temps d'une classe en PDF, pour affichage/impression - cf. EDT-07. */
-  exporterEdtClasse(classeId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/classe/${classeId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
-    });
-  }
-
-  /** Télécharge l'emploi du temps d'un enseignant en PDF - cf. EDT-07. */
-  exporterEdtEnseignant(enseignantId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/enseignant/${enseignantId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
-    });
-  }
-
-  /** Télécharge l'emploi du temps d'une salle en PDF - cf. EDT-07. */
-  exporterEdtSalle(salleId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/salle/${salleId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
-    });
-  }
-
   private declencherTelechargement(blob: Blob, nomFichier: string): void {
     const url = window.URL.createObjectURL(blob);
     const lien = document.createElement('a');

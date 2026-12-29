@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import {
   AbsenceDto,
   AbsenceService,
@@ -11,6 +11,7 @@ import {
   AuthService,
   BulletinDto,
   BulletinService,
+  ChangementClasseDto,
   CarteEleveDto,
   CarteEleveService,
   ClasseDto,
@@ -45,16 +46,20 @@ import {
   TuteurDto,
   TuteurService,
   TYPES_INSCRIPTION,
+  VieClassesService,
+  estAdmis,
 } from '@core';
 import Swal from 'sweetalert2';
+import { DocumentsEleveComponent } from '../../documents/documents-eleve.component';
+import { changerDeClasse } from '../../partage/changer-classe';
 import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 
-type Onglet = 'identite' | 'tuteurs' | 'scolarite' | 'absences' | 'resultats' | 'paiements' | 'carte' | 'documents' | 'discipline' | 'sante';
+type Onglet = 'identite' | 'tuteurs' | 'scolarite' | 'absences' | 'resultats' | 'paiements' | 'carte' | 'documents' | 'certificats' | 'discipline' | 'sante';
 
 /** Fiche complète, en lecture seule, consultée depuis la liste des élèves - cf. demande "cliquer pour voir toutes les informations". */
 @Component({
   selector: 'app-eleve-fiche',
-  imports: [SiDroitEcoleDirective, CommonModule, FORMULAIRE, RouterLink, FeatherModule, StatutDossierComponent],
+  imports: [SiDroitEcoleDirective, CommonModule, FORMULAIRE, RouterLink, FeatherModule, StatutDossierComponent, DocumentsEleveComponent],
   templateUrl: './eleve-fiche.component.html',
   styleUrls: ['./eleve-fiche.component.scss'],
 })
@@ -69,6 +74,9 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
 
   tuteurs: TuteurDto[] = [];
   historiqueInscriptions: InscriptionDto[] = [];
+  changements: ChangementClasseDto[] = [];
+  /** Inscription de l'année en cours, si l'élève suit les cours. */
+  inscriptionActuelle: InscriptionDto | undefined;
   classesParId = new Map<string, ClasseDto>();
   absences: AbsenceDto[] = [];
   bulletins: BulletinDto[] = [];
@@ -105,6 +113,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private incidentService: IncidentDisciplineService,
     private lettreService: LettreAvertissementService,
     private droitsEcole: DroitsEcoleService,
+    private vieClasses: VieClassesService,
     auth: AuthService,
   ) {
     this.dossier = droitsEcole.peut('ELEVES_DOSSIER');
@@ -147,6 +156,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
           cartes: this.siOuvert('CARTES_VOIR', this.carteService.historique(id), [] as CarteEleveDto[]),
           sortie: this.siOuvert('ELEVES_DOSSIER', this.sortieService.findByEleve(id), null as SortieEleveDto | null),
           incidents: this.siOuvert('DISCIPLINE_VOIR', this.incidentService.findByEleve(id), [] as IncidentDisciplineDto[]),
+          changements: this.siOuvert('ELEVES_DOSSIER', this.vieClasses.changements(id), [] as ChangementClasseDto[]),
           lettres: this.siOuvert('ABSENCES_VOIR', this.lettreService.findByEleve(id), [] as LettreAvertissementDto[]),
         }).subscribe((resultats) => {
           this.tuteurs = resultats.tuteurs;
@@ -161,6 +171,8 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
           this.incidents = resultats.incidents;
           this.lettres = resultats.lettres;
 
+          this.inscriptionActuelle = this.historiqueInscriptions.find((i) => i.anneeScolaireId === annee.id && estAdmis(i.statut));
+          this.changements = resultats.changements;
           this.resoudreClasses();
           this.chargerPieces();
           this.chargement = false;
@@ -171,6 +183,14 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
         this.chargement = false;
       },
     });
+  }
+
+  changerClasse(): void {
+    const i = this.inscriptionActuelle as InscriptionDto, eleve = this.eleve as EleveDto;
+    executer(
+      this.classeService.findByAnneeScolaire(i.anneeScolaireId, { size: 200 }).pipe(switchMap((p) => changerDeClasse(this.vieClasses, i, `${eleve.prenom} ${eleve.nom}`, p.content, this.direction))),
+      () => this.chargerDonnees(eleve.id)
+    );
   }
 
   /** Ce que le compte n'a pas le droit de lire n'est pas demandé : un refus s'inscrirait au journal. */

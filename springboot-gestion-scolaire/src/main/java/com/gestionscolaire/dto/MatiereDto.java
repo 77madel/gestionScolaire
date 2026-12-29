@@ -6,5 +6,6 @@ import java.util.UUID;
 public record MatiereDto(
         UUID id,
         @NotBlank String libelle,
-        String code
+        String code,
+        @jakarta.validation.constraints.Size(max = 100) String typeSalle
 ) {}

@@ -5,8 +5,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.model.Absence;
-import com.gestionscolaire.model.Utilisateur;
-import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,27 +63,6 @@ public interface AbsenceService {
     AlerteAssiduite evaluerAlerte(UUID eleveId, LocalDate debut, LocalDate fin);
 
     void deleteById(UUID id);
-
-    /**
-     * Déclare l'absence d'un enseignant sur une occurrence précise (créneau + date) de
-     * l'emploi du temps, sans toucher au créneau hebdomadaire permanent - cf. EDT-06.
-     */
-    Absence declarerAbsenceEnseignant(Absence absence);
-
-    /** Affecte un enseignant remplaçant à une absence enseignant déjà déclarée - cf. EDT-06. */
-    Absence affecterRemplacant(UUID absenceId, UUID enseignantRemplacantId);
-
-    /**
-     * Déplace une occurrence précise d'un cours (créneau + date d'origine) vers une nouvelle
-     * date/heure/salle, sans modifier le créneau hebdomadaire permanent - cf. EDT-06.
-     */
-    Absence deplacerCours(Absence modification);
-
-    /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe sur une période - cf. EDT-06. */
-    List<Absence> findModificationsPonctuellesClasse(UUID classeId, LocalDate debut, LocalDate fin);
-
-    /** Tuteurs ayant un compte de connexion, pour les élèves inscrits dans cette classe - utilisé pour notifier manuellement en cas de modification ponctuelle (cf. EDT-06). */
-    List<Utilisateur> findDestinatairesClasse(UUID classeId);
 
     /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
     List<Absence> findAppelExistant(UUID creneauId, LocalDate date);

@@ -13,8 +13,6 @@ import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.CreneauEdt;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Enseignant;
-import com.gestionscolaire.model.Inscription;
 import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.Etablissement;
@@ -22,13 +20,11 @@ import com.gestionscolaire.model.enums.CanalNotification;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
 import com.gestionscolaire.model.enums.TypeNotification;
-import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.pdf.RecapitulatifAssiduitePdfGenerator;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.EleveRepository;
-import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.TuteurRepository;
@@ -53,7 +49,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,7 +64,6 @@ public class AbsenceServiceImpl implements AbsenceService {
     private static final long TAILLE_JUSTIFICATIF_MAX = 5 * 1024 * 1024; // 5 Mo
 
     private final AbsenceRepository absenceRepository;
-    private final EnseignantRepository enseignantRepository;
     private final InscriptionRepository inscriptionRepository;
     private final TuteurRepository tuteurRepository;
     private final CreneauEdtRepository creneauEdtRepository;
@@ -95,78 +89,6 @@ public class AbsenceServiceImpl implements AbsenceService {
         Absence enregistree = absenceRepository.save(absence);
         notifierTuteurs(enregistree);
         return enregistree;
-    }
-
-    @Override
-    public Absence declarerAbsenceEnseignant(Absence absence) {
-        if (absence.getEnseignant() == null || absence.getCreneau() == null || absence.getDate() == null) {
-            throw new RegleGestionException("Enseignant, créneau et date sont obligatoires pour déclarer une absence.");
-        }
-        absence.setEleve(null);
-        absence.setStatutJustification(null);
-        absence.setType(TypeAbsence.ABSENCE_ENSEIGNANT);
-        return absenceRepository.save(absence);
-    }
-
-    @Override
-    public Absence affecterRemplacant(UUID absenceId, UUID enseignantRemplacantId) {
-        Absence absence = findById(absenceId);
-        if (absence.getType() != TypeAbsence.ABSENCE_ENSEIGNANT && absence.getType() != TypeAbsence.REMPLACEMENT) {
-            throw new RegleGestionException("Cette modification n'est pas une absence enseignant.");
-        }
-        if (!absenceRepository.findConflitsRemplacant(enseignantRemplacantId, absence.getDate(),
-                absence.getCreneau().getHeureDebut(), absence.getCreneau().getHeureFin(), absence.getId()).isEmpty()) {
-            throw new RegleGestionException("Conflit détecté : ce remplaçant est déjà affecté sur un autre cours à cette date/heure.");
-        }
-        Enseignant remplacant = enseignantRepository.findById(enseignantRemplacantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Enseignant", enseignantRemplacantId));
-        absence.setType(TypeAbsence.REMPLACEMENT);
-        absence.setEnseignantRemplacant(remplacant);
-        return absenceRepository.save(absence);
-    }
-
-    @Override
-    public Absence deplacerCours(Absence modification) {
-        if (modification.getCreneau() == null || modification.getDate() == null
-                || modification.getNouvelleDate() == null || modification.getNouvelHeureDebut() == null
-                || modification.getNouvelHeureFin() == null || modification.getNouvelleSalle() == null) {
-            throw new RegleGestionException(
-                    "Créneau, date d'origine, nouvelle date, nouvelle plage horaire et nouvelle salle sont obligatoires.");
-        }
-        if (!absenceRepository.findConflitsDeplacementSalle(modification.getNouvelleSalle().getId(),
-                modification.getNouvelleDate(), modification.getNouvelHeureDebut(), modification.getNouvelHeureFin(),
-                modification.getId()).isEmpty()) {
-            throw new RegleGestionException("Conflit détecté : la salle est déjà occupée par un autre cours déplacé sur ce créneau.");
-        }
-        modification.setEleve(null);
-        modification.setEnseignant(null);
-        modification.setStatutJustification(null);
-        modification.setType(TypeAbsence.DEPLACEMENT);
-        return absenceRepository.save(modification);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Absence> findModificationsPonctuellesClasse(UUID classeId, LocalDate debut, LocalDate fin) {
-        return absenceRepository.findModificationsPonctuellesClasse(classeId, debut, fin, TenantContext.get());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Utilisateur> findDestinatairesClasse(UUID classeId) {
-        List<Inscription> inscriptions = inscriptionRepository.findAdmis(classeId);
-        Set<UUID> vus = new HashSet<>();
-        List<Utilisateur> destinataires = new ArrayList<>();
-        for (Inscription inscription : inscriptions) {
-            for (Tuteur tuteur : tuteurRepository.findByEleveId(inscription.getEleve().getId())) {
-                Utilisateur utilisateur = tuteur.getUtilisateur();
-                if (utilisateur != null && vus.add(utilisateur.getId())) {
-                    org.hibernate.Hibernate.initialize(utilisateur);
-                    destinataires.add(utilisateur);
-                }
-            }
-        }
-        return destinataires;
     }
 
     @Override
