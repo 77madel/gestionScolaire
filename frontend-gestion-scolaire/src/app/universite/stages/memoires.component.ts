@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { GENRES, MemoireDto, STATUTS_MEMOIRE, StatutMemoire } from './stages.model';
 import { StagesService } from './stages.service';
@@ -11,7 +11,7 @@ import { StagesService } from './stages.service';
 /** Mémoires d'une année ; pour un enseignant, ceux qu'il dirige ou dont il est juré. */
 @Component({
   selector: 'app-memoires',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './memoires.component.html',
   styleUrls: ['../universite.scss'],
 })

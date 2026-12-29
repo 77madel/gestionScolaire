@@ -19,7 +19,7 @@
       <div class="flex-grow-1"><label class="form-label" for="reA">Remis à *</label><input id="reA" name="a" class="form-control" [(ngModel)]="r.a" required maxlength="150">
         <small class="text-muted">Le titulaire, ou la personne qui a sa procuration.</small></div>
     </div>
-    <button type="submit" class="btn btn-primary mt-3 me-2" [disabled]="f.invalid || !r.a.trim()">Enregistrer</button>
+    <button type="submit" class="btn btn-primary mt-3 me-2">Enregistrer</button>
     <button type="button" class="btn btn-outline-secondary mt-3" (click)="remise = null">Annuler</button>
   </form>
 }

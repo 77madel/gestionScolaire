@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -16,7 +16,7 @@ import { PresencesService } from './presences.service';
 /** Assiduité d'un semestre par étudiant et par cours, et règles fixées par la direction (EF-PRE-06, EF-PRE-07). */
 @Component({
   selector: 'app-assiduite',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './assiduite.component.html',
   styleUrls: ['../universite.scss'],
 })

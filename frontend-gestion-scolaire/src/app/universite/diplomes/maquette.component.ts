@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { MaquetteDto, ModeleDto, ZoneDto } from './diplomes.model';
 import { DiplomesService } from './diplomes.service';
@@ -8,7 +8,7 @@ import { FAMILLES, aimanter, changerFond, contenir, nouvelleZone, placerSignatur
 /** Import du dessin de l'université, et placement des textes dessus (EF-DIP-02). */
 @Component({
   selector: 'app-maquette-document',
-  imports: [FormsModule],
+  imports: [FORMULAIRE],
   templateUrl: './maquette.component.html',
   styleUrls: ['../universite.scss', './maquette.component.scss'],
 })

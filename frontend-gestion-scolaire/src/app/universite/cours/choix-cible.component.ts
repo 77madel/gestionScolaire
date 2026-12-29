@@ -1,11 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FORMULAIRE } from '../formulaire';
 import { GroupeCoursDto, SeanceCoursDto, nomSeance } from './cours.model';
 
 /** À qui le document s'adresse : tout le cours, un groupe ou les étudiants d'une séance. */
 @Component({
   selector: 'app-choix-cible',
-  imports: [FormsModule],
+  imports: [FORMULAIRE],
   template: `
     <label class="form-label mb-0" for="cible">Pour qui *</label>
     <select id="cible" class="form-select" [ngModel]="cible" (ngModelChange)="cibleChange.emit($event)" [disabled]="fige">

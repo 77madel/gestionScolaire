@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -16,7 +16,7 @@ import { DiplomesService } from './diplomes.service';
 /** Étudiants en dernière année : crédits, dossier et quitus, puis édition des documents (EF-DIP-02, 06 et 09). */
 @Component({
   selector: 'app-candidats',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, FeatherModule, ChoixAnneeComponent],
   templateUrl: './candidats.component.html',
   styleUrls: ['../universite.scss'],
 })

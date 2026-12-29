@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { MentionDonneesComponent } from '../confidentialite/mention-donnees.component';
 import { LIBELLES_LIEN_GARANT, LienGarant } from '../scolarite.model';
 import { telecharger } from '../telechargement';
@@ -12,7 +12,7 @@ import { AccesEtudiant, CoordonneesDto, DossierReinscriptionDto, ReinscriptionEn
 /** Page publique : l'étudiant connu met à jour ses coordonnées et confirme sa réinscription (EF-INS-05). */
 @Component({
   selector: 'app-reinscription-en-ligne',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule, MentionDonneesComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, FeatherModule, MentionDonneesComponent],
   templateUrl: './reinscription-en-ligne.component.html',
   styleUrls: ['../universite.scss', '../candidature-en-ligne/candidature-en-ligne.component.scss'],
 })

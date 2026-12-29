@@ -1,4 +1,4 @@
-<form #f="ngForm" id="form-support" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+<form #f="ngForm" id="form-support" class="carte-arrondie mb-3" (ngSubmit)="enregistrer()" [manque]="!complet && 'Joignez un document ou écrivez un lien.'">
   <h6>{{ support ? 'Modifier le document' : 'Nouveau document' }}</h6>
   <div class="row">
     <div class="col-md-6 mb-2"><label class="form-label mb-0" for="fichier">{{ support?.nomFichier ? 'Remplacer ' + support?.nomFichier : 'Document' }}</label>
@@ -17,7 +17,7 @@
       @if (programme) { <input name="publieLe" type="datetime-local" class="form-control w-auto mt-1" aria-label="Date de publication" [(ngModel)]="publieLe" required>
         <small class="text-muted">Les étudiants ne le voient pas avant cette date.</small> }</div>
   </div>
-  <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !complet || envoi">
+  <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">
     @if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }{{ support ? 'Enregistrer' : 'Ajouter' }}</button>
   <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="ferme.emit()">Annuler</button>
 </form>

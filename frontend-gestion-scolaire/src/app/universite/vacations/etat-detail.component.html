@@ -31,7 +31,7 @@
             <div class="col-md-6 mb-2"><label class="form-label mb-0" for="reference">Référence{{ p.mode === 'ESPECES' ? '' : ' *' }}</label>
               <input id="reference" name="reference" class="form-control" [(ngModel)]="p.reference" [required]="p.mode !== 'ESPECES'" maxlength="100"></div>
             <div class="col-12"><p class="text-muted small mb-2">La personne qui a établi l'état ne peut pas enregistrer son paiement.</p>
-              <button type="submit" class="btn btn-primary me-2" [disabled]="fp.invalid || envoi">Enregistrer</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
               <button type="button" class="btn btn-light" (click)="paiement = null">Fermer</button></div>
           </form>
         }

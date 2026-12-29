@@ -88,13 +88,13 @@
                   @if (!etudiant) { <a class="btn-pill btn-pill--plein" [routerLink]="['/universite/cours/devoirs', d.id]">Voir les travaux</a> }
                 </div>
                 @if (aRemettre === d) {
-                  <form id="form-depot" class="mt-3" (ngSubmit)="remettre()">
+                  <form id="form-depot" class="mt-3" (ngSubmit)="remettre()" [manque]="!fichier && 'Choisis le fichier de ton travail.'">
                     <label class="form-label mb-0" for="travail">Ton travail *</label>
                     <input #champ id="travail" type="file" class="form-control" [accept]="formats" (change)="fichier = champ.files?.[0] ?? null">
                     <small class="text-muted">Un seul fichier : PDF, Word, Excel, PowerPoint ou photo, {{ e.reglage.depotMo }} Mo au plus.{{ d.mien ? ' Il remplacera le précédent.' : '' }}</small>
                     <label class="form-label mb-0 mt-2 d-block" for="commentaire">Message pour l'enseignant</label>
                     <input id="commentaire" name="commentaire" class="form-control mb-2" [(ngModel)]="commentaire" maxlength="500">
-                    <button type="submit" class="btn btn-primary me-2" [disabled]="!fichier || envoi">@if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }Remettre</button>
+                    <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">@if (envoi) { <span class="spinner-border spinner-border-sm me-1"></span> }Remettre</button>
                     <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="aRemettre = null">Annuler</button>
                   </form>
                 }

@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, of, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto, GroupeDto, TypeGroupe } from '../scolarite.model';
@@ -23,7 +23,7 @@ interface Ligne {
 /** Qui enseigne quoi à quel groupe, et où en sont les heures (PR-15, EF-EDT-07). */
 @Component({
   selector: 'app-affectations-universite',
-  imports: [DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './affectations.component.html',
   styleUrls: ['../universite.scss'],
 })

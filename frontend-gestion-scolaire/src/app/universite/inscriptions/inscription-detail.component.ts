@@ -1,10 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { CompteEtudiantComponent } from '../finances/compte-etudiant.component';
@@ -22,7 +22,7 @@ import { ScolariteService } from '../scolarite.service';
 /** Fiche d'inscription : frais, validation, UE suivies et groupes. */
 @Component({
   selector: 'app-inscription-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, CompteEtudiantComponent, EquivalencesComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, CompteEtudiantComponent, EquivalencesComponent],
   templateUrl: './inscription-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

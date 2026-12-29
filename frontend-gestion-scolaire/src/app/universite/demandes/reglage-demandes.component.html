@@ -8,7 +8,7 @@
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
     @if (reglage; as r) {
-      <form #f="ngForm" (ngSubmit)="enregistrer()">
+      <form #f="ngForm" (ngSubmit)="enregistrer()" [manque]="!circuitsValides && 'Corrigez les étapes signalées en rouge.'">
         <fieldset [disabled]="!scolarite.estDirection">
           <div class="carte-arrondie mb-3">
             <h6>Délais</h6>
@@ -58,7 +58,7 @@
         </fieldset>
         @if (scolarite.estDirection) {
           @if (r.types.length < 30) { <button type="button" class="btn-pill btn-pill--contour me-2" (click)="ajouterType()"><i-feather name="plus" class="icon-16"></i-feather> Autre demande</button> }
-          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !circuitsValides || envoi">Enregistrer</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
         } @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
       </form>
     } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

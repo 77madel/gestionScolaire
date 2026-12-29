@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { UniteDto } from '../universite.model';
@@ -12,7 +12,7 @@ import { StatistiquesService } from './statistiques.service';
 /** Modèles des états demandés par la tutelle : l'université choisit ce qui va en lignes et en colonnes (EF-PIL-08). */
 @Component({
   selector: 'app-etats-tutelle',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   templateUrl: './etats-tutelle.component.html',
   styleUrls: ['../universite.scss'],
 })

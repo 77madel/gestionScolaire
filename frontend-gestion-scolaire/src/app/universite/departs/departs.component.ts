@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { DepartDto, DepartSaisieDto, EtudiantTrouveDto, LIBELLES_MOTIF_DEPART, MotifDepart, SITUATIONS } from '../scolarite.model';
@@ -15,7 +15,7 @@ type Saisie = Omit<DepartSaisieDto, 'type'> & { type: DepartSaisieDto['type'] | 
 /** Sorties, suspensions et réintégrations (EF-DOS-05, EF-DOS-06). */
 @Component({
   selector: 'app-departs',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './departs.component.html',
   styleUrls: ['../universite.scss'],
 })

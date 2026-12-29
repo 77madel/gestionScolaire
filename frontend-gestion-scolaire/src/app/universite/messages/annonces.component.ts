@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize, forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { DroitsService } from '../droits/droits.service';
@@ -17,7 +17,7 @@ import { MessagesService } from './messages.service';
 /** Annonces à toute l'université, une faculté, une formation ou un groupe (EF-POR-07). */
 @Component({
   selector: 'app-annonces',
-  imports: [DatePipe, FormsModule, RouterLink, ChoixAnneeComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, ChoixAnneeComponent],
   templateUrl: './annonces.component.html',
   styleUrls: ['../universite.scss'],
 })

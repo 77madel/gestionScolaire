@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { LIBELLES_LIEN_GARANT, LienGarant } from '../scolarite.model';
 import { AccordDto, EtudiantGarantDto, GarantDto, GarantSaisieDto, PARTS, decrireAccord } from './garants.model';
@@ -13,7 +13,7 @@ import { GarantsService } from './garants.service';
 /** Comptes des garants, tenus par la scolarité (EF-POR-03, PR-25). */
 @Component({
   selector: 'app-garants',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './garants.component.html',
   styleUrls: ['../universite.scss'],
 })

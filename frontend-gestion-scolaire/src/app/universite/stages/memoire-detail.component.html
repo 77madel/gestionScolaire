@@ -25,7 +25,7 @@
               <ul class="mb-0">@for (p of d.proches; track $index) { <li>« {{ p.theme }} », {{ p.etudiant }}, {{ p.annee }} ({{ p.ressemblance }} % de mots communs)</li> }</ul></div>
           }
           @if (choix; as c) {
-            <form #f="ngForm" id="form-decision" (ngSubmit)="valider()">
+            <form #f="ngForm" id="form-decision" (ngSubmit)="valider()" [manque]="d.proches.length > 0 && !confirme && 'Cochez la case pour accepter ce thème malgré la ressemblance.'">
               <div class="row">
                 <div class="col-md-6 mb-3"><label class="form-label" for="directeur">Directeur *</label>
                   <select id="directeur" name="directeur" class="form-select" [(ngModel)]="directeurId" required>
@@ -39,7 +39,7 @@
                   </select></div>
               </div>
               @if (d.proches.length) { <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="confirme" [(ngModel)]="confirme"> J'accepte ce thème malgré la ressemblance</label> }
-              <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi || (d.proches.length > 0 && !confirme)">{{ m.statut === 'PROPOSE' ? 'Valider le thème' : 'Enregistrer' }}</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">{{ m.statut === 'PROPOSE' ? 'Valider le thème' : 'Enregistrer' }}</button>
               @if (m.statut === 'PROPOSE') { <button type="button" class="btn btn-outline-danger" [disabled]="envoi" (click)="refuser()">Refuser</button> }
             </form>
           }
@@ -81,7 +81,7 @@
 
           @if (soutenance; as s) {
             @if (choix; as c) {
-              <form id="form-soutenance" (ngSubmit)="planifier()">
+              <form id="form-soutenance" (ngSubmit)="planifier()" [manque]="erreurSoutenance(s, c.juryMinimum)">
                 <div class="row">
                   <div class="col-md-4 mb-3"><label class="form-label" for="jour">Jour *</label><input id="jour" name="jour" type="date" class="form-control" [(ngModel)]="s.jour" required></div>
                   <div class="col-6 col-md-2 mb-3"><label class="form-label" for="debut">De *</label><input id="debut" name="debut" type="time" class="form-control" [(ngModel)]="s.debut" required></div>
@@ -106,7 +106,7 @@
                 }
                 @if (s.jury.length < 10) { <button type="button" class="d-flex btn-pill btn-pill--contour mb-3" (click)="s.jury.push({ fonction: 'EXAMINATEUR', enseignantId: null, nom: null })"><i-feather name="plus" class="icon-16"></i-feather> Autre membre</button> }
                 @if (erreurSoutenance(s, c.juryMinimum); as raison) { <p class="text-muted mb-2">{{ raison }}</p> }
-                <button type="submit" class="btn btn-primary me-2" [disabled]="!!erreurSoutenance(s, c.juryMinimum) || envoi">Enregistrer et prévenir</button>
+                <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer et prévenir</button>
                 @if (m.soutenance) { <button type="button" class="btn btn-light" (click)="soutenance = null">Annuler</button> }
               </form>
             }
@@ -118,7 +118,7 @@
                 <div class="col-md-9 mb-3"><label class="form-label" for="observations">Observations du jury</label>
                   <textarea id="observations" name="observations" rows="2" class="form-control" [(ngModel)]="observations" maxlength="2000"></textarea></div>
               </div>
-              <button type="submit" class="btn btn-primary" [disabled]="n.invalid || envoi">{{ m.statut === 'SOUTENU' ? 'Corriger la note' : 'Enregistrer la note' }}</button>
+              <button type="submit" class="btn btn-primary" [disabled]="envoi">{{ m.statut === 'SOUTENU' ? 'Corriger la note' : 'Enregistrer la note' }}</button>
               <small class="text-muted d-block mt-1">La note va dans « {{ m.ec }} ».</small>
             </form>
           }
@@ -169,7 +169,7 @@
                 </div>
                 <label class="form-label mb-0" for="rvTexte">Compte rendu *</label>
                 <textarea id="rvTexte" name="rvTexte" rows="2" class="form-control mb-2" [(ngModel)]="rendezVous.compteRendu" required maxlength="2000"></textarea>
-                <button type="submit" class="btn-pill btn-pill--plein" [disabled]="r.invalid || !rendezVous.compteRendu.trim() || envoi">Ajouter</button>
+                <button type="submit" class="btn-pill btn-pill--plein" [disabled]="envoi">Ajouter</button>
               </form>
             }
           </div></div>

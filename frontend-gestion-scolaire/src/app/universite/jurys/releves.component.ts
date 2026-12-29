@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
+import { FORMULAIRE } from '../formulaire';
 import { telecharger } from '../telechargement';
 import { DECISIONS, LignePvDto } from './jurys.model';
 import { JurysService } from './jurys.service';
@@ -9,7 +9,7 @@ import { JurysService } from './jurys.service';
 /** Relevés de notes des étudiants d'un procès-verbal publié : tous, ou un seul (EF-DIP-01). */
 @Component({
   selector: 'app-releves',
-  imports: [DecimalPipe, FormsModule, FeatherModule],
+  imports: [DecimalPipe, FORMULAIRE, FeatherModule],
   template: `
     @if (erreur) { <div class="alert alert-danger mt-3">{{ erreur }}</div> }
     <div class="d-flex flex-wrap align-items-center gap-2 mt-3">

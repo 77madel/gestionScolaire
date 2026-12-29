@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { Role } from '../../core/models/api/enums';
 import { confirmer, executer } from '../confirmation';
 import { CompteDoubleDto, ExecutionDto, ROLES_DU_PERSONNEL, SecuriteDto, nomRole } from './securite.model';
@@ -12,7 +12,7 @@ import { SecuriteService } from './securite.service';
 /** Double authentification et sauvegardes : ce que la direction règle et surveille. */
 @Component({
   selector: 'app-securite',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './securite.component.html',
   styleUrls: ['../universite.scss'],
 })

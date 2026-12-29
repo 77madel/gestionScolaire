@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
@@ -14,7 +14,7 @@ import { DiplomesService } from './diplomes.service';
 /** Registre des documents délivrés : remise, duplicata, annulation et réimpression (EF-DIP-05, 07 et 09). */
 @Component({
   selector: 'app-registre',
-  imports: [DatePipe, FormsModule, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, FeatherModule],
   templateUrl: './registre.component.html',
   styleUrls: ['../universite.scss'],
 })

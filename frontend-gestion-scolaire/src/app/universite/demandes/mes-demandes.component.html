@@ -7,7 +7,7 @@
         <div class="carte-arrondie mb-3">
           <div class="carte-arrondie__entete"><h6 class="mb-0">Nouvelle demande</h6>
             <button type="button" class="btn-icone" title="Fermer" (click)="formulaire = false"><i-feather name="x" class="icon-16"></i-feather></button></div>
-          <form #f="ngForm" (ngSubmit)="deposer()">
+          <form #f="ngForm" (ngSubmit)="deposer()" [manque]="saisie.type?.piece && !saisie.fichier && 'Joins le document demandé.'">
             <div class="row">
               <div class="col-md-6 mb-3"><label class="form-label" for="type">Que demandes-tu ? *</label>
                 <select id="type" name="type" class="form-select" [(ngModel)]="saisie.type" (ngModelChange)="choisirSeulResultat()" required>
@@ -51,7 +51,7 @@
                 <textarea id="message" name="message" rows="3" class="form-control" [(ngModel)]="saisie.message" required maxlength="2000"></textarea></div>
               <div class="mb-3"><label class="form-label" for="fichier">{{ saisie.type.piece ?? 'Document à joindre' }} (PDF ou photo, 5 Mo au plus) {{ saisie.type.piece ? '*' : '' }}</label>
                 <input #champ id="fichier" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="saisie.fichier = champ.files?.[0] ?? null"></div>
-              <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !complete || envoi">Envoyer</button>
+              <button type="submit" class="btn btn-primary" [disabled]="envoi">Envoyer</button>
             }
           </form>
         </div>

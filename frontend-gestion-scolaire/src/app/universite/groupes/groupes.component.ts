@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, map, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto, GroupeDetailDto, GroupeDto, GroupeSaisieDto, TypeGroupe } from '../scolarite.model';
@@ -14,7 +14,7 @@ import { UniversiteService } from '../universite.service';
 /** Groupes d'une formation pour l'année choisie, et répartition des inscrits. */
 @Component({
   selector: 'app-groupes-universite',
-  imports: [FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './groupes.component.html',
   styleUrls: ['../universite.scss'],
 })

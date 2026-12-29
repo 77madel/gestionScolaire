@@ -1,12 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { SyllabusComponent } from '../programmes/syllabus.component';
 import { CahierDto, Champs, DevoirDto, EspaceCoursDto, FORMATS_ACCEPTES, SupportDto, etatDevoir, poids } from './cours.model';
@@ -20,7 +20,7 @@ type Onglet = 'DOCUMENTS' | 'CAHIER' | 'DEVOIRS' | 'PROGRAMME';
 /** Un cours : documents, cahier de textes, devoirs et programme, pour celui qui le donne, le suit ou le contrôle. */
 @Component({
   selector: 'app-espace-cours',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SaisieSupportComponent, SaisieCahierComponent, SaisieDevoirComponent, SyllabusComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, SaisieSupportComponent, SaisieCahierComponent, SaisieDevoirComponent, SyllabusComponent],
   templateUrl: './espace-cours.component.html',
   styleUrls: ['../universite.scss'],
 })

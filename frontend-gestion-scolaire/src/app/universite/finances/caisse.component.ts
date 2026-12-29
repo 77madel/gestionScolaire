@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { executer } from '../confirmation';
 import { CaisseDetailDto, CaisseDto, LIBELLES_MODE, MONTANT_MAX, MaCaisseDto } from './finances.model';
@@ -14,7 +14,7 @@ import { SiDroitDirective } from '../droits/si-droit.directive';
 /** Caisse du jour de chaque caissier, et historique des caisses (EF-FIN-09). */
 @Component({
   selector: 'app-caisse',
-  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, LignesCaisseComponent],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, LignesCaisseComponent],
   templateUrl: './caisse.component.html',
   styleUrls: ['../universite.scss'],
 })

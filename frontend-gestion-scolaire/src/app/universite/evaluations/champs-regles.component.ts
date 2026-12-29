@@ -1,8 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { AfterViewInit, Component, DestroyRef, Input, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
+import { ControlContainer, NgForm } from '@angular/forms';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ETATS_UE, ReglesEvaluationDto, ResultatDto } from './evaluations.model';
 import { EvaluationsService } from './evaluations.service';
 
@@ -12,7 +13,7 @@ import { EvaluationsService } from './evaluations.service';
  */
 @Component({
   selector: 'app-champs-regles',
-  imports: [DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FORMULAIRE],
   templateUrl: './champs-regles.component.html',
   styleUrls: ['../universite.scss', './evaluations.scss'],
   viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],

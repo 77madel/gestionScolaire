@@ -45,7 +45,7 @@
             <input id="decision" name="decision" class="form-control" [(ngModel)]="saisie.decision" required maxlength="500" placeholder="Ex. PV du jury du 12 juillet"></div>
           <div class="col-md-3 mb-3"><label class="form-label" for="limite">À confirmer avant le *</label>
             <input id="limite" name="limite" type="date" class="form-control" [min]="bornes.min" [max]="bornes.max" [(ngModel)]="saisie.limite" required></div>
-          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="f.invalid || enregistrement">Enregistrer</button></div>
+          <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="enregistrement">Enregistrer</button></div>
         </form>
       </div>
     }

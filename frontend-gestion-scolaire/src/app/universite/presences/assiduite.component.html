@@ -27,7 +27,7 @@
           @if (scolarite.estDirection && !reglage) { <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="modifierReglage(d.reglage)">Modifier ces règles</button> }
         </div>
         @if (reglage; as r) {
-          <form #f="ngForm" class="row align-items-end mt-3" (ngSubmit)="regler()">
+          <form #f="ngForm" class="row align-items-end mt-3" (ngSubmit)="regler()" [manque]="!seuilsValides && 'L\'alerte doit venir avant l\'exclusion.'">
             <div class="col-md-3 mb-3"><label class="form-label" for="delai">Délai après la fin du cours (heures) *</label>
               <input id="delai" name="delai" type="number" class="form-control" min="0" max="720" [(ngModel)]="r.delaiHeures" required></div>
             <div class="col-md-3 mb-3"><label class="form-label" for="avecSeuils">Exclusion de l'examen</label>
@@ -40,7 +40,7 @@
                 <input id="exclusion" name="exclusion" type="number" class="form-control" min="2" max="100" [(ngModel)]="r.seuilExclusion" required placeholder="Ex. 25"></div>
               <p class="col-12 text-muted">Ces pourcentages comparent les heures d'absence non justifiées aux heures prévues du cours. DoniSo prévient, il n'exclut personne tout seul.</p>
             }
-            <div class="col-12"><button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !seuilsValides">Enregistrer</button>
+            <div class="col-12"><button type="submit" class="btn btn-primary me-2">Enregistrer</button>
               <button type="button" class="btn btn-outline-secondary" (click)="reglage = null">Annuler</button>
               @if (r.seuilAlerte && r.seuilExclusion && !seuilsValides) { <span class="text-danger ms-2">L'alerte doit venir avant l'exclusion.</span> }</div>
           </form>

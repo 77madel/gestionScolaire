@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
@@ -14,7 +14,7 @@ import { VacationsService } from './vacations.service';
 /** Heures approuvées à payer, et états déjà établis (EF-ENS-07). */
 @Component({
   selector: 'app-etats-vacation',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, ChoixAnneeComponent, ListeEtatsComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, ChoixAnneeComponent, ListeEtatsComponent],
   templateUrl: './etats-vacation.component.html',
   styleUrls: ['../universite.scss'],
 })

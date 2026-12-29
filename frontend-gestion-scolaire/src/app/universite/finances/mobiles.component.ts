@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { CanalReleve, ETATS_RAPPROCHEMENT, EtatRapprochement, ImportMobileDto, PaiementMobileDto, RapprochementDto } from './finances.model';
 import { FinancesService } from './finances.service';
@@ -12,7 +12,7 @@ import { SiDroitDirective } from '../droits/si-droit.directive';
 /** Compare le relevé de l'opérateur mobile, ou celui de la banque, aux reçus de l'université (EF-FIN-10). */
 @Component({
   selector: 'app-paiements-mobiles',
-  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './mobiles.component.html',
   styleUrls: ['../universite.scss'],
 })

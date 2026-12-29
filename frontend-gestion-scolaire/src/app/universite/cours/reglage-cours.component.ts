@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ReglageCoursDto } from './cours.model';
 import { CoursService } from './cours.service';
@@ -10,7 +10,7 @@ import { CoursService } from './cours.service';
 /** Tailles des fichiers acceptées par l'université (EF-CRS-01). */
 @Component({
   selector: 'app-reglage-cours',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
@@ -28,7 +28,7 @@ import { CoursService } from './cours.service';
                 <input id="depotMo" name="depotMo" type="number" class="form-control" [(ngModel)]="r.depotMo" required min="1" max="20" step="1"></div>
             </div>
             <p class="text-muted small">20 Mo au plus. Pour une vidéo, l'enseignant met un lien.</p>
-            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button>
+            <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
           </form>
         }
       </div>

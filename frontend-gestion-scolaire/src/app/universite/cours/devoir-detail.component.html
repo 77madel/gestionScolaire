@@ -38,8 +38,8 @@
               @if (reponse === x) {
                 <form id="form-retour" class="w-100" (ngSubmit)="envoyer()">
                   <label class="form-label mb-0" for="retour">Votre réponse à {{ x.etudiant }} *</label>
-                  <textarea id="retour" name="retour" class="form-control mb-2" style="height: 5rem" [(ngModel)]="retour" maxlength="2000"></textarea>
-                  <button type="submit" class="btn btn-primary me-2" [disabled]="!retour.trim() || envoi">Envoyer</button>
+                  <textarea id="retour" name="retour" class="form-control mb-2" style="height: 5rem" [(ngModel)]="retour" maxlength="2000" required></textarea>
+                  <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Envoyer</button>
                   <button type="button" class="btn btn-outline-secondary" (click)="reponse = null">Annuler</button>
                   <br><small class="text-muted">L'étudiant est prévenu et ne peut plus remplacer son travail. La note se saisit dans Évaluations et notes.</small>
                 </form>

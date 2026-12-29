@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { decaler } from '../bornes-dates';
 import { GroupeDto, TypeGroupe } from '../scolarite.model';
 import { EcPlanningDto, SeanceDto, SeanceSaisieDto, SemestrePlanningDto, VerificationDto, heure } from './planning.model';
@@ -12,7 +12,7 @@ import { datesRepetees, jourSemaine } from './semaine';
 /** Ajoute une séance, une fois ou chaque semaine, ou en change une. Le serveur est interrogé avant d'enregistrer. */
 @Component({
   selector: 'app-formulaire-seance',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './formulaire-seance.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -107,6 +107,12 @@ export class FormulaireSeanceComponent implements OnInit {
 
   get possibles(): string[] {
     return this.verification?.occurrences.filter((o) => !o.probleme).map((o) => o.date) ?? [];
+  }
+
+  get manque(): string {
+    if (this.ecId && !this.groupeIds.size) return 'Choisissez au moins un groupe.';
+    if (this.debut && this.fin && this.debut >= this.fin) return 'La séance doit finir après son début.';
+    return this.repeter && this.jusquAu && this.jusquAu <= this.date ? 'La dernière date doit venir après la première.' : '';
   }
 
   get valide(): boolean {

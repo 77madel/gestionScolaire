@@ -1,11 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Subject, catchError, debounceTime, finalize, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { AnneeDto, SITUATIONS } from '../scolarite.model';
@@ -22,7 +22,7 @@ const RELANCES_MAX = 200;
 /** Qui a payé, qui doit encore, et relances des retards (EF-FIN-11). */
 @Component({
   selector: 'app-situation-financiere',
-  imports: [SiDroitDirective, DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, PagesComponent],
+  imports: [SiDroitDirective, DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, PagesComponent],
   templateUrl: './situation.component.html',
   styleUrls: ['../universite.scss'],
 })

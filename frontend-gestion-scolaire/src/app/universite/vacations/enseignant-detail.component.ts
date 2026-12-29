@@ -1,10 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -17,7 +17,7 @@ import { VacationsService } from './vacations.service';
 /** Fiche d'un enseignant : service de l'année, dossier, pièces, contrats et paiements. */
 @Component({
   selector: 'app-enseignant-universite-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, LignesServiceComponent, ListeEtatsComponent],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, LignesServiceComponent, ListeEtatsComponent],
   templateUrl: './enseignant-detail.component.html',
   styleUrls: ['../universite.scss'],
 })

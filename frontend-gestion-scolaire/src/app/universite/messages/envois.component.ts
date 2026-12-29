@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, finalize, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { CANAUX, FiltreMessages, MessageDto, MessagesDto, ResumeMessagesDto, STATUTS_MESSAGE, StatutMessage, TYPES_MESSAGE, TypeMessage, renvoyable } from './messages.model';
 import { MessagesService } from './messages.service';
@@ -12,7 +12,7 @@ import { MessagesService } from './messages.service';
 /** Courriels et SMS : ce qui est parti, ce qui ne l'est pas et pourquoi (EF-POR-06). */
 @Component({
   selector: 'app-envois',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FORMULAIRE, RouterLink],
   templateUrl: './envois.component.html',
   styleUrls: ['../universite.scss'],
 })

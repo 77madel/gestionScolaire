@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { DoublonsDto, FusionDto, FusionSaisieDto, RessemblanceDto, STATUTS_FUSION, ordreConseille } from './dossiers.model';
@@ -12,7 +12,7 @@ import { DossiersService } from './dossiers.service';
 /** Deux dossiers pour une même personne : la scolarité les signale, un responsable les réunit (EF-DOS-09). */
 @Component({
   selector: 'app-doublons',
-  imports: [DatePipe, DecimalPipe, FormsModule, NgTemplateOutlet, RouterLink, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, NgTemplateOutlet, RouterLink, FeatherModule],
   templateUrl: './doublons.component.html',
   styleUrls: ['../universite.scss'],
 })

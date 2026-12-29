@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { EleveService } from '../../core/service/eleve.service';
 import { bornesNaissance } from '../bornes-dates';
 import { executer } from '../confirmation';
@@ -39,7 +39,7 @@ const ONGLETS: { code: Onglet; libelle: string; droit?: Droit }[] = [
 /** Tout ce que l'université sait d'un étudiant, chaque partie selon les droits du compte (EF-DOS-01, EF-DOS-02). */
 @Component({
   selector: 'app-dossier',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ComptesEtudiantComponent, ResultatsPubliesComponent, PiecesDossierComponent, SanctionsDossierComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ComptesEtudiantComponent, ResultatsPubliesComponent, PiecesDossierComponent, SanctionsDossierComponent],
   templateUrl: './dossier.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -17,7 +17,7 @@
           <textarea [id]="'programme-' + x.cle" [name]="x.cle" class="form-control" style="min-height: 110px" [(ngModel)]="s[x.cle]" [maxlength]="x.longueur" [placeholder]="x.exemple"></textarea></div>
       }
       <p class="text-muted font-13">Les étudiants de la formation le voient dès l'enregistrement.</p>
-      <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer le programme</button>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer le programme</button>
       <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="saisie = null">Annuler</button>
     </form>
   } @else if (p.modifieLe) {

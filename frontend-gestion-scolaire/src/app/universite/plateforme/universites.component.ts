@@ -1,10 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { environment } from '../../../environments/environment';
 
 /** Une université vue par le SUPER_ADMIN : des totaux, jamais un étudiant ni une note. */
@@ -47,7 +47,7 @@ export function filtrer(universites: FicheUniversiteDto[], filtre: FiltreUnivers
 /** Un résumé de la plateforme, puis une fiche de chiffres par université, pour le super administrateur. */
 @Component({
   selector: 'app-universites-plateforme',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './universites.component.html',
   styleUrls: ['../universite.scss', './universites.scss'],
 })

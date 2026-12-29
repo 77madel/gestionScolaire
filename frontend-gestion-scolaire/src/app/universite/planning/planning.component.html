@@ -98,7 +98,7 @@
                 <select id="rSalle" name="rSalle" class="form-select" [(ngModel)]="r.salleId" required>
                   @for (salle of donnees?.salles ?? []; track salle.id) { <option [value]="salle.id">{{ salle.nom }}</option> }
                 </select></div>
-              <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary" [disabled]="fr.invalid">Enregistrer</button></div>
+              <div class="col-md-2 mb-3"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
             </form>
           }
         }

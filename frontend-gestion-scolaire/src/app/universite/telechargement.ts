@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { estCoupure } from '../core/utils/coupure.util';
 import Swal from 'sweetalert2';
 
 /** Enregistre sur l'ordinateur le fichier renvoyé par le serveur. */
@@ -15,17 +16,12 @@ export function telecharger(fichier: Observable<Blob>, nom: string, ensuite: () 
       URL.revokeObjectURL(url);
       ensuite();
     },
-    error: async (e: Error) => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: (await raison(e)) || texteErreur }),
+    error: (e: Error) => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: raison(e) || texteErreur }),
   });
 }
 
-/** Un refus arrive dans un fichier, comme le document demandé : on y lit le message du serveur. */
-async function raison(erreur: Error): Promise<string> {
-  const reponse = erreur.cause as HttpErrorResponse | undefined;
-  if (reponse?.status !== 409 || !(reponse.error instanceof Blob)) return '';
-  try {
-    return JSON.parse(await reponse.error.text()).message ?? '';
-  } catch {
-    return '';
-  }
+/** Le refus du serveur dit pourquoi ; une panne laisse la phrase prévue pour ce document. */
+function raison(erreur: Error): string {
+  const statut = (erreur.cause as HttpErrorResponse | undefined)?.status ?? 500;
+  return statut < 500 || estCoupure(erreur) ? erreur.message : '';
 }

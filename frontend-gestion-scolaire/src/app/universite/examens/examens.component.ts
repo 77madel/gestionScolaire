@@ -1,10 +1,10 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
 import { DatesDto, TYPES_EPREUVE } from '../evaluations/evaluations.model';
@@ -26,7 +26,7 @@ interface Formulaire {
 /** Heure, salles, surveillants, convocations et documents des examens d'un semestre (EF-EVA-02 à 04). */
 @Component({
   selector: 'app-examens',
-  imports: [DatePipe, NgTemplateOutlet, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, NgTemplateOutlet, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './examens.component.html',
   styleUrls: ['../universite.scss'],
 })
@@ -124,6 +124,16 @@ export class ExamensComponent implements OnInit {
 
   get places(): number {
     return this.formulaire?.salles.reduce((total, s) => total + (s.places || 0), 0) ?? 0;
+  }
+
+  get manque(): string {
+    const f = this.formulaire;
+    if (!f) return '';
+    if (f.debut && f.fin && f.debut >= f.fin) return "L'épreuve doit finir après son début.";
+    if (!f.salles.length) return 'Ajoutez une salle.';
+    if (f.salles.some((s) => !s.salleId)) return 'Choisissez chaque salle.';
+    const manquantes = (f.examen.etudiants ?? 0) - this.places;
+    return manquantes > 0 ? `Il manque ${manquantes} place${manquantes > 1 ? 's' : ''} : ajoutez une salle.` : '';
   }
 
   get valide(): boolean {

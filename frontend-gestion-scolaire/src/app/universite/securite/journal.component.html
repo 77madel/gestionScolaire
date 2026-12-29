@@ -18,7 +18,7 @@
           </select></div>
         <div class="col-md-6 col-lg-3"><label class="form-label" for="recherche">Personne ou valeur</label>
           <input id="recherche" name="recherche" class="form-control" [(ngModel)]="filtre.recherche" maxlength="100" placeholder="Nom, identifiant, adresse…"></div>
-        <div class="col-lg-2"><button type="submit" class="btn btn-primary w-100" [disabled]="f.invalid">Chercher</button></div>
+        <div class="col-lg-2"><button type="submit" class="btn btn-primary w-100">Chercher</button></div>
       </div>
     </form>
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }

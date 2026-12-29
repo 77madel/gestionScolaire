@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { JOURS_SEMAINE } from '../planning/planning.model';
 import { ScolariteService } from '../scolarite.service';
@@ -12,7 +12,7 @@ import { StatistiquesService } from './statistiques.service';
 /** Jours et heures d'ouverture des salles : ils fixent ce que veut dire une salle occupée à 100 %. */
 @Component({
   selector: 'app-reglage-statistiques',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
@@ -22,7 +22,7 @@ import { StatistiquesService } from './statistiques.service';
       <div class="section-body">
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
         @if (reglage; as r) {
-          <form #f="ngForm" class="carte-arrondie" (ngSubmit)="enregistrer()">
+          <form #f="ngForm" class="carte-arrondie" (ngSubmit)="enregistrer()" [manque]="!r.jours.length && 'Choisissez au moins un jour.'">
             <p class="text-muted">Le taux d'occupation compare les heures où une salle est prise aux heures où elle est ouverte.</p>
             <fieldset [disabled]="!scolarite.estDirection">
               <div class="row">
@@ -35,7 +35,7 @@ import { StatistiquesService } from './statistiques.service';
                 @for (j of jours; track j) { <label class="mb-0"><input type="checkbox" class="form-check-input me-1" [checked]="r.jours.includes($index + 1)" (change)="basculer(r, $index + 1)"> {{ j }}</label> }
               </div>
             </fieldset>
-            @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !r.jours.length || envoi">Enregistrer</button> }
+            @if (scolarite.estDirection) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button> }
             @else { <p class="text-muted mb-0">Seule la direction change ces heures.</p> }
           </form>
         }

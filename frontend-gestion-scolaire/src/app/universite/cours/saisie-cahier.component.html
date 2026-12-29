@@ -23,6 +23,6 @@
         <input id="travailPour" name="travailPour" type="date" class="form-control" [(ngModel)]="travailPour" required [min]="debut"></div>
     }
   </div>
-  <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || !contenu.trim() || envoi">Enregistrer</button>
+  <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
   <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="ferme.emit()">Annuler</button>
 </form>

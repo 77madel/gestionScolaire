@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -14,7 +14,7 @@ import { SiDroitDirective } from '../droits/si-droit.directive';
 /** Entreprises d'accueil et conventions de stage (EF-STG-01). */
 @Component({
   selector: 'app-stages',
-  imports: [SiDroitDirective, DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [SiDroitDirective, DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './stages.component.html',
   styleUrls: ['../universite.scss'],
 })

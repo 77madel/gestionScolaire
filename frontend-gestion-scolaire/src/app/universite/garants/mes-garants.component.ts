@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { LIBELLES_LIEN_GARANT } from '../scolarite.model';
 import { MonGarantDto, PARTS } from './garants.model';
@@ -11,7 +11,7 @@ import { GarantsService } from './garants.service';
 /** L'étudiant majeur choisit ce que son garant voit de son dossier. */
 @Component({
   selector: 'app-mes-garants',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FORMULAIRE],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style"><li class="breadcrumb-item"><h5 class="page-title m-b-0">Mon garant</h5></li></ul>

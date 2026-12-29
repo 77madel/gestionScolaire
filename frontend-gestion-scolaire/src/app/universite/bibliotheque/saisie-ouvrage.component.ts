@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { Diffusion } from '../stages/stages.model';
 import { ACCES, GENRES_OUVRAGE, GenreOuvrage, OuvrageDetailDto, OuvrageDto, OuvrageSaisie, saisieDe } from './bibliotheque.model';
@@ -10,7 +10,7 @@ import { BibliothequeService } from './bibliotheque.service';
 /** Ajoute un ouvrage au catalogue, ou corrige sa notice. */
 @Component({
   selector: 'app-saisie-ouvrage',
-  imports: [FormsModule, FeatherModule],
+  imports: [FORMULAIRE, FeatherModule],
   templateUrl: './saisie-ouvrage.component.html',
   styleUrls: ['../universite.scss'],
 })

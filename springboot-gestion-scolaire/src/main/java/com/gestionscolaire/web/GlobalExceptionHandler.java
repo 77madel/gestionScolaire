@@ -114,7 +114,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiError.of(400, "Requête invalide", "Le corps de la requête est absent ou mal formé."));
+                .body(ApiError.of(400, "Requête invalide", "Une valeur du formulaire n'est pas lisible. Vérifiez les dates et les nombres."));
     }
 
     /**
@@ -146,11 +146,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(f -> f.getField() + " : " + f.getDefaultMessage())
-                .reduce((a, b) -> a + " ; " + b)
-                .orElse("Données invalides");
+                .map(GlobalExceptionHandler::enClair)
+                .distinct()
+                .reduce((a, b) -> a + " " + b)
+                .orElse("Les données saisies ne sont pas valables.");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiError.of(400, "Validation échouée", message));
+    }
+
+    /** « choix[0].dateLimite : ne doit pas être nul » devient « Date limite : ne doit pas être nul. ». Un message écrit par nous suffit seul. */
+    private static String enClair(org.springframework.validation.FieldError erreur) {
+        String message = java.util.Objects.requireNonNullElse(erreur.getDefaultMessage(), "valeur refusée");
+        if (!message.endsWith(".")) message += ".";
+        boolean standard = !erreur.contains(jakarta.validation.ConstraintViolation.class)
+                || erreur.unwrap(jakarta.validation.ConstraintViolation.class).getMessageTemplate().startsWith("{");
+        if (!standard) return org.springframework.util.StringUtils.capitalize(message);
+        String champ = erreur.getField().replaceAll(".*\\.(?=[^.]+$)", "").replaceAll("\\[.*?]", "")
+                .replaceAll("Ids?$", "").replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(java.util.Locale.FRENCH);
+        return org.springframework.util.StringUtils.capitalize(champ) + " : " + message;
     }
 
     /** Adresse inconnue, méthode non prévue, type de contenu refusé... : le code HTTP de Spring, pas un 500. */

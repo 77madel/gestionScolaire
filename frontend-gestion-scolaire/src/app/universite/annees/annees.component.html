@@ -33,7 +33,7 @@
             </div>
           </div>
           @if (!bornes) { <p class="text-muted">Écrivez d'abord l'année, par exemple 2026-2027 : le calendrier ne propose ensuite que ses dates.</p> }
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Créer</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Créer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
         </form>
       </div>

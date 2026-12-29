@@ -36,7 +36,7 @@
 
   @switch (formulaire) {
     @case ('versement') {
-      <form #fv="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerVersement()">
+      <form #fv="ngForm" class="d-flex flex-wrap align-items-end gap-3 mb-3" (ngSubmit)="enregistrerVersement()" [manque]="tropVerse > 0 && !versement.avance && 'Ce montant dépasse le reste à payer. Corrigez-le, ou cochez la case pour garder l\'avance.'">
         <div><label class="form-label mb-0" for="montant">Montant (FCFA) *</label>
           <input id="montant" name="montant" type="number" class="form-control" [(ngModel)]="versement.montant" required min="1" [max]="montantMax" step="1"></div>
         <div><label class="form-label mb-0" for="mode">Moyen de paiement *</label>
@@ -51,12 +51,12 @@
         @if (tropVerse > 0) {
           <label class="d-block w-100"><input id="avance" name="avance" type="checkbox" class="form-check-input me-1" [(ngModel)]="versement.avance"> Garder {{ tropVerse | number }} FCFA en avance pour l'étudiant (il ne reste que {{ c.reste | number }} FCFA à payer)</label>
         }
-        <button type="submit" class="btn btn-primary" [disabled]="fv.invalid || envoi || (tropVerse > 0 && !versement.avance)">Enregistrer</button>
+        <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
         <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button>
       </form>
     }
     @case ('remise') {
-      <form #fr="ngForm" class="row align-items-end mb-3" (ngSubmit)="enregistrerRemise()">
+      <form #fr="ngForm" class="row align-items-end mb-3" (ngSubmit)="enregistrerRemise()" [manque]="!remise.decision && 'Joignez la décision signée.'">
         <div class="col-md-3 col-6 mb-2"><label class="form-label mb-0" for="typeRemise">Type *</label>
           <select id="typeRemise" name="typeRemise" class="form-select" [(ngModel)]="remise.type">
             @for (t of codesRemise; track t) { <option [value]="t">{{ typesRemise[t] }}</option> }</select></div>
@@ -72,12 +72,12 @@
         <div class="col-md-6 mb-2"><label class="form-label mb-0" for="decision">Décision signée (PDF ou photo) *</label>
           <input #champ id="decision" type="file" class="form-control" accept="application/pdf,image/jpeg,image/png" (change)="remise.decision = champ.files?.[0] ?? null"></div>
         <div class="col-12"><p class="text-muted mb-2">Elle compte seulement après la validation d'une autre personne de la direction.</p>
-          <button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || envoi || !remise.decision">Enregistrer</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button></div>
       </form>
     }
     @case ('echeancier') {
-      <form #fe="ngForm" class="mb-3" (ngSubmit)="enregistrerEcheancier()">
+      <form #fe="ngForm" class="mb-3" (ngSubmit)="enregistrerEcheancier()" [manque]="totalEcheances !== c.du && 'Le total des échéances doit faire ' + (c.du | number) + ' FCFA.'">
         <p class="text-muted mb-2">Échéancier propre à cet étudiant. Le total doit faire {{ c.du | number }} FCFA.</p>
         @for (e of echeances; track e; let n = $index) {
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -88,7 +88,7 @@
         }
         @if (echeances.length < 24) { <button type="button" class="btn btn-link p-0 mb-2" (click)="ajouterEcheance()">Ajouter une échéance</button> }
         <p [class.text-danger]="totalEcheances !== c.du">Total : {{ totalEcheances | number }} FCFA</p>
-        <button type="submit" class="btn btn-primary me-2" [disabled]="fe.invalid || envoi || totalEcheances !== c.du">Enregistrer</button>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
         @if (i.echeancierPersonnel) { <button type="button" class="btn btn-outline-secondary me-2" [disabled]="envoi" (click)="rendreEcheancier()">Revenir aux échéances de l'année</button> }
         <button type="button" class="btn btn-outline-secondary" (click)="formulaire = ''">Annuler</button>
       </form>

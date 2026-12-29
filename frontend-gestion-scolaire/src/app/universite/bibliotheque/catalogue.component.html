@@ -18,7 +18,7 @@
                 <form #f="ngForm" id="form-memoire" class="d-flex flex-wrap gap-2" (ngSubmit)="cataloguer()">
                   <input name="cote" class="form-control w-auto" [(ngModel)]="cote" required maxlength="50" placeholder="Cote *" aria-label="Cote">
                   <input name="sujets" class="form-control w-auto" [(ngModel)]="sujets" maxlength="500" placeholder="Sujets" aria-label="Sujets">
-                  <button type="submit" class="btn btn-primary" [disabled]="f.invalid || !cote.trim() || envoi">Mettre au catalogue</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="envoi">Mettre au catalogue</button>
                 </form>
               }</li>
           }

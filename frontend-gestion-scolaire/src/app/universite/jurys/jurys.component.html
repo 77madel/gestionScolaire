@@ -81,10 +81,10 @@
 
 <ng-template #composition>
   @if (formulaire; as f) {
-    <form class="mt-3" (ngSubmit)="enregistrer()">
+    <form class="mt-3" (ngSubmit)="enregistrer()" [manque]="!f.membreIds.length && 'Ajoutez au moins un membre au jury.'">
       <div class="row">
         <div class="col-md-5 mb-3"><label class="form-label" for="jPresident">Président *</label>
-          <select id="jPresident" name="president" class="form-select" [ngModel]="f.presidentId" (ngModelChange)="changerPresident($event)">
+          <select id="jPresident" name="president" class="form-select" [ngModel]="f.presidentId" (ngModelChange)="changerPresident($event)" required>
             <option value="" disabled>Choisir</option>
             @for (c of comptes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select>
           <small class="text-muted">Il ouvre la délibération et signe le procès-verbal.</small></div>
@@ -98,7 +98,7 @@
           </div>
           <small class="text-muted">Seules ces personnes verront la délibération.</small></div>
       </div>
-      <button type="submit" class="btn btn-primary me-2" [disabled]="!f.presidentId || !f.membreIds.length || occupe">Enregistrer</button>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="occupe">Enregistrer</button>
       <button type="button" class="btn btn-outline-secondary" (click)="formulaire = null">Annuler</button>
     </form>
   }
@@ -110,8 +110,8 @@
       <div class="d-flex flex-wrap align-items-end gap-2">
         <div><label class="form-label" for="pQuand">Les étudiants voient leurs résultats</label>
           <select id="pQuand" name="quand" class="form-select w-auto" [(ngModel)]="p.quand"><option value="maintenant">Tout de suite</option><option value="date">À une date choisie</option></select></div>
-        @if (p.quand === 'date') { <div><label class="form-label" for="pLe">Date et heure *</label><input id="pLe" name="le" type="datetime-local" class="form-control" [(ngModel)]="p.le"></div> }
-        <button type="submit" class="btn btn-primary" [disabled]="p.quand === 'date' && !p.le">{{ p.quand === 'date' ? 'Enregistrer' : 'Publier' }}</button>
+        @if (p.quand === 'date') { <div><label class="form-label" for="pLe">Date et heure *</label><input id="pLe" name="le" type="datetime-local" class="form-control" [(ngModel)]="p.le" required></div> }
+        <button type="submit" class="btn btn-primary">{{ p.quand === 'date' ? 'Enregistrer' : 'Publier' }}</button>
         <button type="button" class="btn btn-outline-secondary" (click)="publication = null">Annuler</button>
       </div>
     </form>

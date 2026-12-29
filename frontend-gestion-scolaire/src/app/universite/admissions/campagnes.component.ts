@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { Bornes, bornesCampagne } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, executer } from '../confirmation';
@@ -18,7 +18,7 @@ const PIECES_HABITUELLES = ['Copie légalisée du diplôme', 'Relevé de notes d
 /** Campagnes d'admission de l'année choisie. */
 @Component({
   selector: 'app-campagnes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent],
   templateUrl: './campagnes.component.html',
   styleUrls: ['../universite.scss'],
 })

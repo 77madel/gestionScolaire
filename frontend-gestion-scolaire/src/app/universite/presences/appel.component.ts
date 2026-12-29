@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { demanderTexte, executer } from '../confirmation';
 import { groupesDe, heure } from '../planning/planning.model';
 import { minutes } from '../planning/semaine';
@@ -17,7 +17,7 @@ import { DroitsService } from '../droits/droits.service';
 /** Appel d'une séance, sur téléphone ou ordinateur (EF-PRE-01 à 04). */
 @Component({
   selector: 'app-appel-universite',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './appel.component.html',
   styleUrls: ['../../ecole/appel/appel.component.scss', './appel.component.scss'],
 })

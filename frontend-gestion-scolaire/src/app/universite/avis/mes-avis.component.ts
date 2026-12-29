@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { CoursAEvaluerDto, MonEnqueteDto, REPONSES } from './avis.model';
 import { AvisService } from './avis.service';
@@ -10,7 +10,7 @@ import { AvisService } from './avis.service';
 /** L'étudiant donne son avis sur ses cours, sans que son nom soit gardé avec ses réponses. */
 @Component({
   selector: 'app-mes-avis',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FORMULAIRE],
   templateUrl: './mes-avis.component.html',
   styleUrls: ['../universite.scss'],
 })

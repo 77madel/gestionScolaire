@@ -42,7 +42,7 @@
                     @if (!preuves.length) { <small class="text-muted">Aucune pièce au dossier : ajoutez-la d'abord dans « Pièces ».</small> }</div>
                   <div class="col-12 mb-3"><label class="form-label" for="motif">Pourquoi ce changement *</label><input id="motif" name="motif" class="form-control" [(ngModel)]="i.motif" required maxlength="300" pattern=".*\S.*" placeholder="Exemple : erreur de saisie, jugement supplétif"></div>
                 </div>
-                <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+                <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
                 <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
               </form>
             } @else {
@@ -65,7 +65,7 @@
                   <div class="col-md-6 mb-3"><label class="form-label" for="adresse">Adresse</label><input id="adresse" name="adresse" class="form-control" [(ngModel)]="c.adresse" maxlength="255"></div>
                   <div class="col-md-6 mb-3"><label class="form-label" for="nationalite">Nationalité</label><input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="c.nationalite" maxlength="60"></div>
                 </div>
-                <button type="submit" class="btn btn-primary me-2" [disabled]="g.invalid || envoi">Enregistrer</button>
+                <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
                 <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
               </form>
             } @else {
@@ -86,7 +86,7 @@
             @if (email !== null) {
               <form #h="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="ouvrirCompte()">
                 <div><label class="form-label" for="emailCompte">E-mail de l'étudiant</label><input id="emailCompte" name="emailCompte" type="email" email class="form-control" [(ngModel)]="email" required maxlength="150"></div>
-                <button type="submit" class="btn btn-primary" [disabled]="h.invalid || envoi">Envoyer le lien</button>
+                <button type="submit" class="btn btn-primary" [disabled]="envoi">Envoyer le lien</button>
                 <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
               </form>
             } @else if (modifiable && !(d.compte?.ouvert && d.compte?.active)) {

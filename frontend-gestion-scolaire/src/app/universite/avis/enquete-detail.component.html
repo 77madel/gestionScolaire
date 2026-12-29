@@ -15,7 +15,7 @@
           <form #f="ngForm" class="d-flex flex-wrap align-items-center gap-2" (ngSubmit)="changerFin(r.enquete)">
             <label class="mb-0" for="nouvelleFin">Dernier jour</label>
             <input id="nouvelleFin" name="nouvelleFin" type="date" class="form-control w-auto" [(ngModel)]="nouvelleFin" required [min]="finMin(r.enquete)" [max]="finMax(r.enquete)">
-            <button type="submit" class="btn-pill btn-pill--contour" [disabled]="f.invalid || envoi || nouvelleFin === r.enquete.fin">Changer</button>
+            <button type="submit" class="btn-pill btn-pill--contour" [disabled]="envoi || nouvelleFin === r.enquete.fin">Changer</button>
             @if (r.enquete.etat === 'OUVERTE') { <button type="button" class="btn-pill btn-pill--contour" (click)="arreter(r.enquete)">Terminer maintenant</button> }
             @if (r.enquete.supprimable) { <button type="button" class="btn-pill btn-pill--contour" (click)="supprimer(r.enquete)">Supprimer</button> }
           </form>

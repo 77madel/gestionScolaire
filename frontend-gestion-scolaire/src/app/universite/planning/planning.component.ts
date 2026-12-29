@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { decaler } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
@@ -25,7 +25,7 @@ type Vue = 'formation' | 'enseignant' | 'salle';
 /** Emploi du temps de la semaine : par formation et groupe, par enseignant ou par salle. */
 @Component({
   selector: 'app-planning-universite',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, GrilleSemaineComponent, NavigationSemaineComponent, FormulaireSeanceComponent, PropositionPlanningComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, GrilleSemaineComponent, NavigationSemaineComponent, FormulaireSeanceComponent, PropositionPlanningComponent],
   templateUrl: './planning.component.html',
   styleUrls: ['../universite.scss'],
 })

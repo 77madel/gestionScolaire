@@ -18,7 +18,7 @@
       <div class="carte-arrondie mb-3">
         <h6 class="mb-3">{{ c.id ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h6>
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
-        <form #f="ngForm" (ngSubmit)="enregistrer()">
+        <form #f="ngForm" (ngSubmit)="enregistrer()" [manque]="totalClassement(c.classement) !== 100 && 'Le total des points du classement doit faire 100.'">
           <div class="row">
             <div class="col-md-6 mb-3"><label class="form-label" for="formation">Formation *</label>
               <select id="formation" name="formation" class="form-select" [(ngModel)]="c.formationId" (ngModelChange)="c.niveau = 1" [disabled]="!!c.id" required>
@@ -69,7 +69,7 @@
             </div>
           }
           <button type="button" class="btn btn-link p-0 mb-3 d-block" (click)="ajouterPiece()">Ajouter une pièce</button>
-          <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement || totalClassement(c.classement) !== 100">Enregistrer</button>
+          <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer</button>
           <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
         </form>
       </div>

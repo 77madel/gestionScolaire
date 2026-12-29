@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { FormulaireJustificatifComponent } from './formulaire-justificatif.component';
@@ -13,7 +13,7 @@ import { PresencesService } from './presences.service';
 /** La scolarité accepte ou refuse les justificatifs d'absence (EF-PRE-05). */
 @Component({
   selector: 'app-justificatifs',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, FormulaireJustificatifComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, FormulaireJustificatifComponent],
   templateUrl: './justificatifs.component.html',
   styleUrls: ['../universite.scss'],
 })

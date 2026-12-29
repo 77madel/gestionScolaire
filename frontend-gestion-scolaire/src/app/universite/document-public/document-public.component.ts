@@ -1,16 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { environment } from '../../../environments/environment';
 import { DocumentPublicDto, TYPES_DOCUMENT } from '../diplomes/diplomes.model';
 
 /** Vérification publique d'une attestation ou d'un diplôme, par QR code ou par numéro (EF-DIP-04, PR-18). */
 @Component({
   selector: 'app-document-public',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FORMULAIRE],
   template: `
     <main class="page-candidature">
       <header class="mb-3">
@@ -23,7 +23,7 @@ import { DocumentPublicDto, TYPES_DOCUMENT } from '../diplomes/diplomes.model';
             <input id="numero" name="numero" class="form-control" [(ngModel)]="numero" required maxlength="30" placeholder="DI-2026-00001"></div>
           <div class="mb-3"><label class="form-label" for="nom">Nom de famille du titulaire</label>
             <input id="nom" name="nom" class="form-control" [(ngModel)]="nom" required maxlength="100" autocomplete="off"></div>
-          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || occupe">Vérifier</button>
+          <button type="submit" class="btn btn-primary" [disabled]="occupe">Vérifier</button>
         </form>
       }
       @if (document; as d) {

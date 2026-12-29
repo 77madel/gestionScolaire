@@ -1,16 +1,16 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, forkJoin, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer } from '../confirmation';
 import { Diplome, FormationDto, LIBELLES_DIPLOME, SEMESTRES_PAR_DIPLOME, UniteDto } from '../universite.model';
 import { UniversiteService } from '../universite.service';
 
 @Component({
   selector: 'app-formations-universite',
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './formations.component.html',
   styleUrls: ['../universite.scss'],
 })

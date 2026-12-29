@@ -1,16 +1,16 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Subject, catchError, debounceTime, of, startWith, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FORMULAIRE } from '../formulaire';
 import { CatalogueDto, GENRES_OUVRAGE, GenreOuvrage, OuvrageDto, disponibilite, reservable } from './bibliotheque.model';
 import { BibliothequeService } from './bibliotheque.service';
 
 /** Recherche dans le catalogue, pour la bibliothèque et pour ses lecteurs (EF-BIB-01). */
 @Component({
   selector: 'app-liste-ouvrages',
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './liste-ouvrages.component.html',
   styleUrls: ['../universite.scss'],
 })

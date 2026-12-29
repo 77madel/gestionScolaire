@@ -58,9 +58,9 @@
                             @if (enCours && points?.ueId !== ue.ueId && ue.moyenne !== null && (!acquise(ue) || pointsDe(e, ue))) { <br><button type="button" class="btn btn-link p-0" (click)="saisirPoints(e, ue)">{{ pointsDe(e, ue) ? 'Changer les points' : 'Ajouter des points' }}</button> }</span>
                           @if (points?.ueId === ue.ueId && points; as p) {
                             <form class="d-flex flex-wrap align-items-end gap-2 w-100" (ngSubmit)="enregistrerPoints(e, p.points)">
-                              <div><label class="form-label" for="dPoints">Points</label><input id="dPoints" name="points" type="number" min="0.01" max="20" step="0.01" class="form-control" style="width: 6rem" [(ngModel)]="p.points"></div>
-                              <div class="flex-grow-1"><label class="form-label" for="dMotifPoints">Motif, écrit au procès-verbal *</label><input id="dMotifPoints" name="motifPoints" class="form-control" maxlength="500" [(ngModel)]="p.motif"></div>
-                              <button type="submit" class="btn btn-primary" [disabled]="occupe || !p.points || !p.motif.trim()">Ajouter</button>
+                              <div><label class="form-label" for="dPoints">Points</label><input id="dPoints" name="points" type="number" min="0.01" max="20" step="0.01" class="form-control" style="width: 6rem" [(ngModel)]="p.points" required></div>
+                              <div class="flex-grow-1"><label class="form-label" for="dMotifPoints">Motif, écrit au procès-verbal *</label><input id="dMotifPoints" name="motifPoints" class="form-control" maxlength="500" [(ngModel)]="p.motif" required></div>
+                              <button type="submit" class="btn btn-primary" [disabled]="occupe">Ajouter</button>
                               @if (pointsDe(e, ue)) { <button type="button" class="btn btn-outline-danger" [disabled]="occupe" (click)="enregistrerPoints(e, 0)">Retirer les points</button> }
                               <button type="button" class="btn btn-outline-secondary" (click)="points = null">Annuler</button>
                             </form>
@@ -73,8 +73,8 @@
                       <form class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="decider(e)">
                         <div><label class="form-label" for="dDecision">Décision</label>
                           <select id="dDecision" name="decision" class="form-select w-auto" [(ngModel)]="decision">@for (x of e.possibles; track x) { <option [value]="x">{{ decisions[x].libelle }}{{ x === e.proposee ? ' (proposé)' : '' }}</option> }</select></div>
-                        @if (decision !== e.proposee) { <div class="flex-grow-1"><label class="form-label" for="dMotif">Motif, écrit au procès-verbal *</label><input id="dMotif" name="motif" class="form-control" maxlength="500" [(ngModel)]="motif"></div> }
-                        <button type="submit" class="btn btn-primary" [disabled]="occupe || (decision !== e.proposee && !motif.trim()) || (decision === e.decision && motif === (e.motif ?? ''))">{{ e.decision ? 'Changer la décision' : 'Confirmer' }}</button>
+                        @if (decision !== e.proposee) { <div class="flex-grow-1"><label class="form-label" for="dMotif">Motif, écrit au procès-verbal *</label><input id="dMotif" name="motif" class="form-control" maxlength="500" [(ngModel)]="motif" required></div> }
+                        <button type="submit" class="btn btn-primary" [disabled]="occupe || (decision === e.decision && motif === (e.motif ?? ''))">{{ e.decision ? 'Changer la décision' : 'Confirmer' }}</button>
                       </form>
                     }
                     @if (erreurDetail) { <div class="alert alert-danger mt-2 mb-0">{{ erreurDetail }}</div> }
@@ -96,7 +96,7 @@
       <p class="text-muted">Changez une règle pour voir son effet. Rien n'est enregistré : la délibération garde les règles de la formation.</p>
       <form #f="ngForm" (ngSubmit)="simuler()">
         <app-champs-regles [regles]="r"></app-champs-regles>
-        <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || occupe">Voir l'effet</button>
+        <button type="submit" class="btn btn-primary me-2" [disabled]="occupe">Voir l'effet</button>
         <button type="button" class="btn btn-outline-secondary" (click)="regles = null; simulation = null">Fermer</button>
       </form>
       @if (simulation; as s) {

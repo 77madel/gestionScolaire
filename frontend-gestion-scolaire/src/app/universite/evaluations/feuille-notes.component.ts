@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Subscription, finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import {
   CorrectionDto, ETATS_NOTE, EtatNote, FeuilleNotesDto, ImportNotesDto, LigneNoteDto, STATUTS_CONTROLE, STATUTS_CORRECTION, decrireNote, lireNote, virgule,
@@ -26,7 +26,7 @@ export interface CaseNote {
 /** Saisie des notes d'une épreuve, enregistrée au fur et à mesure (EF-EVA-05 à 07 et 09). */
 @Component({
   selector: 'app-feuille-notes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './feuille-notes.component.html',
   styleUrls: ['../universite.scss', './evaluations.scss'],
 })

@@ -42,3 +42,9 @@ feather-icon {
 }
 
 @import 'assets/scss/theme-tokens';
+
+// L'icône d'erreur de Bootstrap recouvre le calendrier, l'horloge ou les flèches de ces champs : le cadre rouge et le message suffisent.
+input.form-control.is-invalid:is([type='date'], [type='time'], [type='datetime-local'], [type='number']) {
+  background-image: none;
+  padding-right: 0.75rem;
+}

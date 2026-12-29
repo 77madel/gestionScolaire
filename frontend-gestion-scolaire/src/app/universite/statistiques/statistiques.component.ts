@@ -1,9 +1,9 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Subject, catchError, of, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
@@ -16,7 +16,7 @@ import { TableauStatistiqueComponent } from './tableau-statistique.component';
 /** Tableaux de bord de l'université, un onglet par domaine (EF-PIL-01 à 07). */
 @Component({
   selector: 'app-statistiques',
-  imports: [FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, TableauStatistiqueComponent],
+  imports: [FORMULAIRE, RouterLink, FeatherModule, ChoixAnneeComponent, TableauStatistiqueComponent],
   templateUrl: './statistiques.component.html',
   styleUrls: ['../universite.scss', './statistiques.scss'],
 })

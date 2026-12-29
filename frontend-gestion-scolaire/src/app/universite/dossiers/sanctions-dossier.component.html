@@ -15,7 +15,7 @@
         <div class="col-md-6 mb-3"><label class="form-label" for="faits">Faits *</label><textarea id="faits" name="faits" class="form-control" style="min-height: 90px" [(ngModel)]="s.faits" required maxlength="1000"></textarea></div>
         <div class="col-md-6 mb-3"><label class="form-label" for="decision">Décision *</label><textarea id="decision" name="decision" class="form-control" style="min-height: 90px" [(ngModel)]="s.decision" required maxlength="1000"></textarea></div>
       </div>
-      <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || envoi">Enregistrer</button>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Enregistrer</button>
       <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
     </form>
   } @else if (sanctions) { <button type="button" class="btn-pill btn-pill--plein mb-3" (click)="nouvelle()">Ajouter une sanction</button> }

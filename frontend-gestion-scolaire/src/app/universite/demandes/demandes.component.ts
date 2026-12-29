@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
 import { AuthService, Role } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { DemandeDto, SERVICES, STATUTS_DEMANDE, estOuverte } from './demandes.model';
@@ -15,7 +15,7 @@ type Filtre = 'A_TRAITER' | 'OUVERTES' | 'TOUTES';
 /** Chaque service répond à son tour aux demandes des étudiants (EF-REC-03 à 05). */
 @Component({
   selector: 'app-demandes',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './demandes.component.html',
   styleUrls: ['../universite.scss'],
 })

@@ -40,7 +40,7 @@
         </div>
         <p class="text-muted">* Porte sur toute l'université : sans effet pour un compte limité à une faculté, un département ou une formation.</p>
         <div class="d-flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi || (!modifie && !nouveau && f.pristine)">Enregistrer</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi || (!modifie && !nouveau && f.pristine)">Enregistrer</button>
           @if (r.id) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="supprimer(r)">{{ r.nom === null ? 'Rendre les droits de départ' : 'Supprimer ce rôle' }}</button> }
         </div>
       </form>
@@ -111,7 +111,7 @@
             <div class="col-md-6 col-xl-3 mb-3"><label class="form-label" for="motif">Motif *</label>
               <input id="motif" name="motif" class="form-control" [(ngModel)]="t.motif" required maxlength="200" placeholder="Remplacement pendant un congé"></div>
             <div class="col-12 mb-3">
-              <button type="submit" class="btn btn-primary me-2" [disabled]="g.invalid || envoi">Donner ce droit</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="envoi">Donner ce droit</button>
               <button type="button" class="btn btn-outline-secondary" (click)="temporaire = null">Annuler</button></div>
           </form>
         }

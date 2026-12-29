@@ -1,10 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { finalize, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, executer } from '../confirmation';
 import { nomSession } from '../jurys/jurys.model';
 import { DemandeDto, DemandeSaisie, MesDemandesDto, ResultatContestableDto, SERVICES, STATUTS_DEMANDE, estComplete, estOuverte, saisieVide } from './demandes.model';
@@ -13,7 +13,7 @@ import { DemandesService } from './demandes.service';
 /** Demandes et réclamations de l'étudiant connecté (EF-REC-01, 02, 04 et 06). */
 @Component({
   selector: 'app-mes-demandes',
-  imports: [DatePipe, DecimalPipe, FormsModule, FeatherModule],
+  imports: [DatePipe, DecimalPipe, FORMULAIRE, FeatherModule],
   templateUrl: './mes-demandes.component.html',
   styleUrls: ['../universite.scss'],
 })

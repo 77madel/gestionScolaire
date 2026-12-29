@@ -1,8 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { AnneeDto } from '../scolarite.model';
@@ -14,7 +14,7 @@ import { VacationsService } from './vacations.service';
 /** Contrôle des heures en deux étapes, par deux personnes (EF-ENS-05, 06). */
 @Component({
   selector: 'app-heures-universite',
-  imports: [DecimalPipe, FormsModule, RouterLink, ChoixAnneeComponent, LignesHeuresComponent],
+  imports: [DecimalPipe, FORMULAIRE, RouterLink, ChoixAnneeComponent, LignesHeuresComponent],
   template: `
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">

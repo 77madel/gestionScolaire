@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, switchMap } from 'rxjs';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import { LecteurCourtDto, LecteurDto, PretDto, ReservationDto, RetourDto, SuiviBibliothequeDto, etatPret, etatReservation } from './bibliotheque.model';
 import { BibliothequeService } from './bibliotheque.service';
@@ -11,7 +11,7 @@ import { BibliothequeService } from './bibliotheque.service';
 /** Guichet : prêter, reprendre, suivre les retards et donner le quitus (EF-BIB-02 à 05). */
 @Component({
   selector: 'app-prets',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './prets.component.html',
   styleUrls: ['../universite.scss'],
 })

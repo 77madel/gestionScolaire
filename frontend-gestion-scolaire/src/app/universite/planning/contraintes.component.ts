@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { switchMap } from 'rxjs';
 import { EnseignantDto, EnseignantService } from '@core';
+import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { confirmer, executer } from '../confirmation';
 import { IndisponibiliteDto, JOURS_SEMAINE, JourFerieDto } from './planning.model';
@@ -14,7 +14,7 @@ import { SiDroitDirective } from '../droits/si-droit.directive';
 /** Jours sans cours et indisponibilités des enseignants (EF-EDT-04). */
 @Component({
   selector: 'app-contraintes',
-  imports: [SiDroitDirective, DatePipe, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitDirective, DatePipe, FORMULAIRE, RouterLink, FeatherModule],
   templateUrl: './contraintes.component.html',
   styleUrls: ['../universite.scss'],
 })

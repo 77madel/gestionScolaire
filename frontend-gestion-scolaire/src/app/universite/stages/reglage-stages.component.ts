@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { executer } from '../confirmation';
 import { ScolariteService } from '../scolarite.service';
 import { ReglageStageDto } from './stages.model';
@@ -11,7 +11,7 @@ import { StagesService } from './stages.service';
 /** Chaque université fixe ses règles d'encadrement et de soutenance, et le texte de sa convention. */
 @Component({
   selector: 'app-reglage-stages',
-  imports: [FormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink],
   templateUrl: './reglage-stages.component.html',
   styleUrls: ['../universite.scss'],
 })

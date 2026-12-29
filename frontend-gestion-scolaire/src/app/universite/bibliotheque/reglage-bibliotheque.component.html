@@ -47,7 +47,7 @@
           </div>
         </fieldset>
         <p class="text-muted">Ces règles valent pour les prochains prêts. Les livres déjà sortis gardent leur date de retour.</p>
-        @if (scolarite.peutReglerBibliotheque) { <button type="submit" class="btn btn-primary" [disabled]="f.invalid || envoi">Enregistrer</button> }
+        @if (scolarite.peutReglerBibliotheque) { <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button> }
         @else { <p class="text-muted">Seule la direction change ces réglages.</p> }
       </form>
     } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div> }

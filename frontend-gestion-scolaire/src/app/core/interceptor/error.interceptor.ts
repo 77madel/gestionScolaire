@@ -7,7 +7,7 @@ import {
   HttpErrorResponse,
 } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, throwError } from 'rxjs';
+import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, finalize, map, shareReplay, switchMap } from 'rxjs/operators';
 import { AuthService } from '../service/auth.service';
 import { estCoupure } from '../utils/coupure.util';
@@ -45,11 +45,21 @@ export class ErrorInterceptor implements HttpInterceptor {
           this.router.navigate(['/mon-compte']);
         }
 
-        const message = erreur.error?.message || (estCoupure(erreur) ? 'Le serveur ne répond pas. Vérifiez votre connexion.' : erreur.statusText) || 'Erreur inconnue';
-        // La réponse d'origine reste accessible : une coupure de réseau ne se traite pas comme un refus.
-        return throwError(() => new Error(message, { cause: erreur }));
+        return this.enClair(erreur);
       })
     );
+  }
+
+  /** Le message du serveur, y compris quand la réponse attendue était un fichier ; jamais un texte technique. */
+  private enClair(erreur: HttpErrorResponse): Observable<never> {
+    const message$ = erreur.error instanceof Blob
+      ? from(erreur.error.text().then((texte) => JSON.parse(texte).message as string)).pipe(catchError(() => of('')))
+      : of<string>(erreur.error?.message);
+    return message$.pipe(switchMap((message) => throwError(() => new Error(
+      message || (estCoupure(erreur) ? 'Le serveur ne répond pas. Vérifiez votre connexion.' : 'Une erreur est survenue. Réessayez dans un instant.'),
+      // La réponse d'origine reste accessible : une coupure de réseau ne se traite pas comme un refus.
+      { cause: erreur },
+    ))));
   }
 
   private rafraichirPuisRejouer(
@@ -84,7 +94,7 @@ export class ErrorInterceptor implements HttpInterceptor {
     }
 
     return this.rafraichissement$.pipe(
-      switchMap((token) => next.handle(this.cloneAvecToken(request, token)))
+      switchMap((token) => next.handle(this.cloneAvecToken(request, token)).pipe(catchError((erreur: HttpErrorResponse) => this.enClair(erreur))))
     );
   }
 

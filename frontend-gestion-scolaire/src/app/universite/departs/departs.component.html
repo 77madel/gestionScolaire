@@ -15,7 +15,7 @@
         <form #fm="ngForm" class="d-flex flex-wrap align-items-end gap-2" (ngSubmit)="chercher()">
           <div><label class="form-label mb-0" for="matricule">Matricule de l'étudiant *</label>
             <input id="matricule" name="matricule" class="form-control" [(ngModel)]="matricule" required maxlength="20"></div>
-          <button type="submit" class="btn btn-outline-primary" [disabled]="fm.invalid">Chercher</button>
+          <button type="submit" class="btn btn-outline-primary">Chercher</button>
         </form>
         @if (erreurRecherche) { <div class="alert alert-danger mt-3 mb-0">{{ erreurRecherche }}</div> }
 
@@ -52,7 +52,7 @@
                 <div class="col-12 mb-3"><label class="form-label" for="decision">Document ou décision qui le justifie *</label>
                   <input id="decision" name="decision" class="form-control" [(ngModel)]="s.decision" required maxlength="500" placeholder="Ex. lettre de l'étudiant du 3 mars"></div>
               </div>
-              <button type="submit" class="btn btn-primary me-2" [disabled]="f.invalid || enregistrement">Enregistrer</button>
+              <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Enregistrer</button>
               <button type="button" class="btn btn-outline-secondary" (click)="fermer()">Annuler</button>
             </form>
           }
@@ -69,7 +69,7 @@
             <input id="dateRetour" name="dateRetour" type="date" class="form-control" [min]="r.depart.dateEffet" [max]="jour" [(ngModel)]="r.date" required></div>
           <div class="col-md-6 mb-3"><label class="form-label" for="decisionRetour">Décision *</label>
             <input id="decisionRetour" name="decisionRetour" class="form-control" [(ngModel)]="r.decision" required maxlength="500" placeholder="Ex. accord du recteur du 2 octobre"></div>
-          <div class="col-md-3 mb-3 text-nowrap"><button type="submit" class="btn btn-primary me-2" [disabled]="fr.invalid || enregistrement">Réintégrer</button>
+          <div class="col-md-3 mb-3 text-nowrap"><button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Réintégrer</button>
             <button type="button" class="btn btn-outline-secondary" (click)="retour = null">Annuler</button></div>
         </form>
       </div>

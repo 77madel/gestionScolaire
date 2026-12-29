@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
+import { FORMULAIRE } from '../formulaire';
 import { confirmer, demanderTexte, executer } from '../confirmation';
 import {
   CandidatureDto,
@@ -23,7 +23,7 @@ import { ChampsDossierComponent } from './champs-dossier.component';
 /** Dossier d'un candidat : saisie, pièces, décision, puis inscription. */
 @Component({
   selector: 'app-candidature',
-  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, ChampsDossierComponent],
+  imports: [DatePipe, FORMULAIRE, RouterLink, FeatherModule, ChampsDossierComponent],
   templateUrl: './candidature.component.html',
   styleUrls: ['../universite.scss'],
 })
