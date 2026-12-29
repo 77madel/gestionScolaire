@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AuthService, ProfilService, Role } from '@core';
-import { GUIDE_ETUDIANT } from '../universite/guide-etudiant';
+import { GUIDE_ETUDIANT } from '../universite/guide-universite';
 import { GUIDE_PAR_ROLE, SectionGuide } from './guide-content';
 
 /**
