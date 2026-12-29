@@ -119,7 +119,7 @@ public class SecurityConfig {
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/cartes-eleves/controle/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
                 .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
 
@@ -183,7 +183,10 @@ public class SecurityConfig {
                 // --- Inscription & scolarité : administration + secrétariat ---
                 // Un paiement ne s'efface pas : son annulation se demande, puis la direction l'accepte ou la refuse.
                 .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/annulation/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/remboursement", "/api/remises-scolarite/*/*").hasRole(ADMIN)
+                .requestMatchers("/api/paiements-scolarite/echeancier/*").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/paiements-scolarite/**").denyAll()
+                .requestMatchers("/api/tarifs-scolarite/**", "/api/remises-scolarite/**", "/api/caisses/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.POST, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
                         "/api/cartes-eleves/**", "/api/paiements-scolarite/**", "/api/sorties-eleves/**",
                         "/api/pieces-justificatives/**", "/api/vitrine/**")
@@ -196,7 +199,7 @@ public class SecurityConfig {
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même -
                 // cf. plan "Soft-delete". Règle déclarée avant le catch-all GET générique plus bas.
-                .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes", "/api/paiements-scolarite/supprimes")
+                .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes")
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
@@ -396,9 +399,7 @@ public class SecurityConfig {
                 // --- Élèves et parents : seulement ce que montrent leurs pages. Les dossiers sont en plus limités au leur par SecurityService.
                 .requestMatchers("/api/espace-eleve/**").hasAnyRole("ELEVE", "PARENT")
                 .requestMatchers(HttpMethod.GET, LECTURES_DU_PERSONNEL).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
-                // Tarifs et échéances : mêmes personnes que l'écran des paiements.
-                .requestMatchers("/api/grilles-tarifaires/**", "/api/echeances-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
-                .requestMatchers(HttpMethod.GET, "/api/paiements-scolarite", "/api/paiements-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, "ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.GET, "/api/paiements-scolarite", "/api/paiements-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, "PARENT")
                 .requestMatchers(HttpMethod.GET, "/api/pieces-justificatives/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, LECTURES_DES_FAMILLES).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")
 

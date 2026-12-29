@@ -207,7 +207,7 @@
     },
     {
       "path": "/ecole/paiements-scolarite",
-      "title": "Paiements scolarité",
+      "title": "Frais et caisse",
       "iconType": "feather",
       "icon": "dollar-sign",
       "class": "",
@@ -218,7 +218,8 @@
       "droits": [
         "PAIEMENTS_ENCAISSER",
         "PAIEMENTS_ENSEMBLE",
-        "TARIFS_GERER"
+        "TARIFS_GERER",
+        "CAISSES_CONTROLER"
       ]
     },
     {

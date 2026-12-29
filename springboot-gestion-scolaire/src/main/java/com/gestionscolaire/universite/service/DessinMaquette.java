@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.EcriturePdf;
 import com.gestionscolaire.pdf.TextePdf;
 import com.gestionscolaire.universite.model.AlignementZone;
 import com.gestionscolaire.universite.model.PoliceZone;

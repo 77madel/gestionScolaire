@@ -48,9 +48,6 @@ export { SupportService } from './service/support.service';
 export { DevoirService } from './service/devoir.service';
 export { DevoirSoumissionService } from './service/devoir-soumission.service';
 export { EspaceEleveDevoirService } from './service/espace-eleve-devoir.service';
-export { PaiementScolariteService } from './service/paiement-scolarite.service';
-export { GrilleTarifaireService } from './service/grille-tarifaire.service';
-export { EcheanceScolariteService } from './service/echeance-scolarite.service';
 export { DepenseService } from './service/depense.service';
 export { DemandeTransfertEleveService } from './service/demande-transfert-eleve.service';
 export { VitrineService } from './service/vitrine.service';
@@ -70,6 +67,10 @@ export * from './libelles/referentiel-niveaux';
 export * from './libelles/exemples-saisie';
 export * from './libelles/roles';
 export * from './libelles/baremes';
+
+// frais des écoles
+export * from './frais/frais.model';
+export { FraisService } from './frais/frais.service';
 
 // formulaires
 export * from './formulaire/formulaire';
@@ -119,10 +120,6 @@ export * from './models/api/notification-interne.model';
 export * from './models/api/devoir.model';
 export * from './models/api/absence-eleve.model';
 export * from './models/api/tableau-bord.model';
-export * from './models/api/paiement-scolarite.model';
-export * from './models/api/grille-tarifaire.model';
-export * from './models/api/echeance-scolarite.model';
-export * from './models/api/statistique-financiere.model';
 export * from './models/api/depense.model';
 export * from './models/api/demande-transfert-eleve.model';
 export * from './models/api/statistiques-plateforme.model';

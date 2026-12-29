@@ -1,0 +1,27 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (stats; as s) {
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="carte-arrondie h-100"><span class="text-muted d-block">Reçu</span><strong class="fs-5">{{ s.totalRecette | number }} FCFA</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="carte-arrondie h-100"><span class="text-muted d-block">Attendu sur l'année</span><strong class="fs-5">{{ s.totalDu | number }} FCFA</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="carte-arrondie h-100"><span class="text-muted d-block">Reste à recevoir</span><strong class="fs-5">{{ s.resteAPercevoir | number }} FCFA</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="carte-arrondie h-100"><span class="text-muted d-block">Part déjà reçue</span><strong class="fs-5">{{ s.pourcentageRecouvrement }} %</strong></div></div>
+  </div>
+  @if (depenses; as d) { <div class="carte-arrondie mb-3 d-flex flex-wrap align-items-center gap-2"><span class="me-auto">Dépenses de l'année : <strong>{{ d.totalDepenses | number }} FCFA</strong></span><a routerLink="/ecole/depenses" class="btn-pill btn-pill--contour">Voir les dépenses</a></div> }
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5"><div class="carte-arrondie h-100"><h6 class="mb-3">Reçu par frais</h6>
+      <table class="table table-generique mb-0"><tbody>@for (r of s.recettesParType; track r.type) { <tr><td>{{ frais[r.type] }}</td><td class="text-end">{{ r.total | number }}</td></tr> } @empty { <tr><td class="text-muted">Aucun paiement.</td></tr> }</tbody></table></div></div>
+    <div class="col-lg-7"><div class="carte-arrondie h-100"><h6 class="mb-3">Par niveau</h6>
+      <div class="table-responsive"><table class="table table-generique mb-0"><thead><tr><th>Niveau</th><th class="text-end">Attendu</th><th class="text-end">Reçu</th><th class="text-end">Reste</th></tr></thead>
+        <tbody>@for (n of s.recettesParNiveau; track n.niveauLibelle) { <tr><td>{{ n.niveauLibelle }}</td><td class="text-end">{{ n.totalDu | number }}</td><td class="text-end">{{ n.totalRecette | number }}</td><td class="text-end">{{ n.resteAPercevoir | number }}</td></tr> } @empty { <tr><td colspan="4" class="text-muted">Aucun élève inscrit.</td></tr> }</tbody></table></div></div></div>
+  </div>
+  @if (s.historiqueAnnees.length > 1) {
+    <div class="carte-arrondie mb-3"><h6 class="mb-3">Années précédentes</h6><table class="table table-generique mb-0"><tbody>@for (a of s.historiqueAnnees; track a.anneeLibelle) { <tr><td>{{ a.anneeLibelle }}</td><td class="text-end">{{ a.totalRecette | number }} FCFA</td></tr> }</tbody></table></div>
+  }
+} @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+<div class="carte-arrondie"><h6>Fichier pour le comptable</h6><p class="text-muted">Tous les encaissements, annulations et remboursements de la période, une ligne par frais.</p>
+  <form #f="formulaire" (ngSubmit)="exporter(false)" class="d-flex flex-wrap align-items-end gap-2">
+    <div><label class="form-label" for="du">Du</label><input id="du" name="du" type="date" class="form-control champ-arrondi" [(ngModel)]="debut" required [max]="fin"></div>
+    <div><label class="form-label" for="au">Au</label><input id="au" name="au" type="date" class="form-control champ-arrondi" [(ngModel)]="fin" required [max]="jour"></div>
+    <button type="submit" class="btn-pill btn-pill--plein"><i-feather name="download" class="icon-16"></i-feather> Excel</button>
+    <button type="button" class="btn-pill btn-pill--contour" (click)="f.verifier() && exporter(true)">CSV</button>
+  </form></div>

@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.PagePdf;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.universite.web.StageDtos.MembreDto;
 import com.gestionscolaire.universite.web.StageDtos.MemoireDto;

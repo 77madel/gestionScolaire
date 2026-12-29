@@ -99,6 +99,11 @@ public class Inscription extends EntiteEtablissement {
     @Column(name = "derniere_relance_le")
     private LocalDate derniereRelanceLe;
 
+    /** Plus de rappel d'échéance à cette famille : la direction s'est entendue avec elle (AUT-09). */
+    @Column(name = "rappels_paiement_suspendus", nullable = false)
+    @Builder.Default
+    private boolean rappelsPaiementSuspendus = false;
+
     /** Motif renseigné quand le dossier est marqué INCOMPLET ou REJETE - cf. INS-06. */
     @Column(name = "motif_statut", length = 255)
     private String motifStatut;

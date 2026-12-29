@@ -334,7 +334,7 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @Test
     void unEnseignantNeLitNiLesPaiementsNiLesPieces() throws Exception {
-        for (String adresse : List.of("/api/paiements-scolarite?eleveId=" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/grilles-tarifaires", "/api/echeances-scolarite")) {
+        for (String adresse : List.of("/api/paiements-scolarite?eleveId=" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/tarifs-scolarite?anneeScolaireId=" + ID, "/api/caisses/mienne")) {
             mockMvc.perform(get(adresse).header("Authorization", bearer("prof.test", Role.ENSEIGNANT))).andExpect(status().isForbidden());
         }
     }

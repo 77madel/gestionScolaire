@@ -385,9 +385,15 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/sorties-eleves/sorties-eleves.routes').then((m) => m.SORTIES_ELEVES_ROUTE),
             },
             {
+                path: 'espace-eleve/frais',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/frais/frais-famille.component').then((m) => m.FraisFamilleComponent),
+            },
+            {
                 path: 'ecole/paiements-scolarite',
                 canActivate: [RoleGuard],
-                data: { roles: STAFF_SANS_ENSEIGNANT, droits: ['PAIEMENTS_ENCAISSER', 'PAIEMENTS_ENSEMBLE', 'TARIFS_GERER'] },
+                data: { roles: STAFF_SANS_ENSEIGNANT, droits: ['PAIEMENTS_ENCAISSER', 'PAIEMENTS_ENSEMBLE', 'TARIFS_GERER', 'CAISSES_CONTROLER'] },
                 loadChildren: () =>
                     import('./ecole/paiements-scolarite/paiements-scolarite.routes').then((m) => m.PAIEMENTS_SCOLARITE_ROUTE),
             },
@@ -606,6 +612,11 @@ export const APP_ROUTE: Route[] = [
         // Contrôle d'une carte d'élève : page ouverte par son QR code.
         path: 'controle-carte/:code',
         loadComponent: () => import('./controle-carte/controle-carte.component').then((m) => m.ControleCarteComponent),
+    },
+    {
+        // Vérification d'un reçu d'école : page ouverte par son QR code.
+        path: 'verifier-recu/:code',
+        loadComponent: () => import('./verifier-recu/verifier-recu.component').then((m) => m.VerifierRecuComponent),
     },
     {
         // Vérification d'un relevé de notes : page ouverte par son QR code.

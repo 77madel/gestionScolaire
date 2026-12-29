@@ -1,5 +1,6 @@
 package com.gestionscolaire.dto;
 
+import com.gestionscolaire.model.enums.ModePaiement;
 import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.model.enums.TypePaiement;
 
@@ -15,6 +16,6 @@ public record MaJourneeDto(LocalDate jour, long enAttente, long aReprendre, long
     public record LigneInscriptionDto(UUID id, String eleve, String classe, StatutDossier statut, String motif) {
     }
 
-    public record LigneRecuDto(UUID id, UUID eleveId, String eleve, String numero, TypePaiement type, BigDecimal montant, boolean annule) {
+    public record LigneRecuDto(UUID id, UUID eleveId, String eleve, String numero, List<TypePaiement> frais, ModePaiement mode, BigDecimal montant, boolean annule) {
     }
 }

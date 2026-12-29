@@ -117,10 +117,10 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       },
       {
         icone: 'dollar-sign',
-        titre: 'Paiements scolarité',
-        description: 'Suivez les paiements de frais et de scolarité, et enregistrez les règlements.',
+        titre: 'Frais et caisse',
+        description: "Fixez les frais, suivez les impayés, répondez aux demandes de réduction et d'annulation, et contrôlez les caisses.",
         lien: '/ecole/paiements-scolarite',
-        libelleLien: 'Gérer les paiements',
+        libelleLien: 'Ouvrir les frais',
       },
       {
         icone: 'database',
@@ -183,10 +183,10 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       },
       {
         icone: 'dollar-sign',
-        titre: 'Paiements scolarité',
-        description: "Enregistrez les paiements de frais d'inscription et de scolarité.",
+        titre: 'Frais et caisse',
+        description: 'Encaissez, remettez le reçu, et comptez votre caisse à la fin de la journée.',
         lien: '/ecole/paiements-scolarite',
-        libelleLien: 'Gérer les paiements',
+        libelleLien: 'Ouvrir les frais',
       },
       {
         icone: 'log-out',
@@ -300,11 +300,11 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       },
       {
         icone: 'dollar-sign',
-        titre: 'Paiements scolarité',
+        titre: 'Frais et caisse',
         description:
-          "Encaissez, imprimez un reçu, suivez les retards et fixez les frais de chaque niveau. Un reçu ne se supprime pas : son annulation passe par la direction.",
+          "Encaissez, remettez le reçu, comptez votre caisse, suivez les retards et fixez les frais. Un reçu ne se supprime pas : son annulation passe par la direction.",
         lien: '/ecole/paiements-scolarite',
-        libelleLien: 'Gérer les paiements',
+        libelleLien: 'Ouvrir les frais',
       },
       {
         icone: 'credit-card',
@@ -472,6 +472,13 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         description: 'Téléchargez les bulletins déjà publiés de votre enfant.',
         lien: '/espace-eleve/bulletins',
         libelleLien: 'Voir les bulletins',
+      },
+      {
+        icone: 'credit-card',
+        titre: 'Frais de scolarité',
+        description: 'Voyez ce qui reste à payer, les dates, et tous vos reçus.',
+        lien: '/espace-eleve/frais',
+        libelleLien: 'Voir les frais',
       },
     ],
   },

@@ -141,7 +141,7 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
     void unPaiementSAnnuleParUneAutrePersonneQueCelleQuiAEncaisse() throws Exception {
         String eleve = eleve();
         JsonNode paiement = corps(201, HttpMethod.POST, "/api/paiements-scolarite", DIRECTION, Map.of("eleveId", eleve, "anneeScolaireId", ANNEE,
-                "type", "TRANCHE_SCOLARITE", "montant", 20000, "datePaiement", "2026-12-01", "statut", "PAYE"));
+                "type", "TRANCHE_SCOLARITE", "montant", 20000, "datePaiement", "2026-12-01", "mode", "ESPECES"));
         String adresse = "/api/paiements-scolarite/" + paiement.get("id").asText();
         assertThat(paiement.get("encaissePar").asText()).isEqualTo("Awa Sidibé");
         appel(403, HttpMethod.DELETE, adresse, DIRECTION, null);

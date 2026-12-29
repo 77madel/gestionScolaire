@@ -11,13 +11,13 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** Classeur Excel d'une feuille : une ligne d'en-têtes, puis du texte. */
+/** Classeur Excel d'une feuille : une ligne d'en-têtes, puis du texte ou des nombres. */
 public final class ClasseurSimple {
 
     private ClasseurSimple() {
     }
 
-    public static byte[] generer(String feuille, List<String> entetes, List<List<String>> lignes) {
+    public static byte[] generer(String feuille, List<String> entetes, List<? extends List<?>> lignes) {
         try (XSSFWorkbook classeur = new XSSFWorkbook(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
             Sheet sheet = classeur.createSheet(feuille);
             Font gras = classeur.createFont();
@@ -39,9 +39,13 @@ public final class ClasseurSimple {
         }
     }
 
-    private static void ecrire(Row ligne, List<String> valeurs) {
+    private static void ecrire(Row ligne, List<?> valeurs) {
         for (int i = 0; i < valeurs.size(); i++) {
-            ligne.createCell(i).setCellValue(valeurs.get(i));
+            if (valeurs.get(i) instanceof Number nombre) {
+                ligne.createCell(i).setCellValue(nombre.doubleValue());
+            } else {
+                ligne.createCell(i).setCellValue((String) valeurs.get(i));
+            }
         }
     }
 }

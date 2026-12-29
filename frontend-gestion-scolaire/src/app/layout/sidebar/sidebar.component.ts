@@ -156,6 +156,19 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
   },
 ];
 
+/** Les frais ne se montrent qu'aux parents, jamais à l'élève. */
+const MENU_FRAIS_PARENT: RouteInfo = {
+  path: '/espace-eleve/frais',
+  title: 'Frais de scolarité',
+  iconType: 'feather',
+  icon: 'credit-card',
+  class: '',
+  groupTitle: false,
+  badge: '',
+  badgeClass: '',
+  submenu: [],
+};
+
 /** "Mes cours" (espace e-learning) est réservé au rôle ÉLÈVE, pas au compte PARENT. */
 const MENU_MES_COURS: RouteInfo = {
   path: '/espace-eleve/cours',
@@ -346,7 +359,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_MES_COURS, MENU_DEVOIRS_ELEVE, MENU_GUIDE];
       this.siUniversite(MENU_ETUDIANT);
     } else if (role === Role.PARENT) {
-      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_GUIDE];
+      this.sidebarItems = [...MENU_ELEVE_PARENT, MENU_FRAIS_PARENT, MENU_GUIDE];
       this.siUniversite(MENU_GARANT, []);
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];

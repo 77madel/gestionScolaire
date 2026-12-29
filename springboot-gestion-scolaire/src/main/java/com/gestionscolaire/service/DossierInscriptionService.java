@@ -98,7 +98,7 @@ public class DossierInscriptionService {
         Classe c = i.getClasse();
         Utilisateur saisiPar = i.getSaisiPar();
         boolean fraisPayes = paiementRepository.findByEleveIdAndAnneeScolaireId(e.getId(), i.getAnneeScolaire().getId()).stream()
-                .anyMatch(p -> p.getType() == TypePaiement.FRAIS_INSCRIPTION && p.getStatut() != com.gestionscolaire.model.enums.StatutPaiement.IMPAYE && p.getMontant().signum() > 0);
+                .anyMatch(p -> p.compte() && p.getImputations().containsKey(TypePaiement.FRAIS_INSCRIPTION));
         return new DossierDto(i.getId(), e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(), e.getSexe(), e.getDateNaissance(), e.isNaissanceApproximative(),
                 e.getPhoto() != null && !e.getPhoto().isBlank(), c.getId(), c.getNom(), inscriptionRepository.countByClasseIdAndEleveStatutScolariteNot(c.getId(), StatutScolarite.SORTI),
                 c.getEffectifMax(), i.getAnneeScolaire().getLibelle(), i.getType(), i.getOrigine(), i.getEtablissementOrigine(), i.getCanalSaisie(), i.getStatut(), i.getMotifStatut(),

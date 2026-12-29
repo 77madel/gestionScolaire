@@ -8,8 +8,9 @@
     <nav class="gestes mb-4" aria-label="Mes tâches">
       <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/nouveau" class="geste"><span class="geste__icone"><i-feather name="user-plus"></i-feather></span> Inscrire un élève</a>
       <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" class="geste"><span class="geste__icone"><i-feather name="dollar-sign"></i-feather></span> Encaisser</a>
-      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" class="geste"><span class="geste__icone"><i-feather name="file-text"></i-feather></span> Retrouver un reçu</a>
-      <a *siDroitEcole="'PAIEMENTS_ENSEMBLE'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'ensemble' }" class="geste"><span class="geste__icone"><i-feather name="alert-circle"></i-feather></span> Voir les impayés</a>
+      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ chercher: 'recu' }" class="geste"><span class="geste__icone"><i-feather name="file-text"></i-feather></span> Retrouver un reçu</a>
+      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'ma-caisse' }" class="geste"><span class="geste__icone"><i-feather name="inbox"></i-feather></span> Compter ma caisse</a>
+      <a *siDroitEcole="'PAIEMENTS_ENSEMBLE'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'impayes' }" class="geste"><span class="geste__icone"><i-feather name="alert-circle"></i-feather></span> Voir les impayés</a>
       <a *siDroitEcole="'DEPENSES'" routerLink="/ecole/depenses" class="geste"><span class="geste__icone"><i-feather name="credit-card"></i-feather></span> Noter une dépense</a>
     </nav>
 
@@ -57,7 +58,7 @@
                   <tr>
                     <td>{{ r.numero || '-' }} @if (r.annule) { <span class="badge-statut badge-statut--gris">Annulé</span> }</td>
                     <td>{{ r.eleve }}</td>
-                    <td>{{ r.type === 'FRAIS_INSCRIPTION' ? "Frais d'inscription" : 'Scolarité' }}</td>
+                    <td>{{ objet(r.frais) }}</td>
                     <td class="text-end">{{ r.montant | number }} FCFA</td>
                     <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" (click)="recu(r.id, r.numero)">Imprimer</button></td>
                   </tr>

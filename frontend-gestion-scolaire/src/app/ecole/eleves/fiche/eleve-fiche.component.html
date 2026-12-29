@@ -253,42 +253,25 @@
       <!-- Paiements -->
       @if (ongletActif === 'paiements') {
         <div class="carte-arrondie">
-          <p class="text-muted small mb-3">Année scolaire {{ anneeLibelle }}.</p>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="text-muted me-auto">Année scolaire {{ anneeLibelle }}</span>
+            <a routerLink="/ecole/paiements-scolarite" [queryParams]="{ eleve: eleve.id }" class="btn-pill btn-pill--plein">Voir le compte et encaisser</a>
+          </div>
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Statut</th><th>N° reçu</th></tr></thead>
+              <thead><tr><th>Date</th><th>Reçu</th><th>Pour</th><th>Moyen</th><th class="text-end">Montant</th></tr></thead>
               <tbody>
-                @for (p of paiements; track p) {
+                @for (p of paiements; track p.id) {
                   <tr>
                     <td>{{ p.datePaiement | date:'dd/MM/yyyy' }}</td>
-                    <td>
-                      @if (p.type === 'FRAIS_INSCRIPTION') {
-                        <span>Frais d'inscription</span>
-                      }
-                      @if (p.type === 'TRANCHE_SCOLARITE') {
-                        <span>Tranche de scolarité</span>
-                      }
-                    </td>
-                    <td>{{ p.montant | number }} FCFA</td>
-                    <td>
-                      @if (p.annuleLe) {
-                        <span class="badge-statut badge-statut--rouge" [title]="p.annulationMotif ?? ''">Annulé</span>
-                      } @else if (p.statut === 'PAYE') {
-                        <span class="badge-statut badge-statut--vert">Payé</span>
-                      }
-                      @if (!p.annuleLe && p.statut === 'PARTIEL') {
-                        <span class="badge-statut badge-statut--orange">Partiel</span>
-                      }
-                      @if (!p.annuleLe && p.statut === 'IMPAYE') {
-                        <span class="badge-statut badge-statut--gris">Impayé</span>
-                      }
-                    </td>
-                    <td>{{ p.numeroRecu || '—' }}</td>
+                    <td>{{ p.numeroRecu || '-' }}
+                      @if (p.annuleLe) { <span class="badge-statut badge-statut--rouge" [title]="p.annulationMotif ?? ''">Annulé</span> }
+                      @else if (p.remboursement === 'RENDU') { <span class="badge-statut badge-statut--rouge">Remboursé</span> }</td>
+                    <td>{{ objetDuRecu(p) }}</td>
+                    <td>{{ p.mode ? modes[p.mode] : '-' }}</td>
+                    <td class="text-end">{{ p.montant | number }} FCFA</td>
                   </tr>
-                }
-                @if (!paiements.length) {
-                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun paiement enregistré sur l'année en cours.</td></tr>
-                }
+                } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun paiement enregistré sur l'année en cours.</td></tr> }
               </tbody>
             </table>
           </div>

@@ -44,8 +44,8 @@ public class MaJourneeService {
                 // Ce qui attend un geste d'abord.
                 siennes.stream().sorted((a, b) -> Boolean.compare(A_REPRENDRE.contains(b.getStatut()), A_REPRENDRE.contains(a.getStatut()))).limit(LIGNES)
                         .map(i -> new LigneInscriptionDto(i.getId(), nom(i.getEleve()), i.getClasse().getNom(), i.getStatut(), i.getMotifStatut())).toList(),
-                recus.stream().filter(p -> !p.estAnnule()).map(PaiementScolarite::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add),
-                recus.stream().map(p -> new LigneRecuDto(p.getId(), p.getEleve().getId(), nom(p.getEleve()), p.getNumeroRecu(), p.getType(), p.getMontant(), p.estAnnule())).toList());
+                recus.stream().filter(PaiementScolarite::compte).map(PaiementScolarite::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add),
+                recus.stream().map(p -> new LigneRecuDto(p.getId(), p.getEleve().getId(), nom(p.getEleve()), p.getNumeroRecu(), p.getImputations().keySet().stream().sorted().toList(), p.getMode(), p.getMontant(), !p.compte())).toList());
     }
 
     private static long compter(List<Inscription> inscriptions, Set<StatutDossier> statuts) {

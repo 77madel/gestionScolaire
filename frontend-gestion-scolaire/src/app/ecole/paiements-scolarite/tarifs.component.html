@@ -1,0 +1,83 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (edite; as t) {
+  <form (ngSubmit)="enregistrer(t)" class="carte-arrondie mb-3" [manque]="manque(t)">
+    <h6 class="mb-3">{{ t.id ? nom(t) : 'Nouveau tarif' }}</h6>
+    @if (!t.id) {
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label" for="portee">Pour</label>
+          <select id="portee" name="portee" class="form-select champ-arrondi" [(ngModel)]="portee" (ngModelChange)="changerPortee(t)">
+            <option value="niveau">Tout un niveau</option>@if (filieres.length) { <option value="filiere">Une filière d'un niveau</option> }<option value="classe">Une seule classe</option></select></div>
+        @if (portee === 'classe') {
+          <div class="col-md-4"><label class="form-label" for="classe">Classe *</label><select id="classe" name="classe" class="form-select champ-arrondi" [(ngModel)]="t.classeId" required>
+            <option [ngValue]="null">Choisir</option>@for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select></div>
+        } @else {
+          <div class="col-md-4"><label class="form-label" for="niveau">Niveau *</label><select id="niveau" name="niveau" class="form-select champ-arrondi" [(ngModel)]="t.niveauId" required>
+            <option [ngValue]="null">Choisir</option>@for (n of niveaux; track n.id) { <option [value]="n.id">{{ n.libelle }}</option> }</select></div>
+        }
+        @if (portee === 'filiere') {
+          <div class="col-md-4"><label class="form-label" for="filiere">Filière *</label><select id="filiere" name="filiere" class="form-select champ-arrondi" [(ngModel)]="t.filiereId" required>
+            <option [ngValue]="null">Choisir</option>@for (f of filieres; track f.id) { <option [value]="f.id">{{ f.libelle }}</option> }</select></div>
+        }
+      </div>
+    }
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label" for="inscription">Inscription (FCFA) *</label><input id="inscription" name="inscription" type="number" step="1" min="0" max="99999999" class="form-control champ-arrondi" [(ngModel)]="t.montantFraisInscription" required></div>
+      <div class="col-md-4"><label class="form-label" for="scolarite">Scolarité de l'année (FCFA) *</label><input id="scolarite" name="scolarite" type="number" step="1" min="0" max="99999999" class="form-control champ-arrondi" [(ngModel)]="t.montantScolariteAnnuelle" required></div>
+    </div>
+
+    <h6>Autres frais</h6>
+    @for (a of t.annexes; track a; let i = $index) {
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <select class="form-select champ-arrondi w-auto" [name]="'type' + i" [(ngModel)]="a.type" [attr.aria-label]="'Nature du frais ' + (i + 1)">@for (f of autres; track f) { <option [value]="f">{{ frais[f] }}</option> }</select>
+        <input class="form-control champ-arrondi flex-grow-1 w-auto" [name]="'nom' + i" [(ngModel)]="a.libelle" [required]="a.type === 'AUTRE'" maxlength="100" placeholder="Nom (ex. Cantine)" [attr.aria-label]="'Nom du frais ' + (i + 1)">
+        <input type="number" step="1" min="1" max="99999999" class="form-control champ-arrondi w-auto" [name]="'prix' + i" [(ngModel)]="a.montant" required placeholder="FCFA" [attr.aria-label]="'Montant du frais ' + (i + 1)">
+        <input type="date" class="form-control champ-arrondi w-auto" [name]="'avant' + i" [(ngModel)]="a.dateEcheance" [max]="annee.dateFin" title="À payer avant le (vide : dès l'inscription)" [attr.aria-label]="'À payer avant, frais ' + (i + 1)">
+        <button type="button" class="btn-icone btn-icone--rouge" [title]="'Retirer le frais ' + (i + 1)" (click)="t.annexes.splice(i, 1)"><i-feather name="x" class="icon-16"></i-feather></button>
+      </div>
+    }
+    <button type="button" class="btn-pill btn-pill--contour mb-3" (click)="ajouterFrais(t)" [disabled]="t.annexes.length >= 20"><i-feather name="plus" class="icon-16"></i-feather> Tenue, examen, APE, autre</button>
+
+    <h6>Dates de paiement de la scolarité</h6>
+    @if (!t.tranches.length) { <p class="text-muted mb-2">Sans tranche, la scolarité est attendue à la fin de l'année.</p> }
+    <app-tranches [tranches]="t.tranches" [total]="t.montantScolariteAnnuelle ?? 0" [annee]="annee"></app-tranches>
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours">Enregistrer</button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="edite = null">Fermer</button>
+    </div>
+  </form>
+} @else if (tarifs) {
+  <div class="carte-arrondie mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h6 class="mb-0 me-auto">Tarifs {{ annee.libelle }}</h6><button type="button" class="btn-pill btn-pill--plein" (click)="nouveau()"><i-feather name="plus" class="icon-16"></i-feather> Nouveau tarif</button></div>
+    @if (manquants.length) { <div class="alert alert-warning">Sans tarif : {{ manquants.join(', ') }}.</div> }
+    <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+      <thead><tr><th>Pour</th><th class="text-end">Inscription</th><th class="text-end">Scolarité</th><th>Autres frais</th><th>Tranches</th><th class="text-end">Total</th><th></th></tr></thead>
+      <tbody>
+        @for (t of tarifs; track t.id) {
+          <tr><td>{{ nom(t) }}</td><td class="text-end">{{ t.montantFraisInscription | number }}</td><td class="text-end">{{ t.montantScolariteAnnuelle | number }}</td>
+            <td>@for (a of t.annexes; track $index) { {{ a.libelle }} {{ a.montant | number }}{{ $last ? '' : ', ' }} } @empty { - }</td><td>{{ t.tranches.length || '-' }}</td><td class="text-end"><strong>{{ total(t) | number }}</strong></td>
+            <td class="text-end text-nowrap"><button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(t)">Modifier</button>
+              <button type="button" class="btn-icone ms-1" title="Copier pour un autre niveau" (click)="ouvrir(t, true)"><i-feather name="copy" class="icon-16"></i-feather></button>
+              <button type="button" class="btn-icone btn-icone--rouge ms-1" title="Supprimer" (click)="supprimer(t)"><i-feather name="trash-2" class="icon-16"></i-feather></button></td></tr>
+        } @empty { <tr><td colspan="7" class="text-center text-muted py-4">Aucun tarif pour cette année.</td></tr> }
+      </tbody>
+    </table></div>
+  </div>
+} @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+
+@if (!edite && reglages; as r) {
+  <form (ngSubmit)="regler()" class="carte-arrondie">
+    <h6 class="mb-3">Réglages</h6>
+    <div class="form-check form-switch mb-2"><input id="rappels" name="rappels" type="checkbox" class="form-check-input" [(ngModel)]="r.rappelsActifs"><label class="form-check-label" for="rappels">Rappeler les dates de paiement aux familles</label></div>
+    @if (r.rappelsActifs) {
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label" for="avant">Jours avant la date *</label><input id="avant" name="avant" type="number" step="1" min="1" max="30" class="form-control champ-arrondi" [(ngModel)]="r.rappelAvantJours" required></div>
+        <div class="col-md-4"><label class="form-label" for="apres">Jours après, si rien n'est payé *</label><input id="apres" name="apres" type="number" step="1" min="1" max="60" class="form-control champ-arrondi" [(ngModel)]="r.rappelApresJours" required></div>
+      </div>
+    }
+    <div class="form-check form-switch mb-2"><input id="confirmation" name="confirmation" type="checkbox" class="form-check-input" [(ngModel)]="r.confirmerPaiement"><label class="form-check-label" for="confirmation">Écrire à la famille quand un paiement est reçu</label></div>
+    @if ((r.rappelsActifs || r.confirmerPaiement) && !r.smsPret) { <p class="text-muted">Les SMS ne sont pas encore branchés : le message part par e-mail et dans l'espace du parent.</p> }
+    <div class="form-check form-switch mb-3"><input id="comptage" name="comptage" type="checkbox" class="form-check-input" [(ngModel)]="r.comptageExige"><label class="form-check-label" for="comptage">Refuser les espèces tant que la caisse de la veille n'est pas comptée</label></div>
+    <div class="row g-3 mb-3"><div class="col-md-4"><label class="form-label" for="fratrie">Réduction proposée aux frères et sœurs (% de la scolarité) *</label><input id="fratrie" name="fratrie" type="number" step="1" min="0" max="100" class="form-control champ-arrondi" [(ngModel)]="r.fratriePourcentage" required></div></div>
+    <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours">Enregistrer</button> @if (regle) { <span class="text-success ms-2" role="status">Enregistré.</span> }
+  </form>
+}

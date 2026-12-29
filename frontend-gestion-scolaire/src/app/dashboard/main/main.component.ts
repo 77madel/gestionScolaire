@@ -26,8 +26,8 @@ import {
   EffectifClasseDto,
   EleveService,
   EnseignantService,
-  PaiementScolariteService,
-  SituationPaiementEleveDto,
+  FraisService,
+  LigneCompteDto,
   StatistiqueDepenseDto,
   StatistiqueFinanciereDto,
   StatistiqueService,
@@ -91,9 +91,9 @@ export class MainComponent implements OnInit {
 
   readonly TypeDecision = TypeDecision;
 
-  /** Élèves en retard de paiement ou pas encore soldés, toutes classes confondues - cf. signalement "avoir des alertes". */
+  /** Élèves en retard de paiement, le plus ancien d'abord. */
   peutVoirAlertesPaiement = false;
-  alertesPaiement: SituationPaiementEleveDto[] = [];
+  alertesPaiement: LigneCompteDto[] = [];
   chargementAlertesPaiement = true;
 
   /** Chiffre d'affaires, recouvrement - cf. signalement "ajouter les statistiques de paiement sur le tableau de bord admin/secrétaire". */
@@ -135,7 +135,7 @@ export class MainComponent implements OnInit {
     private decisionFinAnneeService: DecisionFinAnneeService,
     private droits: DroitsEcoleService,
     private statistiqueService: StatistiqueService,
-    private paiementScolariteService: PaiementScolariteService,
+    private fraisService: FraisService,
     private depenseService: DepenseService
   ) {}
 
@@ -175,9 +175,9 @@ export class MainComponent implements OnInit {
   }
 
   private chargerAlertesPaiement(anneeScolaireId: string): void {
-    this.paiementScolariteService.alertes(anneeScolaireId).subscribe({
-      next: (alertes) => {
-        this.alertesPaiement = alertes;
+    this.fraisService.comptes(anneeScolaireId).subscribe({
+      next: (comptes) => {
+        this.alertesPaiement = comptes.filter((c) => c.joursRetard > 0).sort((a, b) => b.joursRetard - a.joursRetard);
         this.chargementAlertesPaiement = false;
       },
       error: () => (this.chargementAlertesPaiement = false),
@@ -186,7 +186,7 @@ export class MainComponent implements OnInit {
 
   private chargerStatistiquesFinancieres(anneeScolaireId: string): void {
     forkJoin({
-      statistiques: this.paiementScolariteService.statistiques(anneeScolaireId),
+      statistiques: this.fraisService.statistiques(anneeScolaireId),
       statistiquesDepenses: this.droits.peut('DEPENSES') ? this.depenseService.statistiques(anneeScolaireId) : of(null),
     }).subscribe({
       next: ({ statistiques, statistiquesDepenses }) => {

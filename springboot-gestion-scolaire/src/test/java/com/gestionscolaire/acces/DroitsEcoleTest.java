@@ -91,7 +91,7 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         appel(200, HttpMethod.GET, "/api/eleves", SECRETAIRE, null);
         appel(200, HttpMethod.GET, "/api/paiements-scolarite/situation?eleveId=" + eleve + "&anneeScolaireId=" + ANNEE, SECRETAIRE, null);
         appel(200, HttpMethod.GET, "/api/ma-journee", SECRETAIRE, null);
-        for (String fermee : List.of("/api/paiements-scolarite/statistiques?anneeScolaireId=" + ANNEE, "/api/paiements-scolarite/alertes?anneeScolaireId=" + ANNEE, DEPENSES,
+        for (String fermee : List.of("/api/paiements-scolarite/statistiques?anneeScolaireId=" + ANNEE, "/api/paiements-scolarite/comptes?anneeScolaireId=" + ANNEE, DEPENSES,
                 "/api/absences/eleve/" + eleve + JOURS, "/api/incidents-discipline/eleve/" + eleve, "/api/notes/eleve/" + eleve, "/api/statistiques/tableau-bord", "/api/cartes-eleves/eleve/" + eleve + "/historique",
                 "/api/droits", "/api/securite", "/api/utilisateurs", "/api/eleves/" + eleve + "/sante", "/api/eleves/supprimes")) {
             appel(403, HttpMethod.GET, fermee, SECRETAIRE, null);
@@ -143,7 +143,7 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         // « Inscrire » demande de voir la liste et le dossier : ils viennent avec.
         assertThat(role(vue, "SECRETARIAT").get("droits").toString()).contains("DEPENSES", "INSCRIRE", "ELEVES_DOSSIER", "ELEVES_LISTE").doesNotContain("PAIEMENTS_ENCAISSER");
         appel(200, HttpMethod.GET, DEPENSES, SECRETAIRE, null);
-        appel(403, HttpMethod.GET, "/api/grilles-tarifaires", SECRETAIRE, null);
+        appel(403, HttpMethod.GET, "/api/tarifs-scolarite?anneeScolaireId=" + ANNEE, SECRETAIRE, null);
         vue = corps(200, HttpMethod.DELETE, "/api/droits/roles/SECRETARIAT", DIRECTION, null);
         assertThat(role(vue, "SECRETARIAT").get("modifie").asBoolean()).isFalse();
         appel(403, HttpMethod.GET, DEPENSES, SECRETAIRE, null);

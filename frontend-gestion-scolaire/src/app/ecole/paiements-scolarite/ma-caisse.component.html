@@ -1,0 +1,66 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (caisse; as m) {
+  @for (c of m.aCompter; track c.id) {
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+      <span class="me-auto">Votre caisse du {{ c.jour | date: 'dd/MM/yyyy' }} n'est pas comptée.@if (c.motifRenvoi) { <strong> À recompter : {{ c.motifRenvoi }}</strong> }</span>
+      @if (ouverte !== c) { <button type="button" class="btn-pill btn-pill--plein" (click)="compterUne(c)">Compter</button> }
+    </div>
+    @if (ouverte === c) { <ng-container [ngTemplateOutlet]="comptage" [ngTemplateOutletContext]="{ $implicit: c }"></ng-container> }
+  }
+
+  <div class="carte-arrondie mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h6 class="mb-0 me-auto">Ma caisse du {{ m.jour | date: 'dd/MM/yyyy' }}</h6>
+      @if (m.aujourdhui; as c) { <span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span> }
+    </div>
+    @if (m.aujourdhui; as c) {
+      <div class="d-flex flex-wrap align-items-end gap-4">
+        <div><span class="text-muted d-block">Espèces reçues</span><strong class="fs-3">{{ c.attendu | number }} FCFA</strong><small class="text-muted d-block">{{ c.nombre }} reçu{{ c.nombre > 1 ? 's' : '' }}</small></div>
+        @if (c.compte !== null) { <div><span class="text-muted d-block">Comptées</span><strong class="fs-5">{{ c.compte | number }} FCFA</strong>@if (c.ecart) { <small class="text-danger d-block">Écart : {{ c.ecart | number }} FCFA</small> }</div> }
+        <div class="ms-auto d-flex flex-wrap gap-2">
+          @if (c.statut === 'OUVERTE' && ouverte !== c) { <button type="button" class="btn-pill btn-pill--plein" (click)="compterUne(c)">Compter ma caisse</button> }
+          @if (c.statut === 'COMPTEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="reprendre(c)">Reprendre la caisse</button> }
+          <button type="button" class="btn-pill btn-pill--contour" (click)="imprimer(c)"><i-feather name="printer" class="icon-16"></i-feather> État de caisse</button>
+        </div>
+      </div>
+      @if (c.motifRenvoi) { <div class="alert alert-warning mt-3 mb-0">À recompter : {{ c.motifRenvoi }}</div> }
+      @if (ouverte === c) { <ng-container [ngTemplateOutlet]="comptage" [ngTemplateOutletContext]="{ $implicit: c }"></ng-container> }
+    } @else { <p class="text-muted mb-0">Aucune espèce reçue aujourd'hui.</p> }
+    @if (m.autres.length) {
+      <p class="mt-3 mb-0">Reçu autrement aujourd'hui : @for (a of m.autres; track a.mode) { {{ modes[a.mode] }} {{ a.montant | number }} FCFA{{ $last ? '.' : ', ' }} }</p>
+    }
+  </div>
+
+  @if (m.recentes.length) {
+    <div class="carte-arrondie">
+      <h6 class="mb-3">Jours précédents</h6>
+      <div class="table-responsive">
+        <table class="table table-generique align-middle mb-0">
+          <thead><tr><th>Jour</th><th class="text-end">Attendu</th><th class="text-end">Compté</th><th class="text-end">Écart</th><th>État</th><th></th></tr></thead>
+          <tbody>
+            @for (c of m.recentes; track c.id) {
+              <tr><td>{{ c.jour | date: 'dd/MM/yyyy' }}</td><td class="text-end">{{ c.attendu | number }}</td><td class="text-end">{{ c.compte === null ? '-' : (c.compte | number) }}</td>
+                <td class="text-end">{{ c.ecart === null ? '-' : (c.ecart | number) }}</td><td><span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span></td>
+                <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" (click)="imprimer(c)">État</button></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}
+
+<ng-template #comptage let-c>
+  <form (ngSubmit)="enregistrer(c)" class="border rounded-3 p-3 my-3">
+    <label class="form-label" for="compte">Somme comptée dans la caisse (FCFA) *</label>
+    <input id="compte" name="compte" type="number" inputmode="numeric" step="1" min="0" class="form-control champ-arrondi fs-5" [(ngModel)]="compte" required>
+    @if (compte !== null && ecart(c)) {
+      <p class="text-danger mt-2 mb-2">{{ ecart(c) > 0 ? 'Il y a en trop ' : 'Il manque ' }}{{ (ecart(c) > 0 ? ecart(c) : -ecart(c)) | number }} FCFA. Recomptez, ou expliquez :</p>
+      <input name="justification" class="form-control champ-arrondi" [(ngModel)]="justification" required maxlength="300" aria-label="Explication de l'écart">
+    }
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours">Enregistrer le comptage</button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="ouverte = null">Fermer</button>
+    </div>
+  </form>
+</ng-template>

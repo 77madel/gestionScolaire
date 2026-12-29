@@ -1,0 +1,26 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (remises; as liste) {
+  @if (oublies.length) {
+    <div class="alert alert-warning">{{ oublies.length }} élève{{ oublies.length > 1 ? 's orientés' : ' orienté' }} par l'État sans prise en charge enregistrée :
+      @for (e of oublies.slice(0, 10); track e.eleveId) { @if (peutEncaisser) { <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="eleve.emit(e.eleveId)">{{ e.prenom }} {{ e.nom }}</button> } @else { {{ e.prenom }} {{ e.nom }} }{{ $last ? '' : ', ' }} }
+      @if (oublies.length > 10) { et {{ oublies.length - 10 }} autres }.</div>
+  }
+  @if (organismes.length) {
+    <div class="carte-arrondie mb-3"><h6 class="mb-3">Ce que l'État et les organismes doivent</h6>
+      <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+        <thead><tr><th>Organisme</th><th class="text-end">Élèves</th><th class="text-end">Accordé</th><th class="text-end">Versé</th><th class="text-end">Reste dû</th></tr></thead>
+        <tbody>@for (o of organismes; track o.nom) { <tr><td>{{ o.nom }}</td><td class="text-end">{{ o.eleves }}</td><td class="text-end">{{ o.accorde | number }}</td><td class="text-end">{{ o.verse | number }}</td><td class="text-end"><strong>{{ o.reste | number }}</strong></td></tr> }</tbody>
+      </table></div></div>
+  }
+  <div class="carte-arrondie"><h6 class="mb-3">Toutes les réductions de l'année</h6>
+    <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+      <thead><tr><th>Élève</th><th>Nature</th><th>Sur</th><th class="text-end">Montant</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        @for (r of liste; track r.id) {
+          <tr><td>{{ r.eleve }}<small class="text-muted d-block">{{ r.classe }}</small></td><td>{{ types[r.type] }}<small class="text-muted d-block">{{ r.organisme || r.motif }}</small></td><td>{{ frais[r.frais] }}</td>
+            <td class="text-end">{{ r.montant | number }}</td><td><span [class]="statuts[r.statut].badge">{{ statuts[r.statut].libelle }}</span></td>
+            <td class="text-end">@if (peutEncaisser) { <button type="button" class="btn-pill btn-pill--contour" (click)="eleve.emit(r.eleveId)">Ouvrir</button> }</td></tr>
+        } @empty { <tr><td colspan="6" class="text-center text-muted py-4">Aucune réduction cette année.</td></tr> }
+      </tbody>
+    </table></div></div>
+} @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }

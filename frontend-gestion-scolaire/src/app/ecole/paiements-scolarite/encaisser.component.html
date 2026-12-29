@@ -1,0 +1,114 @@
+@if (!eleve) {
+  <div class="carte-arrondie">
+    <div class="onglet-segmente mb-3">
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="!parRecu" (click)="parRecu = false; recusTrouves = null">Par élève</button>
+      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="parRecu" (click)="parRecu = true; eleves = null">Par numéro de reçu</button>
+    </div>
+    <form (ngSubmit)="chercher()" class="d-flex flex-wrap gap-2">
+      <input class="form-control champ-arrondi flex-grow-1 w-auto" name="recherche" [(ngModel)]="recherche" required maxlength="60" [placeholder]="parRecu ? 'Ex. 125' : 'Nom, prénom ou matricule'"
+             [attr.aria-label]="parRecu ? 'Numéro du reçu' : 'Élève'">
+      <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enRecherche"><i-feather name="search" class="icon-16"></i-feather> Rechercher</button>
+    </form>
+    @if (eleves) {
+      <div class="resultats-eleves mt-3">
+        @for (e of eleves; track e.id) {
+          <button type="button" class="resultat-eleve" (click)="ouvrir(e.id)"><span class="resultat-eleve__avatar">{{ e.prenom[0] }}{{ e.nom[0] }}</span> <span>{{ e.prenom }} {{ e.nom }}, {{ e.matricule }}</span></button>
+        } @empty { <p class="text-muted p-3 mb-0">Aucun élève trouvé.</p> }
+      </div>
+    }
+    @if (recusTrouves) {
+      <div class="resultats-eleves mt-3">
+        @for (r of recusTrouves; track r.id) {
+          <div class="d-flex flex-wrap align-items-center gap-2 p-2 border-bottom">
+            <span class="flex-grow-1"><strong>{{ r.numeroRecu }}</strong>, {{ r.eleve }}, {{ r.montant | number }} FCFA, {{ r.datePaiement | date: 'dd/MM/yyyy' }}
+              @if (!compte(r)) { <span class="badge-statut badge-statut--rouge">{{ r.annuleLe ? 'Annulé' : 'Remboursé' }}</span> }</span>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="imprimer(r)">Voir le reçu</button>
+            <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(r.eleveId)">Ouvrir l'élève</button>
+          </div>
+        } @empty { <p class="text-muted p-3 mb-0">Aucun reçu ne porte ce numéro.</p> }
+      </div>
+    }
+    @if (erreur) { <div class="alert alert-danger mt-3 mb-0">{{ erreur }}</div> }
+  </div>
+} @else {
+  <div class="eleve-bandeau mb-3">
+    <span class="eleve-bandeau__avatar">{{ eleve.prenom[0] }}{{ eleve.nom[0] }}</span>
+    <span class="eleve-bandeau__nom">{{ eleve.prenom }} {{ eleve.nom }}, {{ eleve.matricule }} @if (situation?.classe) { <small class="text-muted d-block">{{ situation?.classe }}</small> }</span>
+    <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(null)">Autre élève</button>
+  </div>
+  @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+  @if (dernier; as d) {
+    <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+      <span class="me-auto"><strong>{{ d.montant | number }} FCFA encaissés.</strong> Reçu {{ d.numeroRecu }} : {{ objetDuRecu(d) }}.</span>
+      <button type="button" class="btn-pill btn-pill--plein" (click)="imprimer(d)"><i-feather name="printer" class="icon-16"></i-feather> Imprimer le reçu</button>
+    </div>
+  }
+  @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+  @if (situation; as s) {
+    @if (!s.inscriptionId) { <div class="alert alert-warning">Cet élève n'est pas inscrit en {{ annee.libelle }}. <a routerLink="/ecole/inscriptions/nouveau">L'inscrire</a></div> }
+    @else if (s.statutInscription === 'EN_ATTENTE') { <div class="alert alert-warning">Inscription en attente de validation : le reçu le dira.</div> }
+    <div class="row g-3 mb-3">
+      <div class="col-lg-7"><div class="carte-arrondie h-100"><app-situation [situation]="s"></app-situation></div></div>
+      <div class="col-lg-5">
+        <div class="carte-arrondie h-100">
+          <h6 class="mb-3">Encaisser</h6>
+          @if (s.grilleTarifaireAbsente || s.resteAPayer || aides.length) {
+            <form (ngSubmit)="encaisser()" [manque]="!objet && !s.resteAPayer && 'Choisissez qui paie.'">
+              <div class="mb-3"><label class="form-label" for="objet">Pour</label>
+                <select id="objet" name="objet" class="form-select champ-arrondi" [(ngModel)]="objet">
+                  @if (!s.grilleTarifaireAbsente) { <option value="">{{ s.resteAPayer ? 'Ce qui est dû en premier' : 'Choisir' }}</option> }
+                  @for (f of fraisProposes; track f) { <option [value]="f">{{ frais[f] }}</option> }
+                  @for (a of aides; track a.id) { <option [value]="a.id">Versement de {{ a.organisme }}</option> }
+                </select></div>
+              <div class="mb-3"><label class="form-label" for="montant">Montant reçu (FCFA) *</label>
+                <input id="montant" name="montant" type="number" inputmode="numeric" step="1" min="1" [max]="plafond" class="form-control champ-arrondi fs-5" [(ngModel)]="montant" required>
+                @if (plafond) { <button type="button" class="btn btn-link btn-sm px-0" (click)="montant = plafond">Tout régler : {{ plafond | number }} FCFA</button> }</div>
+              <div class="mb-3"><label class="form-label" for="mode">Moyen de paiement</label>
+                <select id="mode" name="mode" class="form-select champ-arrondi" [(ngModel)]="mode" (ngModelChange)="changerMode()">
+                  @for (m of listeModes; track m) { <option [value]="m">{{ modes[m] }}</option> }
+                </select></div>
+              @if (mode !== 'ESPECES') {
+                <div class="mb-3"><label class="form-label" for="reference">{{ mode === 'CHEQUE' ? 'Numéro du chèque' : mode === 'VIREMENT' ? 'Référence du virement' : 'Numéro de la transaction' }} *</label>
+                  <input id="reference" name="reference" class="form-control champ-arrondi" [(ngModel)]="reference" required maxlength="100"></div>
+              }
+              @if (!dateFixe) {
+                <div class="mb-3"><label class="form-label" for="date">Reçu le *</label>
+                  <input id="date" name="date" type="date" class="form-control champ-arrondi" [(ngModel)]="date" [max]="jour" required></div>
+              }
+              <button type="submit" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enCours">@if (enCours) { <span class="spinner-border spinner-border-sm"></span> } Encaisser</button>
+            </form>
+          } @else { <p class="text-muted mb-0">Rien à encaisser : tout est payé.</p> }
+        </div>
+      </div>
+    </div>
+
+    <div class="carte-arrondie mb-3">
+      <h6 class="mb-3">Reçus</h6>
+      <div class="table-responsive">
+        <table class="table table-generique align-middle mb-0">
+          <thead><tr><th>Reçu</th><th>Date</th><th>Pour</th><th>Moyen</th><th class="text-end">Montant</th><th></th></tr></thead>
+          <tbody>
+            @for (r of recus; track r.id) {
+              <tr>
+                <td>{{ r.numeroRecu || '-' }}
+                  @if (r.annuleLe) { <span class="badge-statut badge-statut--rouge" [title]="r.annulationMotif ?? ''">Annulé</span> }
+                  @else if (r.annulationDemandeeLe) { <span class="badge-statut badge-statut--orange" [title]="r.annulationMotif ?? ''">Annulation demandée</span> }
+                  @else if (r.remboursement === 'RENDU') { <span class="badge-statut badge-statut--rouge" [title]="r.remboursementMotif ?? ''">Remboursé</span> }</td>
+                <td>{{ r.datePaiement | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ objetDuRecu(r) }} @if (r.organisme) { <small class="text-muted d-block">payé par {{ r.organisme }}</small> }</td>
+                <td>{{ r.mode ? modes[r.mode] : '-' }} @if (r.reference) { <small class="text-muted d-block">{{ r.reference }}</small> }</td>
+                <td class="text-end">{{ r.montant | number }} FCFA</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn-pill btn-pill--contour" (click)="imprimer(r)">Reçu</button>
+                  @if (compte(r) && !r.annulationDemandeeLe) { <button type="button" class="btn-icone btn-icone--rouge ms-1" title="Demander l'annulation" (click)="annuler(r)"><i-feather name="x" class="icon-16"></i-feather></button> }
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-4">Aucun paiement en {{ annee.libelle }}.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (s.inscriptionId) { <app-accords-eleve [situation]="s" [annee]="annee" (modifie)="charger(); modifie.emit()"></app-accords-eleve> }
+  }
+}

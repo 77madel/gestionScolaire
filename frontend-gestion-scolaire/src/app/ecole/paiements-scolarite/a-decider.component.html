@@ -1,0 +1,38 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (liste; as l) {
+  @if (!l.remises.length && !l.annulations.length && !l.remboursements.length) { <div class="carte-arrondie text-center text-muted py-4 mb-3">Rien n'attend votre décision.</div> }
+  @if (l.caisses.length) { <div class="alert alert-warning">{{ l.caisses.length }} caisse{{ l.caisses.length > 1 ? 's attendent' : ' attend' }} un contrôle. <a [routerLink]="[]" [queryParams]="{ onglet: 'caisses' }">Ouvrir</a></div> }
+
+  @if (l.remises.length) {
+    <div class="carte-arrondie mb-3"><h6 class="mb-3">Réductions demandées</h6>
+      @for (r of l.remises; track r.id) {
+        <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+          <span class="flex-grow-1"><strong>{{ r.eleve }}</strong>, {{ r.classe }} : {{ types[r.type] }} @if (r.organisme) { ({{ r.organisme }}) }, <strong>{{ r.montant | number }} FCFA</strong> sur « {{ frais[r.frais] }} »
+            <small class="text-muted d-block">{{ r.motif }}. Demandé par {{ r.demandePar }} le {{ r.demandeLe | date: 'dd/MM/yyyy' }}.</small></span>
+          <button type="button" class="btn-pill btn-pill--plein" (click)="accorder(r)">Accorder</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="refuser(r)">Refuser</button>
+        </div>
+      }</div>
+  }
+  @if (l.annulations.length) {
+    <div class="carte-arrondie mb-3"><h6 class="mb-3">Reçus à annuler</h6>
+      @for (r of l.annulations; track r.id) {
+        <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+          <span class="flex-grow-1"><strong>{{ r.numeroRecu }}</strong>, {{ r.eleve }}, {{ r.montant | number }} FCFA, encaissé par {{ r.encaissePar || 'inconnu' }} le {{ r.datePaiement | date: 'dd/MM/yyyy' }}
+            <small class="text-muted d-block">{{ r.annulationMotif }}. Demandé par {{ r.annulationDemandeePar }}.</small></span>
+          <button type="button" class="btn-pill btn-pill--plein" (click)="annuler(r)">Annuler le reçu</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="garderLeRecu(r)">Garder le reçu</button>
+        </div>
+      }</div>
+  }
+  @if (l.remboursements.length) {
+    <div class="carte-arrondie"><h6>Payé pour une inscription refusée</h6><p class="text-muted">Dites si l'argent est rendu à la famille ou gardé.</p>
+      @for (r of l.remboursements; track r.id) {
+        <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+          <span class="flex-grow-1"><strong>{{ r.eleve }}</strong>, reçu {{ r.numeroRecu }}, <strong>{{ r.montant | number }} FCFA</strong><small class="text-muted d-block">Encaissé par {{ r.encaissePar || 'inconnu' }} le {{ r.datePaiement | date: 'dd/MM/yyyy' }}.</small></span>
+          <button type="button" class="btn-pill btn-pill--plein" (click)="rendre(r)">Rendre l'argent</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="garder(r)">Garder</button>
+        </div>
+      }</div>
+  }
+} @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }

@@ -269,7 +269,7 @@
           <div class="carte-arrondie h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
               <h6 class="mb-0">Statistiques financières{{ anneeLibelle ? ' — ' + anneeLibelle : '' }}</h6>
-              <a routerLink="/ecole/paiements-scolarite" class="btn-pill btn-pill--contour">Voir le détail</a>
+              <a routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'statistiques' }" class="btn-pill btn-pill--contour">Voir le détail</a>
             </div>
             @if (chargementStatistiquesFinancieres) {
               <div class="text-center py-4">
@@ -317,14 +317,14 @@
       </div>
     }
 
-    <!-- Alertes de paiement : élèves en retard d'échéance ou pas encore soldés, toutes classes confondues. -->
+    <!-- Alertes de paiement : élèves en retard, toutes classes confondues. -->
     @if (peutVoirAlertesPaiement) {
       <div class="row">
         <div class="col-lg-12 mb-3">
           <div class="carte-arrondie h-100">
             <div class="d-flex align-items-center justify-content-between mb-3">
-              <h6 class="mb-0">Alertes de paiement</h6>
-              <a routerLink="/ecole/paiements-scolarite" class="btn-pill btn-pill--contour">Voir tout</a>
+              <h6 class="mb-0">Retards de paiement</h6>
+              <a routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'impayes' }" class="btn-pill btn-pill--contour">Voir tout</a>
             </div>
             @if (!chargementAlertesPaiement) {
               <div class="table-responsive">
@@ -334,37 +334,30 @@
                       <tr>
                         <th>Élève</th>
                         <th>Classe</th>
-                        <th>Reste à payer</th>
-                        <th>Statut</th>
+                        <th>En retard</th>
+                        <th>Depuis</th>
                       </tr>
                     </thead>
                     <tbody>
                       @for (a of alertesPaiement.slice(0, 5); track a) {
                         <tr>
-                          <td>{{ a.elevePrenom }} {{ a.eleveNom }} — {{ a.eleveMatricule }}</td>
-                          <td>{{ a.classeNom }}</td>
-                          <td>{{ a.resteAPayer | number }} FCFA</td>
-                          <td>
-                            @if (a.enRetard) {
-                              <span class="badge-statut badge-statut--rouge">En retard</span>
-                            }
-                            @if (!a.enRetard) {
-                              <span class="badge-statut badge-statut--orange">Pas encore soldé</span>
-                            }
-                          </td>
+                          <td>{{ a.prenom }} {{ a.nom }}, {{ a.matricule }}</td>
+                          <td>{{ a.classe }}</td>
+                          <td>{{ a.exigible | number }} FCFA</td>
+                          <td><span class="badge-statut badge-statut--rouge">{{ a.joursRetard }} jour{{ a.joursRetard > 1 ? 's' : '' }}</span></td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 } @else {
 
-                    <p class="text-muted mb-0">Aucune alerte de paiement : tous les élèves sont à jour.</p>
+                    <p class="text-muted mb-0">Aucun retard.</p>
             
                 }
             
                 @if (alertesPaiement.length > 5) {
                   <p class="text-muted small mt-2 mb-0">
-                    Et {{ alertesPaiement.length - 5 }} de plus - voir l'onglet "Vue d'ensemble" des paiements.
+                    Et {{ alertesPaiement.length - 5 }} de plus.
                   </p>
                 }
               </div>

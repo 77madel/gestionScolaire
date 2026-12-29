@@ -72,6 +72,15 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             + "com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
     List<Inscription> findAdmisDeLAnnee(@Param("anneeScolaireId") UUID anneeScolaireId);
 
+    /** Élèves admis cette année, avec ce qu'il faut pour calculer leurs comptes. */
+    @EntityGraph(attributePaths = {"eleve", "classe.niveau", "classe.filiere", "anneeScolaire"})
+    @Query("SELECT i FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId AND i.etablissementId = :etablissementId AND i.statut IN "
+            + "(com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) ORDER BY i.eleve.nom, i.eleve.prenom")
+    List<Inscription> findComptes(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
+
+    @EntityGraph(attributePaths = {"classe"})
+    List<Inscription> findByEleveIdIn(java.util.Collection<UUID> eleveIds);
+
     List<Inscription> findByEleveIdOrderByAnneeScolaireIdDesc(UUID eleveId);
 
     Page<Inscription> findByEleveId(UUID eleveId, Pageable pageable);

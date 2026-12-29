@@ -1,0 +1,36 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Frais et caisse</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+  </ul>
+
+  <div class="section-body">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <div class="onglet-segmente flex-wrap me-auto">
+        @for (o of onglets; track o.cle) {
+          <a class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === o.cle" [routerLink]="[]" [queryParams]="{ onglet: o.cle }">
+            {{ o.libelle }} @if (o.cle === 'a-decider' && attente) { <span class="pastille-compte">{{ attente }}</span> }</a>
+        }
+      </div>
+      @if (annees.length > 1 && !['ma-caisse', 'a-decider', 'caisses'].includes(onglet)) {
+        <select class="form-select champ-arrondi w-auto" [(ngModel)]="anneeId" aria-label="Année scolaire">
+          @for (a of annees; track a.id) { <option [value]="a.id">{{ a.libelle }}</option> }
+        </select>
+      }
+    </div>
+
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (annee; as a) {
+      @switch (onglet) {
+        @case ('encaisser') { <app-encaisser [annee]="a" (modifie)="compter()"></app-encaisser> }
+        @case ('ma-caisse') { <app-ma-caisse></app-ma-caisse> }
+        @case ('a-decider') { <app-finances-a-decider (modifie)="compter()"></app-finances-a-decider> }
+        @case ('caisses') { <app-caisses></app-caisses> }
+        @case ('impayes') { <app-impayes [annee]="a" (eleve)="ouvrirEleve($event)"></app-impayes> }
+        @case ('reductions') { <app-reductions [annee]="a" (eleve)="ouvrirEleve($event)"></app-reductions> }
+        @case ('statistiques') { <app-statistiques-financieres [annee]="a"></app-statistiques-financieres> }
+        @case ('tarifs') { <app-tarifs [annee]="a"></app-tarifs> }
+      }
+    }
+  </div>
+</section>

@@ -29,8 +29,10 @@ import {
   LettreAvertissementService,
   montrerDocument,
   naissance,
-  PaiementScolariteDto,
-  PaiementScolariteService,
+  FRAIS,
+  FraisService,
+  MODES,
+  RecuDto,
   PieceJustificativeDto,
   PieceJustificativeService,
   PIECES,
@@ -70,7 +72,8 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   classesParId = new Map<string, ClasseDto>();
   absences: AbsenceDto[] = [];
   bulletins: BulletinDto[] = [];
-  paiements: PaiementScolariteDto[] = [];
+  readonly modes = MODES;
+  paiements: RecuDto[] = [];
   cartes: CarteEleveDto[] = [];
   pieces: PieceJustificativeDto[] = [];
   sortie: SortieEleveDto | null = null;
@@ -95,7 +98,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private classeService: ClasseService,
     private absenceService: AbsenceService,
     private bulletinService: BulletinService,
-    private paiementService: PaiementScolariteService,
+    private fraisService: FraisService,
     private carteService: CarteEleveService,
     private pieceService: PieceJustificativeService,
     private sortieService: SortieEleveService,
@@ -140,7 +143,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
           historique: this.inscriptionService.historiqueEleve(id, { size: 50 }).pipe(catchError(() => of({ content: [] as InscriptionDto[] } as any))),
           absences: this.siOuvert('ABSENCES_VOIR', this.absenceService.findByEleve(id, annee.dateDebut, annee.dateFin, { size: 200 }), { content: [] as AbsenceDto[] } as any),
           bulletins: this.siOuvert('NOTES_VOIR', this.bulletinService.findByEleve(id, { size: 50 }), { content: [] as BulletinDto[] } as any),
-          paiements: this.siOuvert('PAIEMENTS_ENCAISSER', this.paiementService.findByEleveEtAnnee(id, annee.id), [] as PaiementScolariteDto[]),
+          paiements: this.siOuvert('PAIEMENTS_ENCAISSER', this.fraisService.recus(id, annee.id), [] as RecuDto[]),
           cartes: this.siOuvert('CARTES_VOIR', this.carteService.historique(id), [] as CarteEleveDto[]),
           sortie: this.siOuvert('ELEVES_DOSSIER', this.sortieService.findByEleve(id), null as SortieEleveDto | null),
           incidents: this.siOuvert('DISCIPLINE_VOIR', this.incidentService.findByEleve(id), [] as IncidentDisciplineDto[]),
@@ -263,5 +266,9 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
         window.URL.revokeObjectURL(url);
       },
     });
+  }
+
+  objetDuRecu(r: RecuDto): string {
+    return r.parts.map((p) => FRAIS[p.type]).join(' + ');
   }
 }
