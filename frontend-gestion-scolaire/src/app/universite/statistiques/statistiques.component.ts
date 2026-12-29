@@ -2,22 +2,23 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FeatherModule } from 'angular-feather';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { ChoixAnneeComponent } from '../choix-annee.component';
 import { AnneeDto } from '../scolarite.model';
 import { DroitsService } from '../droits/droits.service';
 import { ScolariteService } from '../scolarite.service';
-import { ChiffreDto, DOMAINES, DomaineStatistique, StatistiqueDto, evolution, formater } from './statistiques.model';
+import { DOMAINES, DomaineStatistique, StatistiqueDto, evolution, formater } from './statistiques.model';
 import { StatistiquesService } from './statistiques.service';
 import { TableauStatistiqueComponent } from './tableau-statistique.component';
 
 /** Tableaux de bord de l'université, un onglet par domaine (EF-PIL-01 à 07). */
 @Component({
   selector: 'app-statistiques',
-  imports: [FormsModule, RouterLink, ChoixAnneeComponent, TableauStatistiqueComponent],
+  imports: [FormsModule, RouterLink, FeatherModule, ChoixAnneeComponent, TableauStatistiqueComponent],
   templateUrl: './statistiques.component.html',
-  styleUrls: ['../universite.scss'],
+  styleUrls: ['../universite.scss', './statistiques.scss'],
 })
 export class StatistiquesComponent implements OnInit {
   annee: AnneeDto | null = null;
@@ -28,6 +29,8 @@ export class StatistiquesComponent implements OnInit {
   erreur = '';
   readonly domaines;
   readonly formater = formater;
+  readonly evolution = evolution;
+  readonly min = Math.min;
 
   private readonly demandes = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
@@ -82,11 +85,6 @@ export class StatistiquesComponent implements OnInit {
 
   exporter(classeur: boolean): void {
     this.service.exporter(this.domaine, this.annee!.id, this.periode, classeur);
-  }
-
-  comparaison(c: ChiffreDto): string {
-    const ecart = evolution(c);
-    return ecart ? `${ecart === 'comme' ? 'Comme' : `${ecart} par rapport à`} ${this.statistique!.anneePrecedente} (${formater(c.precedent, c.format)})` : '';
   }
 
   private get periode(): Record<string, string> {
