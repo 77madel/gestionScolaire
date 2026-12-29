@@ -45,6 +45,10 @@ public class Evaluation extends EntiteEtablissement {
     @Column(name = "type_evaluation", nullable = false, length = 20)
     private TypeEvaluation typeEvaluation;
 
+    /** Ex. « Devoir n° 2 ». */
+    @Column(length = 100)
+    private String libelle;
+
     @Column(nullable = false)
     private LocalDate date;
 

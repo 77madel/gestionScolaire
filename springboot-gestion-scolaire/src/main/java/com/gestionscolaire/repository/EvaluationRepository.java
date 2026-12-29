@@ -35,6 +35,10 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, UUID> {
     @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(hashtext('feuille-notes-' || CAST(:id AS text)))", nativeQuery = true)
     Integer verrouiller(@Param("id") UUID id);
 
+    /** (classe, évaluations, cases remplies) d'une période. */
+    @Query("SELECT e.classe.id, COUNT(DISTINCT e.id), COUNT(n.id) FROM Evaluation e LEFT JOIN Note n ON n.evaluation.id = e.id WHERE e.periode.id = :periode AND e.etablissementId = :ecole GROUP BY e.classe.id")
+    List<Object[]> remplissage(@Param("periode") UUID periode, @Param("ecole") UUID ecole);
+
     List<Evaluation> findByClasseIdAndPeriodeId(UUID classeId, UUID periodeId);
 
     List<Evaluation> findByClasseIdAndPeriodeIdAndEtablissementId(UUID classeId, UUID periodeId, UUID etablissementId);

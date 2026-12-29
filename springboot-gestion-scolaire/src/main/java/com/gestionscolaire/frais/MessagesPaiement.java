@@ -28,6 +28,9 @@ class MessagesPaiement {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void confirmer(PaiementEnregistre p) {
+        if (!p.aConfirmer()) {
+            return;
+        }
         TenantContext.set(p.etablissementId());
         envoyer(p.eleveId(), TypeMessageFamille.PAIEMENT, "Paiement reçu", Map.of("montant", p.montant(), "recu", p.recu()));
     }

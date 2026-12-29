@@ -35,6 +35,10 @@ public class MessageFamille extends EntiteEtablissement {
     @JoinColumn(name = "eleve_id")
     private Eleve eleve;
 
+    /** Le bulletin à joindre, ou celui que ce message annonce. */
+    @Column(name = "bulletin_id", updatable = false)
+    private UUID bulletinId;
+
     @Column(name = "annonce_id")
     private UUID annonceId;
 

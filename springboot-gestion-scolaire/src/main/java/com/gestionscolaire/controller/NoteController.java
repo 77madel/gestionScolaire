@@ -130,6 +130,6 @@ public class NoteController {
 
     private NoteDto toDto(Note n) {
         return new NoteDto(n.getId(), n.getEvaluation().getId(), n.getEleve().getId(), n.getValeur(),
-                n.getSaisiPar() != null ? n.getSaisiPar().getId() : null, n.getDateSaisie());
+                n.getSaisiPar() != null ? n.getSaisiPar().getId() : null, n.getDateSaisie(), n.getStatut());
     }
 }

@@ -43,13 +43,20 @@ public final class Moyennes {
     /** Moyenne d'une matière. Tant qu'il n'existe qu'une des deux parties, elle compte seule, quel que soit son poids. */
     public static Optional<BigDecimal> deMatiere(Collection<ValeurPonderee> notesDeClasse, Collection<ValeurPonderee> compositions,
                                                  ReglesCycle.Poids poids) {
-        Optional<BigDecimal> classe = moyennePonderee(notesDeClasse, DECIMALES_MATIERE);
-        Optional<BigDecimal> composition = moyennePonderee(compositions, DECIMALES_MATIERE);
-        if (classe.isEmpty() || composition.isEmpty()) {
-            return classe.or(() -> composition);
+        return Optional.ofNullable(parties(notesDeClasse, compositions, poids).moyenne());
+    }
+
+    /** Note de classe, composition et moyenne d'une matière ; null pour ce qui n'est pas noté. */
+    public record Parties(BigDecimal classe, BigDecimal composition, BigDecimal moyenne) {
+    }
+
+    public static Parties parties(Collection<ValeurPonderee> notesDeClasse, Collection<ValeurPonderee> compositions, ReglesCycle.Poids poids) {
+        BigDecimal classe = moyennePonderee(notesDeClasse, DECIMALES_MATIERE).orElse(null);
+        BigDecimal composition = moyennePonderee(compositions, DECIMALES_MATIERE).orElse(null);
+        if (classe == null || composition == null) {
+            return new Parties(classe, composition, classe == null ? composition : classe);
         }
-        return moyennePonderee(List.of(new ValeurPonderee(classe.get(), poids.classe()),
-                new ValeurPonderee(composition.get(), poids.composition())), DECIMALES_MATIERE);
+        return new Parties(classe, composition, moyennePonderee(List.of(new ValeurPonderee(classe, poids.classe()), new ValeurPonderee(composition, poids.composition())), DECIMALES_MATIERE).orElse(null));
     }
 
     /** Rang d'une moyenne parmi celles de la classe : 1 + nombre de moyennes strictement supérieures. */

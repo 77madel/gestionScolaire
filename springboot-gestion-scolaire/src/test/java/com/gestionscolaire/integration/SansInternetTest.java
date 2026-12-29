@@ -43,9 +43,13 @@ class SansInternetTest extends EcoleNeuveTest {
     private static Map<String, Object> note(String eleve, Object avant, Object valeur) {
         Map<String, Object> n = new HashMap<>();
         n.put("eleveId", eleve);
-        n.put("avant", avant);
-        n.put("valeur", valeur);
+        n.put("avant", cellule(avant));
+        n.put("note", cellule(valeur));
         return n;
+    }
+
+    private static Map<String, Object> cellule(Object valeur) {
+        return valeur == null ? null : Map.of("statut", "NOTE", "valeur", valeur);
     }
 
     private JsonNode envoyer(String evaluation, String login, boolean remplacer, List<Map<String, Object>> notes) throws Exception {
@@ -71,10 +75,10 @@ class SansInternetTest extends EcoleNeuveTest {
         envoyer(evaluation, direction, false, List.of(note(awa, 12.5, 14)));
         JsonNode reponse = envoyer(evaluation, login, false, List.of(note(awa, 12.5, 11), note(bakary, 8, 9)));
         assertThat(reponse.get("conflits")).hasSize(1);
-        assertThat(reponse.get("conflits").get(0).get("actuelle").asDouble()).isEqualTo(14);
+        assertThat(reponse.get("conflits").get(0).get("actuelle").get("valeur").asDouble()).isEqualTo(14);
         assertThat(reponse.get("conflits").get(0).get("par").asText()).isEqualTo("Awa Sidibé");
-        assertThat(reponse.get("feuille").get("notes").get(bakary).asDouble()).isEqualTo(9);
-        assertThat(envoyer(evaluation, login, true, List.of(note(awa, 12.5, 11))).get("feuille").get("notes").get(awa).asDouble()).isEqualTo(11);
+        assertThat(reponse.get("feuille").get("notes").get(bakary).get("valeur").asDouble()).isEqualTo(9);
+        assertThat(envoyer(evaluation, login, true, List.of(note(awa, 12.5, 11))).get("feuille").get("notes").get(awa).get("valeur").asDouble()).isEqualTo(11);
         assertThat(envoyer(evaluation, login, false, List.of(note(awa, 11, null))).get("feuille").get("notes").has(awa)).isFalse();
     }
 

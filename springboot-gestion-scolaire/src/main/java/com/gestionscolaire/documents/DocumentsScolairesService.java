@@ -22,7 +22,9 @@ import com.gestionscolaire.model.ReglageDocument;
 import com.gestionscolaire.model.SortieEleve;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.MotifSortie;
+import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.model.enums.Sexe;
+import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.model.enums.TypeDocumentScolaire;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
@@ -55,6 +57,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -170,10 +173,22 @@ public class DocumentsScolairesService {
 
     @Transactional(readOnly = true)
     public DocumentPublicDto verifier(String code) {
+        Optional<Bulletin> bulletin = bulletinRepository.findByCodeVerification(code);
+        if (bulletin.isPresent()) {
+            return verifier(bulletin.get());
+        }
         DocumentEmis d = repository.findByCodeVerification(code).orElseThrow(() -> new ResourceNotFoundException("Ce document n'existe pas."));
         String ecole = etablissementRepository.findById(d.getEtablissementId()).map(Etablissement::getNom).orElse("");
         return new DocumentPublicDto(ecole, d.getType().getLibelle(), d.getNumero(), d.getEleveId() == null ? "Classe " + d.getObjet() : reduit(d), d.getEmisLe().toLocalDate(),
                 d.getAnnuleLe() == null ? null : d.getAnnuleLe().toLocalDate());
+    }
+
+    /** Avec la moyenne et le rang : c'est ce qu'un faux bulletin changerait (NOT-17). Une version remplacée n'a plus de valeur. */
+    private DocumentPublicDto verifier(Bulletin b) {
+        Bulletin nouveau = b.getStatut() == StatutBulletin.PUBLIE ? null : bulletinRepository.publie(b.getEleve().getId(), b.getPeriode().getId()).orElse(null);
+        return new DocumentPublicDto(etablissementRepository.findById(b.getEtablissementId()).map(Etablissement::getNom).orElse(""), "Bulletin, " + b.getPeriode().getLibelle() + " " + b.getPeriode().getAnneeScolaire().getLibelle(),
+                "version " + b.getVersion(), b.getEleve().getPrenom() + " " + b.getEleve().getNom().charAt(0) + ". (moyenne " + nombre(b.getMoyenneGenerale()) + (b.getRang() == null ? "" : ", rang " + b.getRang()) + ")",
+                b.getPublieLe().toLocalDate(), nouveau == null ? null : nouveau.getPublieLe().toLocalDate());
     }
 
     private String reduit(DocumentEmis d) {
@@ -250,6 +265,10 @@ public class DocumentsScolairesService {
         if (bulletins.isEmpty()) {
             throw new RegleGestionException("Aucun bulletin n'est publié pour cet élève en " + annee.getLibelle() + ".");
         }
+        Utilisateur moi = auteur.utilisateur();
+        if (bulletins.stream().anyMatch(b -> !b.estRemis()) && (moi == null || moi.getRole() != Role.ADMINISTRATEUR)) {
+            throw new RegleGestionException("Ce relevé se délivre à la direction.");
+        }
         Map<String, List<String>> matieres = new java.util.TreeMap<>(Comparator.comparing((String m) -> Orthographe.sansAccents(m)).thenComparing(Comparator.naturalOrder()));
         for (int b = 0; b < bulletins.size(); b++) {
             for (BulletinMatiere l : ligneRepository.findByBulletinId(bulletins.get(b).getId())) {
@@ -261,7 +280,7 @@ public class DocumentsScolairesService {
                 ligne.set(2 + b, nombre(l.getMoyenneMatiere()));
             }
         }
-        List<String> colonnes = new ArrayList<>(List.of("Matière", "Coef.")), moyennes = new ArrayList<>(List.of("Moyenne générale sur 20", "")), rangs = new ArrayList<>(List.of("Rang", ""));
+        List<String> colonnes = new ArrayList<>(List.of("Matière", "Coef.")), moyennes = new ArrayList<>(List.of("Moyenne générale", "")), rangs = new ArrayList<>(List.of("Rang", ""));
         for (Bulletin b : bulletins) {
             colonnes.add(b.getPeriode().getLibelle());
             moyennes.add(nombre(b.getMoyenneGenerale()));

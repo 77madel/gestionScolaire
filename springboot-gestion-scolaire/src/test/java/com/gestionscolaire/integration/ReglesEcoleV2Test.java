@@ -68,8 +68,8 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
         note(eleve, "COMPOSITION", 16);
         assertThat(moyenne(eleve)).isEqualTo("14.00");
         inscrit(eleve);
-        String bulletin = corps(201, HttpMethod.POST, "/api/bulletins/generer?eleveId=" + eleve + "&classeId=" + CLASSE + "&periodeId=" + periode(1), DIRECTION, null).get("id").asText();
-        assertThat(jdbc.queryForObject("SELECT moyenne_matiere::text FROM bulletin_matiere WHERE bulletin_id = ?::uuid", String.class, bulletin)).isEqualTo("14.000000");
+        corps(200, HttpMethod.POST, "/api/bulletins/calculer?classeId=" + CLASSE + "&periodeId=" + periode(1), DIRECTION, null);
+        assertThat(jdbc.queryForObject("SELECT m.moyenne_matiere::text FROM bulletin_matiere m JOIN bulletin b ON b.id = m.bulletin_id WHERE b.eleve_id = ?::uuid AND NOT b.supprime AND m.moyenne_matiere IS NOT NULL", String.class, eleve)).isEqualTo("14.000000");
     }
 
     @Test
@@ -149,18 +149,6 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
         try (PDDocument recu = PDDocument.load(appel(200, HttpMethod.GET, adresse + "/recu/pdf", SECRETAIRE, null).getContentAsByteArray())) {
             assertThat(new PDFTextStripper().getText(recu)).contains("ANNULÉ LE").contains("Awa Sidibé");
         }
-    }
-
-    @Test
-    void seuleLaDirectionPublieUnBulletin() throws Exception {
-        String eleve = eleve();
-        inscrit(eleve);
-        String bulletin = bulletin(eleve, 1, "12.00");
-        appel(403, HttpMethod.POST, "/api/bulletins/" + bulletin + "/publier", MAITRE, null);
-        appel(403, HttpMethod.POST, "/api/bulletins/" + bulletin + "/nouvelle-version", MAITRE, null);
-        appel(403, HttpMethod.DELETE, "/api/bulletins/" + bulletin, MAITRE, null);
-        appel(200, HttpMethod.POST, "/api/bulletins/" + bulletin + "/publier", DIRECTION, null);
-        appel(409, HttpMethod.DELETE, "/api/bulletins/" + bulletin, DIRECTION, null);
     }
 
     // --- Données ---

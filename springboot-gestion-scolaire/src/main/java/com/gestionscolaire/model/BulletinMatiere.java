@@ -35,6 +35,21 @@ public class BulletinMatiere extends EntiteEtablissement {
     @Column(name = "moyenne_matiere", precision = 9, scale = 6)
     private BigDecimal moyenneMatiere;
 
+    @Column(name = "note_classe", precision = 9, scale = 6)
+    private BigDecimal noteClasse;
+
+    @Column(name = "note_composition", precision = 9, scale = 6)
+    private BigDecimal noteComposition;
+
+    /** Moyenne x coefficient. */
+    @Column(name = "total_points", precision = 10, scale = 4)
+    private BigDecimal totalPoints;
+
+    private Integer rang;
+
+    @Column(length = 200)
+    private String enseignant;
+
     @Column(precision = 3, scale = 1)
     private BigDecimal coefficient;
 

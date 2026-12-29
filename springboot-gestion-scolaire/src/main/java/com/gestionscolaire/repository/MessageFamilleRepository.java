@@ -36,6 +36,10 @@ public interface MessageFamilleRepository extends JpaRepository<MessageFamille, 
             + "AND NOT EXISTS (SELECT 1 FROM MessageFamille r WHERE r.origineId = m.id)")
     List<MessageFamille> nonArrives(UUID etablissementId, LocalDateTime depuis, LocalDateTime avant);
 
+    /** Messages qui remettent ces bulletins, du plus ancien au plus récent. */
+    @Query("SELECT m FROM MessageFamille m WHERE m.bulletinId IN :bulletins AND m.type = com.gestionscolaire.model.enums.TypeMessageFamille.BULLETIN ORDER BY m.creeLe, m.id")
+    List<MessageFamille> desBulletins(Collection<UUID> bulletins);
+
     boolean existsByOrigineId(UUID origineId);
 
     Optional<MessageFamille> findByReference(String reference);

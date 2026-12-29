@@ -46,6 +46,9 @@ public class NiveauServiceImpl implements NiveauService {
         if (niveau.getCycle() == null) {
             throw new RegleGestionException("Le cycle du niveau est obligatoire.");
         }
+        if (niveau.getBareme() != null && niveau.getBareme() != 10 && niveau.getBareme() != 20) {
+            throw new RegleGestionException("Un niveau est noté sur 10 ou sur 20.");
+        }
         Etablissement etablissement = etablissementRepository.findById(etablissementId)
                 .orElseThrow(() -> new ResourceNotFoundException("Etablissement", etablissementId));
         if (!etablissement.getProfil().autorise(niveau.getCycle())) {

@@ -4,6 +4,7 @@ import com.gestionscolaire.dto.SansInternetDtos.*;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.*;
+import com.gestionscolaire.model.enums.StatutNote;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -65,13 +66,13 @@ public class FeuillesNotesService {
     }
 
     private List<FeuilleDto> presenter(List<Evaluation> evaluations) {
-        Map<UUID, Map<UUID, BigDecimal>> notes = new HashMap<>();
+        Map<UUID, Map<UUID, CelluleDto>> notes = new HashMap<>();
         if (!evaluations.isEmpty()) {
             noteRepository.valeurs(evaluations.stream().map(Evaluation::getId).toList())
-                    .forEach(n -> notes.computeIfAbsent((UUID) n[0], x -> new HashMap<>()).put((UUID) n[1], (BigDecimal) n[2]));
+                    .forEach(n -> notes.computeIfAbsent((UUID) n[0], x -> new HashMap<>()).put((UUID) n[1], new CelluleDto((StatutNote) n[2], (BigDecimal) n[3])));
         }
         return evaluations.stream().map(e -> new FeuilleDto(e.getId(), e.getClasse().getId(), e.getMatiere().getId(), e.getMatiere().getLibelle(), e.getPeriode().getId(), e.getPeriode().getLibelle(),
-                e.getTypeEvaluation().name(), e.getDate(), e.getBareme(), e.getCoefficient(), limite(e), ouverte(e), notes.getOrDefault(e.getId(), Map.of()))).toList();
+                e.getTypeEvaluation().name(), e.getDate(), e.getLibelle(), e.getBareme(), e.getCoefficient(), limite(e), ouverte(e), notes.getOrDefault(e.getId(), Map.of()))).toList();
     }
 
     private static LocalDate limite(Evaluation e) {
@@ -98,38 +99,47 @@ public class FeuillesNotesService {
         List<ConflitNoteDto> conflits = new ArrayList<>();
         for (NoteSaisieDto saisie : dto.notes()) {
             Note actuelle = actuelles.get(saisie.eleveId());
-            BigDecimal valeur = actuelle == null ? null : actuelle.getValeur();
-            if (egales(valeur, saisie.valeur())) {
+            CelluleDto presente = cellule(actuelle), voulue = saisie.note();
+            if (egales(presente, voulue)) {
                 continue;
             }
             String motif = !eleves.containsKey(saisie.eleveId()) ? "Cet élève n'est plus dans la classe."
-                    : saisie.valeur() != null && saisie.valeur().compareTo(evaluation.getBareme()) > 0 ? "Cette évaluation est notée sur " + evaluation.getBareme().stripTrailingZeros().toPlainString() + "." : null;
-            if (motif != null || !dto.remplacer() && !egales(valeur, saisie.avant())) {
-                conflits.add(new ConflitNoteDto(saisie.eleveId(), valeur, actuelle == null ? null : actuelle.getSaisiPar().getPrenom() + " " + actuelle.getSaisiPar().getNom(),
+                    : voulue != null && voulue.valeur() != null && voulue.valeur().compareTo(evaluation.getBareme()) > 0 ? "Cette évaluation est notée sur " + evaluation.getBareme().stripTrailingZeros().toPlainString() + "." : null;
+            if (motif != null || !dto.remplacer() && !egales(presente, saisie.avant())) {
+                conflits.add(new ConflitNoteDto(saisie.eleveId(), presente, actuelle == null ? null : actuelle.getSaisiPar().getPrenom() + " " + actuelle.getSaisiPar().getNom(),
                         actuelle == null ? null : actuelle.getDateSaisie(), motif));
                 continue;
             }
-            ecrire(evaluation, eleves.get(saisie.eleveId()), actuelle, saisie.valeur(), moi);
+            ecrire(evaluation, eleves.get(saisie.eleveId()), actuelle, voulue, moi);
         }
         noteRepository.flush();
         return new FeuilleEnregistreeDto(presenter(List.of(evaluation)).get(0), conflits);
     }
 
-    private void ecrire(Evaluation evaluation, Eleve eleve, Note actuelle, BigDecimal valeur, Utilisateur moi) {
-        String avant = actuelle == null ? null : actuelle.getValeur().toString();
-        if (valeur == null) {
+    private void ecrire(Evaluation evaluation, Eleve eleve, Note actuelle, CelluleDto voulue, Utilisateur moi) {
+        String avant = ecrite(cellule(actuelle));
+        if (voulue == null) {
             noteRepository.delete(actuelle);
             auteur.tracer("SUPPRESSION_NOTE", "Note", actuelle.getId(), avant, null);
             return;
         }
         Note note = actuelle != null ? actuelle : Note.builder().evaluation(evaluation).eleve(eleve).build();
-        note.setValeur(valeur);
+        note.setStatut(voulue.statut());
+        note.setValeur(voulue.valeur());
         note.setSaisiPar(moi);
         note.setDateSaisie(LocalDateTime.now());
-        auteur.tracer(actuelle == null ? "SAISIE_NOTE" : "MODIFICATION_NOTE", "Note", noteRepository.save(note).getId(), avant, valeur.toString());
+        auteur.tracer(actuelle == null ? "SAISIE_NOTE" : "MODIFICATION_NOTE", "Note", noteRepository.save(note).getId(), avant, ecrite(voulue));
     }
 
-    private static boolean egales(BigDecimal a, BigDecimal b) {
-        return a == null || b == null ? a == b : a.compareTo(b) == 0;
+    private static CelluleDto cellule(Note n) {
+        return n == null ? null : new CelluleDto(n.getStatut(), n.getValeur());
+    }
+
+    private static String ecrite(CelluleDto c) {
+        return c == null ? null : c.statut() == StatutNote.NOTE ? c.valeur().toString() : c.statut().name();
+    }
+
+    private static boolean egales(CelluleDto a, CelluleDto b) {
+        return a == null || b == null ? a == b : a.statut() == b.statut() && (a.valeur() == null || a.valeur().compareTo(b.valeur()) == 0);
     }
 }

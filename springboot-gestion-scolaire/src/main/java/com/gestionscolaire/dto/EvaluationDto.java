@@ -18,5 +18,6 @@ public record EvaluationDto(
         @NotNull LocalDate date,
         @Positive BigDecimal bareme,
         @Positive BigDecimal coefficient,
-        LocalDate dateLimiteDerogation
+        LocalDate dateLimiteDerogation,
+        @jakarta.validation.constraints.Size(max = 100) String libelle
 ) {}

@@ -121,8 +121,8 @@ public abstract class EcoleNeuveTest extends BaseIntegrationTest {
         String login = compte("PARENT", "Fanta", "Traoré");
         jdbc.update("INSERT INTO tuteur (nom, prenom, telephone, utilisateur_id, etablissement_id) SELECT 'Traoré', 'Fanta', '70000000', id, etablissement_id FROM utilisateur WHERE login = ?", login);
         for (String eleve : eleves) {
-            jdbc.update("INSERT INTO eleve_tuteur (eleve_id, tuteur_id, lien_parente, tuteur_principal, etablissement_id) SELECT ?::uuid, t.id, 'Mère', true, t.etablissement_id FROM tuteur t "
-                    + "JOIN utilisateur u ON u.id = t.utilisateur_id WHERE u.login = ?", eleve, login);
+            jdbc.update("INSERT INTO eleve_tuteur (eleve_id, tuteur_id, lien_parente, tuteur_principal, etablissement_id) SELECT ?::uuid, t.id, 'Mère', NOT EXISTS (SELECT 1 FROM eleve_tuteur p WHERE p.eleve_id = ?::uuid AND p.tuteur_principal), t.etablissement_id FROM tuteur t "
+                    + "JOIN utilisateur u ON u.id = t.utilisateur_id WHERE u.login = ?", eleve, eleve, login);
         }
         return login;
     }

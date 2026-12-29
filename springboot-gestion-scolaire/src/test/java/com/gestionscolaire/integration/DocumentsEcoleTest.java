@@ -86,7 +86,7 @@ class DocumentsEcoleTest extends EcoleNeuveTest {
         bulletin(eleve, classe, maths, "1er trimestre", 10, "12.50", "13.25");
         bulletin(eleve, classe, maths, "2e trimestre", 60, "9", "10");
         String id = delivrer(201, "RELEVE_NOTES", eleve, direction).get("id").asText();
-        assertThat(pdf(GET, DOCUMENTS + "/" + id + "/pdf", direction)).contains("RELEVÉ DE NOTES", "1er trimestre", "2e trimestre", "Mathématiques 2 13,25 10", "Moyenne générale sur 20 12,5 9");
+        assertThat(pdf(GET, DOCUMENTS + "/" + id + "/pdf", direction)).contains("RELEVÉ DE NOTES", "1er trimestre", "2e trimestre", "Mathématiques 2 13,25 10", "Moyenne générale 12,5 9");
 
         String liste = json.readTree(texte(201, POST, DOCUMENTS, direction, Map.of("type", "LISTE_CLASSE", "classeId", classe, "anneeScolaireId", annee))).get("id").asText();
         String texte = pdf(GET, DOCUMENTS + "/" + liste + "/pdf", direction);
@@ -112,13 +112,14 @@ class DocumentsEcoleTest extends EcoleNeuveTest {
         assertThat(ancien.get("documents").asInt()).isEqualTo(2);
         assertThat(corps(200, GET, DOCUMENTS + "/anciens?motif=EXCLUSION", direction, null).get("totalElements").asInt()).isZero();
 
+        jdbc.update("INSERT INTO piece_justificative (id, inscription_id, type, nom_fichier_original, chemin_fichier, date_ajout, etablissement_id) SELECT gen_random_uuid(), id, 'EXTRAIT_NAISSANCE', 'acte.pdf', '/introuvable/acte.pdf', now(), etablissement_id FROM inscription WHERE eleve_id = ?::uuid", eleve);
         List<String> noms = new ArrayList<>();
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(appel(200, GET, DOCUMENTS + "/eleve/" + eleve + "/dossier", direction, null).getContentAsByteArray()))) {
             for (var e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
                 noms.add(e.getName());
             }
         }
-        assertThat(noms).contains("fiche-et-parcours.pdf", "documents/Certificat de scolarité-" + certificat + ".pdf", "fichiers-manquants.txt");
+        assertThat(noms).contains("fiche-et-parcours.pdf", "bulletins/2026-2027-1er trimestre.pdf", "documents/Certificat de scolarité-" + certificat + ".pdf", "fichiers-manquants.txt");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_audit WHERE action = 'DOSSIER_EXPORTE' AND id_entite = ?::uuid", Integer.class, eleve)).isOne();
     }
 

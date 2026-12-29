@@ -98,6 +98,41 @@ public final class PagePdf implements AutoCloseable {
         y -= LIGNE;
     }
 
+    /** Comme rangee, avec plusieurs lignes par case. */
+    public void rangeeHaute(float[] largeurs, PDType1Font police, float taille, List<List<String>> cases, float interligne) throws IOException {
+        float hauteur = Math.max(LIGNE, cases.stream().mapToInt(List::size).max().orElse(1) * interligne + 5);
+        float x = MARGE, haut = y - 5 + LIGNE;
+        flux.setStrokingColor(0.7f, 0.72f, 0.76f);
+        for (int i = 0; i < largeurs.length; i++) {
+            flux.addRect(x, haut - hauteur, largeurs[i], hauteur);
+            flux.stroke();
+            float ligne = haut - 1 - interligne;
+            for (int l = 0; l < cases.get(i).size(); l++) {
+                EcriturePdf.ecrire(flux, cases.get(i).get(l), x + 3, ligne, police, taille, largeurs[i] - 6);
+                ligne -= interligne;
+            }
+            x += largeurs[i];
+        }
+        y -= hauteur;
+    }
+
+    /** Coupe un texte entre les mots pour qu'il tienne dans cette largeur. */
+    public static List<String> couper(String texte, PDType1Font police, float taille, float largeur) throws IOException {
+        List<String> lignes = new java.util.ArrayList<>();
+        String ligne = "";
+        for (String mot : texte.strip().split("\\s+")) {
+            String essai = ligne.isEmpty() ? mot : ligne + " " + mot;
+            if (!ligne.isEmpty() && police.getStringWidth(TextePdf.imprimable(essai)) / 1000 * taille > largeur) {
+                lignes.add(ligne);
+                ligne = mot;
+            } else {
+                ligne = essai;
+            }
+        }
+        lignes.add(ligne);
+        return lignes;
+    }
+
     /** Des textes côte à côte, sans cadre. */
     public void colonnes(float[] largeurs, PDType1Font police, float taille, List<String> valeurs) throws IOException {
         float x = MARGE;

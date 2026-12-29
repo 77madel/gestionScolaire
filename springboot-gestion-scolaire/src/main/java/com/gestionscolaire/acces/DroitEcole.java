@@ -79,9 +79,9 @@ public enum DroitEcole {
             "GET|POST|DELETE /api/remplacements/**"),
 
     NOTES_VOIR("Notes et bulletins", "Voir les notes et les bulletins", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE),
-            "GET /api/notes/**", "GET /api/evaluations/**", "GET /api/bulletins/**", "GET /api/bulletin-matiere/**", "GET /api/parametrage-evaluation/**"),
+            "GET /api/notes/**", "GET /api/evaluations/**", "GET /api/bulletins/**", "GET /api/parametrage-evaluation/**"),
     NOTES_GERER("Notes et bulletins", "Saisir et corriger les notes, préparer les bulletins", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(NOTES_VOIR),
-            "POST|PUT|DELETE /api/notes/**", "GET /api/notes/supprimes", "POST|PUT|DELETE /api/evaluations/**", "POST|PUT /api/bulletins/**", "PUT /api/bulletin-matiere/**", "POST|PUT|DELETE /api/parametrage-evaluation/**"),
+            "POST|PUT|DELETE /api/notes/**", "GET /api/notes/supprimes", "POST|PUT|DELETE /api/evaluations/**", "POST|PUT /api/bulletins/**", "POST|PUT|DELETE /api/parametrage-evaluation/**"),
     COURS_VOIR("Notes et bulletins", "Voir les cours et les devoirs mis en ligne", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
             "GET /api/cours/**", "GET /api/chapitres/**", "GET /api/supports/**", "GET /api/devoirs/**", "GET /api/devoir-soumissions/**"),
     EXAMENS("Notes et bulletins", "Saisir les résultats du DEF et du BAC", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT /api/examens/**"),
@@ -109,7 +109,8 @@ public enum DroitEcole {
             "POST /api/paiements-scolarite/*/annulation/*", "POST /api/paiements-scolarite/*/remboursement", "GET /api/paiements-scolarite/a-decider", "PUT|DELETE /api/paiements-scolarite/echeancier/*",
             "POST /api/remises-scolarite/*/*", "POST /api/caisses/sans-internet/*/annuler",
             "GET|POST|PUT|DELETE /api/documents-scolaires/reglages/**", "GET|PUT /api/documents-scolaires/reglages", "POST /api/documents-scolaires/*/annuler",
-            "POST /api/bulletins/*/publier", "POST /api/bulletins/*/nouvelle-version", "POST /api/bulletins/*/restaurer", "DELETE /api/bulletins/*", "GET /api/bulletins/supprimes",
+            "POST /api/bulletins/publier", "POST /api/bulletins/*/nouvelle-version", "POST /api/bulletins/*/liberer", "DELETE /api/bulletins/*", "PUT /api/bulletins/reglages",
+            "GET|POST /api/bulletins/envois/**", "GET /api/bulletins/envois", "GET /api/bulletins/retenus",
             "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",
             "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",
             "GET|POST /api/espace-eleve/**");

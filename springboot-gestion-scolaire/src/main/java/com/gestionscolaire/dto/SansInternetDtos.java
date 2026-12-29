@@ -1,5 +1,6 @@
 package com.gestionscolaire.dto;
 
+import com.gestionscolaire.model.enums.StatutNote;
 import com.gestionscolaire.model.enums.TypePaiement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -29,14 +30,23 @@ public final class SansInternetDtos {
     public record EleveFeuilleDto(UUID id, String matricule, String nom, String prenom) {
     }
 
-    /** ouverte : les notes se saisissent encore, jusqu'à la date limite. */
-    public record FeuilleDto(UUID id, UUID classeId, UUID matiereId, String matiere, UUID periodeId, String periode, String type, LocalDate date, BigDecimal bareme, BigDecimal coefficient,
-                             LocalDate limite, boolean ouverte, Map<UUID, BigDecimal> notes) {
+    /** Case d'une feuille de notes ; une case vide n'est pas envoyée. valeur : seulement si l'élève est noté. */
+    public record CelluleDto(@NotNull StatutNote statut, @PositiveOrZero @Digits(integer = 3, fraction = 2, message = "Deux chiffres au plus après la virgule.") BigDecimal valeur) {
+
+        @AssertTrue(message = "Une note a une valeur ; une absence n'en a pas.")
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        public boolean isCoherente() {
+            return statut == null || (statut == StatutNote.NOTE) == (valeur != null);
+        }
     }
 
-    /** avant : la note vue par la personne au moment d'écrire ; vide : aucune. valeur vide : la note est retirée. */
-    public record NoteSaisieDto(@NotNull UUID eleveId, @PositiveOrZero @Digits(integer = 3, fraction = 2, message = "Deux chiffres au plus après la virgule.") BigDecimal avant,
-                                @PositiveOrZero @Digits(integer = 3, fraction = 2, message = "Deux chiffres au plus après la virgule.") BigDecimal valeur) {
+    /** ouverte : les notes se saisissent encore, jusqu'à la date limite. */
+    public record FeuilleDto(UUID id, UUID classeId, UUID matiereId, String matiere, UUID periodeId, String periode, String type, LocalDate date, String libelle, BigDecimal bareme, BigDecimal coefficient,
+                             LocalDate limite, boolean ouverte, Map<UUID, CelluleDto> notes) {
+    }
+
+    /** avant : la case vue par la personne au moment d'écrire ; vide : aucune note. note vide : la note est retirée. */
+    public record NoteSaisieDto(@NotNull UUID eleveId, @Valid CelluleDto avant, @Valid CelluleDto note) {
     }
 
     /** remplacer : la personne a vu l'autre note et garde la sienne. */
@@ -44,10 +54,14 @@ public final class SansInternetDtos {
     }
 
     /** motif : la note ne peut pas entrer, même en remplaçant l'autre. */
-    public record ConflitNoteDto(UUID eleveId, BigDecimal actuelle, String par, LocalDateTime le, String motif) {
+    public record ConflitNoteDto(UUID eleveId, CelluleDto actuelle, String par, LocalDateTime le, String motif) {
     }
 
     public record FeuilleEnregistreeDto(FeuilleDto feuille, List<ConflitNoteDto> conflits) {
+    }
+
+    /** Notes lues dans un classeur : elles remplissent l'écran, et rien n'est enregistré. */
+    public record NotesLuesDto(Map<UUID, CelluleDto> notes, List<String> erreurs) {
     }
 
     // --- Caisse ---

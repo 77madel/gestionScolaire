@@ -22,7 +22,7 @@ import java.util.*;
 @Transactional
 public class HistoriqueMessagesService {
 
-    private static final Set<TypeMessageFamille> ARGENT = EnumSet.of(TypeMessageFamille.PAIEMENT, TypeMessageFamille.ECHEANCE, TypeMessageFamille.REPONSE);
+    private static final Set<TypeMessageFamille> ARGENT = EnumSet.of(TypeMessageFamille.PAIEMENT, TypeMessageFamille.ECHEANCE, TypeMessageFamille.BULLETIN_RETENU, TypeMessageFamille.REPONSE);
 
     private final MessageFamilleRepository repository;
     private final MessageVocalRepository vocalRepository;
@@ -39,7 +39,12 @@ public class HistoriqueMessagesService {
         List<TypeMessageFamille> types = Arrays.stream(TypeMessageFamille.values()).filter(t -> (type == null || t == type) && (argent || !ARGENT.contains(t))).toList();
         return types.isEmpty() ? Page.empty(page) : repository.historique(TenantContext.get(), types, canal, statut, annonceId, q.trim(), page).map(m -> new MessageFamilleDto(m.getId(), m.getCreeLe(), m.getType(), m.getObjet(),
                 m.getTuteur() != null ? m.getTuteur().getPrenom() + " " + m.getTuteur().getNom() : m.getUtilisateur().getPrenom() + " " + m.getUtilisateur().getNom(), nom(m.getEleve()), m.getCanal(), m.getAdresse(),
-                m.getContenu(), m.getStatut(), m.getEnvoyeLe(), m.getDelivreLe(), m.getErreur(), m.getCout(), m.getOrigineId() != null));
+                contenu(m), m.getStatut(), m.getEnvoyeLe(), m.getDelivreLe(), m.getErreur(), m.getCout(), m.getOrigineId() != null));
+    }
+
+    /** Le lien d'un bulletin et son code n'appartiennent qu'au parent. En mode essai rien ne part : l'école les lit ici. */
+    private static String contenu(MessageFamille m) {
+        return m.getStatut() == StatutMessageFamille.ESSAI ? m.getContenu() : m.getType() == TypeMessageFamille.CODE ? "Code à usage unique" : m.getType() == TypeMessageFamille.BULLETIN ? m.getContenu().replaceAll("https?://\\S+", "(lien personnel)") : m.getContenu();
     }
 
     private static String nom(Eleve e) {

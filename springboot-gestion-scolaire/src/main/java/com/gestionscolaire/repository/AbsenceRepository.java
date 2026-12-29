@@ -91,6 +91,11 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     List<Absence> findByEleveIdAndDate(UUID eleveId, LocalDate date);
 
+    /** Absences et retards de ces élèves, avec le cours. */
+    @EntityGraph(attributePaths = {"creneau"})
+    @Query("SELECT a FROM Absence a WHERE a.eleve.id IN :eleves AND a.date BETWEEN :debut AND :fin")
+    List<Absence> deCesEleves(@Param("eleves") List<UUID> eleves, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
     List<Absence> findByAppelId(UUID appelId);
 
     /** Élève, absences et retards non justifiés de la période. */

@@ -59,11 +59,11 @@ public class SecurityConfig {
     private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
     /** Adresses du personnel que les motifs des familles couvriraient aussi. */
-    private static final String[] LECTURES_DU_PERSONNEL = {"/api/eleves/doublons", "/api/bulletins/classement"};
+    private static final String[] LECTURES_DU_PERSONNEL = {"/api/eleves/doublons"};
     private static final String[] LECTURES_DES_FAMILLES = {
             "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/**",
             "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
-            "/api/eleves/*", "/api/eleves/*/photo", "/api/bulletins/*", "/api/bulletins/*/pdf", "/api/bulletins/eleve/*", "/api/notes/eleve/*",
+            "/api/eleves/*", "/api/eleves/*/photo", "/api/notes/eleve/*",
             "/api/jours-non-travailles", "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
             "/api/cartes-eleves/*", "/api/cartes-eleves/*/pdf", "/api/cartes-eleves/eleve/**"};
 
@@ -115,6 +115,8 @@ public class SecurityConfig {
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**", "/api/public/preinscriptions/**").permitAll()
+                // Lien personnel d'un bulletin : il n'ouvre rien sans le code envoyé au parent (LienBulletin).
+                .requestMatchers("/api/public/bulletins/**").permitAll()
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()
@@ -247,20 +249,23 @@ public class SecurityConfig {
                 // l'enseignant lui-même - cf. NOT-05. Règle plus spécifique, déclarée avant la règle générale
                 // ci-dessous (Spring Security retient la première règle qui correspond à la requête).
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/*/deroger").hasAnyRole(ADMIN, PEDAGOGIQUE)
-                // L'enseignant prépare le bulletin et ses appréciations ; seule la direction le publie, le corrige ou le retire.
-                .requestMatchers(HttpMethod.POST, "/api/bulletins/*/publier", "/api/bulletins/*/nouvelle-version", "/api/bulletins/*/restaurer").hasRole(ADMIN)
+                // L'enseignant écrit ses appréciations, le professeur principal calcule ; seule la direction publie, corrige, retire et voit qui n'a pas payé.
+                .requestMatchers(HttpMethod.POST, "/api/bulletins/publier", "/api/bulletins/*/nouvelle-version", "/api/bulletins/*/liberer").hasRole(ADMIN)
+                .requestMatchers("/api/bulletins/envois", "/api/bulletins/envois/**", "/api/bulletins/retenus").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/bulletins/reglages").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/bulletins/controler", "/api/bulletins/calculer-niveau").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.DELETE, "/api/bulletins/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
-                .requestMatchers(HttpMethod.PUT, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**", "/api/bulletin-matiere/**",
+                .requestMatchers(HttpMethod.PUT, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
                 .requestMatchers(HttpMethod.DELETE, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
                 // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même. ---
-                .requestMatchers(HttpMethod.GET, "/api/notes/supprimes", "/api/bulletins/supprimes")
+                .requestMatchers(HttpMethod.GET, "/api/notes/supprimes")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
 
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---

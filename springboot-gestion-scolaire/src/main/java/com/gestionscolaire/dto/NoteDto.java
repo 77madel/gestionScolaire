@@ -14,5 +14,6 @@ public record NoteDto(
         // La borne supérieure dépend du barème de l'évaluation (dynamique) - vérifiée dans NoteServiceImpl.
         @NotNull @PositiveOrZero BigDecimal valeur,
         UUID saisiParId,
-        LocalDateTime dateSaisie
+        LocalDateTime dateSaisie,
+        com.gestionscolaire.model.enums.StatutNote statut
 ) {}

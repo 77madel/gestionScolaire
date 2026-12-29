@@ -7,7 +7,6 @@ import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
-import com.gestionscolaire.repository.BulletinRepository;
 import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -41,7 +40,6 @@ public class SecurityService {
     private final AffectationEnseignantRepository affectationEnseignantRepository;
     private final EtablissementRepository etablissementRepository;
     private final AbsenceRepository absenceRepository;
-    private final BulletinRepository bulletinRepository;
     private final PaiementScolariteRepository paiementScolariteRepository;
     private final CarteEleveRepository carteEleveRepository;
 
@@ -96,27 +94,6 @@ public class SecurityService {
         return absenceRepository.findById(absenceId)
                 .map(absence -> absence.getEleve() != null
                         && isSelfOrChild(absence.getEleve().getId(), authentication))
-                .orElse(true);
-    }
-
-    /**
-     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID du bulletin (pas par
-     * l'élève) - cf. COM-03. Pour un compte ÉLÈVE/PARENT, un bulletin encore BROUILLON (moyenne/
-     * appréciations provisoires, pas encore publiées par l'administration) n'est jamais visible,
-     * même s'il s'agit bien de son propre bulletin.
-     */
-    public boolean isSelfOrChildBulletin(UUID bulletinId, Authentication authentication) {
-        if (bulletinId == null) {
-            return false;
-        }
-        return bulletinRepository.findById(bulletinId)
-                .map(bulletin -> {
-                    if (estEleveOuParent(authentication)
-                            && bulletin.getStatut() != com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) {
-                        return false;
-                    }
-                    return recoitLesBulletins(bulletin.getEleve().getId(), authentication);
-                })
                 .orElse(true);
     }
 
@@ -261,7 +238,7 @@ public class SecurityService {
             return;
         }
         if (classe.getProfesseurPrincipal() == null || !classe.getProfesseurPrincipal().getId().equals(enseignant.getId())) {
-            throw new AccessDeniedException("Seul le professeur principal de cette classe peut saisir l'appréciation générale.");
+            throw new AccessDeniedException("Seul le professeur principal de cette classe peut le faire.");
         }
     }
 

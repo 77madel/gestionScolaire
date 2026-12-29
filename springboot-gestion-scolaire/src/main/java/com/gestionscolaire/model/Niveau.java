@@ -37,4 +37,7 @@ public class Niveau extends EntiteEtablissement {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Cycle cycle;
+
+    /** Notes et moyennes sur 10 ou sur 20 ; vide : comme le cycle. */
+    private Integer bareme;
 }

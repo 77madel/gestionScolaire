@@ -81,7 +81,7 @@ public class ReglagesMessagesService {
         Ecole ecole = messages.ecole();
         Map<TypeMessageFamille, List<String>> langues = vocalRepository.disponibles(TenantContext.get()).stream()
                 .collect(Collectors.groupingBy(l -> (TypeMessageFamille) l[0], Collectors.mapping(l -> (String) l[1], Collectors.toList())));
-        return Arrays.stream(TypeMessageFamille.values()).filter(t -> t != TypeMessageFamille.REPONSE).map(t -> {
+        return Arrays.stream(TypeMessageFamille.values()).filter(t -> t != TypeMessageFamille.REPONSE && t != TypeMessageFamille.CODE).map(t -> {
             String texte = ecole.modele(t), exemple = ecole.nom() + " : " + TexteMessage.remplir(texte, EXEMPLES);
             return new ModeleMessageDto(t, t.getLibelle(), t.modifiable(), texte, t.getTexte(), t.getVariables(), ecole.whatsapp(t), TexteMessage.pourMeta(texte), exemple, TexteSms.segments(exemple),
                     langues.getOrDefault(t, List.of()));

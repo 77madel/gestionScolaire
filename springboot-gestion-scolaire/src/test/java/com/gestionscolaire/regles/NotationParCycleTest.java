@@ -9,6 +9,7 @@ import com.gestionscolaire.model.enums.Cycle;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.NoteRepository;
+import com.gestionscolaire.repository.ReglageBulletinRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
@@ -113,8 +114,10 @@ class NotationParCycleTest {
         NoteRepository noteRepository = mock(NoteRepository.class);
         EtablissementRepository etablissementRepository = mock(EtablissementRepository.class);
         when(etablissementRepository.findById(etablissementId)).thenReturn(Optional.empty());
+        ReglageBulletinRepository reglages = mock(ReglageBulletinRepository.class);
+        when(reglages.de(any())).thenReturn(new com.gestionscolaire.model.ReglageBulletin());
         NoteServiceImpl service = new NoteServiceImpl(noteRepository, etablissementRepository,
-                mock(EvaluationRepository.class), mock(SecurityService.class), resolver);
+                mock(EvaluationRepository.class), reglages, mock(SecurityService.class), resolver);
 
         UUID eleve = UUID.randomUUID();
         UUID matiere = UUID.randomUUID();

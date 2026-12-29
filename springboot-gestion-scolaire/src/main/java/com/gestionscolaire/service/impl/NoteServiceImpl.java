@@ -6,12 +6,10 @@ import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.exception.RegleGestionException;
-import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Evaluation;
 import com.gestionscolaire.model.Note;
 import com.gestionscolaire.model.Periode;
-import com.gestionscolaire.model.enums.TypeEvaluation;
-import com.gestionscolaire.regles.Moyennes;
+import com.gestionscolaire.notes.NotesComptees;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.NoteRepository;
@@ -24,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,6 +38,7 @@ public class NoteServiceImpl implements NoteService {
     private final NoteRepository noteRepository;
     private final EtablissementRepository etablissementRepository;
     private final EvaluationRepository evaluationRepository;
+    private final com.gestionscolaire.repository.ReglageBulletinRepository reglageRepository;
     private final SecurityService securityService;
     private final com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver;
 
@@ -154,17 +152,8 @@ public class NoteServiceImpl implements NoteService {
         if (notes.isEmpty()) {
             return null;
         }
-        List<Moyennes.ValeurPonderee> notesDeClasse = new ArrayList<>();
-        List<Moyennes.ValeurPonderee> compositions = new ArrayList<>();
-        for (Note note : notes) {
-            Evaluation evaluation = note.getEvaluation();
-            BigDecimal valeur = reglesCycleResolver.pour(evaluation.getClasse()).normaliser(note.getValeur(), evaluation.getBareme());
-            boolean composition = evaluation.getTypeEvaluation() == TypeEvaluation.COMPOSITION || evaluation.getTypeEvaluation() == TypeEvaluation.EXAMEN;
-            (composition ? compositions : notesDeClasse).add(new Moyennes.ValeurPonderee(valeur, evaluation.getCoefficient()));
-        }
-        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
-        return Moyennes.deMatiere(notesDeClasse, compositions, reglesCycleResolver.pour(notes.get(0).getEvaluation().getClasse()).poids(etablissement))
-                .orElse(null);
+        return NotesComptees.reunir(notes, reglesCycleResolver.pour(notes.get(0).getEvaluation().getClasse()), etablissementRepository.findById(TenantContext.get()).orElse(null),
+                reglageRepository.de(TenantContext.get()).isZeroAbsenceNonJustifiee()).moyenne();
     }
 
     @Override

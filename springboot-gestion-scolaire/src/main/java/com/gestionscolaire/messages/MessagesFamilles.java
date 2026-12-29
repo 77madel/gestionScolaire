@@ -36,7 +36,10 @@ public class MessagesFamilles {
     private final EmailGateway email;
 
     /** objet : titre dans l'application et sujet de l'e-mail. valeurs : les mots du modèle. */
-    public record Message(Tuteur tuteur, Eleve eleve, TypeMessageFamille type, String objet, Map<String, String> valeurs, String lien, UUID annonceId) {
+    public record Message(Tuteur tuteur, Eleve eleve, TypeMessageFamille type, String objet, Map<String, String> valeurs, String lien, UUID annonceId, UUID bulletinId) {
+        public Message(Tuteur tuteur, Eleve eleve, TypeMessageFamille type, String objet, Map<String, String> valeurs, String lien, UUID annonceId) {
+            this(tuteur, eleve, type, objet, valeurs, lien, annonceId, null);
+        }
     }
 
     /** Ce qui vaut pour tous les messages d'une école, lu une fois pour un envoi groupé. */
@@ -95,9 +98,12 @@ public class MessagesFamilles {
         String contenu = texte(ecole, m.type(), valeurs);
         boolean compte = t.getUtilisateur() != null && Boolean.TRUE.equals(t.getUtilisateur().getStatutActif());
         if (compte) {
-            String corps = contenu.substring(ecole.nom().length() + 3);
+            // Dans l'application, le parent est déjà connecté : le lien personnel ne sert à rien.
+            Map<String, String> ici = new HashMap<>(valeurs);
+            ici.computeIfPresent("lien", (cle, lien) -> "dans votre espace parent.");
+            String interne = texte(ecole, m.type(), ici), corps = interne.substring(ecole.nom().length() + 3);
             notifications.signaler(t.getUtilisateur(), m.objet(), Character.toUpperCase(corps.charAt(0)) + corps.substring(1), m.lien(), null);
-            enregistrer(m, contenu, new Chemin(CanalMessageFamille.APPLICATION, null, BigDecimal.ZERO), null, StatutMessageFamille.DELIVRE);
+            enregistrer(m, interne, new Chemin(CanalMessageFamille.APPLICATION, null, BigDecimal.ZERO), null, StatutMessageFamille.DELIVRE);
         }
         Chemin chemin = chemin(ecole, t, m.type(), contenu, valeurs);
         if (chemin.canal() == null) {
@@ -109,8 +115,21 @@ public class MessagesFamilles {
         return true;
     }
 
+    /** Au numéro que l'école connaît, jamais à un autre ; à défaut de SMS, à l'adresse e-mail connue. Rend l'adresse utilisée, ou null. */
+    public String envoyerCode(Tuteur t, Eleve eleve, String code) {
+        Ecole ecole = ecole();
+        String contenu = texte(ecole, TypeMessageFamille.CODE, Map.of("code", code));
+        Chemin chemin = smsPossible(ecole.reglage(), t) ? new Chemin(CanalMessageFamille.SMS, t.getTelephone(), coutSms(ecole.reglage(), contenu))
+                : t.getEmail() != null && !t.getEmail().isBlank() && email.estConfiguree() ? new Chemin(CanalMessageFamille.EMAIL, t.getEmail(), BigDecimal.ZERO) : null;
+        if (chemin == null) {
+            return null;
+        }
+        enregistrer(new Message(t, eleve, TypeMessageFamille.CODE, "Code pour ouvrir le bulletin", Map.of(), null, null), contenu, chemin, null, ecole.reglage().isEssai() ? StatutMessageFamille.ESSAI : StatutMessageFamille.EN_ATTENTE);
+        return chemin.adresse();
+    }
+
     private void enregistrer(Message m, String contenu, Chemin chemin, String variables, StatutMessageFamille statut) {
-        repository.save(MessageFamille.builder().tuteur(m.tuteur()).eleve(m.eleve()).annonceId(m.annonceId()).type(m.type()).objet(m.objet()).contenu(contenu).variables(variables)
+        repository.save(MessageFamille.builder().tuteur(m.tuteur()).eleve(m.eleve()).annonceId(m.annonceId()).bulletinId(m.bulletinId()).type(m.type()).objet(m.objet()).contenu(contenu).variables(variables)
                 .canal(chemin.canal()).adresse(chemin.adresse()).statut(statut).creeLe(LocalDateTime.now()).prevuLe(LocalDateTime.now())
                 .delivreLe(statut == StatutMessageFamille.DELIVRE ? LocalDateTime.now() : null).build());
     }
@@ -164,7 +183,12 @@ public class MessagesFamilles {
 
     /** Texte libre, en réponse à un message que ce numéro vient d'envoyer. */
     void repondre(Ecole ecole, Tuteur t, String texte) {
-        enregistrer(new Message(t, null, TypeMessageFamille.REPONSE, "Réponse automatique", Map.of(), null, null), ecole.nom() + " : " + texte,
+        repondre(ecole, t, texte, null);
+    }
+
+    /** bulletinId : le bulletin joint à la réponse, ou null. */
+    void repondre(Ecole ecole, Tuteur t, String texte, UUID bulletinId) {
+        enregistrer(new Message(t, null, TypeMessageFamille.REPONSE, "Réponse automatique", Map.of(), null, null, bulletinId), ecole.nom() + " : " + texte,
                 new Chemin(CanalMessageFamille.WHATSAPP, t.whatsapp(), BigDecimal.ZERO), null, ecole.reglage().isEssai() ? StatutMessageFamille.ESSAI : StatutMessageFamille.EN_ATTENTE);
     }
 }

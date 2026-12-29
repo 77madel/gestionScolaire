@@ -18,5 +18,15 @@ public interface WhatsAppGateway {
     /** Texte libre : accepté seulement dans les 24 heures qui suivent un message de la famille. */
     Resultat envoyerTexte(String numeroId, String telephone, String texte);
 
+    /** Un PDF joint à un message. */
+    record Document(String nom, byte[] contenu) {
+    }
+
+    /** Comme envoyerModele ; le modèle doit avoir été accepté avec un en-tête « Document ». */
+    Resultat envoyerModeleEtDocument(String numeroId, String telephone, String modele, List<String> valeurs, Document document);
+
+    /** Comme envoyerTexte, avec un document. */
+    Resultat envoyerDocument(String numeroId, String telephone, String texte, Document document);
+
     boolean estConfiguree();
 }

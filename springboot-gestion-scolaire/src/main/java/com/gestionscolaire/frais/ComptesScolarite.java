@@ -40,6 +40,11 @@ public class ComptesScolarite {
     }
 
     public SituationPaiementDto situation(UUID eleveId, UUID anneeId) {
+        return situation(eleveId, anneeId, LocalDate.now());
+    }
+
+    /** jour : les échéances d'avant ce jour sont dues ; tous les paiements comptent, même faits après. */
+    public SituationPaiementDto situation(UUID eleveId, UUID anneeId, LocalDate jour) {
         Eleve eleve = eleveRepository.findById(eleveId).orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
         securityService.verifierMemeEtablissement(eleve.getEtablissementId());
         AnneeScolaire annee = annee(anneeId);
@@ -47,7 +52,7 @@ public class ComptesScolarite {
         List<UUID> ids = inscription == null ? List.of() : List.of(inscription.getId());
         return CompteScolarite.calculer(new Elements(eleveId, annee, inscription, inscription == null ? Tarif.AUCUN : tarifs(anneeId).de(inscription.getClasse()),
                 convenueRepository.findByInscriptionIdInOrderByDateEcheance(ids), remiseRepository.findByInscriptionIdInOrderByDemandeLe(ids),
-                paiementRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeId), depart(eleve)), LocalDate.now());
+                paiementRepository.findByEleveIdAndAnneeScolaireId(eleveId, anneeId), depart(eleve)), jour);
     }
 
     /** Tous les élèves admis de l'année, par ordre alphabétique. */

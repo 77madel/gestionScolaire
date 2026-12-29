@@ -49,7 +49,7 @@ class ReponsesWhatsapp {
             }
             case "SOLDE", "FRAIS" -> informer(ecole, parents, l -> Boolean.TRUE.equals(l.getResponsablePaiement()), this::solde, "aucun enfant dont vous payez les frais n'est inscrit cette année.");
             case "ABSENCES", "ABSENCE" -> informer(ecole, parents, l -> Boolean.TRUE.equals(l.getRecoitAlertes()), this::absences, "aucun de vos enfants n'est inscrit cette année.");
-            case "BULLETIN", "BULLETINS", "NOTES" -> informer(ecole, parents, l -> Boolean.TRUE.equals(l.getRecoitBulletin()), this::bulletin, "aucun de vos enfants n'est inscrit cette année.");
+            case "BULLETIN", "BULLETINS", "NOTES" -> bulletins(ecole, parents);
             default -> {
                 return false;
             }
@@ -85,13 +85,31 @@ class ReponsesWhatsapp {
                 + (jours.size() > ABSENCES_CITEES ? " et " + (jours.size() - ABSENCES_CITEES) + " autre(s) jour(s)." : "."));
     }
 
-    private String bulletin(Eleve e, AnneeScolaire annee) {
-        List<Bulletin> publies = bulletinRepository.publiesDeLAnnee(e.getId(), annee.getId());
-        if (publies.isEmpty()) {
-            return nom(e) + " : pas encore de bulletin publié.";
+    /** Le dernier bulletin de chaque enfant, en document. La moyenne n'est pas écrite dans le message (règle 14). */
+    private void bulletins(Ecole ecole, List<Tuteur> parents) {
+        List<Tuteur> daccord = parents.stream().filter(Tuteur::accepteWhatsapp).toList();
+        AnneeScolaire annee = etablissementRepository.findById(TenantContext.get()).orElseThrow().getAnneeScolaireActive();
+        List<EleveTuteur> liens = annee == null ? List.of() : lienRepository.findByTuteurIdIn(daccord.stream().map(Tuteur::getId).toList()).stream().filter(l -> Boolean.TRUE.equals(l.getRecoitBulletin())).toList();
+        if (daccord.isEmpty() || liens.isEmpty()) {
+            messages.repondre(ecole, parents.get(0), daccord.isEmpty() ? "répondez d'abord OUI pour accepter nos messages sur WhatsApp." : "aucun de vos enfants n'est inscrit cette année.");
+            return;
         }
-        Bulletin b = publies.get(publies.size() - 1);
-        return nom(e) + ", " + b.getPeriode().getLibelle() + (b.getMoyenneGenerale() == null ? " : bulletin publié." : " : moyenne " + b.getMoyenneGenerale().toPlainString().replace('.', ',') + "/20.") + " Le bulletin complet est dans votre espace parent.";
+        Set<UUID> vus = new HashSet<>();
+        for (EleveTuteur l : liens) {
+            Eleve e = l.getEleve();
+            if (!vus.add(e.getId())) {
+                continue;
+            }
+            List<Bulletin> publies = bulletinRepository.publiesDeLAnnee(e.getId(), annee.getId());
+            Bulletin b = publies.isEmpty() ? null : publies.get(publies.size() - 1);
+            if (b != null && b.estRemis()) {
+                messages.repondre(ecole, daccord.get(0), "bulletin de " + nom(e) + ", " + b.getPeriode().getLibelle() + ".", b.getId());
+            } else if (b != null && Boolean.TRUE.equals(l.getResponsablePaiement()) && b.getMontantDu() != null) {
+                messages.repondre(ecole, daccord.get(0), "le bulletin de " + nom(e) + " (" + b.getPeriode().getLibelle() + ") sera remis après le règlement de " + Francs.ecrire(b.getMontantDu()) + ".");
+            } else {
+                messages.repondre(ecole, daccord.get(0), nom(e) + " : " + (b == null ? "pas encore de bulletin publié." : "le bulletin n'est pas encore disponible. Appelez l'école."));
+            }
+        }
     }
 
     private static String nom(Eleve e) {

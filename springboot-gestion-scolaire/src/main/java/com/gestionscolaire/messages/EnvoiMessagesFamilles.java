@@ -1,5 +1,6 @@
 package com.gestionscolaire.messages;
 
+import com.gestionscolaire.bulletins.ImpressionBulletins;
 import com.gestionscolaire.gateway.*;
 import com.gestionscolaire.model.*;
 import com.gestionscolaire.model.enums.*;
@@ -35,6 +36,7 @@ public class EnvoiMessagesFamilles {
     private final SmsGateway sms;
     private final EmailGateway email;
     private final WhatsAppGateway whatsapp;
+    private final ImpressionBulletins bulletins;
     private final TransactionTemplate transaction;
 
     @Scheduled(initialDelayString = "${app.messages.depart:PT1M}", fixedDelayString = "PT15S")
@@ -85,12 +87,15 @@ public class EnvoiMessagesFamilles {
             case WHATSAPP -> parWhatsapp(m, r);
             default -> conclure(m, r, email.envoyer(m.getAdresse(), m.getObjet(), m.getContenu()), email.estConfiguree(), "L'envoi d'e-mails");
         }
+        if (m.getType() == TypeMessageFamille.CODE && m.getStatut() != StatutMessageFamille.EN_ATTENTE) {
+            m.setContenu("Code à usage unique");
+        }
     }
 
     private void parSms(MessageFamille m, ReglageMessageEcole r) {
         List<MessageFamille> groupe = new ArrayList<>(List.of(m));
         String texte = m.getContenu();
-        if (m.getTuteur() != null && m.getTentatives() == 0) {
+        if (m.getTuteur() != null && m.getTentatives() == 0 && m.getType() != TypeMessageFamille.CODE) {
             String ecole = messages.ecole().nom() + " : ";
             for (MessageFamille autre : repository.aGrouper(m.getTuteur().getId(), m.getAdresse(), m.getId(), LocalDateTime.now())) {
                 boolean pareil = groupe.stream().anyMatch(g -> g.getContenu().equals(autre.getContenu()));
@@ -135,9 +140,18 @@ public class EnvoiMessagesFamilles {
             echouer(m, r, "WhatsApp n'est plus réglé pour ce message.");
             return;
         }
-        String numero = Telephone.international(m.getAdresse());
-        WhatsAppGateway.Resultat resultat = modele ? whatsapp.envoyerModele(r.getWhatsappNumeroId(), numero, nom, m.getType() == TypeMessageFamille.ACCORD ? List.of(m.getVariables())
-                : List.of(m.getVariables().split("\n"))) : whatsapp.envoyerTexte(r.getWhatsappNumeroId(), numero, m.getContenu());
+        WhatsAppGateway.Document document = null;
+        if (m.getBulletinId() != null && (m.getType() == TypeMessageFamille.BULLETIN || !modele)) {
+            document = bulletins.piece(m.getBulletinId()).orElse(null);
+            if (document == null) {
+                echouer(m, r, "Ce bulletin a été remplacé par une version corrigée.");
+                return;
+            }
+        }
+        String numero = Telephone.international(m.getAdresse()), numeroId = r.getWhatsappNumeroId();
+        List<String> valeurs = !modele ? List.of() : m.getType() == TypeMessageFamille.ACCORD ? List.of(m.getVariables()) : List.of(m.getVariables().split("\n"));
+        WhatsAppGateway.Resultat resultat = modele ? document == null ? whatsapp.envoyerModele(numeroId, numero, nom, valeurs) : whatsapp.envoyerModeleEtDocument(numeroId, numero, nom, valeurs, document)
+                : document == null ? whatsapp.envoyerTexte(numeroId, numero, m.getContenu()) : whatsapp.envoyerDocument(numeroId, numero, m.getContenu(), document);
         if (resultat.sansWhatsapp() && m.getTuteur() != null) {
             // Les prochains messages prendront un autre chemin.
             m.getTuteur().setWhatsappAccordLe(null);
@@ -189,7 +203,7 @@ public class EnvoiMessagesFamilles {
         }
         boolean parSms = m.getCanal() == CanalMessageFamille.WHATSAPP && m.getStatut() != StatutMessageFamille.PLAFOND && messages.smsPossible(r, t);
         if (parSms || t.getEmail() != null && !t.getEmail().isBlank() && email.estConfiguree()) {
-            repository.save(MessageFamille.builder().tuteur(t).eleve(m.getEleve()).annonceId(m.getAnnonceId()).type(m.getType()).objet(m.getObjet()).contenu(m.getContenu())
+            repository.save(MessageFamille.builder().tuteur(t).eleve(m.getEleve()).annonceId(m.getAnnonceId()).bulletinId(m.getBulletinId()).type(m.getType()).objet(m.getObjet()).contenu(m.getContenu())
                     .canal(parSms ? CanalMessageFamille.SMS : CanalMessageFamille.EMAIL).adresse(parSms ? t.getTelephone() : t.getEmail()).statut(StatutMessageFamille.EN_ATTENTE)
                     .creeLe(LocalDateTime.now()).prevuLe(LocalDateTime.now()).origineId(m.getId()).build());
         }

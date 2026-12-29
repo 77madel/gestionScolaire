@@ -37,7 +37,13 @@ public class Note extends EntiteSupprimable {
     @JoinColumn(name = "eleve_id", nullable = false)
     private Eleve eleve;
 
-    @Column(nullable = false, precision = 5, scale = 2)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private com.gestionscolaire.model.enums.StatutNote statut = com.gestionscolaire.model.enums.StatutNote.NOTE;
+
+    /** Présente seulement si l'élève a été noté. */
+    @Column(precision = 5, scale = 2)
     private BigDecimal valeur;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -1,5 +1,6 @@
 package com.gestionscolaire.documents;
 
+import com.gestionscolaire.bulletins.ImpressionBulletins;
 import com.gestionscolaire.dto.DocumentsDtos.AncienEleveDto;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.frais.Francs;
@@ -70,6 +71,7 @@ public class DossierEleveService {
     private final DocumentEmisRepository documentRepository;
     private final DocumentsScolairesService documents;
     private final EtablissementRepository etablissementRepository;
+    private final ImpressionBulletins impression;
     private final StorageService fichiers;
     private final AuteurCourant auteur;
 
@@ -105,7 +107,7 @@ public class DossierEleveService {
             for (Inscription i : parcours) {
                 for (Bulletin b : bulletins.get(i.getAnneeScolaire().getId())) {
                     String nom = "bulletins/" + i.getAnneeScolaire().getLibelle() + "-" + b.getPeriode().getLibelle() + ".pdf";
-                    ajouter(zip, noms, nom, contenu(b.getFichierPdf(), nom, absents));
+                    ajouter(zip, noms, nom, impression.copie(b));
                 }
             }
             for (DocumentEmis d : documentRepository.findByEleveIdOrderByEmisLeDesc(eleveId)) {
@@ -190,7 +192,7 @@ public class DossierEleveService {
                 if (bulletins.values().stream().anyMatch(b -> !b.isEmpty())) {
                     titre(page, "Résultats");
                     float[] quatre = {120, 160, 121, 122};
-                    page.rangee(quatre, GRAS, 10, true, List.of("Année", "Période", "Moyenne sur 20", "Rang"));
+                    page.rangee(quatre, GRAS, 10, true, List.of("Année", "Période", "Moyenne", "Rang"));
                     for (Inscription i : parcours) {
                         for (Bulletin b : bulletins.get(i.getAnneeScolaire().getId())) {
                             page.reserver(PagePdf.LIGNE);

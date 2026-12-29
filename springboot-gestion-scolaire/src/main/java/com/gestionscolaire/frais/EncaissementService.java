@@ -139,9 +139,7 @@ public class EncaissementService {
                 .numeroRecu(numero).codeVerification(code()).encaissePar(caissier).priseEnCharge(priseEnCharge)
                 .inscriptionEnAttente(situation.statutInscription() != null && !situation.statutInscription().estAdmis()).caisse(caisse.get()).build());
         auteur.tracer("ENREGISTREMENT_PAIEMENT", "PaiementScolarite", p.getId(), null, resume(p));
-        if (priseEnCharge == null && reglageService.courant().isConfirmerPaiement()) {
-            evenements.publishEvent(new PaiementEnregistre(eleve.getId(), TenantContext.get(), Francs.nombre(p.getMontant()), p.getNumeroRecu()));
-        }
+        evenements.publishEvent(new PaiementEnregistre(eleve.getId(), TenantContext.get(), Francs.nombre(p.getMontant()), p.getNumeroRecu(), priseEnCharge == null && reglageService.courant().isConfirmerPaiement()));
         return PresentationFrais.recu(p);
     }
 

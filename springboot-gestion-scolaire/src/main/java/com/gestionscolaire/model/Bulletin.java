@@ -81,6 +81,85 @@ public class Bulletin extends EntiteSupprimable {
     @Column(name = "date_generation", nullable = false)
     private LocalDateTime dateGeneration;
 
-    @Column(name = "fichier_pdf", length = 255)
-    private String fichierPdf;
+    @Column(name = "total_points", precision = 10, scale = 4)
+    private BigDecimal totalPoints;
+
+    @Column(name = "total_coefficients", precision = 5, scale = 1)
+    private BigDecimal totalCoefficients;
+
+    @Column(name = "moyenne_classe", precision = 5, scale = 2)
+    private BigDecimal moyenneClasse;
+
+    @Column(name = "moyenne_max", precision = 5, scale = 2)
+    private BigDecimal moyenneMax;
+
+    @Column(name = "moyenne_min", precision = 5, scale = 2)
+    private BigDecimal moyenneMin;
+
+    /** Moyenne des périodes suivies, sur le bulletin de la dernière. */
+    @Column(name = "moyenne_annuelle", precision = 5, scale = 2)
+    private BigDecimal moyenneAnnuelle;
+
+    @Column(name = "ex_aequo", nullable = false)
+    private boolean exAequo;
+
+    /** Nombre d'élèves classés. */
+    @Column(name = "effectif_classe")
+    private Integer effectifClasse;
+
+    @Column(name = "heures_absence", precision = 6, scale = 1)
+    private BigDecimal heuresAbsence;
+
+    @Column(name = "nombre_retards")
+    private Integer nombreRetards;
+
+    /** La mention vient du conseil de classe : un nouveau calcul ne la change pas. */
+    @Column(name = "mention_choisie", nullable = false)
+    private boolean mentionChoisie;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "publie_par_id")
+    private Utilisateur publiePar;
+
+    @Column(name = "publie_le")
+    private LocalDateTime publieLe;
+
+    /** Pourquoi la direction l'a publié avec des matières sans note (règle 12). */
+    @Column(name = "motif_incomplet", length = 255)
+    private String motifIncomplet;
+
+    /** Ce qui est imprimé, figé à la publication. Vide pour un brouillon et pour les anciens bulletins. */
+    @Column(columnDefinition = "TEXT")
+    private String contenu;
+
+    /** Tirages après publication : le premier est l'original, les suivants des duplicatas. */
+    @Column(nullable = false)
+    private int impressions;
+
+    @Column(name = "code_verification", length = 40)
+    private String codeVerification;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "etat_remise", nullable = false, length = 12)
+    @Builder.Default
+    private com.gestionscolaire.model.enums.EtatRemise etatRemise = com.gestionscolaire.model.enums.EtatRemise.NON_PUBLIE;
+
+    /** Somme due à la publication et pas encore payée. */
+    @Column(name = "montant_du", precision = 12, scale = 0)
+    private BigDecimal montantDu;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "exception_par_id")
+    private Utilisateur exceptionPar;
+
+    @Column(name = "exception_motif", length = 255)
+    private String exceptionMotif;
+
+    @Column(name = "libere_le")
+    private LocalDateTime libereLe;
+
+    /** Une famille peut l'avoir. */
+    public boolean estRemis() {
+        return statut == StatutBulletin.PUBLIE && etatRemise == com.gestionscolaire.model.enums.EtatRemise.LIBERE;
+    }
 }
