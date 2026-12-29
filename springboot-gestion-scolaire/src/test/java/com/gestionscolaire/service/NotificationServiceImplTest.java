@@ -85,7 +85,7 @@ class NotificationServiceImplTest {
         Tuteur tuteurAvecCompte = Tuteur.builder().id(UUID.randomUUID()).utilisateur(avecEmailEtTelephone).build();
         Tuteur tuteurSansCompte = Tuteur.builder().id(UUID.randomUUID()).utilisateur(null).build();
 
-        when(tuteurRepository.findByEleveId(eleveId)).thenReturn(List.of(tuteurAvecCompte, tuteurSansCompte));
+        when(tuteurRepository.findPourBulletins(eleveId)).thenReturn(List.of(tuteurAvecCompte, tuteurSansCompte));
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(emailGateway.envoyer(any(), any(), any())).thenReturn(true);
         when(smsGateway.envoyer(any(), any())).thenReturn(true);
@@ -119,7 +119,7 @@ class NotificationServiceImplTest {
         Tuteur tuteurEnfant2 = Tuteur.builder().id(UUID.randomUUID()).utilisateur(memeParent).build();
 
         when(classeRepository.findById(classeId)).thenReturn(Optional.of(classe));
-        when(inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE))
+        when(inscriptionRepository.findAdmis(classeId))
                 .thenReturn(List.of(inscription1, inscription2));
         when(tuteurRepository.findByEleveId(eleve1.getId())).thenReturn(List.of(tuteurEnfant1));
         when(tuteurRepository.findByEleveId(eleve2.getId())).thenReturn(List.of(tuteurEnfant2));
@@ -147,7 +147,7 @@ class NotificationServiceImplTest {
         Tuteur tuteur = Tuteur.builder().id(UUID.randomUUID()).utilisateur(parent).build();
 
         when(classeRepository.findByAnneeScolaireIdAndEtablissementId(eq(anneeScolaireId), any())).thenReturn(List.of(classe));
-        when(inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)).thenReturn(List.of(inscription));
+        when(inscriptionRepository.findAdmis(classeId)).thenReturn(List.of(inscription));
         when(tuteurRepository.findByEleveId(eleve.getId())).thenReturn(List.of(tuteur));
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(annonceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

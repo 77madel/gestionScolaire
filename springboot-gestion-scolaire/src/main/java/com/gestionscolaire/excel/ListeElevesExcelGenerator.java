@@ -16,7 +16,7 @@ import java.util.List;
 /** Génère la liste des élèves inscrits (export Excel, filtrable par classe/niveau/statut). */
 public final class ListeElevesExcelGenerator {
 
-    private static final String[] ENTETES = {"Matricule", "Nom", "Prénom", "Date de naissance", "Classe", "Niveau", "Statut"};
+    private static final String[] ENTETES = {"Matricule", "Nom", "Prénom", "Date de naissance", "Classe", "Niveau", "Statut", "Sexe", "Dossier", "Matricule officiel", "NINA", "Père", "Mère"};
 
     private ListeElevesExcelGenerator() {
     }
@@ -44,10 +44,17 @@ public final class ListeElevesExcelGenerator {
                 ligne.createCell(1).setCellValue(inscription.getEleve().getNom());
                 ligne.createCell(2).setCellValue(inscription.getEleve().getPrenom());
                 ligne.createCell(3).setCellValue(
-                        inscription.getEleve().getDateNaissance() != null ? inscription.getEleve().getDateNaissance().toString() : "");
+                        inscription.getEleve().getDateNaissance() == null ? "" : inscription.getEleve().isNaissanceApproximative()
+                                ? "vers " + inscription.getEleve().getDateNaissance().getYear() : inscription.getEleve().getDateNaissance().toString());
                 ligne.createCell(4).setCellValue(inscription.getClasse().getNom());
                 ligne.createCell(5).setCellValue(inscription.getClasse().getNiveau().getLibelle());
                 ligne.createCell(6).setCellValue(libelleStatut(inscription.getEleve().getStatutScolarite()));
+                ligne.createCell(7).setCellValue(String.valueOf(inscription.getEleve().getSexe()));
+                ligne.createCell(8).setCellValue(inscription.getStatut().libelle());
+                ligne.createCell(9).setCellValue(inscription.getEleve().getMatriculeOfficiel());
+                ligne.createCell(10).setCellValue(inscription.getEleve().getNina());
+                ligne.createCell(11).setCellValue(inscription.getEleve().getNomPere());
+                ligne.createCell(12).setCellValue(inscription.getEleve().getNomMere());
             }
 
             for (int i = 0; i < ENTETES.length; i++) {

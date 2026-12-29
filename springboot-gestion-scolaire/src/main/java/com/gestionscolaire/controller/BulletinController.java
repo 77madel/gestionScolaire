@@ -93,7 +93,7 @@ public class BulletinController {
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
             "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
-                    + "or @securityService.isSelfOrChild(#eleveId, authentication)")
+                    + "or @securityService.recoitLesBulletins(#eleveId, authentication)")
     public Page<BulletinDto> findByEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
         // Un élève/parent ne voit que les bulletins déjà publiés par l'administration - cf. COM-03 ;
         // un brouillon (moyenne/appréciations encore provisoires) ne lui est jamais exposé.

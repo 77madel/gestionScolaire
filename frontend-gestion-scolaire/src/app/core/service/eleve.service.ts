@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EleveDto } from '../models/api/eleve.model';
+import { EleveDto, RechercheDoublonDto, RessemblanceDto, SanteEleveDto } from '../models/api/eleve.model';
 import { Page } from '../models/api/page.model';
 import { StatutScolarite } from '../models/api/enums';
 
@@ -54,9 +54,21 @@ export class EleveService {
     return this.http.get(`${this.base}/${id}/photo`, { responseType: 'blob' });
   }
 
-  /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
-  detecterDoublons(nom: string, prenom: string, dateNaissance: string): Observable<EleveDto[]> {
-    const params = new HttpParams().set('nom', nom).set('prenom', prenom).set('dateNaissance', dateNaissance);
-    return this.http.get<EleveDto[]>(`${this.base}/doublons`, { params });
+  /** Élèves déjà enregistrés qui ressemblent à celui-ci, même avec une autre orthographe - cf. INS-05. */
+  chercherDoublons(recherche: RechercheDoublonDto): Observable<RessemblanceDto[]> {
+    return this.http.post<RessemblanceDto[]>(`${this.base}/doublons`, recherche);
+  }
+
+  /** Même recherche pour toutes les lignes d'un fichier, dans leur ordre. */
+  chercherDoublonsLot(recherches: RechercheDoublonDto[]): Observable<RessemblanceDto[][]> {
+    return this.http.post<RessemblanceDto[][]>(`${this.base}/doublons/lot`, { recherches });
+  }
+
+  sante(id: string): Observable<SanteEleveDto> {
+    return this.http.get<SanteEleveDto>(`${this.base}/${id}/sante`);
+  }
+
+  enregistrerSante(id: string, sante: SanteEleveDto): Observable<SanteEleveDto> {
+    return this.http.put<SanteEleveDto>(`${this.base}/${id}/sante`, sante);
   }
 }

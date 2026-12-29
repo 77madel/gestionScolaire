@@ -79,7 +79,7 @@ public class ExamenNationalServiceImpl implements ExamenNationalService {
     private List<Inscription> inscriptionsCandidates(ExamenNational examen, UUID anneeScolaireId) {
         UUID etablissementId = TenantContext.get();
         Map<UUID, Boolean> classeDExamen = new java.util.HashMap<>();
-        return inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE).stream()
+        return inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId).stream()
                 .filter(i -> etablissementId.equals(i.getEtablissementId()))
                 .filter(i -> classeDExamen.computeIfAbsent(i.getClasse().getNiveau().getId(), id ->
                         examensFinDeCycle.examenPour(i.getClasse().getNiveau(), etablissementId).filter(examen::equals).isPresent()))

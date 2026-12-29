@@ -1,44 +1,40 @@
 package com.gestionscolaire.repository;
 
-import com.gestionscolaire.model.Tuteur;
+import com.gestionscolaire.model.*;
+import com.gestionscolaire.model.enums.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.*;
 
-@Repository
 public interface TuteurRepository extends JpaRepository<Tuteur, UUID> {
 
-    @EntityGraph(attributePaths = "eleve")
-    List<Tuteur> findByEleveId(UUID eleveId);
+    @Query("SELECT l.tuteur FROM EleveTuteur l WHERE l.eleve.id = :eleveId ORDER BY l.tuteurPrincipal DESC, l.id")
+    List<Tuteur> findByEleveId(@Param("eleveId") UUID eleveId);
 
-    @EntityGraph(attributePaths = "eleve")
-    Optional<Tuteur> findByEleveIdAndTuteurPrincipalTrue(UUID eleveId);
+    /** Responsables qui reçoivent les absences et les retards. */
+    @Query("SELECT l.tuteur FROM EleveTuteur l WHERE l.eleve.id = :eleveId AND l.recoitAlertes = TRUE ORDER BY l.tuteurPrincipal DESC, l.id")
+    List<Tuteur> findPourAlertes(@Param("eleveId") UUID eleveId);
 
-    @EntityGraph(attributePaths = "eleve")
-    List<Tuteur> findByUtilisateurId(UUID utilisateurId);
+    @Query("SELECT l.tuteur FROM EleveTuteur l WHERE l.eleve.id = :eleveId AND l.recoitBulletin = TRUE ORDER BY l.tuteurPrincipal DESC, l.id")
+    List<Tuteur> findPourBulletins(@Param("eleveId") UUID eleveId);
 
-    boolean existsByEleveIdAndUtilisateurId(UUID eleveId, UUID utilisateurId);
+    @Query("SELECT COUNT(l) > 0 FROM EleveTuteur l WHERE l.eleve.id = :eleveId AND l.tuteur.utilisateur.id = :utilisateurId")
+    boolean existsByEleveIdAndUtilisateurId(@Param("eleveId") UUID eleveId, @Param("utilisateurId") UUID utilisateurId);
 
-    /** Liste de l'établissement courant, avec recherche optionnelle sur le tuteur ou l'élève rattaché. */
-    @Query(value = "SELECT t FROM Tuteur t JOIN FETCH t.eleve e WHERE t.etablissementId = :etablissementId AND (:q IS NULL OR :q = '' "
-            + "OR LOWER(t.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(t.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%')))",
-            countQuery = "SELECT COUNT(t) FROM Tuteur t JOIN t.eleve e WHERE t.etablissementId = :etablissementId AND (:q IS NULL OR :q = '' "
-            + "OR LOWER(t.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(t.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.nom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :q, '%')) "
-            + "OR LOWER(e.matricule) LIKE LOWER(CONCAT('%', :q, '%')))")
-    Page<Tuteur> rechercher(@Param("etablissementId") UUID etablissementId, @Param("q") String q, Pageable pageable);
+    @Query("SELECT COUNT(l) > 0 FROM EleveTuteur l WHERE l.eleve.id = :eleveId AND l.tuteur.utilisateur.id = :utilisateurId AND l.recoitBulletin = TRUE")
+    boolean recoitLesBulletins(@Param("eleveId") UUID eleveId, @Param("utilisateurId") UUID utilisateurId);
+
+    /** Personnes joignables à ce numéro, quelle que soit sa ponctuation. */
+    @Query(value = "SELECT * FROM tuteur WHERE etablissement_id = :etablissementId AND right(regexp_replace(telephone, '\\D', '', 'g'), 8) = :numero", nativeQuery = true)
+    List<Tuteur> findParTelephone(@Param("etablissementId") UUID etablissementId, @Param("numero") String numero);
+
+    List<Tuteur> findByEtablissementIdAndEmailIgnoreCase(UUID etablissementId, String email);
+
+    @Query("SELECT t FROM Tuteur t WHERE t.etablissementId = :etablissementId AND (LOWER(CONCAT(t.prenom, ' ', t.nom, ' ', t.prenom)) LIKE LOWER(CONCAT('%', :q, '%')) "
+            + "OR t.telephone LIKE CONCAT('%', :q, '%')) ORDER BY t.nom, t.prenom")
+    List<Tuteur> chercher(@Param("etablissementId") UUID etablissementId, @Param("q") String q, Pageable pageable);
 }

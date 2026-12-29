@@ -1,0 +1,71 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Réglages des inscriptions</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/inscriptions">Inscriptions</a></li>
+    <li class="breadcrumb-item">Réglages</li>
+  </ul>
+  <div class="section-body">
+    @if (reglages; as r) {
+      <form (ngSubmit)="enregistrer()">
+        <div class="carte-arrondie mb-3">
+          <h6>Pièces demandées</h6>
+          <p class="text-muted">Un jugement supplétif remplace toujours l'extrait de naissance. Une pièce déjà reçue une autre année n'est pas redemandée.</p>
+          <div class="row">
+            @for (p of pieces; track p) {
+              <div class="col-md-4 mb-3"><label class="form-label" [for]="p">{{ libelles[p] }}</label>
+                <select class="form-select" [id]="p" [name]="p" [(ngModel)]="cas[p]">
+                  @for (c of choix; track c.cle) { <option [value]="c.cle">{{ c.libelle }}</option> }
+                </select></div>
+            }
+          </div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Rappels aux familles</h6>
+          <div class="form-check form-switch mb-3">
+            <input id="relances" name="relances" type="checkbox" class="form-check-input" [(ngModel)]="r.relancesActives">
+            <label class="form-check-label" for="relances">Écrire tout seul au contact principal quand une pièce manque</label></div>
+          @if (r.relancesActives) {
+            <p class="text-muted">Le message part par e-mail et par SMS, un seul pour tous les enfants d'une famille.</p>
+            <div class="row">
+              <div class="col-md-4 mb-3"><label class="form-label" for="premiere">Premier rappel, jours après l'inscription *</label>
+                <input id="premiere" name="premiere" type="number" step="1" min="1" max="90" class="form-control" [(ngModel)]="r.premiereRelanceJours" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label" for="intervalle">Jours entre deux rappels *</label>
+                <input id="intervalle" name="intervalle" type="number" step="1" min="1" max="90" class="form-control" [(ngModel)]="r.intervalleJours" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label" for="maximum">Nombre de rappels au plus *</label>
+                <input id="maximum" name="maximum" type="number" step="1" min="1" max="10" class="form-control" [(ngModel)]="r.relancesMax" required></div>
+            </div>
+          }
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Validation</h6>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="rappel">Rappeler la direction après, en heures *</label>
+              <input id="rappel" name="rappel" type="number" step="1" min="1" max="240" class="form-control" [(ngModel)]="r.rappelValidationHeures" required></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="provisoire">Durée d'un accueil provisoire, en jours *</label>
+              <input id="provisoire" name="provisoire" type="number" step="1" min="7" max="365" class="form-control" [(ngModel)]="r.dureeProvisoireJours" required></div>
+          </div>
+        </div>
+
+        <div class="carte-arrondie mb-3">
+          <h6>Préinscription en ligne</h6>
+          <div class="form-check form-switch mb-3">
+            <input id="ouverte" name="ouverte" type="checkbox" class="form-check-input" [(ngModel)]="r.preinscriptionOuverte">
+            <label class="form-check-label" for="ouverte">Les familles peuvent déposer une demande depuis leur téléphone</label></div>
+          @if (r.preinscriptionOuverte) {
+            <p class="mb-1">Adresse à donner aux familles, une fois les réglages enregistrés :</p>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><code class="text-break">{{ lien }}</code>
+              <button type="button" class="btn-pill btn-pill--contour" (click)="copier()"><i-feather name="copy" class="icon-16"></i-feather> Copier</button></div>
+            <label class="form-label" for="message">Message en haut de la page</label>
+            <textarea id="message" name="message" class="form-control" rows="3" maxlength="1000" [(ngModel)]="r.preinscriptionMessage" placeholder="Ex. Les inscriptions se terminent le 30 septembre."></textarea>
+          }
+        </div>
+
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <button type="submit" class="btn btn-primary" [disabled]="enCours">Enregistrer</button>
+      </form>
+    } @else if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+  </div>
+</section>

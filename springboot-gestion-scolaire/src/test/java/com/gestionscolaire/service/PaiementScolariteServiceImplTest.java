@@ -420,7 +420,7 @@ class PaiementScolariteServiceImplTest {
         inscriptionAJour.setEleve(eleveAJour);
         inscriptionAJour.setClasse(classe);
 
-        when(inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE))
+        when(inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId))
                 .thenReturn(List.of(inscriptionEnRetard, inscriptionAJour));
 
         GrilleTarifaire grille = new GrilleTarifaire();
@@ -450,7 +450,7 @@ class PaiementScolariteServiceImplTest {
     @Test
     void alertesPaiement_devraitRenvoyerUneListeVide_siAucunElèveInscrit() {
         UUID anneeScolaireId = UUID.randomUUID();
-        when(inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE))
+        when(inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId))
                 .thenReturn(List.of());
 
         assertThat(paiementScolariteService.alertesPaiement(anneeScolaireId)).isEmpty();
@@ -493,7 +493,7 @@ class PaiementScolariteServiceImplTest {
         inscription.setEtablissementId(etablissementId);
         inscription.setEleve(eleve);
         inscription.setClasse(classe);
-        when(inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE))
+        when(inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId))
                 .thenReturn(List.of(inscription));
 
         GrilleTarifaire grille = new GrilleTarifaire();

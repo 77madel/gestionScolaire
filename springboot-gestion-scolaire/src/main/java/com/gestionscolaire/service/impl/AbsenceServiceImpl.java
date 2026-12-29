@@ -154,7 +154,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<Utilisateur> findDestinatairesClasse(UUID classeId) {
-        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE);
+        List<Inscription> inscriptions = inscriptionRepository.findAdmis(classeId);
         Set<UUID> vus = new HashSet<>();
         List<Utilisateur> destinataires = new ArrayList<>();
         for (Inscription inscription : inscriptions) {
@@ -243,7 +243,7 @@ public class AbsenceServiceImpl implements AbsenceService {
                 + " a été signalé(e) " + (absence.getType() == TypeAbsence.ABSENCE ? "absent(e)" : "en retard")
                 + " le " + absence.getDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".";
 
-        for (Tuteur tuteur : tuteurRepository.findByEleveId(absence.getEleve().getId())) {
+        for (Tuteur tuteur : tuteurRepository.findPourAlertes(absence.getEleve().getId())) {
             Utilisateur destinataire = tuteur.getUtilisateur();
             if (destinataire == null) {
                 continue;
@@ -454,7 +454,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Transactional(readOnly = true)
     public List<LigneRecapitulatifAssiduite> genererRecapitulatifClasse(UUID classeId, LocalDate debut, LocalDate fin) {
         Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
-        return inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get()).stream()
+        return inscriptionRepository.findAdmis(classeId, TenantContext.get()).stream()
                 .map(inscription -> construireLigneRecapitulatif(inscription.getEleve(), classeId, debut, fin, etablissement))
                 .toList();
     }

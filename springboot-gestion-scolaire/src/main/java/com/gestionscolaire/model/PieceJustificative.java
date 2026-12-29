@@ -36,6 +36,14 @@ public class PieceJustificative extends EntiteEtablissement {
     @Column(name = "chemin_fichier", nullable = false, length = 255)
     private String cheminFichier;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private com.gestionscolaire.model.enums.StatutPiece statut = com.gestionscolaire.model.enums.StatutPiece.RECUE;
+
+    @Column(name = "motif_refus", length = 255)
+    private String motifRefus;
+
     @Column(name = "date_ajout", nullable = false)
     @Builder.Default
     private LocalDateTime dateAjout = LocalDateTime.now();

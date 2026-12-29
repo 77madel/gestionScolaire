@@ -137,7 +137,7 @@ class BulletinServiceImplTest {
         when(absenceService.tauxAssiduiteSurPeriode(eq(eleveId), any(), any(), any(), any())).thenReturn(100.0);
         when(absenceService.compterNonJustifiees(eq(eleveId), any(), any())).thenReturn(0L);
         when(incidentDisciplineService.compterSurPeriode(eq(eleveId), eq(periodeId))).thenReturn(0L);
-        org.mockito.Mockito.lenient().when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeId), eq(StatutDossier.VALIDE), any()))
+        org.mockito.Mockito.lenient().when(inscriptionRepository.findAdmis(eq(classeId), any()))
                 .thenReturn(List.of());
         when(bulletinRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(storageService.sauvegarder(any(), any(), any())).thenReturn("bulletins/test.pdf");
@@ -231,9 +231,9 @@ class BulletinServiceImplTest {
         when(periodeRepository.findById(periodeId)).thenReturn(Optional.of(periode));
         when(classeRepository.findByNiveauIdAndAnneeScolaireIdAndEtablissementId(eq(niveauId), eq(anneeScolaire.getId()), any()))
                 .thenReturn(List.of(classeOk, classeEnEchec));
-        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeOk.getId()), eq(StatutDossier.VALIDE), any()))
+        when(inscriptionRepository.findAdmis(eq(classeOk.getId()), any()))
                 .thenReturn(List.of());
-        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeEnEchec.getId()), eq(StatutDossier.VALIDE), any()))
+        when(inscriptionRepository.findAdmis(eq(classeEnEchec.getId()), any()))
                 .thenThrow(new RuntimeException("erreur simulée"));
 
         List<BulletinGenerationNiveauResultatDto> resultats = bulletinService.genererPourNiveau(niveauId, periodeId);

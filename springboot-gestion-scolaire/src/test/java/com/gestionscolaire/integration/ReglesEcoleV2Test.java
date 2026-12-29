@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @TestPropertySource(properties = "spring.jpa.open-in-view=false")
 class ReglesEcoleV2Test extends BaseIntegrationTest {
 
-    private static final String C = "cccc0000-0000-0000-0000-0000000";
+    private static final String C = "ec0c0000-0000-0000-0000-0000000";
     private static final String ECOLE = C + "0e7ab", ANNEE = C + "a0001", CLASSE = C + "c0001", MATIERE = C + "0aa01";
     private static final String DIRECTION = "direction.c", ADJOINT = "adjoint.c", SECRETAIRE = "secretaire.c", MAITRE = "maitre.c";
 
@@ -50,10 +50,14 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
         String premier = eleve(), second = eleve(), email = "fanta." + premier.substring(0, 8) + "@exemple.ml";
         for (String enfant : new String[]{premier, second}) {
             corps(201, HttpMethod.POST, "/api/tuteurs", SECRETAIRE, Map.of("eleveId", enfant, "nom", "Traoré", "prenom", "Fanta",
-                    "lienParente", "Mère", "telephone", "70000000", "email", email, "tuteurPrincipal", true));
+                    "lienParente", "Mère", "telephone", "7" + Math.floorMod(premier.hashCode(), 10_000_000), "email", email, "tuteurPrincipal", true));
         }
-        assertThat(jdbc.queryForObject("SELECT COUNT(DISTINCT utilisateur_id) FROM tuteur WHERE email = ?", Long.class, email)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tuteur WHERE email = ? AND utilisateur_id IS NOT NULL", Long.class, email)).isEqualTo(2);
+        assertThat(comptes(email)).isZero();
+        for (String enfant : new String[]{premier, second}) {
+            appel(200, HttpMethod.POST, "/api/inscriptions/" + inscrire(201, enfant) + "/valider", DIRECTION, null);
+        }
+        assertThat(comptes(email)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM eleve_tuteur l JOIN tuteur t ON t.id = l.tuteur_id WHERE t.email = ?", Long.class, email)).isEqualTo(2);
     }
 
     @Test
@@ -168,6 +172,10 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
     }
 
     // --- Données ---
+
+    private long comptes(String email) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM tuteur WHERE email = ? AND utilisateur_id IS NOT NULL", Long.class, email);
+    }
 
     private static String periode(int n) {
         return C + "d000" + n;

@@ -15,6 +15,7 @@ import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.UtilisateurService;
 import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.regles.Orthographe;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
@@ -83,6 +84,12 @@ public class EleveServiceImpl implements EleveService {
     public Eleve update(UUID id, Eleve eleve) {
         Eleve existant = findById(id);
         eleve.setId(id);
+        // Ce que le formulaire ne porte pas ne change pas : la photo a son propre envoi, le statut du dossier suit l'inscription.
+        eleve.setMatricule(existant.getMatricule());
+        eleve.setPhoto(existant.getPhoto());
+        eleve.setStatutDossier(existant.getStatutDossier());
+        eleve.setNombreRedoublements(existant.getNombreRedoublements());
+        eleve.setDateInscriptionInitiale(existant.getDateInscriptionInitiale());
         // Le formulaire n'envoie pas le compte de l'élève : sans ce report, chaque modification
         // de la fiche détachait l'élève de son compte de connexion.
         if (eleve.getUtilisateur() == null) {
@@ -162,13 +169,13 @@ public class EleveServiceImpl implements EleveService {
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> rechercherParNom(String motCle) {
-        return eleveRepository.rechercherParNom(TenantContext.get(), motCle);
+        return eleveRepository.chercher(TenantContext.get(), Orthographe.sansAccents(motCle));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> rechercherParNom(String motCle, Pageable pageable) {
-        return visibles(null, motCle, pageable).orElseGet(() -> eleveRepository.rechercherParNom(TenantContext.get(), motCle, pageable));
+        return visibles(null, motCle, pageable).orElseGet(() -> eleveRepository.chercher(TenantContext.get(), Orthographe.sansAccents(motCle), pageable));
     }
 
     @Override
@@ -207,21 +214,14 @@ public class EleveServiceImpl implements EleveService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance) {
-        return eleveRepository.findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
-                TenantContext.get(), nom, prenom, dateNaissance);
-    }
-
-    @Override
     public String genererMatricule() {
         String annee = String.valueOf(Year.now().getValue());
-        long sequence;
+        eleveRepository.verrouillerMatricules();
+        long sequence = eleveRepository.dernierNumero(annee);
         String candidat;
         do {
-            sequence = eleveRepository.count() + 1;
-            candidat = annee + "-" + String.format("%05d", sequence);
-        } while (eleveRepository.existsByMatricule(candidat));
+            candidat = annee + "-" + String.format("%05d", ++sequence);
+        } while (eleveRepository.matriculeDejaDonne(candidat));
         return candidat;
     }
 

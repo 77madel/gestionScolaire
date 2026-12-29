@@ -25,8 +25,13 @@ export enum StatutScolarite {
 export enum StatutDossier {
   EN_ATTENTE = 'EN_ATTENTE',
   INCOMPLET = 'INCOMPLET',
+  PROVISOIRE = 'PROVISOIRE',
+  A_CORRIGER = 'A_CORRIGER',
   VALIDE = 'VALIDE',
   REJETE = 'REJETE',
+  /** Sur la fiche de l'élève seulement, après sa sortie. */
+  TRANSFERE = 'TRANSFERE',
+  ABANDON = 'ABANDON',
 }
 
 export enum TypeDecision {
@@ -104,8 +109,11 @@ export enum StatutBulletin {
 
 export enum TypePieceJustificative {
   EXTRAIT_NAISSANCE = 'EXTRAIT_NAISSANCE',
+  JUGEMENT_SUPPLETIF = 'JUGEMENT_SUPPLETIF',
   BULLETIN_ANTERIEUR = 'BULLETIN_ANTERIEUR',
   CERTIFICAT_SCOLARITE = 'CERTIFICAT_SCOLARITE',
+  CERTIFICAT_TRANSFERT = 'CERTIFICAT_TRANSFERT',
+  ATTESTATION_DEF = 'ATTESTATION_DEF',
   AUTRE = 'AUTRE',
 }
 

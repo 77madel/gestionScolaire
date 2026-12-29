@@ -70,8 +70,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         for (Classe classe : classes) {
             // Exclut les élèves marqués sortis : sinon un élève sorti en cours d'année reste compté
             // indéfiniment dans l'effectif (son dossier d'inscription reste VALIDE) - cf. SOR-03.
-            long effectifClasse = inscriptionRepository.countByClasseIdAndStatutAndEleveStatutScolariteNot(
-                    classe.getId(), StatutDossier.VALIDE, StatutScolarite.SORTI);
+            long effectifClasse = inscriptionRepository.countAdmis(classe.getId());
             effectifTotal += effectifClasse;
 
             Niveau niveau = classe.getNiveau();

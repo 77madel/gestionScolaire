@@ -31,17 +31,27 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
 
     boolean existsByMatricule(String matricule);
 
+    List<Eleve> findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
+            UUID etablissementId, String nom, String prenom, LocalDate dateNaissance);
+
+    /** Un matricule n'est jamais réutilisé, même celui d'un élève supprimé. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM eleve WHERE matricule = :matricule)", nativeQuery = true)
+    boolean matriculeDejaDonne(@Param("matricule") String matricule);
+
+    /** Dernier numéro donné cette année, élèves supprimés compris. */
+    @Query(value = "SELECT coalesce(max(substring(matricule from 6)::bigint), 0) FROM eleve WHERE matricule ~ ('^' || :annee || '-[0-9]{5,9}$')", nativeQuery = true)
+    long dernierNumero(@Param("annee") String annee);
+
+    /** Une création de matricule à la fois ; libéré à la fin de la transaction. */
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(hashtext('matricule-eleve'))", nativeQuery = true)
+    Integer verrouillerMatricules();
+
     List<Eleve> findByStatutScolarite(StatutScolarite statutScolarite);
 
     Page<Eleve> findByStatutScolarite(StatutScolarite statutScolarite, Pageable pageable);
 
     List<Eleve> findByStatutDossier(StatutDossier statutDossier);
 
-    /** Détection de doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
-    List<Eleve> findByNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(String nom, String prenom, LocalDate dateNaissance);
-
-    List<Eleve> findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
-            UUID etablissementId, String nom, String prenom, LocalDate dateNaissance);
 
     List<Eleve> findByEtablissementId(UUID etablissementId);
 
@@ -52,12 +62,14 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
     Page<Eleve> findByEtablissementIdAndStatutScolarite(UUID etablissementId, StatutScolarite statutScolarite, Pageable pageable);
 
     @Query("SELECT e FROM Eleve e WHERE e.etablissementId = :etablissementId "
-            + "AND (LOWER(e.nom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')))")
-    List<Eleve> rechercherParNom(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle);
+            + "AND (e.nomRecherche LIKE CONCAT('%', :motCle, '%') OR UPPER(e.matricule) LIKE CONCAT('%', :motCle, '%') "
+            + "OR UPPER(e.matriculeOfficiel) LIKE CONCAT('%', :motCle, '%'))")
+    List<Eleve> chercher(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle);
 
     @Query("SELECT e FROM Eleve e WHERE e.etablissementId = :etablissementId "
-            + "AND (LOWER(e.nom) LIKE LOWER(CONCAT('%', :motCle, '%')) OR LOWER(e.prenom) LIKE LOWER(CONCAT('%', :motCle, '%')))")
-    Page<Eleve> rechercherParNom(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle, Pageable pageable);
+            + "AND (e.nomRecherche LIKE CONCAT('%', :motCle, '%') OR UPPER(e.matricule) LIKE CONCAT('%', :motCle, '%') "
+            + "OR UPPER(e.matriculeOfficiel) LIKE CONCAT('%', :motCle, '%'))")
+    Page<Eleve> chercher(@Param("etablissementId") UUID etablissementId, @Param("motCle") String motCle, Pageable pageable);
 
     /**
      * Requête native délibérée : @SQLRestriction("supprime = false") sur Eleve ne s'applique
@@ -77,12 +89,12 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
      * élèves" au sens de la matrice de rôles, pas tous les élèves de l'établissement.
      */
     @Query(value = "SELECT e FROM Eleve e WHERE e.id IN (SELECT i.eleve.id FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
-            + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) "
             + "AND i.eleve.etablissementId = :etablissementId "
             + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
             + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId))",
             countQuery = "SELECT COUNT(DISTINCT i.eleve) FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId "
-            + "AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) "
             + "AND i.eleve.etablissementId = :etablissementId "
             + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
             + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)")
@@ -92,7 +104,7 @@ public interface EleveRepository extends JpaRepository<Eleve, UUID> {
 
     /** Vrai si cet élève est inscrit (année active) dans une classe où l'enseignant a une affectation. */
     @Query("SELECT COUNT(i) > 0 FROM Inscription i WHERE i.eleve.id = :eleveId "
-            + "AND i.anneeScolaire.id = :anneeScolaireId AND i.statut = com.gestionscolaire.model.enums.StatutDossier.VALIDE "
+            + "AND i.anneeScolaire.id = :anneeScolaireId AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) "
             + "AND i.classe.id IN (SELECT a.classe.id FROM AffectationEnseignant a "
             + "WHERE a.enseignant.id = :enseignantId AND a.anneeScolaire.id = :anneeScolaireId)")
     boolean existsInscritDansClasseEnseignant(@Param("eleveId") UUID eleveId,

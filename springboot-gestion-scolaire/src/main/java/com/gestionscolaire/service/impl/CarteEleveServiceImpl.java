@@ -53,12 +53,13 @@ public class CarteEleveServiceImpl implements CarteEleveService {
 
     @Override
     public CarteEleve genererPourInscription(Inscription inscription) {
-        if (inscription.getStatut() != StatutDossier.VALIDE) {
+        if (!inscription.getStatut().estAdmis()) {
             throw new RegleGestionException(
                     "La carte ne peut être générée que pour un dossier d'inscription validé.");
         }
 
         Eleve eleve = inscription.getEleve();
+        annulerActives(eleve.getId(), inscription.getAnneeScolaire().getId());
         List<CarteEleve> existantes = carteEleveRepository.findByEleveIdOrderByNumeroVersionDesc(eleve.getId());
         int prochaineVersion = existantes.isEmpty() ? 1 : existantes.get(0).getNumeroVersion() + 1;
 
@@ -68,10 +69,17 @@ public class CarteEleveServiceImpl implements CarteEleveService {
                 .numeroVersion(prochaineVersion)
                 .qrCodeValeur(UUID.randomUUID().toString().replace("-", ""))
                 .dateEdition(LocalDate.now())
-                .dateValidite(inscription.getAnneeScolaire().getDateFin())
+                .dateValidite(finDeValidite(inscription))
                 .statut(StatutCarte.ACTIVE)
                 .build();
         return dessiner(carteEleveRepository.save(carte), inscription.getClasse());
+    }
+
+    /** Un accueil provisoire donne une carte provisoire, à durée limitée. */
+    private static LocalDate finDeValidite(Inscription inscription) {
+        LocalDate finAnnee = inscription.getAnneeScolaire().getDateFin();
+        LocalDate provisoire = inscription.getProvisoireJusquAu();
+        return inscription.getStatut() == StatutDossier.PROVISOIRE && provisoire != null && (finAnnee == null || provisoire.isBefore(finAnnee)) ? provisoire : finAnnee;
     }
 
     /** Fait le PDF de la carte et le garde. */
@@ -178,6 +186,14 @@ public class CarteEleveServiceImpl implements CarteEleveService {
         carteEleveRepository.save(ancienne);
 
         return genererPourInscription(inscription);
+    }
+
+    @Override
+    public void annulerActives(UUID eleveId, UUID anneeScolaireId) {
+        carteEleveRepository.findByEleveIdAndStatut(eleveId, StatutCarte.ACTIVE).stream().filter(c -> c.getAnneeScolaire().getId().equals(anneeScolaireId)).forEach(c -> {
+            c.setStatut(StatutCarte.ANNULEE);
+            carteEleveRepository.save(c);
+        });
     }
 
     @Override

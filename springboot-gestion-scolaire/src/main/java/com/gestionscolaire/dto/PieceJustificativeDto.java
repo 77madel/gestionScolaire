@@ -10,5 +10,7 @@ public record PieceJustificativeDto(
         UUID inscriptionId,
         TypePieceJustificative type,
         String nomFichierOriginal,
-        LocalDateTime dateAjout
+        LocalDateTime dateAjout,
+        com.gestionscolaire.model.enums.StatutPiece statut,
+        String motifRefus
 ) {}

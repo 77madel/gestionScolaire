@@ -36,8 +36,6 @@ public interface EleveService {
     /** "Ses élèves" : ceux inscrits (année active) dans une classe affectée à l'enseignant connecté. */
     Page<Eleve> findByEnseignantConnecte(Pageable pageable);
 
-    /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
-    List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance);
 
     /** Génère un matricule unique et permanent (ex. AAAA-NNNNN) - cf. INS-03. */
     String genererMatricule();

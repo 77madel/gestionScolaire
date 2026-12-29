@@ -552,6 +552,12 @@ export const APP_ROUTE: Route[] = [
             import('./vitrine-publique/vitrine-publique.routes').then((m) => m.VITRINE_PUBLIQUE_ROUTE),
     },
     {
+        // Préinscription d'un élève par sa famille - aucune authentification, comme le site vitrine.
+        path: 'preinscription/:ecole',
+        loadComponent: () =>
+            import('./ecole/preinscription-publique/preinscription-publique.component').then((m) => m.PreinscriptionPubliqueComponent),
+    },
+    {
         // Dépôt et suivi d'une candidature à l'université - aucune authentification, comme le site vitrine.
         path: 'candidature/:universite',
         loadComponent: () =>

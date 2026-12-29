@@ -1,0 +1,78 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Demandes en ligne</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/inscriptions">Inscriptions</a></li>
+    <li class="breadcrumb-item">Demandes en ligne</li>
+    @if (direction) { <li class="breadcrumb-item ms-auto"><a routerLink="/ecole/inscriptions/reglages" class="btn-pill btn-pill--contour"><i-feather name="settings" class="icon-16"></i-feather> Réglages</a></li> }
+  </ul>
+  <div class="section-body">
+    <div class="onglet-segmente mb-3">
+      @for (o of onglets; track o.cle) {
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="statut === o.cle" (click)="voir(o.cle)">{{ o.libelle }}</button>
+      }
+    </div>
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+    @for (d of page?.content; track d.id) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <strong class="font-16">{{ d.prenom }} {{ d.nom }}, {{ d.niveau }}</strong>
+          <span class="text-muted">{{ d.numero }}, reçue le {{ d.deposeeLe | date: 'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+        <app-doublons [doublons]="d.doublons"></app-doublons>
+        <div class="row">
+          <div class="col-md-6 mb-2">
+            {{ d.sexe === 'F' ? 'Fille, née' : 'Garçon, né' }} {{ d.naissanceApproximative ? '' : 'le ' }}{{ naissance(d) }}@if (d.lieuNaissance) { à {{ d.lieuNaissance }}}.
+            @if (d.nationalite) { Nationalité : {{ d.nationalite }}. }
+            <div>Père : {{ d.nomPere || 'non indiqué' }}. Mère : {{ d.nomMere || 'non indiquée' }}.</div>
+            @if (d.adresse || d.commune) { <div>Adresse : {{ d.adresse }} {{ d.commune }}</div> }
+            @if (d.etablissementOrigine) { <div>Vient de : {{ d.etablissementOrigine }}</div> }
+            <div>Photo : {{ d.accordPhoto ? 'la famille accepte' : 'la famille refuse' }}.</div>
+          </div>
+          <div class="col-md-6 mb-2">
+            <div>Responsable : <strong>{{ d.tuteurPrenom }} {{ d.tuteurNom }}</strong> ({{ d.tuteurLien }})</div>
+            <div>Téléphone : <a [href]="'tel:' + d.tuteurTelephone">{{ d.tuteurTelephone }}</a>@if (d.tuteurWhatsapp) {, WhatsApp : {{ d.tuteurWhatsapp }}}</div>
+            @if (d.tuteurEmail) { <div>E-mail : {{ d.tuteurEmail }}</div> }
+            <div>Langue : {{ d.tuteurLangue }}</div>
+          </div>
+        </div>
+        @if (d.pieces.length) {
+          <div class="d-flex flex-wrap gap-2 my-2">
+            @for (p of d.pieces; track p.id) { <button type="button" class="btn-pill btn-pill--contour" (click)="voirPiece(p.id, p.nomFichier)"><i-feather name="eye" class="icon-16"></i-feather> {{ pieces[p.type] }}</button> }
+          </div>
+        } @else { <p class="text-muted mb-2">Aucune pièce envoyée.</p> }
+
+        @if (d.statut === 'DEPOSEE') {
+          <div class="d-flex flex-wrap align-items-end gap-2">
+            <div><label class="form-label" [for]="'classe-' + d.id">Classe *</label>
+              <select class="form-select champ-arrondi" [id]="'classe-' + d.id" [(ngModel)]="classeDe[d.id]">
+                <option value="" disabled>{{ classesDe(d).length ? 'Choisir' : 'Aucune classe à ce niveau' }}</option>
+                @for (c of classesDe(d); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+              </select></div>
+            @if (d.doublons.length) {
+              <div><label class="form-label" [for]="'eleve-' + d.id">Dossier</label>
+                <select class="form-select champ-arrondi" [id]="'eleve-' + d.id" [(ngModel)]="eleveDe[d.id]">
+                  <option value="">Créer un nouvel élève</option>
+                  @for (e of d.doublons; track e.id) { <option [value]="e.id">C'est {{ e.prenom }} {{ e.nom }} ({{ e.matricule }})</option> }
+                </select></div>
+            }
+            <button type="button" class="btn-pill btn-pill--plein" (click)="accepter(d)" [disabled]="!classeDe[d.id]"><i-feather name="check" class="icon-16"></i-feather> Accepter</button>
+            <button type="button" class="btn-pill btn-pill--contour text-danger" (click)="refuser(d)">Refuser</button>
+          </div>
+        }
+        @if (d.motif) { <div>Motif du refus : {{ d.motif }}</div> }
+        @if (d.inscriptionId) { <a [routerLink]="['/ecole/inscriptions/fiche', d.inscriptionId]">Voir le dossier</a> }
+      </div>
+    } @empty { @if (!chargement && !erreur) { <div class="carte-arrondie text-center text-muted py-4">Aucune demande.</div> } }
+    @if (page && page.totalPages > 1) {
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="pastille-effectif">{{ page.totalElements }} demandes, page {{ numero + 1 }} / {{ page.totalPages }}</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-icone" title="Précédent" [disabled]="!numero" (click)="numero = numero - 1; charger()"><i-feather name="chevron-left" class="icon-16"></i-feather></button>
+          <button type="button" class="btn-icone" title="Suivant" [disabled]="numero + 1 >= page.totalPages" (click)="numero = numero + 1; charger()"><i-feather name="chevron-right" class="icon-16"></i-feather></button>
+        </div>
+      </div>
+    }
+  </div>
+</section>

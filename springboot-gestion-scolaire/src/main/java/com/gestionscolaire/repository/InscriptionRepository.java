@@ -45,9 +45,14 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
 
     List<Inscription> findByClasseId(UUID classeId);
 
-    List<Inscription> findByClasseIdAndStatut(UUID classeId, StatutDossier statut);
+    /** Élèves admis dans la classe : dossier validé, ou accepté à titre provisoire. */
+    @Query("SELECT i FROM Inscription i WHERE i.classe.id = :classeId AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, "
+            + "com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
+    List<Inscription> findAdmis(@Param("classeId") UUID classeId);
 
-    List<Inscription> findByClasseIdAndStatutAndEtablissementId(UUID classeId, StatutDossier statut, UUID etablissementId);
+    @Query("SELECT i FROM Inscription i WHERE i.classe.id = :classeId AND i.etablissementId = :etablissementId AND i.statut IN "
+            + "(com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
+    List<Inscription> findAdmis(@Param("classeId") UUID classeId, @Param("etablissementId") UUID etablissementId);
 
     /** Sert à répartir automatiquement les réinscriptions entre les classes d'un même niveau. */
     long countByClasseId(UUID classeId);
@@ -63,7 +68,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
 
     Page<Inscription> findByClasseIdAndEtablissementId(UUID classeId, UUID etablissementId, Pageable pageable);
 
-    List<Inscription> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutDossier statut);
+    @Query("SELECT i FROM Inscription i WHERE i.anneeScolaire.id = :anneeScolaireId AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, "
+            + "com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
+    List<Inscription> findAdmisDeLAnnee(@Param("anneeScolaireId") UUID anneeScolaireId);
 
     List<Inscription> findByEleveIdOrderByAnneeScolaireIdDesc(UUID eleveId);
 
@@ -76,8 +83,10 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             @Param("classeId") UUID classeId, @Param("etablissementId") UUID etablissementId,
             @Param("statutScolarite") StatutScolarite statutScolarite, Pageable pageable);
 
-    /** Effectif "actif" validé d'une classe : exclut les élèves marqués sortis - cf. STA-01. */
-    long countByClasseIdAndStatutAndEleveStatutScolariteNot(UUID classeId, StatutDossier statut, StatutScolarite statutScolarite);
+    /** Effectif d'une classe : élèves admis, sans les élèves sortis - cf. STA-01. */
+    @Query("SELECT COUNT(i) FROM Inscription i WHERE i.classe.id = :classeId AND i.eleve.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE)")
+    long countAdmis(@Param("classeId") UUID classeId);
 
     /**
      * Liste des inscriptions de l'année scolaire active, filtrable par classe, niveau et statut
@@ -92,9 +101,26 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             + "AND (:classeId IS NULL OR i.classe.id = :classeId) "
             + "AND (:niveauId IS NULL OR i.classe.niveau.id = :niveauId) "
             + "AND (:statut IS NULL OR i.eleve.statutScolarite = :statut) "
+            + "AND (:sexe IS NULL OR i.eleve.sexe = :sexe) "
+            + "AND (:dossier IS NULL OR i.statut = :dossier) "
             + "ORDER BY i.eleve.nom, i.eleve.prenom")
     List<Inscription> rechercherPourExport(@Param("anneeScolaireId") UUID anneeScolaireId,
                                             @Param("classeId") UUID classeId,
                                             @Param("niveauId") UUID niveauId,
-                                            @Param("statut") StatutScolarite statut);
+                                            @Param("statut") StatutScolarite statut,
+                                            @Param("sexe") com.gestionscolaire.model.enums.Sexe sexe,
+                                            @Param("dossier") StatutDossier dossier);
+
+    /** Toutes les inscriptions de l'école dans l'un de ces états, les plus anciennes d'abord. */
+    @EntityGraph(attributePaths = {"eleve", "classe", "classe.niveau", "anneeScolaire", "saisiPar"})
+    @Query("SELECT i FROM Inscription i WHERE i.etablissementId = :etablissementId AND i.statut IN :statuts AND (:classeId IS NULL OR i.classe.id = :classeId) "
+            + "ORDER BY i.soumisLe, i.id")
+    Page<Inscription> parStatut(@Param("etablissementId") UUID etablissementId, @Param("statuts") java.util.Collection<StatutDossier> statuts,
+                                @Param("classeId") UUID classeId, Pageable pageable);
+
+    long countByEtablissementIdAndStatut(UUID etablissementId, StatutDossier statut);
+
+    long countByEtablissementIdAndStatutAndProvisoireJusquAuBefore(UUID etablissementId, StatutDossier statut, java.time.LocalDate jour);
+
+    List<Inscription> findByEtablissementIdAndStatutAndRappelValidationLeIsNullAndSoumisLeBefore(UUID etablissementId, StatutDossier statut, java.time.LocalDateTime limite);
 }

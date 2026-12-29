@@ -57,6 +57,21 @@
             <option [value]="StatutScolarite.SORTI">Sorti</option>
           </select>
         </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Sexe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportSexe">
+            <option value="">Filles et garçons</option>
+            <option value="F">Filles</option>
+            <option value="M">Garçons</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Inscription</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportDossier">
+            <option value="">Tous les dossiers</option>
+            @for (d of dossiers; track d) { <option [value]="d">{{ statutsDossier[d].libelle }}</option> }
+          </select>
+        </div>
         <div class="col-md-3 mb-2 d-flex align-items-end gap-2">
           <button type="button" class="btn-export btn-export--pdf flex-fill justify-content-center" (click)="exporterPdf()">
             <i-feather name="file-text" class="icon-16"></i-feather> PDF
@@ -127,7 +142,7 @@
                     </div>
                   </td>
                   <td>{{ eleve.sexe }}</td>
-                  <td>{{ eleve.dateNaissance | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ naissance(eleve) }}</td>
                   <td>
                     @if (eleve.statutScolarite === 'ACTIF') {
                       <span class="badge-statut badge-statut--vert">Actif</span>

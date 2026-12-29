@@ -24,6 +24,7 @@ export { BulletinMatiereService } from './service/bulletin-matiere.service';
 export { SalleService } from './service/salle.service';
 export { CreneauEdtService } from './service/creneau-edt.service';
 export { EtablissementService } from './service/etablissement.service';
+export { PreinscriptionService } from './service/preinscription.service';
 export { TuteurService } from './service/tuteur.service';
 export { PieceJustificativeService } from './service/piece-justificative.service';
 export { IncidentDisciplineService } from './service/incident-discipline.service';
@@ -66,6 +67,11 @@ export * from './libelles/referentiel-niveaux';
 export * from './libelles/exemples-saisie';
 export * from './libelles/baremes';
 
+// formulaires
+export * from './formulaire/formulaire';
+export * from './formulaire/confirmation';
+export * from './formulaire/fichiers';
+
 // models
 export { InConfiguration } from './models/config.interface';
 export * from './models/api/enums';
@@ -83,6 +89,7 @@ export * from './models/api/profil.model';
 export * from './models/api/matiere.model';
 export * from './models/api/utilisateur.model';
 export * from './models/api/inscription.model';
+export * from './models/api/preinscription.model';
 export * from './models/api/carte-eleve.model';
 export * from './models/api/absence.model';
 export * from './models/api/periode.model';

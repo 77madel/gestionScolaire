@@ -1,116 +1,68 @@
 <section class="main-content">
   <ul class="breadcrumb breadcrumb-style ">
-    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Import d'élèves</h5></li>
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Importer des élèves</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item"><a routerLink="/ecole/eleves">Élèves</a></li>
     <li class="breadcrumb-item">Import</li>
   </ul>
 
   <div class="section-body">
-    <div class="card">
-      <div class="card-body">
-
-        <p class="text-muted">
-          Importez une liste d'élèves (et leur tuteur principal, en option) depuis un fichier Excel.
-        </p>
-
-        <div class="d-flex gap-2 flex-wrap mb-3">
-          <button class="btn btn-outline-secondary btn-sm" (click)="telechargerModele()">
-            Télécharger le modèle
-          </button>
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">Fichier Excel</label>
-          <input type="file" class="form-control" accept=".xlsx,.xls,.csv" (change)="onFichierSelectionne($event)">
-        </div>
-
-        @if (analyseEnCours) {
-          <p class="text-muted">Analyse du fichier en cours...</p>
-        }
-
-        @if (!analyseEnCours && lignes.length) {
-
-          <div class="alert alert-info">
-            <strong>{{ nomFichier }}</strong> —
-            {{ lignes.length }} ligne(s), {{ lignesValides.length }} valide(s), {{ lignesInvalides.length }} invalide(s)
-          </div>
-
-          <div class="table-responsive">
-            <table class="table table-sm table-striped">
-              <thead>
-                <tr>
-                  <th>Ligne</th>
-                  <th>Nom</th>
-                  <th>Prénom</th>
-                  <th>Naissance</th>
-                  <th>Sexe</th>
-                  <th>Tuteur</th>
-                  <th>Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (l of lignes; track l) {
-                  <tr [class.table-danger]="l.erreurs.length">
-                    <td>{{ l.ligne }}</td>
-                    <td>{{ l.nom }}</td>
-                    <td>{{ l.prenom }}</td>
-                    <td>{{ l.dateNaissance || '—' }}</td>
-                    <td>{{ l.sexe || '—' }}</td>
-                    <td>{{ l.tuteurNom ? (l.tuteurPrenom + ' ' + l.tuteurNom) : '—' }}</td>
-                    <td>
-                      @if (l.erreurs.length) {
-                        <span class="text-danger small">{{ l.erreurs.join(' ; ') }}</span>
-                      }
-                      @if (!l.erreurs.length && l.statut === 'A_IMPORTER') {
-                        <span class="badge bg-light-secondary text-secondary">À importer</span>
-                      }
-                      @if (l.statut === 'EN_COURS') {
-                        <span class="badge bg-light-warning text-warning">En cours...</span>
-                      }
-                      @if (l.statut === 'IMPORTE') {
-                        <span class="badge bg-light-success text-success">Importé</span>
-                      }
-                      @if (l.statut === 'ECHEC') {
-                        <span class="text-danger small">Échec : {{ l.message }}</span>
-                      }
-                      @if (l.doublonPotentiel) {
-                        <span class="badge bg-light-warning text-warning ms-1" title="Un élève similaire existe peut-être déjà">⚠ Doublon possible</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <div class="d-flex align-items-center gap-3 mt-3">
-            <button class="btn btn-primary" [disabled]="!lignesValides.length || importEnCours" (click)="lancerImport()">
-              @if (importEnCours) {
-                <span class="spinner-border spinner-border-sm me-1"></span>
-              }
-              Importer {{ lignesValides.length }} élève(s)
-            </button>
-            @if (importEnCours) {
-              <span class="text-muted">{{ progression }} / {{ lignesValides.length }}</span>
-            }
-          </div>
-
-          @if (importTermine && echecs === 0) {
-            <div class="alert alert-success mt-3">
-              {{ reussites }} élève(s) importé(s) avec succès.
-              <a routerLink="/ecole/eleves" class="ms-2">Voir la liste</a>
-            </div>
-          }
-          @if (importTermine && echecs > 0) {
-            <div class="alert alert-warning mt-3">
-              {{ reussites }} réussite(s), {{ echecs }} échec(s).
-            </div>
-          }
-        
-}
-
-      </div>
+    <div class="carte-arrondie mb-3">
+      <p>Remplissez le modèle, une ligne par élève, puis choisissez votre fichier. Rien n'est enregistré avant votre accord.</p>
+      <input #fichier type="file" class="d-none" accept=".xlsx,.xls,.csv" (change)="choisir(fichier)" aria-label="Fichier Excel">
+      <button type="button" class="btn-pill btn-pill--contour me-2" (click)="telechargerModele()"><i-feather name="download" class="icon-16"></i-feather> Télécharger le modèle</button>
+      <button type="button" class="btn-pill btn-pill--plein" (click)="fichier.click()" [disabled]="enCours || analyse"><i-feather name="upload" class="icon-16"></i-feather> Choisir le fichier</button>
+      <p class="text-muted font-13 mt-2 mb-0">Avec une classe, l'élève est aussi inscrit et son dossier part dans la file à valider. Si seule l'année de naissance est connue, écrivez seulement l'année.</p>
     </div>
+
+    @if (analyse) { <p class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span> Contrôle du fichier…</p> }
+    @if (lignes.length) {
+      <div class="carte-arrondie">
+        <div class="alert" [class.alert-info]="!aCorriger.length && !ressemblances" [class.alert-warning]="aCorriger.length || ressemblances">
+          <strong>{{ nomFichier }}</strong> : {{ lignes.length }} ligne(s), {{ termine ? reussies + ' importée(s)' : valides.length + ' prête(s)' }}.
+          @if (ressemblances && !termine) { {{ ressemblances }} élève(s) ressemblent à un élève déjà enregistré : cochez ceux qu'il faut quand même importer. }
+          @if (aCorriger.length) { {{ aCorriger.length }} à corriger. }
+        </div>
+        @if (aCorriger.length) { <button type="button" class="btn-pill btn-pill--contour mb-3" (click)="telechargerErreurs()"><i-feather name="download" class="icon-16"></i-feather> Télécharger les lignes à corriger</button> }
+        <div class="table-responsive">
+          <table class="table table-generique align-middle">
+            <thead><tr><th>Ligne</th><th>Élève</th><th>Naissance</th><th>Classe</th><th>Tuteur</th><th>Contrôle</th></tr></thead>
+            <tbody>
+              @for (l of lignes; track l.ligne) {
+                <tr>
+                  <td>{{ l.ligne }}</td>
+                  <td>{{ l.eleve.prenom }} {{ l.eleve.nom }} ({{ l.eleve.sexe || '?' }})</td>
+                  <td>{{ l.eleve.dateNaissance ? naissance({ dateNaissance: l.eleve.dateNaissance, naissanceApproximative: l.eleve.naissanceApproximative }) : '—' }}</td>
+                  <td>{{ l.classe?.nom || '—' }}</td>
+                  <td>{{ l.textes[7] }} {{ l.textes[6] }}</td>
+                  <td>
+                    @if (l.erreurs.length) { <span class="text-danger">{{ l.erreurs.join(' ; ') }}</span> }
+                    @else {
+                      @switch (l.statut) {
+                        @case ('EN_COURS') { <span class="badge-statut badge-statut--orange">En cours</span> }
+                        @case ('IMPORTE') { <span class="badge-statut badge-statut--vert">Importé</span> }
+                        @case ('ECHEC') { <span class="badge-statut badge-statut--rouge">Refusé</span> }
+                        @default { @if (!l.doublons.length) { <span class="badge-statut badge-statut--gris">Prêt</span> } }
+                      }
+                      @if (l.message) { <span class="text-danger ms-1">{{ l.message }}</span> }
+                      @if (l.doublons.length && l.statut === 'A_IMPORTER') {
+                        <div class="form-check">
+                          <input type="checkbox" class="form-check-input" [id]="'importer-' + l.ligne" [checked]="!l.ignorer" (change)="l.ignorer = !l.ignorer">
+                          <label class="form-check-label" [for]="'importer-' + l.ligne">Importer quand même : ressemble à
+                            @for (d of l.doublons; track d.id; let dernier = $last) { {{ d.prenom }} {{ d.nom }} ({{ d.matricule }}, {{ d.raisons.join(', ') }}){{ dernier ? '' : ' ; ' }} }</label>
+                        </div>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (valides.length || !termine) { <button type="button" class="btn btn-primary" [disabled]="!valides.length || enCours || analyse" (click)="importer()">
+          @if (enCours) { <span class="spinner-border spinner-border-sm me-1"></span> {{ progression }} / {{ aFaire }} } @else { Importer {{ valides.length }} élève(s) }</button> }
+        @if (termine) { <a routerLink="/ecole/eleves" class="btn btn-outline-secondary ms-2">Voir la liste</a> }
+      </div>
+    }
   </div>
 </section>

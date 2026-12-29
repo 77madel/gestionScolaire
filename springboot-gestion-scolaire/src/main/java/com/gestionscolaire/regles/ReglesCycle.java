@@ -35,6 +35,11 @@ public interface ReglesCycle {
         return java.util.Optional.empty();
     }
 
+    /** Entre-t-on dans ce cycle avec l'attestation du DEF ? */
+    default boolean entreeApresDef() {
+        return false;
+    }
+
     /** Échelle des seuils et de la note de conduite paramétrés par l'établissement. */
     BigDecimal ECHELLE_PARAMETRAGE = new BigDecimal("20");
 

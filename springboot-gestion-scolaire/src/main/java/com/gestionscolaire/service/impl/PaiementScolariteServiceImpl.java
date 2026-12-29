@@ -224,7 +224,7 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
 
         TarifResolu tarif = resoudreTarif(classeId, classe.getNiveau().getId(), anneeScolaireId);
 
-        return inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get())
+        return inscriptionRepository.findAdmis(classeId, TenantContext.get())
                 .stream()
                 .map(inscription -> {
                     Eleve eleve = inscription.getEleve();
@@ -240,7 +240,7 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
     @Override
     @Transactional(readOnly = true)
     public List<SituationPaiementEleveDto> alertesPaiement(UUID anneeScolaireId) {
-        List<Inscription> inscriptions = inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE);
+        List<Inscription> inscriptions = inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId);
         if (inscriptions.isEmpty()) {
             return List.of();
         }
@@ -291,7 +291,7 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
 
         // Montant total attendu, tous élèves inscrits confondus, et détail par niveau - même
         // résolution classe > niveau que pour alertesPaiement().
-        List<Inscription> inscriptions = inscriptionRepository.findByAnneeScolaireIdAndStatut(anneeScolaireId, StatutDossier.VALIDE);
+        List<Inscription> inscriptions = inscriptionRepository.findAdmisDeLAnnee(anneeScolaireId);
         Map<UUID, List<Inscription>> parClasse = inscriptions.stream()
                 .collect(Collectors.groupingBy(inscription -> inscription.getClasse().getId()));
 

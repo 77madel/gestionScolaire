@@ -29,6 +29,8 @@ public interface NotificationInterneRepository extends JpaRepository<Notificatio
 
     long countByDestinataireIdAndLueFalse(UUID destinataireId);
 
+    java.util.Optional<NotificationInterne> findFirstByDestinataireIdAndTitreAndLueFalseOrderByDateCreationDesc(UUID destinataireId, String titre);
+
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE NotificationInterne n SET n.lue = true WHERE n.destinataire.id = :destinataireId AND n.lue = false")
     void marquerToutLu(@Param("destinataireId") UUID destinataireId);

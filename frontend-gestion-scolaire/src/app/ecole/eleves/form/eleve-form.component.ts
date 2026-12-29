@@ -1,350 +1,157 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-
-import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EleveService, StatutDossier, StatutScolarite, TuteurDto, TuteurService } from '@core';
-import { Observable, catchError, forkJoin, of } from 'rxjs';
+import { Observable, catchError, concat, finalize, map, of, switchMap, toArray } from 'rxjs';
 import Swal from 'sweetalert2';
+import { EleveDto, EleveService, FORMULAIRE, RessemblanceDto, StatutDossier, StatutScolarite, TuteurService } from '@core';
+import { ChoixFichierComponent } from '../../partage/choix-fichier.component';
+import { DoublonsComponent } from '../../partage/doublons.component';
+import { ResponsablesComponent } from './responsables.component';
 
-/** Une date de naissance ne peut pas être dans le futur. */
-function dateNaissancePasDansLeFuturValidator(control: AbstractControl): ValidationErrors | null {
-  if (!control.value) return null;
-  return control.value > new Date().toISOString().substring(0, 10) ? { dateFuture: true } : null;
-}
+const COTE_PHOTO = 800;
 
+/** Dossier permanent d'un élève : identité, parents, accord de la famille, photo et responsables (INS-01, 03, 05, 13). */
 @Component({
   selector: 'app-eleve-form',
-  standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [FORMULAIRE, RouterLink, ChoixFichierComponent, DoublonsComponent, ResponsablesComponent],
   templateUrl: './eleve-form.component.html',
-  styleUrls: ['./eleve-form.component.scss'],
+  styleUrls: ['../../_ui-ecole.scss', './eleve-form.component.scss'],
 })
 export class EleveFormComponent implements OnInit, OnDestroy {
-  form!: UntypedFormGroup;
-  modeEdition = false;
+  @ViewChild(ResponsablesComponent) responsables?: ResponsablesComponent;
+
+  eleve: Partial<EleveDto> = {
+    nom: '', prenom: '', dateNaissance: '', sexe: undefined, nationalite: 'Malienne', naissanceApproximative: false, accordDonnees: null, accordPhoto: null,
+    statutScolarite: StatutScolarite.EN_ATTENTE_DECISION,
+  };
+  annee: number | null = null;
   eleveId: string | null = null;
-  matricule = '';
-  dateInscriptionInitiale = '';
+  doublons: RessemblanceDto[] = [];
   enregistrement = false;
   erreur = '';
-  readonly aujourdHui = new Date().toISOString().substring(0, 10);
+  photoUrl: string | null = null;
+  photo: File | null = null;
+  photoEnCours = false;
 
   readonly StatutScolarite = StatutScolarite;
-  readonly StatutDossier = StatutDossier;
+  readonly cotePhoto = COTE_PHOTO;
+  readonly aujourdHui = new Date().toISOString().slice(0, 10);
+  readonly anneeEnCours = new Date().getFullYear();
 
-  // --- Photo d'identité ---
-  photoPreviewUrl: string | null = null;
-  photoSelectionnee: File | null = null;
-  photoEnCours = false;
-  photoErreur = '';
-
-  // --- Tuteurs / contacts ---
-  // En mode édition, persistés immédiatement via l'API. En création, gardés en mémoire
-  // (l'élève n'a pas encore d'id) et enregistrés juste après la création de la fiche.
-  tuteurs: TuteurDto[] = [];
-  tuteursEnAttente: Partial<TuteurDto>[] = [];
-  tuteurForm!: UntypedFormGroup;
-  tuteurEnEdition: TuteurDto | null = null;
-  tuteurIndexEnEdition: number | null = null;
-  tuteurEnregistrement = false;
-  tuteurErreur = '';
-
-  constructor(
-    private fb: UntypedFormBuilder,
-    private eleveService: EleveService,
-    private tuteurService: TuteurService,
-    private route: ActivatedRoute,
-    private router: Router
-  ) {}
-
-  get tuteursAffiches(): Partial<TuteurDto>[] {
-    return this.modeEdition ? this.tuteurs : this.tuteursEnAttente;
-  }
-
-  /** Vrai si l'élève modifié a déjà un compte de connexion. */
-  aDejaUnCompte = false;
+  constructor(private eleveService: EleveService, private tuteurService: TuteurService, private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
-    this.form = this.fb.group({
-      nom: ['', Validators.required],
-      prenom: ['', Validators.required],
-      dateNaissance: ['', [Validators.required, dateNaissancePasDansLeFuturValidator]],
-      lieuNaissance: [''],
-      sexe: ['M', Validators.required],
-      adresse: [''],
-      email: ['', Validators.email],
-      statutScolarite: [StatutScolarite.EN_ATTENTE_DECISION, Validators.required],
-      statutDossier: [StatutDossier.EN_ATTENTE, Validators.required],
-    });
-
-    this.tuteurForm = this.fb.group({
-      nom: ['', Validators.required],
-      prenom: ['', Validators.required],
-      lienParente: ['', Validators.required],
-      telephone: ['', Validators.required],
-      email: [''],
-      adresse: [''],
-      tuteurPrincipal: [false],
-    });
-
     const id = this.route.snapshot.paramMap.get('id');
-    if (id && id !== 'nouveau') {
-      this.modeEdition = true;
-      this.eleveId = id;
-      this.eleveService.findById(id).subscribe({
-        next: (eleve) => {
-          this.matricule = eleve.matricule;
-          this.dateInscriptionInitiale = eleve.dateInscriptionInitiale;
-          this.aDejaUnCompte = !!eleve.utilisateurId;
-          this.form.patchValue({
-            nom: eleve.nom,
-            prenom: eleve.prenom,
-            dateNaissance: eleve.dateNaissance,
-            lieuNaissance: eleve.lieuNaissance,
-            sexe: eleve.sexe,
-            adresse: eleve.adresse,
-            email: eleve.email ?? '',
-            statutScolarite: eleve.statutScolarite,
-            statutDossier: eleve.statutDossier,
-          });
-          if (eleve.photo) {
-            this.eleveService.obtenirPhoto(id).subscribe({
-              next: (blob) => (this.photoPreviewUrl = URL.createObjectURL(blob)),
-              error: () => {},
-            });
-          }
-        },
-        error: () => (this.erreur = "Impossible de charger le dossier de l'élève."),
-      });
-      this.chargerTuteurs();
-    }
+    if (!id) return;
+    this.eleveId = id;
+    this.eleveService.findById(id).subscribe({
+      next: (e) => {
+        this.eleve = { ...e };
+        this.annee = Number(e.dateNaissance?.slice(0, 4)) || null;
+        if (e.photo) this.eleveService.obtenirPhoto(id).subscribe({ next: (b) => this.montrer(b), error: () => undefined });
+      },
+      error: () => (this.erreur = "Impossible de charger le dossier de l'élève."),
+    });
   }
 
   ngOnDestroy(): void {
-    if (this.photoPreviewUrl) URL.revokeObjectURL(this.photoPreviewUrl);
+    if (this.photoUrl) URL.revokeObjectURL(this.photoUrl);
   }
 
   enregistrer(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
+    this.erreur = this.responsables?.saisie ? "Un responsable est en cours de saisie : ajoutez-le ou annulez d'abord." : '';
+    if (this.erreur) return;
+    if (this.eleve.naissanceApproximative) this.eleve.dateNaissance = `${this.annee}-01-01`;
+    // Les ressemblances déjà montrées ont été vues : un second envoi vaut confirmation.
+    if (this.eleveId || this.doublons.length) {
+      this.poursuivre();
       return;
     }
-    this.erreur = '';
-
-    if (!this.modeEdition) {
-      const { nom, prenom, dateNaissance } = this.form.value;
-      this.eleveService.detecterDoublons(nom, prenom, dateNaissance).subscribe({
-        next: (doublons) => {
-          if (doublons.length) {
-            Swal.fire({
-              icon: 'warning',
-              title: 'Doublon potentiel détecté',
-              html:
-                `Un ou plusieurs élèves similaires existent déjà :<br>` +
-                doublons
-                  .map((d) => `${d.prenom} ${d.nom} (${d.matricule})`)
-                  .join('<br>'),
-              showCancelButton: true,
-              confirmButtonText: 'Créer quand même',
-              cancelButtonText: 'Annuler',
-            }).then((result) => {
-              if (result.isConfirmed) this.poursuivreEnregistrement();
-            });
-          } else {
-            this.poursuivreEnregistrement();
-          }
-        },
-        error: () => this.poursuivreEnregistrement(),
-      });
-      return;
-    }
-
-    this.poursuivreEnregistrement();
-  }
-
-  private poursuivreEnregistrement(): void {
     this.enregistrement = true;
-    this.erreur = '';
-
-    const payload = {
-      ...this.form.value,
-      matricule: this.modeEdition ? this.matricule : undefined,
-      dateInscriptionInitiale: this.modeEdition
-        ? this.dateInscriptionInitiale
-        : new Date().toISOString().substring(0, 10),
-      utilisateurId: null,
-      email: this.form.value.email?.trim() || null,
-    };
-
-    const operation = this.modeEdition
-      ? this.eleveService.update(this.eleveId as string, payload)
-      : this.eleveService.create(payload);
-
-    operation.subscribe({
-      next: (eleve) => {
-        if (this.modeEdition) {
-          this.enregistrement = false;
-          this.router.navigate(['/ecole/eleves']);
-          return;
-        }
-        this.finaliserCreation(eleve.id);
-      },
-      error: (err) => {
-        this.enregistrement = false;
-        this.erreur = err?.message || "Erreur lors de l'enregistrement.";
-      },
-    });
-  }
-
-  /** Après la création de l'élève : enregistre les tuteurs saisis et la photo sélectionnée en une fois. */
-  private finaliserCreation(nouveauId: string): void {
-    const taches: Observable<unknown>[] = [];
-
-    this.tuteursEnAttente.forEach((t) => {
-      taches.push(this.tuteurService.create({ ...t, eleveId: nouveauId }).pipe(catchError(() => of(null))));
-    });
-    if (this.photoSelectionnee) {
-      taches.push(this.eleveService.uploaderPhoto(nouveauId, this.photoSelectionnee).pipe(catchError(() => of(null))));
-    }
-
-    const terminer = () => {
-      this.enregistrement = false;
-      Swal.fire({ icon: 'success', title: 'Élève créé avec succès', timer: 1500, showConfirmButton: false });
-      this.router.navigate(['/ecole/eleves']);
-    };
-
-    if (!taches.length) {
-      terminer();
-      return;
-    }
-    forkJoin(taches).subscribe(() => terminer());
-  }
-
-  // ---------- Photo d'identité ----------
-
-  onPhotoSelectionnee(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const fichier = input.files?.[0] ?? null;
-    this.photoErreur = '';
-    this.photoSelectionnee = fichier;
-    if (fichier) {
-      if (this.photoPreviewUrl) URL.revokeObjectURL(this.photoPreviewUrl);
-      this.photoPreviewUrl = URL.createObjectURL(fichier);
-    }
-  }
-
-  televerserPhoto(): void {
-    if (!this.eleveId || !this.photoSelectionnee) return;
-    this.photoEnCours = true;
-    this.photoErreur = '';
-    this.eleveService.uploaderPhoto(this.eleveId, this.photoSelectionnee).subscribe({
-      next: () => {
-        this.photoEnCours = false;
-        this.photoSelectionnee = null;
-      },
-      error: (err) => {
-        this.photoEnCours = false;
-        this.photoErreur = err?.message || "Erreur lors de l'envoi de la photo.";
-      },
-    });
-  }
-
-  // ---------- Tuteurs / contacts ----------
-
-  chargerTuteurs(): void {
-    if (!this.eleveId) return;
-    this.tuteurService.findByEleve(this.eleveId).subscribe({
-      next: (tuteurs) => (this.tuteurs = tuteurs),
-      error: () => {},
-    });
-  }
-
-  modifierTuteur(t: TuteurDto): void {
-    this.tuteurEnEdition = t;
-    this.tuteurErreur = '';
-    this.tuteurForm.patchValue(t);
-  }
-
-  modifierTuteurEnAttente(index: number): void {
-    this.tuteurIndexEnEdition = index;
-    this.tuteurErreur = '';
-    this.tuteurForm.patchValue(this.tuteursEnAttente[index]);
-  }
-
-  annulerEditionTuteur(): void {
-    this.tuteurEnEdition = null;
-    this.tuteurIndexEnEdition = null;
-    this.tuteurErreur = '';
-    this.tuteurForm.reset({ tuteurPrincipal: false });
-  }
-
-  enregistrerTuteur(): void {
-    if (this.tuteurForm.invalid) {
-      this.tuteurForm.markAllAsTouched();
-      this.tuteurErreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
-      return;
-    }
-    this.tuteurErreur = '';
-
-    if (!this.modeEdition) {
-      // L'élève n'existe pas encore : le tuteur est gardé en mémoire et enregistré avec la fiche.
-      const valeur = { ...this.tuteurForm.value };
-      if (this.tuteurIndexEnEdition !== null) {
-        this.tuteursEnAttente[this.tuteurIndexEnEdition] = valeur;
-      } else {
-        this.tuteursEnAttente.push(valeur);
-      }
-      this.tuteurIndexEnEdition = null;
-      this.tuteurForm.reset({ tuteurPrincipal: false });
-      return;
-    }
-
-    this.tuteurEnregistrement = true;
-    const payload = { ...this.tuteurForm.value, eleveId: this.eleveId };
-    const operation = this.tuteurEnEdition
-      ? this.tuteurService.update(this.tuteurEnEdition.id, payload)
-      : this.tuteurService.create(payload);
-
-    operation.subscribe({
-      next: () => {
-        this.tuteurEnregistrement = false;
-        this.tuteurEnEdition = null;
-        this.tuteurForm.reset({ tuteurPrincipal: false });
-        this.chargerTuteurs();
-        Swal.fire({ icon: 'success', title: 'Tuteur enregistré', timer: 1500, showConfirmButton: false });
-      },
-      error: (err) => {
-        this.tuteurEnregistrement = false;
-        this.tuteurErreur = err?.message || "Erreur lors de l'enregistrement du tuteur.";
-      },
-    });
-  }
-
-  supprimerTuteurEnAttente(index: number): void {
-    this.tuteursEnAttente.splice(index, 1);
-    if (this.tuteurIndexEnEdition === index) this.annulerEditionTuteur();
-  }
-
-  supprimerTuteur(t: TuteurDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: `Supprimer ${t.prenom} ${t.nom} ?`,
-      showCancelButton: true,
-      confirmButtonText: 'Supprimer',
-      cancelButtonText: 'Annuler',
-      confirmButtonColor: '#d9534f',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.tuteurService.delete(t.id).subscribe({
-        next: () => this.chargerTuteurs(),
-        error: () =>
-          Swal.fire({
-            icon: 'error',
-            title: 'Erreur',
-            text: 'Impossible de supprimer ce tuteur.',
-          }),
+    const e = this.eleve;
+    this.eleveService
+      .chercherDoublons({
+        nom: e.nom ?? '', prenom: e.prenom ?? '', dateNaissance: e.dateNaissance ?? '', naissanceApproximative: !!e.naissanceApproximative, nomPere: e.nomPere, nomMere: e.nomMere,
+        telephones: (this.responsables?.liste ?? []).map((t) => t.telephone ?? ''),
+      })
+      .pipe(finalize(() => (this.enregistrement = false)))
+      .subscribe({
+        next: (d) => {
+          this.doublons = d;
+          if (!d.length) this.poursuivre();
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        error: (err: Error) => (this.erreur = err.message),
       });
+  }
+
+  private poursuivre(): void {
+    this.enregistrement = true;
+    const e: Partial<EleveDto> = {
+      ...this.eleve,
+      email: this.eleve.email?.trim() || null,
+      dateInscriptionInitiale: this.eleve.dateInscriptionInitiale ?? this.aujourdHui,
+      statutDossier: this.eleve.statutDossier ?? StatutDossier.EN_ATTENTE,
+      utilisateurId: null,
+    };
+    if (this.eleveId) {
+      this.eleveService
+        .update(this.eleveId, e)
+        .pipe(finalize(() => (this.enregistrement = false)))
+        .subscribe({ next: () => this.router.navigate(['/ecole/eleves', this.eleveId, 'fiche']), error: (err: Error) => (this.erreur = err.message) });
+      return;
+    }
+    this.eleveService
+      .create(e)
+      .pipe(
+        switchMap((cree) => this.completer(cree.id).pipe(map((echecs) => ({ cree, echecs })))),
+        finalize(() => (this.enregistrement = false))
+      )
+      .subscribe({ next: ({ cree, echecs }) => this.terminer(cree, echecs), error: (err: Error) => (this.erreur = err.message) });
+  }
+
+  /** L'un après l'autre : un seul contact principal, et un parent saisi deux fois se retrouve. Renvoie ce qui n'a pas pu être enregistré. */
+  private completer(id: string): Observable<string[]> {
+    const essai = (nom: string, action: Observable<unknown>) =>
+      action.pipe(map(() => ''), catchError((e: Error) => of(`${nom} : ${e.message}`)));
+    const taches = (this.responsables?.liste ?? []).map((t) => essai(`${t.prenom} ${t.nom}`, this.tuteurService.create({ ...t, eleveId: id })));
+    if (this.photo) taches.push(essai('Photo', this.eleveService.uploaderPhoto(id, this.photo)));
+    return concat(...taches).pipe(toArray(), map((r) => r.filter(Boolean)));
+  }
+
+  private terminer(cree: EleveDto, echecs: string[]): void {
+    Swal.fire({
+      icon: echecs.length ? 'warning' : 'success',
+      title: `${cree.prenom} ${cree.nom}, matricule ${cree.matricule}`,
+      text: echecs.length ? `L'élève est créé, mais il reste à compléter sa fiche. ${echecs.join(' ')}` : "Le dossier est créé. Voulez-vous l'inscrire dans une classe maintenant ?",
+      showCancelButton: !echecs.length,
+      confirmButtonText: echecs.length ? 'Compléter la fiche' : "L'inscrire",
+      cancelButtonText: 'Plus tard',
+    }).then((r) => {
+      if (echecs.length) this.router.navigate(['/ecole/eleves', cree.id]);
+      else if (r.isConfirmed) this.router.navigate(['/ecole/inscriptions/nouveau'], { queryParams: { eleve: cree.id } });
+      else this.router.navigate(['/ecole/eleves']);
     });
+  }
+
+  choisirPhoto(fichier: File): void {
+    this.montrer(fichier);
+    if (!this.eleveId) {
+      this.photo = fichier;
+      return;
+    }
+    this.photoEnCours = true;
+    this.eleveService
+      .uploaderPhoto(this.eleveId, fichier)
+      .pipe(finalize(() => (this.photoEnCours = false)))
+      .subscribe({ error: (e: Error) => Swal.fire({ icon: 'warning', title: 'Photo non enregistrée', text: e.message }) });
+  }
+
+  private montrer(image: Blob): void {
+    if (this.photoUrl) URL.revokeObjectURL(this.photoUrl);
+    this.photoUrl = URL.createObjectURL(image);
+  }
+
+  get accordRepondu(): boolean {
+    return this.eleve.accordDonnees != null || this.eleve.accordPhoto != null;
   }
 }

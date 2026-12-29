@@ -114,7 +114,7 @@ public class SecurityConfig {
                 // Candidature en ligne : le candidat n'a pas de compte. Chaque dossier exige son numéro et son
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
-                .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
+                .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**", "/api/public/preinscriptions/**").permitAll()
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()

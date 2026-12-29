@@ -233,7 +233,7 @@ class DecisionFinAnneeServiceImplTest {
         Classe classeValide = Classe.builder().id(UUID.randomUUID()).niveau(niveauActuel).build();
         Inscription inscriptionValide = Inscription.builder().eleve(eleveValide).classe(classeValide).build();
 
-        when(inscriptionRepository.findByClasseIdAndStatut(eq(classeId), any()))
+        when(inscriptionRepository.findAdmis(eq(classeId)))
                 .thenReturn(List.of(inscriptionSorti, inscriptionSansBulletin, inscriptionValide));
         when(decisionFinAnneeRepository.findByEleveIdAndAnneeScolaireId(any(), eq(anneeScolaire.getId())))
                 .thenReturn(Optional.empty());

@@ -89,6 +89,17 @@
       "submenu": []
     },
     {
+      "path": "/ecole/inscriptions/a-valider",
+      "title": "Inscriptions à valider",
+      "iconType": "feather",
+      "icon": "check-square",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "/ecole/cartes-eleves",
       "title": "Cartes élèves",
       "iconType": "feather",

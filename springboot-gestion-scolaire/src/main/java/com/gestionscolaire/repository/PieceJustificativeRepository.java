@@ -11,4 +11,8 @@ import java.util.UUID;
 public interface PieceJustificativeRepository extends JpaRepository<PieceJustificative, UUID> {
 
     List<PieceJustificative> findByInscriptionIdOrderByDateAjoutDesc(UUID inscriptionId);
+
+    /** Une pièce déposée une année sert encore les années suivantes (INS-04). */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "inscription")
+    List<PieceJustificative> findByInscriptionEleveIdIn(java.util.Collection<UUID> eleveIds);
 }

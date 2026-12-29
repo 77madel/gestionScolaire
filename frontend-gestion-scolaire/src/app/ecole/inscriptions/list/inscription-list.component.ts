@@ -7,7 +7,6 @@ import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from
 import {
   AnneeScolaireService,
   AuthService,
-  CarteEleveService,
   ClasseService,
   ClasseDto,
   DecisionFinAnneeDto,
@@ -20,15 +19,18 @@ import {
   JournalAuditService,
   NiveauDto,
   NiveauService,
+  Role,
   TypeDecision,
+  CompteursDossiersDto,
+  TYPES_INSCRIPTION,
   TypeInscription,
 } from '@core';
+import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-inscription-list',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem],
+  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, StatutDossierComponent],
   templateUrl: './inscription-list.component.html',
   styleUrls: ['./inscription-list.component.scss'],
 })
@@ -42,8 +44,10 @@ export class InscriptionListComponent implements OnInit {
 
   chargementClasses = true;
   chargementInscriptions = false;
-  validationEnCours: string | null = null;
   erreur = '';
+  /** Vide pour un enseignant, qui n'a pas accès à la file. */
+  compteurs: CompteursDossiersDto | null = null;
+  readonly types = TYPES_INSCRIPTION;
 
   private anneeScolaireActiveId = '';
 
@@ -61,12 +65,13 @@ export class InscriptionListComponent implements OnInit {
     private niveauService: NiveauService,
     private inscriptionService: InscriptionService,
     private decisionFinAnneeService: DecisionFinAnneeService,
-    private carteEleveService: CarteEleveService,
     private authService: AuthService,
     private journalAuditService: JournalAuditService
   ) {}
 
   ngOnInit(): void {
+    const role = this.authService.sessionValue?.role;
+    if (role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT) this.inscriptionService.compteurs().subscribe({ next: (c) => (this.compteurs = c), error: () => undefined });
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.anneeScolaireActiveId = annee.id;
@@ -122,15 +127,6 @@ export class InscriptionListComponent implements OnInit {
   libelleNiveau(niveauId: string | null): string {
     if (!niveauId) return '-';
     return this.niveaux.find((n) => n.id === niveauId)?.libelle ?? '-';
-  }
-
-  libelleType(type: TypeInscription): string {
-    switch (type) {
-      case TypeInscription.NOUVELLE: return 'Nouvelle inscription';
-      case TypeInscription.REINSCRIPTION: return 'Réinscription';
-      case TypeInscription.REDOUBLEMENT: return 'Redoublement';
-      default: return type;
-    }
   }
 
   classesPourDecision(decision: DecisionFinAnneeDto): ClasseDto[] {
@@ -207,89 +203,6 @@ export class InscriptionListComponent implements OnInit {
     const eleve = this.elevesParId[eleveId];
     if (!eleve) return '…';
     return `${eleve.prenom?.[0] ?? ''}${eleve.nom?.[0] ?? ''}`.toUpperCase();
-  }
-
-  valider(inscription: InscriptionDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: "Valider ce dossier d'inscription ?",
-      text: 'La carte scolaire sera générée automatiquement.',
-      showCancelButton: true,
-      confirmButtonText: 'Valider',
-      cancelButtonText: 'Annuler',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.validationEnCours = inscription.id;
-      this.inscriptionService.valider(inscription.id).subscribe({
-        next: (carte) => {
-          this.validationEnCours = null;
-          this.changerClasse();
-          Swal.fire({
-            icon: 'success',
-            title: 'Dossier validé, carte générée.',
-            text: 'Télécharger la carte maintenant ?',
-            showCancelButton: true,
-            confirmButtonText: 'Télécharger',
-            cancelButtonText: 'Plus tard',
-          }).then((resultTelechargement) => {
-            if (!resultTelechargement.isConfirmed) return;
-            const eleve = this.elevesParId[inscription.eleveId];
-            this.carteEleveService.telecharger(carte.id, `carte-${eleve?.matricule ?? carte.id}.pdf`);
-          });
-        },
-        error: (err) => {
-          this.validationEnCours = null;
-          Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || 'La validation a échoué.' });
-        },
-      });
-    });
-  }
-
-  marquerIncomplet(inscription: InscriptionDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Marquer ce dossier comme incomplet',
-      input: 'text',
-      inputLabel: 'Motif (ex. pièce justificative manquante)',
-      inputPlaceholder: 'Motif...',
-      showCancelButton: true,
-      confirmButtonText: 'Marquer incomplet',
-      cancelButtonText: 'Annuler',
-      inputValidator: (valeur) => (!valeur ? 'Le motif est requis.' : undefined),
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.inscriptionService.marquerIncomplet(inscription.id, result.value).subscribe({
-        next: () => {
-          this.changerClasse();
-          Swal.fire({ icon: 'success', title: 'Dossier marqué incomplet', timer: 1500, showConfirmButton: false });
-        },
-        error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'opération a échoué." }),
-      });
-    });
-  }
-
-  rejeter(inscription: InscriptionDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Rejeter ce dossier ?',
-      input: 'text',
-      inputLabel: 'Motif du rejet',
-      inputPlaceholder: 'Motif...',
-      showCancelButton: true,
-      confirmButtonText: 'Rejeter',
-      cancelButtonText: 'Annuler',
-      confirmButtonColor: '#d9534f',
-      inputValidator: (valeur) => (!valeur ? 'Le motif est requis.' : undefined),
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.inscriptionService.rejeter(inscription.id, result.value).subscribe({
-        next: () => {
-          this.changerClasse();
-          Swal.fire({ icon: 'success', title: 'Dossier rejeté', timer: 1500, showConfirmButton: false });
-        },
-        error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'opération a échoué." }),
-      });
-    });
   }
 
   /** Transfert de classe en cours d'année, tracé dans le journal d'audit - cf. CLS-03. */

@@ -115,9 +115,18 @@ public class SecurityService {
                             && bulletin.getStatut() != com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) {
                         return false;
                     }
-                    return isSelfOrChild(bulletin.getEleve().getId(), authentication);
+                    return recoitLesBulletins(bulletin.getEleve().getId(), authentication);
                 })
                 .orElse(true);
+    }
+
+    /** Comme isSelfOrChild ; un responsable à qui l'école n'a pas ouvert les bulletins n'en voit aucun. */
+    public boolean recoitLesBulletins(UUID eleveId, Authentication authentication) {
+        if (!isSelfOrChild(eleveId, authentication)) {
+            return false;
+        }
+        return authentication.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_PARENT"))
+                || utilisateurRepository.findByLogin(authentication.getName()).map(u -> tuteurRepository.recoitLesBulletins(eleveId, u.getId())).orElse(false);
     }
 
     /**

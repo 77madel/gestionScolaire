@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PieceJustificativeDto } from '../models/api/piece-justificative.model';
+import { PieceJustificativeDto, StatutPiece } from '../models/api/piece-justificative.model';
 import { TypePieceJustificative } from '../models/api/enums';
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +27,11 @@ export class PieceJustificativeService {
   /** L'endpoint est protégé par JWT : on récupère le blob via HttpClient (pas de lien direct). */
   previsualiser(id: string): Observable<Blob> {
     return this.http.get(`${this.base}/${id}/fichier`, { responseType: 'blob' });
+  }
+
+  /** Un refus demande un motif. */
+  controler(id: string, statut: StatutPiece, motif = ''): Observable<PieceJustificativeDto> {
+    return this.http.post<PieceJustificativeDto>(`${this.base}/${id}/controle`, null, { params: motif ? { statut, motif } : { statut } });
   }
 
   delete(id: string): Observable<void> {

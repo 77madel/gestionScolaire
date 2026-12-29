@@ -1,11 +1,18 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.dto.ParentConnuDto;
+import com.gestionscolaire.dto.TuteurDto;
+import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.EleveTuteur;
 import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.CanalFamille;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.regles.Orthographe;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EleveTuteurRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
@@ -15,154 +22,248 @@ import com.gestionscolaire.service.TuteurService;
 import com.gestionscolaire.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class TuteurServiceImpl implements TuteurService {
 
+    private static final int PARENTS_PROPOSES = 10;
+    private static final int CHIFFRES_COMPARES = 8;
+
     private final TuteurRepository tuteurRepository;
+    private final EleveTuteurRepository lienRepository;
     private final EleveRepository eleveRepository;
     private final SecurityService securityService;
     private final UtilisateurService utilisateurService;
     private final UtilisateurRepository utilisateurRepository;
 
     @Override
-    public Tuteur create(Tuteur tuteur) {
-        securityService.verifierMemeEtablissement(tuteur.getEleve().getEtablissementId());
-        if (Boolean.TRUE.equals(tuteur.getTuteurPrincipal())) {
-            demarquerAutresPrincipaux(tuteur.getEleve().getId(), null);
+    public TuteurDto create(TuteurDto dto) {
+        Eleve eleve = eleve(dto.eleveId());
+        Tuteur parent = parentConnu(dto).orElseGet(() -> Tuteur.builder().build());
+        if (parent.getId() != null && lienRepository.existsByEleveIdAndTuteurId(eleve.getId(), parent.getId())) {
+            throw new RegleGestionException(parent.getPrenom() + " " + parent.getNom() + " est déjà enregistré pour cet élève.");
         }
-        // L'e-mail d'identifiants n'est envoyé qu'une fois CE save() réussi (cf.
-        // creerCompteParentSiEmailFourni) : sinon un échec ici (contrainte sur le Tuteur, par
-        // exemple) annule le compte déjà créé alors que le parent a déjà reçu ses identifiants
-        // pour un compte qui, finalement, n'existe pas.
-        Optional<Utilisateur> parentConnu = compteDuParent(tuteur);
-        CompteGenere compte = parentConnu.isPresent() ? null : creerCompteParentSiEmailFourni(tuteur);
-        tuteur.setUtilisateur(compte != null ? compte.utilisateur() : parentConnu.orElse(null));
-        Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
-        if (compte != null) {
-            utilisateurService.envoyerIdentifiants(compte.utilisateur());
-        }
-        return enregistre;
+        return enregistrer(EleveTuteur.builder().eleve(eleve).build(), parent, dto);
     }
 
     @Override
-    public Tuteur update(UUID id, Tuteur tuteur) {
-        Tuteur existant = findById(id);
-        // Vérifié aussi côté nouvel élève : le payload pourrait rattacher ce tuteur à un élève d'un
-        // autre établissement, pas seulement conserver celui d'origine déjà validé par findById().
-        securityService.verifierMemeEtablissement(tuteur.getEleve().getEtablissementId());
-        tuteur.setId(id);
-        if (Boolean.TRUE.equals(tuteur.getTuteurPrincipal())) {
-            demarquerAutresPrincipaux(tuteur.getEleve().getId(), id);
-        }
-        // Le compte, une fois créé, n'est jamais délié ni recréé depuis cet écran. S'il n'existait
-        // pas encore et qu'un e-mail vient d'être renseigné, on le crée maintenant - mais l'e-mail
-        // d'identifiants n'est envoyé qu'une fois le save() du tuteur réussi (cf. create()).
-        CompteGenere compte = null;
-        if (existant.getUtilisateur() != null) {
-            tuteur.setUtilisateur(existant.getUtilisateur());
-        } else {
-            Optional<Utilisateur> parentConnu = compteDuParent(tuteur);
-            compte = parentConnu.isPresent() ? null : creerCompteParentSiEmailFourni(tuteur);
-            tuteur.setUtilisateur(compte != null ? compte.utilisateur() : parentConnu.orElse(null));
-        }
-        Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
-        if (compte != null) {
-            utilisateurService.envoyerIdentifiants(compte.utilisateur());
-        }
-        return enregistre;
+    public void rattacher(TuteurDto dto) {
+        Tuteur connu = parentConnu(dto).orElse(null);
+        create(connu == null ? dto : new TuteurDto(null, dto.eleveId(), connu.getNom(), connu.getPrenom(), dto.lienParente(), connu.getTelephone(), null, null, dto.tuteurPrincipal(),
+                null, null, null, connu.getId(), null, connu.getCanalPrefere(), connu.getLangue(), dto.recoitBulletin(), dto.recoitAlertes(), null, null));
     }
 
-    /** Un parent de plusieurs enfants garde un seul compte : celui de l'école qui porte déjà son e-mail. */
-    private Optional<Utilisateur> compteDuParent(Tuteur tuteur) {
-        if (tuteur.getEmail() == null || tuteur.getEmail().isBlank()) {
-            return Optional.empty();
+    @Override
+    public TuteurDto update(UUID id, TuteurDto dto) {
+        EleveTuteur lien = lien(id);
+        if (!lien.getEleve().getId().equals(dto.eleveId())) {
+            throw new RegleGestionException("Ce responsable est relié à un autre élève : ajoutez-le depuis la fiche de l'élève.");
         }
-        return utilisateurRepository.findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
-                tuteur.getEmail().trim(), Role.PARENT, tuteur.getEleve().getEtablissementId());
+        return enregistrer(lien, lien.getTuteur(), dto);
+    }
+
+    private TuteurDto enregistrer(EleveTuteur lien, Tuteur parent, TuteurDto dto) {
+        parent.setNom(dto.nom().trim());
+        parent.setPrenom(dto.prenom().trim());
+        parent.setTelephone(dto.telephone().trim());
+        // Un formulaire incomplet n'efface pas ce que l'école savait déjà d'un parent retrouvé.
+        boolean ajout = lien.getId() == null;
+        parent.setEmail(garder(dto.email(), parent.getEmail(), ajout));
+        parent.setAdresse(garder(dto.adresse(), parent.getAdresse(), ajout));
+        parent.setNumeroWhatsapp(garder(dto.numeroWhatsapp(), parent.getNumeroWhatsapp(), ajout));
+        parent.setCanalPrefere(dto.canalPrefere() != null ? dto.canalPrefere() : parent.getCanalPrefere() != null ? parent.getCanalPrefere() : CanalFamille.SMS);
+        parent.setLangue(dto.langue() != null && !dto.langue().isBlank() ? dto.langue().trim() : parent.getLangue() != null ? parent.getLangue() : "Français");
+
+        Optional<Utilisateur> aPrevenir = Optional.empty();
+        if (lien.getEleve().getStatutDossier() != null && lien.getEleve().getStatutDossier().estAdmis()) {
+            aPrevenir = donnerCompte(parent);
+        } else {
+            refuserEmailDUnAutre(parent);
+        }
+        Tuteur enregistre = tuteurRepository.saveAndFlush(parent);
+
+        boolean principal = Boolean.TRUE.equals(dto.tuteurPrincipal());
+        if (principal) {
+            demarquerAutresPrincipaux(lien.getEleve().getId(), lien.getId());
+        }
+        lien.setTuteur(enregistre);
+        lien.setLienParente(dto.lienParente().trim());
+        lien.setTuteurPrincipal(principal);
+        lien.setRecoitBulletin(!Boolean.FALSE.equals(dto.recoitBulletin()));
+        lien.setRecoitAlertes(!Boolean.FALSE.equals(dto.recoitAlertes()));
+        lien.setResponsablePaiement(dto.responsablePaiement() != null ? dto.responsablePaiement() : principal);
+        EleveTuteur fait = lienRepository.saveAndFlush(lien);
+        // L'e-mail d'identifiants ne part qu'une fois tout enregistré : sinon un échec annulerait un compte déjà annoncé au parent.
+        aPrevenir.ifPresent(utilisateurService::envoyerIdentifiants);
+        return presenter(List.of(fait)).get(0);
+    }
+
+    private static String garder(String saisi, String connu, boolean ajout) {
+        String propre = saisi == null || saisi.isBlank() ? null : saisi.trim();
+        return propre == null && ajout ? connu : propre;
+    }
+
+    /** Celui choisi à l'écran, sinon la personne du même nom qui a ce téléphone ou cet e-mail. */
+    private Optional<Tuteur> parentConnu(TuteurDto dto) {
+        if (dto.personneId() != null) {
+            Tuteur choisi = tuteurRepository.findById(dto.personneId()).orElseThrow(() -> new ResourceNotFoundException("Parent", dto.personneId()));
+            securityService.verifierMemeEtablissement(choisi.getEtablissementId());
+            return Optional.of(choisi);
+        }
+        String numero = finDuNumero(dto.telephone());
+        return Stream.concat(numero == null ? Stream.empty() : tuteurRepository.findParTelephone(TenantContext.get(), numero).stream(),
+                        dto.email() == null || dto.email().isBlank() ? Stream.empty() : tuteurRepository.findByEtablissementIdAndEmailIgnoreCase(TenantContext.get(), dto.email().trim()).stream())
+                .filter(t -> Orthographe.pareils(t.getPrenom() + t.getNom(), dto.prenom() + dto.nom())).findFirst();
+    }
+
+    /** Huit derniers chiffres : l'indicatif et les espaces ne comptent pas ; null si le numéro est trop court pour comparer. */
+    static String finDuNumero(String telephone) {
+        String chiffres = telephone == null ? "" : telephone.replaceAll("\\D", "");
+        return chiffres.length() < CHIFFRES_COMPARES ? null : chiffres.substring(chiffres.length() - CHIFFRES_COMPARES);
     }
 
     /**
-     * Compte de connexion (rôle PARENT) créé uniquement si un e-mail est fourni - c'est le seul
-     * canal d'envoi du mot de passe généré, cf. UtilisateurServiceImpl.genererCompteSansEnvoi().
-     * Identifiant généré automatiquement à partir du nom/prénom, jamais saisi manuellement.
-     * L'e-mail d'identifiants n'est volontairement pas envoyé ici - cf. create()/update().
+     * Compte de connexion (rôle PARENT), seulement si un e-mail est connu : c'est lui qui reçoit les identifiants. Un compte de l'école qui
+     * porte déjà cet e-mail est repris. Renvoie le compte à prévenir, s'il vient d'être créé.
      */
-    private CompteGenere creerCompteParentSiEmailFourni(Tuteur tuteur) {
-        if (tuteur.getEmail() == null || tuteur.getEmail().isBlank()) {
-            return null;
+    private Optional<Utilisateur> donnerCompte(Tuteur parent) {
+        if (parent.getUtilisateur() != null || parent.getEmail() == null || parent.getEmail().isBlank()) {
+            return Optional.empty();
         }
-        String login = utilisateurService.genererLoginUnique(tuteur.getPrenom(), tuteur.getNom());
-        Utilisateur compte = Utilisateur.builder()
-                .nom(tuteur.getNom())
-                .prenom(tuteur.getPrenom())
-                .login(login)
-                .email(tuteur.getEmail())
-                .telephone(tuteur.getTelephone())
-                .role(Role.PARENT)
-                .build();
-        return utilisateurService.genererCompteSansEnvoi(compte);
+        Optional<Utilisateur> existant = utilisateurRepository.findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
+                parent.getEmail().trim(), Role.PARENT, TenantContext.get());
+        if (existant.isPresent()) {
+            parent.setUtilisateur(existant.get());
+            return Optional.empty();
+        }
+        CompteGenere compte = utilisateurService.genererCompteSansEnvoi(Utilisateur.builder().nom(parent.getNom()).prenom(parent.getPrenom())
+                .login(utilisateurService.genererLoginUnique(parent.getPrenom(), parent.getNom())).email(parent.getEmail()).telephone(parent.getTelephone())
+                .role(Role.PARENT).build());
+        parent.setUtilisateur(compte.utilisateur());
+        return Optional.of(compte.utilisateur());
     }
 
-    /** Un seul tuteur principal par élève : on retire le drapeau des autres avant d'enregistrer le nouveau. */
+    /** Mieux vaut le dire à la saisie qu'au moment où la direction valide l'inscription. */
+    private void refuserEmailDUnAutre(Tuteur parent) {
+        if (parent.getUtilisateur() == null && parent.getEmail() != null && utilisateurRepository.findByEmail(parent.getEmail())
+                .filter(u -> u.getRole() != Role.PARENT || !TenantContext.get().equals(u.getEtablissementId())).isPresent()) {
+            throw new RegleGestionException("Cette adresse e-mail est déjà utilisée par un autre compte : " + parent.getEmail());
+        }
+    }
+
+    @Override
+    public void ouvrirComptes(UUID eleveId) {
+        for (Tuteur parent : tuteurRepository.findByEleveId(eleveId)) {
+            Optional<Utilisateur> aPrevenir = donnerCompte(parent);
+            tuteurRepository.saveAndFlush(parent);
+            aPrevenir.ifPresent(utilisateurService::envoyerIdentifiants);
+        }
+    }
+
+    /** Un seul contact principal par élève : on retire le drapeau des autres avant d'enregistrer le nouveau. */
     private void demarquerAutresPrincipaux(UUID eleveId, UUID idAConserver) {
-        tuteurRepository.findByEleveId(eleveId).stream()
-                .filter(t -> Boolean.TRUE.equals(t.getTuteurPrincipal()))
-                .filter(t -> !t.getId().equals(idAConserver))
-                .forEach(t -> {
-                    t.setTuteurPrincipal(false);
-                    tuteurRepository.save(t);
+        lienRepository.findByEleveIdOrderByTuteurPrincipalDescId(eleveId).stream()
+                .filter(l -> Boolean.TRUE.equals(l.getTuteurPrincipal()) && !l.getId().equals(idAConserver))
+                .forEach(l -> {
+                    l.setTuteurPrincipal(false);
+                    lienRepository.saveAndFlush(l);
                 });
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Tuteur findById(UUID id) {
-        Tuteur tuteur = tuteurRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tuteur", id));
-        securityService.verifierMemeEtablissement(tuteur.getEtablissementId());
-        return tuteur;
+    private EleveTuteur lien(UUID id) {
+        EleveTuteur lien = lienRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Tuteur", id));
+        securityService.verifierMemeEtablissement(lien.getEtablissementId());
+        return lien;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<Tuteur> findByEleve(UUID eleveId) {
-        verifierMemeEtablissementQueEleve(eleveId);
-        return tuteurRepository.findByEleveId(eleveId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Tuteur findContactPrincipal(UUID eleveId) {
-        verifierMemeEtablissementQueEleve(eleveId);
-        return tuteurRepository.findByEleveIdAndTuteurPrincipalTrue(eleveId)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucun tuteur principal défini pour l'élève " + eleveId));
-    }
-
-    private void verifierMemeEtablissementQueEleve(UUID eleveId) {
-        Eleve eleve = eleveRepository.findById(eleveId)
-                .orElseThrow(() -> new ResourceNotFoundException("Élève", eleveId));
+    private Eleve eleve(UUID id) {
+        Eleve eleve = eleveRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Élève", id));
         securityService.verifierMemeEtablissement(eleve.getEtablissementId());
+        return eleve;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Tuteur> rechercher(String q, Pageable pageable) {
-        return tuteurRepository.rechercher(TenantContext.get(), q, pageable);
+    public List<TuteurDto> findByEleve(UUID eleveId) {
+        eleve(eleveId);
+        return presenter(lienRepository.findByEleveIdOrderByTuteurPrincipalDescId(eleveId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TuteurDto findContactPrincipal(UUID eleveId) {
+        eleve(eleveId);
+        return presenter(List.of(lienRepository.findByEleveIdAndTuteurPrincipalTrue(eleveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun tuteur principal défini pour l'élève " + eleveId)))).get(0);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TuteurDto> findByCompte(UUID utilisateurId) {
+        return presenter(lienRepository.findByTuteurUtilisateurId(utilisateurId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TuteurDto> rechercher(String q, Pageable pageable) {
+        Page<EleveTuteur> page = lienRepository.rechercher(TenantContext.get(), q, pageable);
+        Map<UUID, TuteurDto> fiches = presenter(page.getContent()).stream().collect(Collectors.toMap(TuteurDto::id, d -> d));
+        return page.map(l -> fiches.get(l.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ParentConnuDto> parentsConnus(String q) {
+        if (q == null || q.trim().length() < 2) {
+            return List.of();
+        }
+        List<Tuteur> trouves = tuteurRepository.chercher(TenantContext.get(), q.trim(), PageRequest.of(0, PARENTS_PROPOSES));
+        Map<UUID, List<EleveTuteur>> enfants = parParent(trouves.stream().map(Tuteur::getId).toList());
+        return trouves.stream().map(t -> new ParentConnuDto(t.getId(), t.getNom(), t.getPrenom(), t.getTelephone(), t.getEmail(), t.getAdresse(), t.getNumeroWhatsapp(),
+                t.getCanalPrefere(), t.getLangue(), enfants.getOrDefault(t.getId(), List.of()).stream().map(l -> nom(l.getEleve())).sorted().toList())).toList();
     }
 
     @Override
     public void deleteById(UUID id) {
-        findById(id);
-        tuteurRepository.deleteById(id);
+        EleveTuteur lien = lien(id);
+        UUID parent = lien.getTuteur().getId();
+        lienRepository.delete(lien);
+        lienRepository.flush();
+        if (!lienRepository.existsByTuteurId(parent)) {
+            tuteurRepository.deleteById(parent);
+        }
+    }
+
+    private Map<UUID, List<EleveTuteur>> parParent(List<UUID> parents) {
+        return parents.isEmpty() ? Map.of() : lienRepository.findByTuteurIdIn(parents).stream().collect(Collectors.groupingBy(l -> l.getTuteur().getId()));
+    }
+
+    private List<TuteurDto> presenter(List<EleveTuteur> liens) {
+        Map<UUID, List<EleveTuteur>> fratries = parParent(liens.stream().map(l -> l.getTuteur().getId()).distinct().toList());
+        return liens.stream().map(l -> {
+            Tuteur t = l.getTuteur();
+            Eleve e = l.getEleve();
+            return new TuteurDto(l.getId(), e.getId(), t.getNom(), t.getPrenom(), l.getLienParente(), t.getTelephone(), t.getEmail(), t.getAdresse(), l.getTuteurPrincipal(),
+                    nom(e), e.getMatricule(), t.getUtilisateur() != null ? t.getUtilisateur().getId() : null, t.getId(), t.getNumeroWhatsapp(), t.getCanalPrefere(), t.getLangue(),
+                    l.getRecoitBulletin(), l.getRecoitAlertes(), l.getResponsablePaiement(),
+                    fratries.getOrDefault(t.getId(), List.of()).stream().filter(a -> !a.getEleve().getId().equals(e.getId())).map(a -> nom(a.getEleve())).sorted().toList());
+        }).toList();
+    }
+
+    private static String nom(Eleve e) {
+        return e.getPrenom() + " " + e.getNom();
     }
 }

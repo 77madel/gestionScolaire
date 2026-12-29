@@ -13,6 +13,10 @@ import {
   ClasseService,
   ClasseDto,
   ExportService,
+  ExportElevesFiltres,
+  STATUTS_DOSSIER,
+  StatutDossier,
+  naissance,
 } from '@core';
 import Swal from 'sweetalert2';
 
@@ -43,6 +47,11 @@ export class EleveListComponent implements OnInit {
   exportNiveauId = '';
   exportClasseId = '';
   exportStatut: StatutScolarite | '' = '';
+  exportSexe: 'M' | 'F' | '' = '';
+  exportDossier: StatutDossier | '' = '';
+  readonly dossiers = [StatutDossier.VALIDE, StatutDossier.PROVISOIRE, StatutDossier.EN_ATTENTE, StatutDossier.INCOMPLET, StatutDossier.A_CORRIGER, StatutDossier.REJETE];
+  readonly statutsDossier = STATUTS_DOSSIER;
+  readonly naissance = naissance;
   private anneeScolaireActiveId = '';
 
   constructor(
@@ -68,20 +77,22 @@ export class EleveListComponent implements OnInit {
     return this.exportNiveauId ? this.classes.filter((c) => c.niveauId === this.exportNiveauId) : this.classes;
   }
 
-  exporterPdf(): void {
-    this.exportService.exporterPdf({
+  private get filtres(): ExportElevesFiltres {
+    return {
       classeId: this.exportClasseId || undefined,
       niveauId: this.exportNiveauId || undefined,
-      statut: (this.exportStatut || undefined) as StatutScolarite | undefined,
-    });
+      statut: this.exportStatut || undefined,
+      sexe: this.exportSexe || undefined,
+      dossier: this.exportDossier || undefined,
+    };
+  }
+
+  exporterPdf(): void {
+    this.exportService.exporterPdf(this.filtres);
   }
 
   exporterExcel(): void {
-    this.exportService.exporterExcel({
-      classeId: this.exportClasseId || undefined,
-      niveauId: this.exportNiveauId || undefined,
-      statut: (this.exportStatut || undefined) as StatutScolarite | undefined,
-    });
+    this.exportService.exporterExcel(this.filtres);
   }
 
   charger(): void {

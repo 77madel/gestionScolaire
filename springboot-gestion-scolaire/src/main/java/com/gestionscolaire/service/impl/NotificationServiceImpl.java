@@ -93,7 +93,7 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public List<Notification> notifierTuteursEleve(UUID eleveId, TypeNotification type, String contenu) {
         List<Notification> envoyees = new ArrayList<>();
-        for (Tuteur tuteur : tuteurRepository.findByEleveId(eleveId)) {
+        for (Tuteur tuteur : type == TypeNotification.BULLETIN_PUBLIE ? tuteurRepository.findPourBulletins(eleveId) : tuteurRepository.findByEleveId(eleveId)) {
             Utilisateur destinataire = tuteur.getUtilisateur();
             if (destinataire == null) {
                 continue;
@@ -135,7 +135,7 @@ public class NotificationServiceImpl implements NotificationService {
         }
 
         Set<UUID> elevesIds = classes.stream()
-                .flatMap(classe -> inscriptionRepository.findByClasseIdAndStatut(classe.getId(), StatutDossier.VALIDE).stream())
+                .flatMap(classe -> inscriptionRepository.findAdmis(classe.getId()).stream())
                 .map(inscription -> inscription.getEleve().getId())
                 .collect(Collectors.toSet());
 

@@ -30,15 +30,26 @@ import {
   TuteurDto,
   TuteurService,
   InscriptionService,
+  AuthService,
+  FORMULAIRE,
+  PIECES,
+  Role,
+  STATUTS_PIECE,
+  SanteEleveDto,
+  TYPES_INSCRIPTION,
+  executer,
+  montrerDocument,
+  naissance,
 } from '@core';
+import Swal from 'sweetalert2';
+import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 
-type Onglet = 'identite' | 'tuteurs' | 'scolarite' | 'absences' | 'resultats' | 'paiements' | 'carte' | 'documents' | 'discipline';
+type Onglet = 'identite' | 'tuteurs' | 'scolarite' | 'absences' | 'resultats' | 'paiements' | 'carte' | 'documents' | 'discipline' | 'sante';
 
 /** Fiche complète, en lecture seule, consultée depuis la liste des élèves - cf. demande "cliquer pour voir toutes les informations". */
 @Component({
   selector: 'app-eleve-fiche',
-  standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [CommonModule, FORMULAIRE, RouterLink, FeatherModule, StatutDossierComponent],
   templateUrl: './eleve-fiche.component.html',
   styleUrls: ['./eleve-fiche.component.scss'],
 })
@@ -62,6 +73,13 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   sortie: SortieEleveDto | null = null;
   incidents: IncidentDisciplineDto[] = [];
   lettres: LettreAvertissementDto[] = [];
+  /** Santé : lue seulement quand la direction ouvre l'onglet. */
+  sante: SanteEleveDto | null = null;
+  readonly direction: boolean;
+  readonly naissance = naissance;
+  readonly types = TYPES_INSCRIPTION;
+  readonly libellesPiece = PIECES;
+  readonly statutsPiece = STATUTS_PIECE;
 
   constructor(
     private route: ActivatedRoute,
@@ -78,7 +96,10 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private sortieService: SortieEleveService,
     private incidentService: IncidentDisciplineService,
     private lettreService: LettreAvertissementService,
-  ) {}
+    auth: AuthService,
+  ) {
+    this.direction = auth.sessionValue?.role === Role.ADMINISTRATEUR;
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') as string;
@@ -169,6 +190,23 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
 
   verOnglet(onglet: Onglet): void {
     this.ongletActif = onglet;
+    if (onglet === 'sante' && !this.sante && this.eleve) executer(this.eleveService.sante(this.eleve.id), (sante) => (this.sante = sante));
+  }
+
+  enregistrerSante(): void {
+    if (!this.eleve || !this.sante) return;
+    executer(this.eleveService.enregistrerSante(this.eleve.id, this.sante), (sante) => {
+      this.sante = sante;
+      Swal.fire({ icon: 'success', title: 'Enregistré', timer: 1200, showConfirmButton: false });
+    });
+  }
+
+  reponse(accord: boolean | null | undefined): string {
+    return accord == null ? 'pas encore demandé' : accord ? 'oui' : 'non';
+  }
+
+  droits(t: TuteurDto): string {
+    return [t.recoitBulletin && 'bulletins', t.recoitAlertes && 'alertes', t.responsablePaiement && 'paiement'].filter(Boolean).join(', ') || 'aucun';
   }
 
   nomClasse(classeId: string): string {
@@ -188,13 +226,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   }
 
   voirPiece(piece: PieceJustificativeDto): void {
-    this.pieceService.previsualiser(piece.id).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(() => window.URL.revokeObjectURL(url), 60000);
-      },
-    });
+    executer(this.pieceService.previsualiser(piece.id), (contenu) => montrerDocument(contenu, piece.nomFichierOriginal));
   }
 
   voirDocumentSortie(): void {

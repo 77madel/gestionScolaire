@@ -59,8 +59,10 @@ public class ExportController {
     @GetMapping("/eleves/pdf")
     public ResponseEntity<byte[]> exporterPdf(@RequestParam(required = false) UUID classeId,
                                                @RequestParam(required = false) UUID niveauId,
-                                               @RequestParam(required = false) StatutScolarite statut) {
-        List<Inscription> inscriptions = rechercher(classeId, niveauId, statut);
+                                               @RequestParam(required = false) StatutScolarite statut,
+                                               @RequestParam(required = false) com.gestionscolaire.model.enums.Sexe sexe,
+                                               @RequestParam(required = false) com.gestionscolaire.model.enums.StatutDossier dossier) {
+        List<Inscription> inscriptions = rechercher(classeId, niveauId, statut, sexe, dossier);
         byte[] pdf = ListeElevesPdfGenerator.generer(inscriptions, "Liste des élèves inscrits");
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
@@ -71,8 +73,10 @@ public class ExportController {
     @GetMapping("/eleves/excel")
     public ResponseEntity<byte[]> exporterExcel(@RequestParam(required = false) UUID classeId,
                                                  @RequestParam(required = false) UUID niveauId,
-                                                 @RequestParam(required = false) StatutScolarite statut) {
-        List<Inscription> inscriptions = rechercher(classeId, niveauId, statut);
+                                                 @RequestParam(required = false) StatutScolarite statut,
+                                               @RequestParam(required = false) com.gestionscolaire.model.enums.Sexe sexe,
+                                               @RequestParam(required = false) com.gestionscolaire.model.enums.StatutDossier dossier) {
+        List<Inscription> inscriptions = rechercher(classeId, niveauId, statut, sexe, dossier);
         byte[] excel = ListeElevesExcelGenerator.generer(inscriptions);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -144,11 +148,12 @@ public class ExportController {
                 .body(pdf);
     }
 
-    private List<Inscription> rechercher(UUID classeId, UUID niveauId, StatutScolarite statut) {
+    private List<Inscription> rechercher(UUID classeId, UUID niveauId, StatutScolarite statut,
+                                         com.gestionscolaire.model.enums.Sexe sexe, com.gestionscolaire.model.enums.StatutDossier dossier) {
         AnneeScolaire anneeActive = anneeScolaireRepository
                 .findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, TenantContext.get())
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune année scolaire active n'est configurée."));
-        return inscriptionRepository.rechercherPourExport(anneeActive.getId(), classeId, niveauId, statut);
+        return inscriptionRepository.rechercherPourExport(anneeActive.getId(), classeId, niveauId, statut, sexe, dossier);
     }
 
     private String nomFichier() {

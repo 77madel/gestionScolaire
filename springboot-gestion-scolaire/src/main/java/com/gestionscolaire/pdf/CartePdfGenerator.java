@@ -300,8 +300,14 @@ public final class CartePdfGenerator {
         y -= 12;
         y = ligneInfo(cs, x, y, "NIVEAU", ajuster(PDType1Font.HELVETICA, 8,
                 libelleNiveau != null && !libelleNiveau.isBlank() ? libelleNiveau : "-", largeur), couleurPrimaire);
-        y = ligneInfo(cs, x, y, "NÉ(E) LE", eleve.getDateNaissance() != null ? eleve.getDateNaissance().format(DATE_FR) : "-", couleurPrimaire);
-        ligneInfo(cs, x, y, "VALIDITÉ", carte.getDateValidite() != null ? carte.getDateValidite().format(DATE_FR) : "-", couleurPrimaire);
+        y = ligneInfo(cs, x, y, eleve.isNaissanceApproximative() ? "NÉ(E) VERS" : "NÉ(E) LE", eleve.getDateNaissance() == null ? "-"
+                : eleve.isNaissanceApproximative() ? String.valueOf(eleve.getDateNaissance().getYear()) : eleve.getDateNaissance().format(DATE_FR), couleurPrimaire);
+        ligneInfo(cs, x, y, provisoire(carte) ? "CARTE PROVISOIRE JUSQU'AU" : "VALIDITÉ", carte.getDateValidite() != null ? carte.getDateValidite().format(DATE_FR) : "-", couleurPrimaire);
+    }
+
+    private static boolean provisoire(CarteEleve carte) {
+        return carte.getDateValidite() != null && carte.getAnneeScolaire() != null && carte.getAnneeScolaire().getDateFin() != null
+                && carte.getDateValidite().isBefore(carte.getAnneeScolaire().getDateFin());
     }
 
     private static float ligneInfo(PDPageContentStream cs, float x, float y, String label, String valeur, Color couleur) throws IOException {

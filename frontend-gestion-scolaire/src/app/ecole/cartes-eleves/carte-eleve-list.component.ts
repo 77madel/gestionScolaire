@@ -20,7 +20,7 @@ import {
   NiveauDto,
   NiveauService,
   StatutCarte,
-  StatutDossier,
+  estAdmis,
 } from '@core';
 import { CarteEleveParametrageComponent } from './parametrage/carte-eleve-parametrage.component';
 
@@ -131,7 +131,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
                     const classe = this.classes[i];
                     (page?.content ?? [])
                       // élèves effectivement inscrits (dossier validé), une seule carte par élève
-                      .filter((ins) => ins.statut === StatutDossier.VALIDE)
+                      .filter((ins) => estAdmis(ins.statut))
                       .forEach((ins) => {
                         const eleve = elevesParId.get(ins.eleveId);
                         if (!eleve || dejaVus.has(eleve.id)) return;

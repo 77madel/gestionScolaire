@@ -108,7 +108,7 @@ class AbsenceServiceImplTest {
         compteTuteur.setTelephone("0600000000");
         Tuteur tuteurAvecCompte = Tuteur.builder().utilisateur(compteTuteur).build();
         Tuteur tuteurSansCompte = Tuteur.builder().utilisateur(null).build();
-        when(tuteurRepository.findByEleveId(any())).thenReturn(List.of(tuteurAvecCompte, tuteurSansCompte));
+        when(tuteurRepository.findPourAlertes(any())).thenReturn(List.of(tuteurAvecCompte, tuteurSansCompte));
 
         absenceService.enregistrer(absence);
 
@@ -124,7 +124,7 @@ class AbsenceServiceImplTest {
         absence.setDate(LocalDate.of(2026, 3, 10));
         absence.setType(TypeAbsence.RETARD);
         when(absenceRepository.save(any())).thenReturn(absence);
-        when(tuteurRepository.findByEleveId(any())).thenReturn(List.of(Tuteur.builder().utilisateur(null).build()));
+        when(tuteurRepository.findPourAlertes(any())).thenReturn(List.of(Tuteur.builder().utilisateur(null).build()));
 
         absenceService.enregistrer(absence);
 

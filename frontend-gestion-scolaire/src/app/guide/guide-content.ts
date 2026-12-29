@@ -83,10 +83,14 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'clipboard',
         titre: 'Validation finale des inscriptions',
         description:
-          'Après la saisie par le secrétariat, validez le dossier pour déclencher automatiquement la ' +
-          "génération de la carte élève.",
-        lien: '/ecole/inscriptions',
-        libelleLien: 'Voir les inscriptions',
+          "La file montre, pour chaque dossier, les pièces manquantes, un doublon possible, la place dans la classe et les frais. " +
+          "Validez, accueillez provisoirement, demandez une correction ou refusez. La carte et le compte parent s'ouvrent à la validation.",
+        etapes: [
+          'Cochez plusieurs dossiers pour les valider ensemble : ceux qui demandent un regard restent dans la file.',
+          'Dans les réglages, choisissez les pièces demandées, les rappels aux familles et la préinscription en ligne.',
+        ],
+        lien: '/ecole/inscriptions/a-valider',
+        libelleLien: 'Voir la file',
       },
       {
         icone: 'flag',
@@ -122,22 +126,22 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'clipboard',
         titre: 'Inscriptions',
         description:
-          "Saisissez les nouvelles inscriptions et réinscriptions ; l'administrateur les valide ensuite " +
-          'pour générer la carte élève.',
+          "Saisissez les inscriptions et photographiez les pièces ; la direction valide ensuite. " +
+          'Un dossier à corriger vous revient avec un message.',
         lien: '/ecole/inscriptions',
         libelleLien: 'Saisir une inscription',
       },
       {
         icone: 'users',
         titre: 'Élèves',
-        description: 'Constituez et modifiez les dossiers élèves (identité, photo, statut).',
+        description: 'Constituez et modifiez les dossiers élèves (identité, parents, photo, accord de la famille).',
         lien: '/ecole/eleves',
         libelleLien: 'Voir les élèves',
       },
       {
         icone: 'phone',
         titre: 'Tuteurs',
-        description: 'Enregistrez les tuteurs/parents et leurs coordonnées.',
+        description: "Un parent garde une seule fiche pour tous ses enfants : retrouvez-le par son nom ou son téléphone.",
         lien: '/ecole/tuteurs',
         libelleLien: 'Gérer les tuteurs',
       },

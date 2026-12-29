@@ -58,6 +58,11 @@ public class SortieEleveServiceImpl implements SortieEleveService {
         SortieEleve enregistree = sortieEleveRepository.save(sortieEleve);
 
         eleve.setStatutScolarite(StatutScolarite.SORTI);
+        if (sortieEleve.getMotif() == com.gestionscolaire.model.enums.MotifSortie.TRANSFERT) {
+            eleve.setStatutDossier(com.gestionscolaire.model.enums.StatutDossier.TRANSFERE);
+        } else if (sortieEleve.getMotif() == com.gestionscolaire.model.enums.MotifSortie.DEMISSION) {
+            eleve.setStatutDossier(com.gestionscolaire.model.enums.StatutDossier.ABANDON);
+        }
         eleveRepository.save(eleve);
 
         // Une carte élève active ne doit pas rester utilisable après la sortie définitive - cf. SOR-03.

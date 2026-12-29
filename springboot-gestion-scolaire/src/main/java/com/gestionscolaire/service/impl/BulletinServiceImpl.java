@@ -233,7 +233,7 @@ public class BulletinServiceImpl implements BulletinService {
 
     @Override
     public List<Bulletin> genererPourClasse(UUID classeId, UUID periodeId) {
-        return inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get())
+        return inscriptionRepository.findAdmis(classeId, TenantContext.get())
                 .stream()
                 .map(inscription -> inscription.getEleve().getId())
                 .filter(eleveId -> bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleveId, periodeId).isEmpty())
@@ -294,7 +294,7 @@ public class BulletinServiceImpl implements BulletinService {
         if (moyenneEleve == null) {
             return null; // Non classé.
         }
-        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get());
+        List<Inscription> inscriptions = inscriptionRepository.findAdmis(classeId, TenantContext.get());
         List<BigDecimal> moyennes = new ArrayList<>();
         BigDecimal coefConduite = poidsConduite(etablissement);
 

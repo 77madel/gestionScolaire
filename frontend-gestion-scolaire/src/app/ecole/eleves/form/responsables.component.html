@@ -1,0 +1,88 @@
+<div class="carte-arrondie mt-3">
+  <div class="carte-arrondie__entete">
+    <h6 class="mb-0">Parents et responsables</h6>
+    @if (!saisie) {
+      <button type="button" class="btn-pill btn-pill--contour" (click)="ajouter()"><i-feather name="plus" class="icon-16"></i-feather> Nouveau responsable</button>
+    }
+  </div>
+
+  @if (!saisie) {
+    <div class="mb-3">
+      <label class="form-label" for="parent-connu">Un parent déjà connu de l'école ?</label>
+      <input id="parent-connu" type="search" class="form-control champ-arrondi" [(ngModel)]="recherche" (ngModelChange)="chercher()" placeholder="Son nom ou son téléphone" autocomplete="off">
+      @if (connus.length) {
+        <div class="list-group mt-2">
+          @for (p of connus; track p.id) {
+            <button type="button" class="list-group-item list-group-item-action" (click)="ajouter(p)">
+              <strong>{{ p.prenom }} {{ p.nom }}</strong>, {{ p.telephone }}
+              @if (p.enfants.length) { <span class="text-muted">(parent de {{ p.enfants.join(', ') }})</span> }
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-generique align-middle mb-0">
+        <thead><tr><th>Nom</th><th>Lien</th><th>Téléphone</th><th>Reçoit</th><th>Compte</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          @for (t of liste; track t.id ?? $index; let i = $index) {
+            <tr>
+              <td>{{ t.prenom }} {{ t.nom }}
+                @if (t.tuteurPrincipal) { <span class="badge-statut badge-statut--vert ms-1">Contact principal</span> }
+                @if (t.autresEnfants?.length) { <small class="d-block text-muted">Aussi parent de {{ t.autresEnfants?.join(', ') }}</small> }</td>
+              <td>{{ t.lienParente }}</td>
+              <td>{{ t.telephone }}</td>
+              <td>{{ droits(t) }}</td>
+              <td>{{ t.utilisateurId ? 'Ouvert' : '—' }}</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn-icone" title="Modifier" (click)="modifier(t, i)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+                <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="retirer(t, i)"><i-feather name="trash-2" class="icon-16"></i-feather></button>
+              </td>
+            </tr>
+          } @empty { <tr><td colspan="6" class="text-center text-muted py-3">Aucun responsable. Sans lui, personne ne reçoit les nouvelles de l'élève.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    @let s = saisie;
+    <form (ngSubmit)="enregistrer()">
+      @if (s.autresEnfants?.length) {
+        <div class="alert alert-info">Ce parent est aussi celui de {{ s.autresEnfants?.join(', ') }} : ses coordonnées changent pour tous ses enfants.</div>
+      }
+      <div class="row">
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-nom">Nom *</label>
+          <input id="r-nom" name="rNom" class="form-control" [(ngModel)]="s.nom" required maxlength="100"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-prenom">Prénom *</label>
+          <input id="r-prenom" name="rPrenom" class="form-control" [(ngModel)]="s.prenom" required maxlength="100"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-lien">Lien avec l'élève *</label>
+          <input id="r-lien" name="rLien" class="form-control" [(ngModel)]="s.lienParente" required maxlength="50" list="r-liens" placeholder="Ex. Mère">
+          <datalist id="r-liens">@for (l of liens; track l) { <option [value]="l"></option> }</datalist></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-tel">Téléphone *</label>
+          <input id="r-tel" name="rTel" type="tel" class="form-control" [(ngModel)]="s.telephone" required maxlength="20"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-wa">WhatsApp, s'il est différent</label>
+          <input id="r-wa" name="rWa" type="tel" class="form-control" [(ngModel)]="s.numeroWhatsapp" maxlength="20"></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-mail">E-mail</label>
+          <input id="r-mail" name="rMail" type="email" email class="form-control" [(ngModel)]="s.email" maxlength="150">
+          <small class="text-muted">Avec un e-mail, son compte s'ouvre quand l'inscription est validée.</small></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-canal">Comment le joindre</label>
+          <select id="r-canal" name="rCanal" class="form-select" [(ngModel)]="s.canalPrefere">
+            @for (c of canaux; track c[0]) { <option [value]="c[0]">{{ c[1] }}</option> }
+          </select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-langue">Langue</label>
+          <input id="r-langue" name="rLangue" class="form-control" [(ngModel)]="s.langue" maxlength="30" list="r-langues">
+          <datalist id="r-langues">@for (l of langues; track l) { <option [value]="l"></option> }</datalist></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="r-adresse">Adresse</label>
+          <input id="r-adresse" name="rAdresse" class="form-control" [(ngModel)]="s.adresse" maxlength="255"></div>
+      </div>
+      <div class="d-flex flex-wrap gap-4 mb-3">
+        <div class="form-check"><input id="r-principal" name="rPrincipal" type="checkbox" class="form-check-input" [(ngModel)]="s.tuteurPrincipal"><label class="form-check-label" for="r-principal">Contact principal</label></div>
+        <div class="form-check"><input id="r-bulletin" name="rBulletin" type="checkbox" class="form-check-input" [(ngModel)]="s.recoitBulletin"><label class="form-check-label" for="r-bulletin">Reçoit les bulletins</label></div>
+        <div class="form-check"><input id="r-alertes" name="rAlertes" type="checkbox" class="form-check-input" [(ngModel)]="s.recoitAlertes"><label class="form-check-label" for="r-alertes">Reçoit les alertes (absences)</label></div>
+        <div class="form-check"><input id="r-paie" name="rPaie" type="checkbox" class="form-check-input" [(ngModel)]="s.responsablePaiement"><label class="form-check-label" for="r-paie">Paie la scolarité</label></div>
+      </div>
+      <button type="submit" class="btn btn-primary me-2" [disabled]="enCours">{{ eleveId ? 'Enregistrer ce responsable' : 'Ajouter ce responsable' }}</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="saisie = null">Annuler</button>
+    </form>
+  }
+</div>

@@ -252,7 +252,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     @Override
     public List<DecisionFinAnnee> proposerPourClasse(UUID classeId, UUID anneeScolaireId) {
         List<DecisionFinAnnee> propositions = new ArrayList<>();
-        for (Inscription inscription : inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE)) {
+        for (Inscription inscription : inscriptionRepository.findAdmis(classeId)) {
             Eleve eleve = inscription.getEleve();
             if (eleve.getStatutScolarite() == StatutScolarite.SORTI) {
                 continue;

@@ -159,7 +159,7 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
 /** Entrées du menu de l'école que le serveur refuse à ces rôles (SecurityConfig). */
 const ENTREES_REFUSEES: Partial<Record<Role, string[]>> = {
   [Role.SECRETARIAT]: ['/ecole/decisions-fin-annee', '/ecole/examens', '/ecole/utilisateurs', '/ecole/transferts-eleves'],
-  [Role.RESPONSABLE_PEDAGOGIQUE]: ['/ecole/utilisateurs', '/ecole/transferts-eleves'],
+  [Role.RESPONSABLE_PEDAGOGIQUE]: ['/ecole/inscriptions/a-valider', '/ecole/utilisateurs', '/ecole/transferts-eleves'],
 };
 
 /** "Mes cours" (espace e-learning) est réservé au rôle ÉLÈVE, pas au compte PARENT. */

@@ -18,6 +18,7 @@ import com.gestionscolaire.repository.InscriptionRepository;
 import com.gestionscolaire.repository.NotificationInterneRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.NotificationInterneService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -128,8 +129,7 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
         String message = "Nouveau devoir \"" + devoir.getTitre() + "\" en " + titreMatiere + ".";
         String lienCible = "/espace-eleve/devoirs";
 
-        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatut(
-                devoir.getClasse().getId(), StatutDossier.VALIDE);
+        List<Inscription> inscriptions = inscriptionRepository.findAdmis(devoir.getClasse().getId());
         for (Inscription inscription : inscriptions) {
             Utilisateur compteEleve = inscription.getEleve().getUtilisateur();
             if (compteEleve != null) {
@@ -159,6 +159,28 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
         String message = "Votre devoir \"" + soumission.getDevoir().getTitre() + "\" a été corrigé.";
         creer(compteEleve, TypeNotificationInterne.DEVOIR, "Devoir corrigé", message,
                 "/espace-eleve/devoirs", soumission.getDevoir().getId());
+    }
+
+    @Override
+    public void signaler(Utilisateur destinataire, String titre, String message, String lien, UUID referenceId) {
+        creer(destinataire, TypeNotificationInterne.INFO, titre, message, lien, referenceId);
+    }
+
+    @Override
+    public void signalerALaDirection(String titre, String message, String lien) {
+        for (Utilisateur directeur : utilisateurRepository.findByRoleAndEtablissementId(Role.ADMINISTRATEUR, TenantContext.get())) {
+            if (!Boolean.TRUE.equals(directeur.getStatutActif())) {
+                continue;
+            }
+            NotificationInterne enAttente = notificationInterneRepository.findFirstByDestinataireIdAndTitreAndLueFalseOrderByDateCreationDesc(directeur.getId(), titre).orElse(null);
+            if (enAttente == null) {
+                creer(directeur, TypeNotificationInterne.INFO, titre, message, lien, null);
+            } else {
+                enAttente.setMessage(message);
+                enAttente.setDateCreation(LocalDateTime.now());
+                notificationInterneRepository.save(enAttente);
+            }
+        }
     }
 
     @Override
@@ -204,7 +226,7 @@ public class NotificationInterneServiceImpl implements NotificationInterneServic
         if (compteEleve != null) {
             creer(compteEleve, type, titre, messageEleve, lienCible, absence.getId());
         }
-        for (Tuteur tuteur : tuteurRepository.findByEleveId(absence.getEleve().getId())) {
+        for (Tuteur tuteur : tuteurRepository.findPourAlertes(absence.getEleve().getId())) {
             if (tuteur.getUtilisateur() != null) {
                 creer(tuteur.getUtilisateur(), type, titre, messageParent, lienCible, absence.getId());
             }

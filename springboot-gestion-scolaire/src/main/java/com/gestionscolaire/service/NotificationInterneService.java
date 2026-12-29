@@ -37,6 +37,12 @@ public interface NotificationInterneService {
     /** Supprime les notifications liées à une absence supprimée. */
     void supprimerNotificationsAbsence(UUID absenceId);
 
+    /** Un message du fil d'actualité, pour un membre du personnel. */
+    void signaler(com.gestionscolaire.model.Utilisateur destinataire, String titre, String message, String lien, UUID referenceId);
+
+    /** Comme signaler, pour toute la direction ; un message du même titre pas encore lu est mis à jour au lieu d'être répété. */
+    void signalerALaDirection(String titre, String message, String lien);
+
     /** Notifie chaque élève (avec compte) inscrit VALIDE dans la classe du devoir, qu'un nouveau devoir a été déposé. */
     void notifierNouveauDevoir(Devoir devoir);
 

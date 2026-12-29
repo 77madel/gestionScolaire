@@ -18,6 +18,10 @@
       <p class="text-muted no-print">Chargement de la fiche...</p>
     }
 
+    @if (dossier) {
+      <div class="carte-arrondie no-print mb-3"><app-dossier-inscription [dossier]="dossier" [surLaFiche]="true" (change)="chargerDossier()"></app-dossier-inscription></div>
+    }
+
     @if (!chargement && !erreur) {
       <ul class="nav nav-tabs no-print mb-3">
         <li class="nav-item">
@@ -74,8 +78,10 @@
               <table class="fiche-table">
                 <tr><th>Matricule</th><td>{{ eleve.matricule }}</td><th>Sexe</th><td>{{ eleve.sexe === 'M' ? 'Masculin' : 'Féminin' }}</td></tr>
                 <tr><th>Nom</th><td>{{ eleve.nom }}</td><th>Prénom</th><td>{{ eleve.prenom }}</td></tr>
-                <tr><th>Date de naissance</th><td>{{ eleve.dateNaissance | date:'dd/MM/yyyy' }}</td><th>Lieu de naissance</th><td>{{ eleve.lieuNaissance || '—' }}</td></tr>
-                <tr><th>Adresse</th><td colspan="3">{{ eleve.adresse || '—' }}</td></tr>
+                <tr><th>Date de naissance</th><td>{{ naissance(eleve) }}</td><th>Lieu de naissance</th><td>{{ eleve.lieuNaissance || '—' }}</td></tr>
+                <tr><th>Nationalité</th><td>{{ eleve.nationalite || '—' }}</td><th>NINA</th><td>{{ eleve.nina || '—' }}</td></tr>
+                <tr><th>Père</th><td>{{ eleve.nomPere || '—' }}</td><th>Mère</th><td>{{ eleve.nomMere || '—' }}</td></tr>
+                <tr><th>Adresse</th><td>{{ eleve.adresse || '—' }}</td><th>Commune</th><td>{{ eleve.commune || '—' }}</td></tr>
               </table>
             </div>
           </div>
@@ -87,8 +93,9 @@
           <div class="table-responsive">
             <table class="fiche-table">
               <tr><th>Année scolaire</th><td>{{ anneeScolaire?.libelle }}</td><th>Niveau</th><td>{{ niveau?.libelle || '—' }}</td></tr>
-              <tr><th>Classe</th><td>{{ classe?.nom }}</td><th>Type d'inscription</th><td>{{ libelleType(inscription.type) }}</td></tr>
-              <tr><th>Date d'inscription</th><td>{{ inscription.dateInscription | date:'dd/MM/yyyy' }}</td><th>Statut du dossier</th><td>{{ inscription.statut }}</td></tr>
+              <tr><th>Classe</th><td>{{ classe?.nom }}</td><th>Type d'inscription</th><td>{{ types[inscription.type] }}</td></tr>
+              <tr><th>Date d'inscription</th><td>{{ inscription.dateInscription | date:'dd/MM/yyyy' }}</td><th>Statut du dossier</th><td>{{ statuts[inscription.statut].libelle }}</td></tr>
+              @if (inscription.origine) { <tr><th>Origine</th><td>{{ origines[inscription.origine] }}</td><th>École d'origine</th><td>{{ inscription.etablissementOrigine || '—' }}</td></tr> }
               @if (inscription.motifStatut) {
                 <tr><th>Motif</th><td colspan="3">{{ inscription.motifStatut }}</td></tr>
               }
@@ -142,64 +149,34 @@
 
     <!-- Pièces justificatives : onglet dédié, séparé du document imprimable -->
     @if (ongletActif === 'pieces' && !chargement && !erreur && inscription) {
-      <div class="card no-print">
-        <div class="card-body">
-          <h5 class="card-title mb-3">Pièces justificatives</h5>
-
-          @if (pieces.length) {
-            <div class="table-responsive">
-              <table class="table table-sm align-middle">
-                <thead>
-                  <tr><th>Type</th><th>Fichier</th><th>Ajouté le</th><th></th></tr>
-                </thead>
-                <tbody>
-                  @for (p of pieces; track p) {
-                    <tr>
-                      <td>{{ libelleTypePiece(p.type) }}</td>
-                      <td>{{ p.nomFichierOriginal }}</td>
-                      <td>{{ p.dateAjout | date:'dd/MM/yyyy HH:mm' }}</td>
-                      <td class="text-end">
-                        <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="voirPiece(p)">Voir</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="supprimerPiece(p)">Supprimer</button>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-          @if (!pieces.length) {
-            <p class="text-muted">Aucune pièce justificative ajoutée pour le moment.</p>
-          }
-
-          <hr>
-
-          <h6>Ajouter un document</h6>
-          @if (uploadErreur) {
-            <div class="alert alert-danger py-1 px-2 small">{{ uploadErreur }}</div>
-          }
-
-          <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-              <label class="form-label">Type de document</label>
-              <select class="form-select" [(ngModel)]="typeSelectionne">
-                <option [ngValue]="TypePieceJustificative.EXTRAIT_NAISSANCE">Extrait de naissance</option>
-                <option [ngValue]="TypePieceJustificative.BULLETIN_ANTERIEUR">Bulletin antérieur</option>
-                <option [ngValue]="TypePieceJustificative.CERTIFICAT_SCOLARITE">Certificat de scolarité</option>
-                <option [ngValue]="TypePieceJustificative.AUTRE">Autre</option>
-              </select>
-            </div>
-            <div class="col-md-5">
-              <label class="form-label">Fichier (PDF, JPEG ou PNG — 5 Mo max)</label>
-              <input type="file" class="form-control" accept=".pdf,image/jpeg,image/png" (change)="onFichierSelectionne($event)">
-            </div>
-            <div class="col-md-3">
-              <button type="button" class="btn btn-primary w-100" [disabled]="!fichierSelectionne || uploadEnCours" (click)="uploaderPiece()">
-                {{ uploadEnCours ? 'Envoi...' : 'Ajouter' }}
-              </button>
-            </div>
+      <div class="carte-arrondie no-print">
+        @for (type of dossier?.piecesManquantes; track type) {
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+            <span><strong>{{ libelles[type] }}</strong> <span class="badge-statut badge-statut--orange ms-1">À fournir</span></span>
+            <app-choix-fichier [nom]="libelles[type]" [occupe]="envoi" (fichier)="joindre(type, $event)"></app-choix-fichier>
           </div>
-        </div>
+        }
+        @for (p of pieces; track p.id) {
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+            <span><strong>{{ libelles[p.type] }}</strong> <span class="ms-1" [class]="statutsPiece[p.statut].badge">{{ statutsPiece[p.statut].libelle }}</span>
+              <small class="d-block text-muted">{{ p.nomFichierOriginal }}, ajouté le {{ p.dateAjout | date: 'dd/MM/yyyy à HH:mm' }}</small>
+              @if (p.motifRefus) { <small class="d-block text-danger">{{ p.motifRefus }}</small> }</span>
+            <span class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn-pill btn-pill--contour" (click)="voirPiece(p)">Voir</button>
+              @if (dossier && p.statut !== 'ACCEPTEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="accepterPiece(p)">Accepter</button> }
+              @if (dossier && p.statut !== 'REFUSEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="refuserPiece(p)">Refuser</button> }
+              @if (dossier) { <button type="button" class="btn-pill btn-pill--contour text-danger" (click)="supprimerPiece(p)">Supprimer</button> }
+            </span>
+          </div>
+        } @empty { @if (!dossier?.piecesManquantes?.length) { <p class="text-muted">Aucune pièce.</p> } }
+        @if (dossier) {
+          <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
+            <div><label class="form-label" for="autre-piece">Ajouter une autre pièce</label>
+              <select id="autre-piece" class="form-select champ-arrondi" [(ngModel)]="autreType">@for (t of toutesPieces; track t) { <option [value]="t">{{ libelles[t] }}</option> }</select></div>
+            <app-choix-fichier nom="autre pièce" [occupe]="envoi" (fichier)="joindre(autreType, $event)"></app-choix-fichier>
+          </div>
+          <p class="text-muted font-13 mt-2 mb-0">PDF ou photo, 5 Mo au plus.</p>
+        }
       </div>
     }
   </div>

@@ -29,6 +29,9 @@ public interface CarteEleveService {
 
     void annuler(UUID id);
 
+    /** Une seule carte valable par élève et par année. */
+    void annulerActives(UUID eleveId, UUID anneeScolaireId);
+
     /** Adresse ouverte par le QR code de la carte. */
     String lien(CarteEleve carte);
 
