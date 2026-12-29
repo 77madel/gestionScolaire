@@ -184,7 +184,10 @@ class ExamenApiTest extends PlanningTestBase {
         String refBah = reference(feuille(examen), copie(examen, inscriptionBah));
         saisir(examen, note(refAwa, 10, 0));
         // Le second correcteur ne lit ni les noms, ni la première note ; le premier attend d'avoir écrit la sienne.
-        assertThat(lire(second, get(sien + "/" + examen)).get("copies").toString()).contains(awa).doesNotContain("Diallo").doesNotContain("10");
+        JsonNode vues = lire(second, get(sien + "/" + examen)).get("copies");
+        assertThat(vues.toString()).contains(awa).doesNotContain("Diallo").doesNotContain("10.0");
+        // Aucun champ ne vaut la première note. Un « 10 » dans une référence tirée au hasard n'en est pas une.
+        assertThat(vues).allSatisfy(copie -> assertThat(copie).noneMatch(valeur -> valeur.isNumber() || "10".equals(valeur.asText())));
         assertThat(message(noterSecond(second, examen, refAwa, 25))).contains("entre 0 et 20");
         noterSecond(second, examen, refAwa, 15).andExpect(status().isOk());
         noterSecond(second, examen, refBah, 7).andExpect(status().isOk());
