@@ -137,7 +137,7 @@ class BulletinServiceImplTest {
         when(absenceService.tauxAssiduiteSurPeriode(eq(eleveId), any(), any(), any(), any())).thenReturn(100.0);
         when(absenceService.compterNonJustifiees(eq(eleveId), any(), any())).thenReturn(0L);
         when(incidentDisciplineService.compterSurPeriode(eq(eleveId), eq(periodeId))).thenReturn(0L);
-        when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeId), eq(StatutDossier.VALIDE), any()))
+        org.mockito.Mockito.lenient().when(inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(eq(classeId), eq(StatutDossier.VALIDE), any()))
                 .thenReturn(List.of());
         when(bulletinRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(storageService.sauvegarder(any(), any(), any())).thenReturn("bulletins/test.pdf");
@@ -212,6 +212,9 @@ class BulletinServiceImplTest {
         Bulletin resultat = bulletinService.genererBulletin(eleveId, classeId, periodeId);
 
         assertThat(resultat.getDecisionConseilFinale()).isNull();
+        // Aucune note : la conduite seule ne donne ni moyenne ni rang.
+        assertThat(resultat.getMoyenneGenerale()).isNull();
+        assertThat(resultat.getRang()).isNull();
     }
 
     @Test

@@ -71,7 +71,7 @@ public class NoteController {
 
     @GetMapping("/moyenne-matiere")
     public BigDecimal moyenneMatiere(@RequestParam UUID eleveId, @RequestParam UUID matiereId, @RequestParam UUID periodeId) {
-        return noteService.moyenneMatiere(eleveId, matiereId, periodeId);
+        return com.gestionscolaire.regles.Moyennes.affichee(noteService.moyenneMatiere(eleveId, matiereId, periodeId));
     }
 
     @PostMapping

@@ -103,7 +103,7 @@ public class CreneauEdtServiceImpl implements CreneauEdtService {
 
         validerParametres(parametres);
         List<Slot> candidats = construireCandidats(parametres);
-        List<Salle> toutesLesSalles = salleRepository.findAll();
+        List<Salle> toutesLesSalles = salleRepository.findByEtablissementId(TenantContext.get());
 
         // Occupation actuelle de toute l'école pour l'année, pour ne jamais créer de conflit
         // avec un créneau déjà existant (classe/enseignant/salle), ni entre deux matières

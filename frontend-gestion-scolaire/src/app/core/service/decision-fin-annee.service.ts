@@ -1,3 +1,4 @@
+import { TypeDecision } from '../models/api/enums';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -34,9 +35,10 @@ export class DecisionFinAnneeService {
    * basculer l'élève (passage/redoublement/sortie). niveauValideId est requis pour
    * PASSAGE et REDOUBLEMENT, sans objet pour SORTIE.
    */
-  valider(id: string, utilisateurValidateurId: string, niveauValideId?: string): Observable<DecisionFinAnneeDto> {
+  valider(id: string, utilisateurValidateurId: string, niveauValideId?: string, typeDecision?: TypeDecision): Observable<DecisionFinAnneeDto> {
     let params = new HttpParams().set('utilisateurValidateurId', utilisateurValidateurId);
     if (niveauValideId) params = params.set('niveauValideId', niveauValideId);
+    if (typeDecision) params = params.set('typeDecision', typeDecision);
     return this.http.post<DecisionFinAnneeDto>(`${this.base}/${id}/valider`, {}, { params });
   }
 

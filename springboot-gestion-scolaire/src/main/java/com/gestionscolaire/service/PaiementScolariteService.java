@@ -1,5 +1,6 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.dto.SituationPaiementDto;
 import com.gestionscolaire.dto.SituationPaiementEleveDto;
 import com.gestionscolaire.dto.StatistiqueFinanciereDto;
@@ -12,7 +13,15 @@ public interface PaiementScolariteService {
     PaiementScolarite enregistrerPaiement(PaiementScolarite paiement);
     PaiementScolarite findById(UUID id);
     List<PaiementScolarite> findByEleveEtAnnee(UUID eleveId, UUID anneeScolaireId);
-    void deleteById(UUID id);
+
+    /** Demande l'annulation d'un paiement ; il compte tant que la demande n'est pas acceptée. */
+    PaiementScolarite demanderAnnulation(UUID id, String motif, Utilisateur demandeur);
+
+    /** Annule le paiement demandé : le reçu garde son numéro et la somme est de nouveau due. Refusé à la personne qui a encaissé. */
+    PaiementScolarite accepterAnnulation(UUID id, Utilisateur administrateur);
+
+    PaiementScolarite refuserAnnulation(UUID id);
+
 
     /**
      * Relie les différents types de paiement (frais d'inscription, tranches de scolarité) au

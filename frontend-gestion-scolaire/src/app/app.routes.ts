@@ -570,6 +570,11 @@ export const APP_ROUTE: Route[] = [
             import('./universite/carte-publique/carte-publique.component').then((m) => m.CartePubliqueComponent),
     },
     {
+        // Contrôle d'une carte d'élève : page ouverte par son QR code.
+        path: 'controle-carte/:code',
+        loadComponent: () => import('./controle-carte/controle-carte.component').then((m) => m.ControleCarteComponent),
+    },
+    {
         // Vérification d'un relevé de notes : page ouverte par son QR code.
         path: 'releve/:code',
         loadComponent: () =>

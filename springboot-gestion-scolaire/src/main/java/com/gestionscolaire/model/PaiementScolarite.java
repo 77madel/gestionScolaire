@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import java.time.LocalDateTime;
 import com.gestionscolaire.model.enums.StatutPaiement;
 import com.gestionscolaire.model.enums.TypePaiement;
 import jakarta.persistence.*;
@@ -54,4 +55,31 @@ public class PaiementScolarite extends EntiteSupprimable {
 
     @Column(name = "numero_recu", unique = true, length = 30)
     private String numeroRecu;
+
+    /** Personne qui a encaissé ; vide pour les paiements d'avant cette règle. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "encaisse_par_id")
+    private Utilisateur encaissePar;
+
+    /** Un paiement ne s'efface pas : son annulation est demandée avec un motif, puis acceptée par une autre personne. */
+    @Column(name = "annulation_motif", length = 300)
+    private String annulationMotif;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "annulation_demandee_par_id")
+    private Utilisateur annulationDemandeePar;
+
+    @Column(name = "annulation_demandee_le")
+    private LocalDateTime annulationDemandeeLe;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "annule_par_id")
+    private Utilisateur annulePar;
+
+    @Column(name = "annule_le")
+    private LocalDateTime annuleLe;
+
+    public boolean estAnnule() {
+        return annuleLe != null;
+    }
 }

@@ -76,11 +76,12 @@ public class DecisionFinAnneeController {
     @PostMapping("/{id}/valider")
     public DecisionFinAnneeDto valider(@PathVariable UUID id,
                                         @RequestParam UUID utilisateurValidateurId,
-                                        @RequestParam(required = false) UUID niveauValideId) {
+                                        @RequestParam(required = false) UUID niveauValideId,
+                                        @RequestParam(required = false) com.gestionscolaire.model.enums.TypeDecision typeDecision) {
         DecisionFinAnnee avant = decisionFinAnneeService.findById(id);
         String ancienneValeur = avant.getStatut() + " / " + avant.getTypeDecision();
 
-        DecisionFinAnnee validee = decisionFinAnneeService.valider(id, utilisateurValidateurId, niveauValideId);
+        DecisionFinAnnee validee = decisionFinAnneeService.valider(id, utilisateurValidateurId, niveauValideId, typeDecision);
 
         Utilisateur validateur = utilisateurRepository.findById(utilisateurValidateurId).orElse(null);
         String nouvelleValeur = validee.getStatut() + " / " + validee.getTypeDecision()
@@ -97,6 +98,6 @@ public class DecisionFinAnneeController {
                 d.getNiveauValide() != null ? d.getNiveauValide().getId() : null,
                 d.getDateProposition(), d.getDateValidation(),
                 d.getValidePar() != null ? d.getValidePar().getId() : null, d.getStatut(),
-                d.getMotifSortie());
+                d.getMotifSortie(), d.getMoyenneAnnuelle(), d.isAExaminer(), d.isAlerteRedoublements());
     }
 }

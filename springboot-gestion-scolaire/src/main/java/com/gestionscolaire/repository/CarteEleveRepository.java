@@ -1,5 +1,7 @@
 package com.gestionscolaire.repository;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
 import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.enums.StatutCarte;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -23,6 +25,15 @@ public interface CarteEleveRepository extends JpaRepository<CarteEleve, UUID> {
     Optional<CarteEleve> findById(UUID id);
 
     List<CarteEleve> findByEleveIdOrderByNumeroVersionDesc(UUID eleveId);
+
+    @EntityGraph(attributePaths = {"eleve", "anneeScolaire"})
+    Optional<CarteEleve> findByQrCodeValeurAndEtablissementId(String code, UUID etablissementId);
+
+    /** Contrôle sans compte : rien d'autre que « valide » ou « non valide » ne sort de la base. */
+    @Query("SELECT COUNT(c) > 0 FROM CarteEleve c WHERE c.qrCodeValeur = :code AND c.dateValidite >= CURRENT_DATE "
+            + "AND c.statut = com.gestionscolaire.model.enums.StatutCarte.ACTIVE "
+            + "AND c.eleve.statutScolarite <> com.gestionscolaire.model.enums.StatutScolarite.SORTI")
+    boolean estValide(@Param("code") String code);
 
     Optional<CarteEleve> findByEleveIdAndAnneeScolaireIdAndStatut(UUID eleveId, UUID anneeScolaireId, StatutCarte statut);
 

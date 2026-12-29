@@ -154,7 +154,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     @Override
     @Transactional(readOnly = true)
     public List<Utilisateur> findDestinatairesClasse(UUID classeId) {
-        List<Inscription> inscriptions = inscriptionRepository.findByClasseId(classeId);
+        List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatut(classeId, StatutDossier.VALIDE);
         Set<UUID> vus = new HashSet<>();
         List<Utilisateur> destinataires = new ArrayList<>();
         for (Inscription inscription : inscriptions) {

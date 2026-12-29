@@ -31,7 +31,8 @@ public class BulletinMatiere extends EntiteEtablissement {
     @JoinColumn(name = "matiere_id", nullable = false)
     private Matiere matiere;
 
-    @Column(name = "moyenne_matiere", precision = 5, scale = 2)
+    /** Gardée avec 6 décimales pour que la moyenne générale tombe juste ; affichée avec 2. */
+    @Column(name = "moyenne_matiere", precision = 9, scale = 6)
     private BigDecimal moyenneMatiere;
 
     @Column(precision = 3, scale = 1)

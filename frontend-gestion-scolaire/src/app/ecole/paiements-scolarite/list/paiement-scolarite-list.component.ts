@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -63,6 +64,8 @@ export class PaiementScolariteListComponent implements OnInit {
   erreurStatistiques = '';
 
   peutEcrire = false;
+  /** La direction accepte ou refuse les annulations. */
+  direction = false;
 
   rechercheEleve = '';
   resultatsEleves: EleveDto[] = [];
@@ -95,6 +98,7 @@ export class PaiementScolariteListComponent implements OnInit {
 
   ngOnInit(): void {
     const role = this.authService.sessionValue?.role;
+    this.direction = role === Role.ADMINISTRATEUR;
     this.peutEcrire = role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT;
 
     this.anneeScolaireService.findAll().subscribe({
@@ -156,7 +160,7 @@ export class PaiementScolariteListComponent implements OnInit {
   }
 
   get total(): number {
-    return this.paiements.reduce((somme, p) => somme + p.montant, 0);
+    return this.paiements.filter((p) => !p.annuleLe).reduce((somme, p) => somme + p.montant, 0);
   }
 
   initiales(eleve: EleveDto): string {
@@ -341,20 +345,42 @@ export class PaiementScolariteListComponent implements OnInit {
     this.paiementScolariteService.telechargerRecu(paiement.id, nomFichier);
   }
 
-  supprimer(paiement: PaiementScolariteDto): void {
+  demanderAnnulation(paiement: PaiementScolariteDto): void {
     Swal.fire({
       icon: 'warning',
-      title: 'Supprimer ce paiement ?',
+      title: `Annuler le reçu ${paiement.numeroRecu ?? ''} ?`,
+      text: "Le reçu garde son numéro. Le montant sera de nouveau dû quand une autre personne de la direction aura accepté.",
+      input: 'text',
+      inputLabel: 'Motif',
+      inputAttributes: { maxlength: '300' },
+      inputValidator: (motif) => (motif.trim() ? null : 'Indiquez le motif.'),
       showCancelButton: true,
-      confirmButtonText: 'Supprimer',
-      cancelButtonText: 'Annuler',
-      confirmButtonColor: '#d9534f',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.paiementScolariteService.delete(paiement.id).subscribe({
-        next: () => this.charger(),
-        error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'La suppression a échoué.' }),
-      });
+      confirmButtonText: "Demander l'annulation",
+      cancelButtonText: 'Fermer',
+    }).then((r) => {
+      if (r.isConfirmed) this.suivre(this.paiementScolariteService.demanderAnnulation(paiement.id, r.value));
+    });
+  }
+
+  repondreAnnulation(paiement: PaiementScolariteDto): void {
+    Swal.fire({
+      icon: 'question',
+      title: `Annulation du reçu ${paiement.numeroRecu ?? ''}`,
+      text: `Motif : ${paiement.annulationMotif}`,
+      showCancelButton: true,
+      showDenyButton: true,
+      confirmButtonText: "Accepter l'annulation",
+      denyButtonText: 'Refuser',
+      cancelButtonText: 'Fermer',
+    }).then((r) => {
+      if (r.isConfirmed || r.isDenied) this.suivre(this.paiementScolariteService.repondreAnnulation(paiement.id, r.isConfirmed ? 'accepter' : 'refuser'));
+    });
+  }
+
+  private suivre(appel: Observable<PaiementScolariteDto>): void {
+    appel.subscribe({
+      next: () => this.charger(),
+      error: (e: Error) => Swal.fire({ icon: 'error', title: 'Annulation', text: e.message }),
     });
   }
 }

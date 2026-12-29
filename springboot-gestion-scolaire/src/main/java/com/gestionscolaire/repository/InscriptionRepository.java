@@ -28,10 +28,14 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     @EntityGraph(attributePaths = {"eleve", "classe", "anneeScolaire"})
     Optional<Inscription> findById(UUID id);
 
-    /** Un élève ne peut avoir qu'une inscription par année scolaire (cf. règles de gestion). */
-    Optional<Inscription> findByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
+    /** Un élève n'a qu'une inscription par année scolaire ; un dossier refusé ne compte pas et peut être suivi d'un autre. */
+    @Query("SELECT i FROM Inscription i WHERE i.eleve.id = :eleveId AND i.anneeScolaire.id = :anneeScolaireId "
+            + "AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE")
+    Optional<Inscription> findByEleveIdAndAnneeScolaireId(@Param("eleveId") UUID eleveId, @Param("anneeScolaireId") UUID anneeScolaireId);
 
-    boolean existsByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
+    default boolean existsByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId) {
+        return findByEleveIdAndAnneeScolaireId(eleveId, anneeScolaireId).isPresent();
+    }
 
     /** Sert à détecter un redoublement sans aucun historique d'inscription (cf. règle de gestion INS-05). */
     boolean existsByEleveId(UUID eleveId);
@@ -49,7 +53,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     long countByClasseId(UUID classeId);
 
     /** Effectif "actif" d'une classe : exclut les élèves marqués sortis (cf. règle de gestion). */
-    long countByClasseIdAndEleveStatutScolariteNot(UUID classeId, StatutScolarite statutScolarite);
+    @Query("SELECT COUNT(i) FROM Inscription i WHERE i.classe.id = :classeId AND i.eleve.statutScolarite <> :statutScolarite "
+            + "AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE")
+    long countByClasseIdAndEleveStatutScolariteNot(@Param("classeId") UUID classeId, @Param("statutScolarite") StatutScolarite statutScolarite);
 
     Page<Inscription> findByClasseId(UUID classeId, Pageable pageable);
 
@@ -63,9 +69,12 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
 
     Page<Inscription> findByEleveId(UUID eleveId, Pageable pageable);
 
-    /** Comme findByClasseIdAndEtablissementId, mais exclut les élèves marqués sortis - sert à l'appel et aux cartes élèves. */
+    /** Comme findByClasseIdAndEtablissementId, mais exclut les élèves sortis et les dossiers refusés - sert à l'appel et aux cartes élèves. */
+    @Query("SELECT i FROM Inscription i WHERE i.classe.id = :classeId AND i.etablissementId = :etablissementId "
+            + "AND i.eleve.statutScolarite <> :statutScolarite AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE")
     Page<Inscription> findByClasseIdAndEtablissementIdAndEleveStatutScolariteNot(
-            UUID classeId, UUID etablissementId, StatutScolarite statutScolarite, Pageable pageable);
+            @Param("classeId") UUID classeId, @Param("etablissementId") UUID etablissementId,
+            @Param("statutScolarite") StatutScolarite statutScolarite, Pageable pageable);
 
     /** Effectif "actif" validé d'une classe : exclut les élèves marqués sortis - cf. STA-01. */
     long countByClasseIdAndStatutAndEleveStatutScolariteNot(UUID classeId, StatutDossier statut, StatutScolarite statutScolarite);
@@ -79,6 +88,7 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
             + "JOIN FETCH i.classe c "
             + "JOIN FETCH c.niveau "
             + "WHERE i.anneeScolaire.id = :anneeScolaireId "
+            + "AND i.statut <> com.gestionscolaire.model.enums.StatutDossier.REJETE "
             + "AND (:classeId IS NULL OR i.classe.id = :classeId) "
             + "AND (:niveauId IS NULL OR i.classe.niveau.id = :niveauId) "
             + "AND (:statut IS NULL OR i.eleve.statutScolarite = :statut) "

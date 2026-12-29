@@ -24,9 +24,11 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
      * (open-in-view=false) - cause du "Téléchargement impossible" du reçu.
      */
     @Override
-    @EntityGraph(attributePaths = {"eleve", "anneeScolaire"})
+    @EntityGraph(attributePaths = {"eleve", "anneeScolaire", "encaissePar", "annulationDemandeePar", "annulePar"})
     Optional<PaiementScolarite> findById(UUID id);
 
+    /** Y compris les paiements annulés, qui restent affichés mais ne comptent plus. */
+    @EntityGraph(attributePaths = {"encaissePar"})
     List<PaiementScolarite> findByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
 
     List<PaiementScolarite> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutPaiement statut);
@@ -49,12 +51,12 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
 
     /** Chiffre d'affaires de l'année, ventilé par type de paiement - cf. StatistiqueFinanciereDto. */
     @Query("SELECT new com.gestionscolaire.dto.SommeParTypeDto(p.type, COALESCE(SUM(p.montant), 0)) "
-            + "FROM PaiementScolarite p WHERE p.anneeScolaire.id = :anneeScolaireId AND p.etablissementId = :etablissementId GROUP BY p.type")
+            + "FROM PaiementScolarite p WHERE p.anneeScolaire.id = :anneeScolaireId AND p.etablissementId = :etablissementId AND p.annuleLe IS NULL GROUP BY p.type")
     List<SommeParTypeDto> sommerParType(@Param("anneeScolaireId") UUID anneeScolaireId, @Param("etablissementId") UUID etablissementId);
 
     /** Total reçu, toutes années confondues - pour la comparaison avec les années précédentes. */
     @Query("SELECT new com.gestionscolaire.dto.SommeParAnneeDto(p.anneeScolaire.id, COALESCE(SUM(p.montant), 0)) "
-            + "FROM PaiementScolarite p WHERE p.etablissementId = :etablissementId GROUP BY p.anneeScolaire.id")
+            + "FROM PaiementScolarite p WHERE p.etablissementId = :etablissementId AND p.annuleLe IS NULL GROUP BY p.anneeScolaire.id")
     List<SommeParAnneeDto> sommerParAnnee(@Param("etablissementId") UUID etablissementId);
 
     /** Requête native délibérée - cf. EleveRepository.findSupprimes pour l'explication complète. */

@@ -9,6 +9,11 @@ export interface PaiementScolariteDto {
   datePaiement: string;
   statut: StatutPaiement;
   numeroRecu: string | null;
+  encaissePar: string | null;
+  annulationMotif: string | null;
+  annulationDemandeeLe: string | null;
+  /** Un paiement annulé garde son reçu mais ne compte plus. */
+  annuleLe: string | null;
 }
 
 /** Une échéance (date limite + montant attendu) et son état par rapport aux paiements reçus. */

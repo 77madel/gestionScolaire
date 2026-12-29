@@ -21,7 +21,6 @@ import java.util.UUID;
 public class CarteEleveController {
 
     private final CarteEleveService carteEleveService;
-    private final StorageService storageService;
 
     @GetMapping("/{id}/pdf")
     @org.springframework.security.access.prepost.PreAuthorize(
@@ -32,14 +31,17 @@ public class CarteEleveController {
         if (carte.getStatut() != StatutCarte.ACTIVE) {
             throw new RegleGestionException("Cette carte a été annulée ou a expiré : elle n'est plus téléchargeable.");
         }
-        if (carte.getFichierPdf() == null || carte.getFichierPdf().isBlank()) {
-            return ResponseEntity.notFound().build();
-        }
-        byte[] pdf = storageService.lire(carte.getFichierPdf());
+        byte[] pdf = carteEleveService.pdf(carte);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header("Content-Disposition", "inline; filename=\"carte-" + carte.getEleve().getMatricule() + ".pdf\"")
                 .body(pdf);
+    }
+
+    /** Le personnel scanne la carte : photo, nom, classe et validité (CRT-04). */
+    @GetMapping("/controle/{code}")
+    public com.gestionscolaire.dto.ControleCarteDto controler(@PathVariable String code) {
+        return carteEleveService.controler(code);
     }
 
     @GetMapping("/{id}")
@@ -80,7 +82,7 @@ public class CarteEleveController {
 
     private CarteEleveDto toDto(CarteEleve c) {
         return new CarteEleveDto(c.getId(), c.getEleve().getId(), c.getAnneeScolaire().getId(),
-                c.getNumeroVersion(), c.getQrCodeValeur(), c.getDateEdition(), c.getDateValidite(),
+                c.getNumeroVersion(), carteEleveService.lien(c), c.getDateEdition(), c.getDateValidite(),
                 c.getFichierPdf(), c.getStatut());
     }
 }

@@ -1,5 +1,7 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.model.Utilisateur;
+import java.time.LocalDateTime;
 import com.gestionscolaire.dto.SituationPaiementDto;
 import com.gestionscolaire.dto.SituationPaiementEleveDto;
 import com.gestionscolaire.dto.SommeParAnneeDto;
@@ -149,9 +151,50 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        findById(id);
-        paiementScolariteRepository.deleteById(id);
+    public PaiementScolarite demanderAnnulation(UUID id, String motif, Utilisateur demandeur) {
+        PaiementScolarite paiement = findById(id);
+        if (paiement.estAnnule()) {
+            throw new RegleGestionException("Ce paiement est déjà annulé.");
+        }
+        if (paiement.getAnnulationDemandeeLe() != null) {
+            throw new RegleGestionException("L'annulation de ce paiement est déjà demandée : elle attend la réponse de la direction.");
+        }
+        paiement.setAnnulationMotif(motif.trim());
+        paiement.setAnnulationDemandeePar(demandeur);
+        paiement.setAnnulationDemandeeLe(LocalDateTime.now());
+        return paiementScolariteRepository.save(paiement);
+    }
+
+    @Override
+    public PaiementScolarite accepterAnnulation(UUID id, Utilisateur administrateur) {
+        PaiementScolarite paiement = demandeEnAttente(id);
+        // Sans encaisseur connu (paiement ancien), c'est la personne qui demande qui ne peut pas accepter.
+        Utilisateur exclu = paiement.getEncaissePar() != null ? paiement.getEncaissePar() : paiement.getAnnulationDemandeePar();
+        if (administrateur == null || exclu != null && exclu.getId().equals(administrateur.getId())) {
+            throw new RegleGestionException(paiement.getEncaissePar() != null
+                    ? "Vous avez encaissé ce paiement : une autre personne de la direction doit accepter son annulation."
+                    : "Vous avez demandé cette annulation : une autre personne de la direction doit l'accepter.");
+        }
+        paiement.setAnnulePar(administrateur);
+        paiement.setAnnuleLe(LocalDateTime.now());
+        return paiementScolariteRepository.save(paiement);
+    }
+
+    @Override
+    public PaiementScolarite refuserAnnulation(UUID id) {
+        PaiementScolarite paiement = demandeEnAttente(id);
+        paiement.setAnnulationMotif(null);
+        paiement.setAnnulationDemandeePar(null);
+        paiement.setAnnulationDemandeeLe(null);
+        return paiementScolariteRepository.save(paiement);
+    }
+
+    private PaiementScolarite demandeEnAttente(UUID id) {
+        PaiementScolarite paiement = findById(id);
+        if (paiement.estAnnule() || paiement.getAnnulationDemandeeLe() == null) {
+            throw new RegleGestionException("Aucune annulation n'est en attente pour ce paiement.");
+        }
+        return paiement;
     }
 
     @Override
@@ -359,7 +402,7 @@ public class PaiementScolariteServiceImpl implements PaiementScolariteService {
 
     private BigDecimal sommerParType(List<PaiementScolarite> paiements, TypePaiement type) {
         return paiements.stream()
-                .filter(p -> p.getType() == type)
+                .filter(p -> p.getType() == type && !p.estAnnule())
                 .map(PaiementScolarite::getMontant)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

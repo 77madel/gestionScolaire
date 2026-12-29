@@ -24,7 +24,7 @@
 
       <div class="row g-3 align-items-end">
         <div class="col-md-5">
-          <label class="form-label">Période finale (base du calcul)</label>
+          <label class="form-label">Dernier trimestre de l'année</label>
           <div class="d-flex gap-2">
             <select class="form-select champ-arrondi" [(ngModel)]="periodeFinaleId">
               <option value="" disabled>Choisir une période</option>
@@ -36,18 +36,25 @@
                     (click)="enregistrerPeriodeFinale()">Définir</button>
           </div>
         </div>
-        <div class="col-md-4">
-          <label class="form-label">Seuil de passage (/20)</label>
-          <div class="d-flex gap-2">
-            <input type="number" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="seuilPassage">
-            <button type="button" class="btn-pill btn-pill--contour" [disabled]="seuilPassage === null || reglagesEnregistrement"
+        <div class="col-md-7">
+          <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="flex-grow-1">
+              <label class="form-label" for="seuilPassage">Seuil de passage (/20)</label>
+              <input type="number" id="seuilPassage" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="seuilPassage">
+            </div>
+            <div class="flex-grow-1">
+              <label class="form-label" for="seuilConseil">Cas à examiner à partir de (/20)</label>
+              <input type="number" id="seuilConseil" class="form-control champ-arrondi" min="0" max="20" step="0.25" [(ngModel)]="seuilExamenConseil">
+            </div>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="seuilPassage === null || seuilExamenConseil === null || reglagesEnregistrement"
                     (click)="enregistrerSeuilPassage()">Enregistrer</button>
           </div>
         </div>
       </div>
       <p class="text-muted small mt-2 mb-0">
-        À partir du bulletin de la période finale : moyenne ≥ seuil → passage proposé (niveau supérieur, ou sortie
-        si déjà au dernier niveau) ; moyenne &lt; seuil → redoublement proposé.
+        La moyenne annuelle est celle des trimestres suivis par l'élève. Au seuil de passage ou au-dessus, le passage est proposé.
+        Entre les deux seuils, le conseil choisit. En dessous, le redoublement est proposé. Au 1er cycle, les seuils sont divisés par deux (notes sur 10).
+        En classe d'examen, la décision suit le DEF ou le BAC.
       </p>
     </div>
 
@@ -109,7 +116,7 @@
           </div>
         }
         <p class="text-muted small mt-2 mb-0">
-          Le type et le niveau sont calculés automatiquement à partir du bulletin de la période finale ;
+          Le type et le niveau sont calculés automatiquement à partir de la moyenne annuelle ;
           ajustez-les au moment de la validation si besoin.
         </p>
       </div>
@@ -125,7 +132,7 @@
           <table class="table table-generique align-middle mb-0">
             <thead>
               <tr>
-                <th>Élève</th><th>Type</th><th>Niveau proposé</th><th>Date proposition</th>
+                <th>Élève</th><th>Moyenne</th><th>Décision</th><th>Date proposition</th>
                 <th style="width: 220px">Niveau à valider</th><th class="text-end">Actions</th>
               </tr>
             </thead>
@@ -138,21 +145,30 @@
                       <span class="eleve-cellule__nom">{{ nomEleve(decision.eleveId) }}</span>
                     </div>
                   </td>
+                  <td>{{ decision.moyenneAnnuelle === null ? '-' : (decision.moyenneAnnuelle | number: '1.2-2') }}</td>
                   <td>
-                    @if (decision.typeDecision === TypeDecision.PASSAGE) {
-                      <span class="badge-statut badge-statut--vert">Passage</span>
-                    }
-                    @if (decision.typeDecision === TypeDecision.REDOUBLEMENT) {
-                      <span class="badge-statut badge-statut--orange">Redoublement</span>
-                    }
                     @if (decision.typeDecision === TypeDecision.SORTIE) {
                       <span class="badge-statut badge-statut--rouge">Sortie</span>
+                    } @else {
+                      <select class="form-select form-select-sm champ-arrondi" [ngModel]="choixParDecision[decision.id]" (ngModelChange)="choisir(decision, $event)"
+                              [attr.aria-label]="'Décision pour ' + nomEleve(decision.eleveId)">
+                        <option value="" disabled>À choisir</option>
+                        <option [value]="TypeDecision.PASSAGE">Passage</option>
+                        <option [value]="TypeDecision.REDOUBLEMENT">Redoublement</option>
+                      </select>
+                    }
+                    @if (decision.aExaminer) {
+                      <span class="badge-statut badge-statut--orange mt-1">Cas à examiner</span>
+                    }
+                    @if (decision.alerteRedoublements) {
+                      <div class="small text-danger mt-1">A déjà redoublé deux fois</div>
                     }
                   </td>
-                  <td>{{ libelleNiveau(decision.niveauProposeId) }}</td>
                   <td>{{ decision.dateProposition | date: 'dd/MM/yyyy' }}</td>
                   <td>
-                    @if (necessiteNiveau(decision)) {
+                    @if (dernierNiveau(decision)) {
+                      <span class="text-muted">Fin du dernier niveau de l'école</span>
+                    } @else if (necessiteNiveau(decision)) {
                       <select class="form-select form-select-sm champ-arrondi"
                               [(ngModel)]="niveauChoisiParDecision[decision.id]">
                         <option value="" disabled>Choisir un niveau</option>
@@ -161,7 +177,7 @@
                         }
                       </select>
                     }
-                    @if (!necessiteNiveau(decision)) {
+                    @else {
                       <span class="text-muted">Non applicable</span>
                     }
                   </td>

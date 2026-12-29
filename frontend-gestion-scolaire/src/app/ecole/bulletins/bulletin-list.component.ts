@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
+  Role,
+  AuthService,
   AnneeScolaireService,
   ClasseService,
   ClasseDto,
@@ -122,6 +124,9 @@ export class BulletinListComponent implements OnInit {
     tableMatieres: { actif: false, x: 60, yDepart: 600, hauteurLigne: 16, colMoyenneX: 300, colCoefficientX: 360, colAppreciationX: 400 },
   };
 
+  /** Seule la direction publie, corrige ou supprime un bulletin. */
+  readonly direction: boolean;
+
   constructor(
     private anneeScolaireService: AnneeScolaireService,
     private classeService: ClasseService,
@@ -132,8 +137,11 @@ export class BulletinListComponent implements OnInit {
     private eleveService: EleveService,
     private bulletinService: BulletinService,
     private bulletinMatiereService: BulletinMatiereService,
-    private etablissementService: EtablissementService
-  ) {}
+    private etablissementService: EtablissementService,
+    authService: AuthService
+  ) {
+    this.direction = authService.sessionValue?.role === Role.ADMINISTRATEUR;
+  }
 
   ngOnInit(): void {
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });

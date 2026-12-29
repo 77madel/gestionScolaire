@@ -18,5 +18,9 @@ public record PaiementScolariteDto(
         @NotNull @Positive BigDecimal montant,
         @NotNull @PastOrPresent LocalDate datePaiement,
         StatutPaiement statut,
-        String numeroRecu
+        String numeroRecu,
+        String encaissePar,
+        String annulationMotif,
+        java.time.LocalDateTime annulationDemandeeLe,
+        java.time.LocalDateTime annuleLe
 ) {}

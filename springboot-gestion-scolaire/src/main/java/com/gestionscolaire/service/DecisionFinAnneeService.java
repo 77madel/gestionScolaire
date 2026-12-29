@@ -26,8 +26,11 @@ public interface DecisionFinAnneeService {
      * Valide la décision par l'administration : c'est cette étape, et uniquement elle,
      * qui déclenche le passage/redoublement/sortie effectif de l'élève
      * (règles de gestion INS-10 à INS-14).
+     *
+     * @param typeDecision choix du conseil entre passage et redoublement ; obligatoire pour un cas à examiner,
+     *                     sinon la proposition est gardée quand il est absent
      */
-    DecisionFinAnnee valider(UUID decisionId, UUID utilisateurValidateurId, UUID niveauValideId);
+    DecisionFinAnnee valider(UUID decisionId, UUID utilisateurValidateurId, UUID niveauValideId, com.gestionscolaire.model.enums.TypeDecision typeDecision);
 
     DecisionFinAnnee findById(UUID id);
 

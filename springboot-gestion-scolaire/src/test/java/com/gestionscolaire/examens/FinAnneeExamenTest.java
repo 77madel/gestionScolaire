@@ -166,11 +166,11 @@ class FinAnneeExamenTest {
         UUID admin = UUID.randomUUID();
         when(utilisateurRepository.findById(admin)).thenReturn(Optional.of(new Utilisateur()));
 
-        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId()))
+        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId(), null))
                 .isInstanceOf(ResultatExamenManquantException.class);
 
         resultat(ExamenNational.DEF, ResultatExamen.AJOURNE);
-        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId()))
+        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId(), null))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("ajourné au DEF");
     }

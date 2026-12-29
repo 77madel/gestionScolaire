@@ -37,7 +37,7 @@ describe('PaiementScolariteListComponent - plafond au reliquat', () => {
 
   function creer(s: SituationPaiementDto) {
     const paiementService = jasmine.createSpyObj('PaiementScolariteService',
-      ['findByEleveEtAnnee', 'situation', 'alertes', 'enregistrer', 'situationParClasse', 'statistiques', 'delete', 'telechargerRecu']);
+      ['findByEleveEtAnnee', 'situation', 'alertes', 'enregistrer', 'situationParClasse', 'statistiques', 'demanderAnnulation', 'repondreAnnulation', 'telechargerRecu']);
     paiementService.findByEleveEtAnnee.and.returnValue(of([]));
     paiementService.situation.and.returnValue(of(s));
     paiementService.alertes.and.returnValue(of([]));

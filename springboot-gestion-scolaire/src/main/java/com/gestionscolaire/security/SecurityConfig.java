@@ -117,6 +117,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/cartes-eleves/controle/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
                 .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
@@ -179,6 +181,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/periodes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Inscription & scolarité : administration + secrétariat ---
+                // Un paiement ne s'efface pas : son annulation se demande, puis la direction l'accepte ou la refuse.
+                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/annulation/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/paiements-scolarite/**").denyAll()
                 .requestMatchers(HttpMethod.POST, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
                         "/api/cartes-eleves/**", "/api/paiements-scolarite/**", "/api/sorties-eleves/**",
                         "/api/pieces-justificatives/**", "/api/vitrine/**")
@@ -228,6 +233,9 @@ public class SecurityConfig {
                 // l'enseignant lui-même - cf. NOT-05. Règle plus spécifique, déclarée avant la règle générale
                 // ci-dessous (Spring Security retient la première règle qui correspond à la requête).
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/*/deroger").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // L'enseignant prépare le bulletin et ses appréciations ; seule la direction le publie, le corrige ou le retire.
+                .requestMatchers(HttpMethod.POST, "/api/bulletins/*/publier", "/api/bulletins/*/nouvelle-version", "/api/bulletins/*/restaurer").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/bulletins/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)

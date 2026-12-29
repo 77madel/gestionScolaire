@@ -1,5 +1,6 @@
 package com.gestionscolaire.service.impl;
 
+import com.gestionscolaire.repository.EleveRepository;
 import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
@@ -41,6 +42,7 @@ public class InscriptionServiceImpl implements InscriptionService {
     private final InscriptionRepository inscriptionRepository;
     private final DecisionFinAnneeRepository decisionFinAnneeRepository;
     private final ClasseRepository classeRepository;
+    private final EleveRepository eleveRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final JournalAuditService journalAuditService;
     private final SecurityService securityService;
@@ -71,6 +73,10 @@ public class InscriptionServiceImpl implements InscriptionService {
             verifierCoherenceNiveauReinscription(eleve, classe);
         }
 
+        if (eleve.getStatutDossier() == StatutDossier.REJETE) {
+            eleve.setStatutDossier(StatutDossier.EN_ATTENTE);
+            eleveRepository.save(eleve);
+        }
         Inscription inscription = Inscription.builder()
                 .eleve(eleve)
                 .classe(classe)
@@ -170,6 +176,7 @@ public class InscriptionServiceImpl implements InscriptionService {
         if (inscription.getStatut() == StatutDossier.VALIDE) {
             throw new RegleGestionException("Ce dossier est déjà validé.");
         }
+        verifierPasRemplacee(inscription);
         inscription.setStatut(StatutDossier.VALIDE);
         inscription.setMotifStatut(null);
         Eleve eleve = inscription.getEleve();
@@ -183,6 +190,14 @@ public class InscriptionServiceImpl implements InscriptionService {
         return inscriptionRepository.save(inscription);
     }
 
+    /** Un dossier refusé puis remplacé par un nouveau reste refusé. */
+    private void verifierPasRemplacee(Inscription inscription) {
+        if (inscription.getStatut() == StatutDossier.REJETE && inscriptionRepository.existsByEleveIdAndAnneeScolaireId(
+                inscription.getEleve().getId(), inscription.getAnneeScolaire().getId())) {
+            throw new RegleGestionException("Ce dossier a été refusé et l'élève a depuis un nouveau dossier pour cette année.");
+        }
+    }
+
     /**
      * Marque le dossier comme incomplet (pièces manquantes, etc.) - cf. INS-06. Un dossier déjà
      * validé est final et ne peut pas être rétrogradé.
@@ -193,6 +208,7 @@ public class InscriptionServiceImpl implements InscriptionService {
         if (inscription.getStatut() == StatutDossier.VALIDE) {
             throw new RegleGestionException("Ce dossier est déjà validé : son statut ne peut plus être modifié.");
         }
+        verifierPasRemplacee(inscription);
         inscription.setStatut(StatutDossier.INCOMPLET);
         inscription.setMotifStatut(motif);
         Eleve eleve = inscription.getEleve();

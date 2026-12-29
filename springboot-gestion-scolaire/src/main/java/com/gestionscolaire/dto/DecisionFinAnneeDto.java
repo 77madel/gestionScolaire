@@ -17,5 +17,8 @@ public record DecisionFinAnneeDto(
         LocalDate dateValidation,
         UUID validateParId,
         StatutDecision statut,
-        com.gestionscolaire.model.enums.MotifSortie motifSortie
+        com.gestionscolaire.model.enums.MotifSortie motifSortie,
+        java.math.BigDecimal moyenneAnnuelle,
+        boolean aExaminer,
+        boolean alerteRedoublements
 ) {}

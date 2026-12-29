@@ -19,7 +19,12 @@ import java.util.UUID;
 @Repository
 public interface EleveRepository extends JpaRepository<Eleve, UUID> {
 
-    Optional<Eleve> findByMatricule(String matricule);
+    Optional<Eleve> findByMatriculeAndEtablissementId(String matricule, UUID etablissementId);
+
+    /** Deux établissements peuvent utiliser le même matricule : la recherche reste dans celui de la requête. */
+    default Optional<Eleve> findByMatricule(String matricule) {
+        return findByMatriculeAndEtablissementId(matricule, com.gestionscolaire.security.TenantContext.get());
+    }
 
     /** Résout le dossier élève lié à un compte de connexion - cf. COM-03. */
     Optional<Eleve> findByUtilisateurId(UUID utilisateurId);

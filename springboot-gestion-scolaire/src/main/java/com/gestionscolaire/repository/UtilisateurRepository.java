@@ -22,6 +22,9 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
 
     Optional<Utilisateur> findByEmail(String email);
 
+    Optional<Utilisateur> findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
+            String email, com.gestionscolaire.model.enums.Role role, UUID etablissementId);
+
     boolean existsByLogin(String login);
 
     List<Utilisateur> findByRole(Role role);

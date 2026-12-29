@@ -33,6 +33,25 @@ public final class Moyennes {
         return Optional.of(somme.divide(coefficients, decimales, RoundingMode.HALF_UP));
     }
 
+    /** Décimales gardées par une moyenne de matière ; elle s'affiche avec deux. */
+    public static final int DECIMALES_MATIERE = 6;
+
+    public static BigDecimal affichee(BigDecimal moyenne) {
+        return moyenne == null ? null : moyenne.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Moyenne d'une matière. Tant qu'il n'existe qu'une des deux parties, elle compte seule, quel que soit son poids. */
+    public static Optional<BigDecimal> deMatiere(Collection<ValeurPonderee> notesDeClasse, Collection<ValeurPonderee> compositions,
+                                                 ReglesCycle.Poids poids) {
+        Optional<BigDecimal> classe = moyennePonderee(notesDeClasse, DECIMALES_MATIERE);
+        Optional<BigDecimal> composition = moyennePonderee(compositions, DECIMALES_MATIERE);
+        if (classe.isEmpty() || composition.isEmpty()) {
+            return classe.or(() -> composition);
+        }
+        return moyennePonderee(List.of(new ValeurPonderee(classe.get(), poids.classe()),
+                new ValeurPonderee(composition.get(), poids.composition())), DECIMALES_MATIERE);
+    }
+
     /** Rang d'une moyenne parmi celles de la classe : 1 + nombre de moyennes strictement supérieures. */
     public static int rangDe(BigDecimal moyenne, Collection<BigDecimal> moyennesDeLaClasse) {
         int rang = 1;

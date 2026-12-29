@@ -14,8 +14,8 @@ import java.math.RoundingMode;
  * Étape 2 : barème, rang, carte, libellés. Étape 4 : normalisation des notes et conversion des
  * seuils. L'étape 5 ajoutera la décision de fin d'année (DEF, BAC).
  *
- * Arrondi : toute valeur calculée ici est arrondie au plus proche (HALF_UP) à 2 décimales ; la
- * moyenne générale suit ensuite le nombre de décimales paramétré par l'établissement.
+ * Arrondi : les seuils sont arrondis au plus proche (HALF_UP) à 2 décimales ; les notes et les moyennes
+ * de matière gardent 6 décimales, et seule la moyenne générale est arrondie, selon le nombre de décimales paramétré par l'établissement.
  */
 public interface ReglesCycle {
 
@@ -40,7 +40,7 @@ public interface ReglesCycle {
 
     /** Note d'une évaluation ramenée à l'échelle des moyennes du cycle (ex. 7/10 -> 14 sur 20, 7 sur 10). */
     default BigDecimal normaliser(BigDecimal note, BigDecimal baremeEvaluation) {
-        return note.divide(baremeEvaluation, 4, RoundingMode.HALF_UP).multiply(bareme().echelleMoyenne());
+        return note.multiply(bareme().echelleMoyenne()).divide(baremeEvaluation, 6, RoundingMode.HALF_UP);
     }
 
     /**
@@ -52,6 +52,16 @@ public interface ReglesCycle {
             return null;
         }
         return surVingt.multiply(bareme().echelleMoyenne()).divide(ECHELLE_PARAMETRAGE, 2, RoundingMode.HALF_UP);
+    }
+
+    /** Ce que pèsent la note de classe et la composition dans la moyenne d'une matière. */
+    record Poids(BigDecimal classe, BigDecimal composition) {
+    }
+
+    /** (note de classe + 2 x composition) / 3, sauf réglage de l'établissement. */
+    default Poids poids(com.gestionscolaire.model.Etablissement etablissement) {
+        return etablissement == null ? new Poids(BigDecimal.ONE, BigDecimal.valueOf(2))
+                : new Poids(etablissement.getBulletinCoefDevoir(), etablissement.getBulletinCoefExamen());
     }
 
     /** Une évaluation ne peut pas être notée au-delà de la note maximale du cycle. */

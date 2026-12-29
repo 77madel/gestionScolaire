@@ -48,6 +48,18 @@ public class DecisionFinAnnee extends EntiteEtablissement {
     @JoinColumn(name = "niveau_propose_id")
     private Niveau niveauPropose;
 
+    /** Moyenne des trimestres suivis par l'élève ; vide pour une classe d'examen, où la décision suit le DEF ou le BAC. */
+    @Column(name = "moyenne_annuelle", precision = 5, scale = 2)
+    private java.math.BigDecimal moyenneAnnuelle;
+
+    /** Moyenne juste sous le seuil : c'est le conseil qui choisit entre passage et redoublement. */
+    @Column(name = "a_examiner", nullable = false)
+    private boolean aExaminer;
+
+    /** Redoublement envisagé pour un élève qui a déjà redoublé deux fois. */
+    @Column(name = "alerte_redoublements", nullable = false)
+    private boolean alerteRedoublements;
+
     /** Niveau validé par l'administration (peut différer de la proposition). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "niveau_valide_id")

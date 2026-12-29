@@ -211,6 +211,7 @@ public class EtablissementController {
         e.setCarteAfficherPhoto(dto.carteAfficherPhoto() != null ? dto.carteAfficherPhoto() : Boolean.TRUE);
         e.setCarteAfficherQrCode(dto.carteAfficherQrCode() != null ? dto.carteAfficherQrCode() : Boolean.TRUE);
         e.setSeuilPassage(dto.seuilPassage() != null ? dto.seuilPassage() : new java.math.BigDecimal("10.00"));
+        e.setSeuilExamenConseil(dto.seuilExamenConseil() != null ? dto.seuilExamenConseil() : new BigDecimal("9.00"));
         e.setBulletinDecimalesMoyenne(dto.bulletinDecimalesMoyenne() != null ? dto.bulletinDecimalesMoyenne() : 2);
         e.setBulletinAfficherRang(dto.bulletinAfficherRang() != null ? dto.bulletinAfficherRang() : Boolean.TRUE);
         e.setBulletinAfficherAssiduite(dto.bulletinAfficherAssiduite() != null ? dto.bulletinAfficherAssiduite() : Boolean.TRUE);
@@ -219,6 +220,8 @@ public class EtablissementController {
         e.setBulletinSeuilAvertissement(dto.bulletinSeuilAvertissement());
         e.setBulletinCoefDevoir(dto.bulletinCoefDevoir() != null ? dto.bulletinCoefDevoir() : new BigDecimal("1.0"));
         e.setBulletinCoefExamen(dto.bulletinCoefExamen() != null ? dto.bulletinCoefExamen() : new BigDecimal("2.0"));
+        e.setBulletinCoefClasseCycle1(dto.bulletinCoefClasseCycle1() != null ? dto.bulletinCoefClasseCycle1() : BigDecimal.ZERO);
+        e.setBulletinCoefCompositionCycle1(dto.bulletinCoefCompositionCycle1() != null ? dto.bulletinCoefCompositionCycle1() : BigDecimal.ONE);
         e.setBulletinCoefConduite(dto.bulletinCoefConduite() != null ? dto.bulletinCoefConduite() : new BigDecimal("1.0"));
         e.setBulletinConduiteNoteBase(dto.bulletinConduiteNoteBase() != null ? dto.bulletinConduiteNoteBase() : new BigDecimal("18.00"));
         e.setBulletinConduitePenalite(dto.bulletinConduitePenalite() != null ? dto.bulletinConduitePenalite() : new BigDecimal("2.00"));
@@ -246,10 +249,11 @@ public class EtablissementController {
                 e.getEmail(), e.getCachet(),
                 e.getAnneeScolaireActive() != null ? e.getAnneeScolaireActive().getId() : null,
                 e.getCarteCouleurPrimaire(), e.getCarteCouleurSecondaire(), e.getCarteTitre(),
-                e.getCartePiedDePage(), e.isCarteAfficherPhoto(), e.isCarteAfficherQrCode(), e.getSeuilPassage(),
+                e.getCartePiedDePage(), e.isCarteAfficherPhoto(), e.isCarteAfficherQrCode(), e.getSeuilPassage(), e.getSeuilExamenConseil(),
                 e.getBulletinDecimalesMoyenne(), e.isBulletinAfficherRang(), e.isBulletinAfficherAssiduite(),
                 e.getBulletinSeuilFelicitations(), e.getBulletinSeuilEncouragements(), e.getBulletinSeuilAvertissement(),
-                e.getBulletinCoefDevoir(), e.getBulletinCoefExamen(), e.getBulletinCoefConduite(),
+                e.getBulletinCoefDevoir(), e.getBulletinCoefExamen(),
+                e.getBulletinCoefClasseCycle1(), e.getBulletinCoefCompositionCycle1(), e.getBulletinCoefConduite(),
                 e.getBulletinConduiteNoteBase(), e.getBulletinConduitePenalite(),
                 e.getBulletinMaquettePdf(), e.getBulletinMaquettePositions(),
                 e.getSeuilAlerteAbsencesNonJustifiees(), e.getSeuilAlerteRetardsNonJustifies(), e.getDelaiInactiviteMinutes(),

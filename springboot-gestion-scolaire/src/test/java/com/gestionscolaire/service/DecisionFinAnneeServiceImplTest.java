@@ -279,7 +279,7 @@ class DecisionFinAnneeServiceImplTest {
         when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(decisionFinAnneeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        var resultat = decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+        var resultat = decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null);
 
         assertThat(resultat.getStatut()).isEqualTo(StatutDecision.VALIDEE);
         // Le passage n'est effectif qu'à la validation de la réinscription elle-même (InscriptionService) :
@@ -308,7 +308,7 @@ class DecisionFinAnneeServiceImplTest {
         when(inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeScolaire.getId()))
                 .thenReturn(Optional.of(inscriptionActuelle));
 
-        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauTroisiemeAnnee.getId()))
+        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauTroisiemeAnnee.getId(), null))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("niveau immédiatement supérieur");
     }
@@ -335,7 +335,7 @@ class DecisionFinAnneeServiceImplTest {
         when(eleveRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(decisionFinAnneeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        var resultat = decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+        var resultat = decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null);
 
         assertThat(resultat.getStatut()).isEqualTo(StatutDecision.VALIDEE);
     }
@@ -355,7 +355,7 @@ class DecisionFinAnneeServiceImplTest {
         when(decisionFinAnneeRepository.findById(decision.getId())).thenReturn(Optional.of(decision));
         when(utilisateurRepository.findById(administrateur.getId())).thenReturn(Optional.of(administrateur));
 
-        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId()))
+        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("a déjà quitté l'établissement");
     }
@@ -387,7 +387,7 @@ class DecisionFinAnneeServiceImplTest {
                 .thenReturn(List.of(classeDisponible));
         when(inscriptionRepository.countByClasseIdAndEleveStatutScolariteNot(classeDisponible.getId(), StatutScolarite.SORTI)).thenReturn(5L);
 
-        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null);
 
         verify(inscriptionService).inscrire(eleve, classeDisponible, TypeInscription.REINSCRIPTION);
     }
@@ -416,7 +416,7 @@ class DecisionFinAnneeServiceImplTest {
         when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauSuperieur.getId(), anneeSuivante.getId()))
                 .thenReturn(List.of());
 
-        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null);
 
         verify(inscriptionService, never()).inscrire(any(), any(), any());
     }
@@ -435,7 +435,7 @@ class DecisionFinAnneeServiceImplTest {
         when(decisionFinAnneeRepository.findById(decision.getId())).thenReturn(Optional.of(decision));
         when(utilisateurRepository.findById(administrateur.getId())).thenReturn(Optional.of(administrateur));
 
-        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), null))
+        assertThatThrownBy(() -> decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), null, null))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("niveau validé");
     }
@@ -466,7 +466,7 @@ class DecisionFinAnneeServiceImplTest {
         when(classeRepository.findByNiveauIdAndAnneeScolaireId(niveauSuperieur.getId(), anneeSuivante.getId()))
                 .thenReturn(List.of());
 
-        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId());
+        decisionFinAnneeService.valider(decision.getId(), administrateur.getId(), niveauSuperieur.getId(), null);
 
         verify(anneeScolaireRepository).findByStatutAndEtablissementId(StatutAnneeScolaire.ACTIVE, etablissementId);
     }
@@ -482,7 +482,7 @@ class DecisionFinAnneeServiceImplTest {
 
         when(decisionFinAnneeRepository.findById(decisionDejaValidee.getId())).thenReturn(Optional.of(decisionDejaValidee));
 
-        assertThatThrownBy(() -> decisionFinAnneeService.valider(decisionDejaValidee.getId(), administrateur.getId(), niveauSuperieur.getId()))
+        assertThatThrownBy(() -> decisionFinAnneeService.valider(decisionDejaValidee.getId(), administrateur.getId(), niveauSuperieur.getId(), null))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("déjà été validée");
     }

@@ -244,7 +244,7 @@
                   <tr>
                     <td>{{ b.dateGeneration | date:'dd/MM/yyyy' }}</td>
                     <td>{{ b.moyenneGenerale ?? '—' }}</td>
-                    <td>{{ b.rang ?? '—' }}</td>
+                    <td>{{ b.rang || 'Non classé' }}</td>
                     <td>
                       @if (b.statut === 'PUBLIE') {
                         <span class="badge-statut badge-statut--vert">Publié</span>
@@ -290,13 +290,15 @@
                     </td>
                     <td>{{ p.montant | number }} FCFA</td>
                     <td>
-                      @if (p.statut === 'PAYE') {
+                      @if (p.annuleLe) {
+                        <span class="badge-statut badge-statut--rouge" [title]="p.annulationMotif ?? ''">Annulé</span>
+                      } @else if (p.statut === 'PAYE') {
                         <span class="badge-statut badge-statut--vert">Payé</span>
                       }
-                      @if (p.statut === 'PARTIEL') {
+                      @if (!p.annuleLe && p.statut === 'PARTIEL') {
                         <span class="badge-statut badge-statut--orange">Partiel</span>
                       }
-                      @if (p.statut === 'IMPAYE') {
+                      @if (!p.annuleLe && p.statut === 'IMPAYE') {
                         <span class="badge-statut badge-statut--gris">Impayé</span>
                       }
                     </td>
@@ -336,7 +338,7 @@
                       }
                     </td>
                     <td class="text-end">
-                      <button type="button" class="btn-icone" [disabled]="!c.fichierPdf" title="Télécharger" (click)="telechargerCarte(c)">
+                      <button type="button" class="btn-icone" title="Télécharger" (click)="telechargerCarte(c)">
                         <i-feather name="download" class="icon-16"></i-feather>
                       </button>
                     </td>

@@ -45,6 +45,9 @@ class TuteurServiceImplTest {
     @Mock
     private UtilisateurService utilisateurService;
 
+    @Mock
+    private com.gestionscolaire.repository.UtilisateurRepository utilisateurRepository;
+
     @InjectMocks
     private TuteurServiceImpl tuteurService;
 

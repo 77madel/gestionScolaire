@@ -429,26 +429,38 @@
                       <tr>
                         <td>{{ paiement.datePaiement | date: 'dd/MM/yyyy' }}</td>
                         <td>{{ libelleType(paiement.type) }}</td>
-                        <td>{{ paiement.montant | number }} FCFA</td>
+                        <td [class.text-decoration-line-through]="paiement.annuleLe">{{ paiement.montant | number }} FCFA</td>
                         <td>
-                          @if (paiement.statut === StatutPaiement.PAYE) {
+                          @if (paiement.annuleLe) {
+                            <span class="badge-statut badge-statut--rouge">Annulé</span>
+                          } @else if (paiement.statut === StatutPaiement.PAYE) {
                             <span class="badge-statut badge-statut--vert">Payé</span>
                           }
-                          @if (paiement.statut === StatutPaiement.IMPAYE) {
+                          @if (!paiement.annuleLe && paiement.statut === StatutPaiement.IMPAYE) {
                             <span class="badge-statut badge-statut--rouge">Impayé</span>
                           }
-                          @if (paiement.statut === StatutPaiement.PARTIEL) {
+                          @if (!paiement.annuleLe && paiement.statut === StatutPaiement.PARTIEL) {
                             <span class="badge-statut badge-statut--orange">Partiel</span>
                           }
+                          @if (paiement.annulationDemandeeLe) {
+                            <div class="small text-muted mt-1">{{ paiement.annuleLe ? 'Motif' : 'Annulation demandée' }} : {{ paiement.annulationMotif }}</div>
+                          }
                         </td>
-                        <td>{{ paiement.numeroRecu || '-' }}</td>
+                        <td>{{ paiement.numeroRecu || '-' }}
+                          @if (paiement.encaissePar) { <div class="small text-muted">par {{ paiement.encaissePar }}</div> }
+                        </td>
                         <td class="text-end">
                           <button type="button" class="btn-icone" (click)="telechargerRecu(paiement)" title="Télécharger le reçu">
                             <i-feather name="download" class="icon-16"></i-feather>
                           </button>
-                          @if (peutEcrire) {
-                            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(paiement)" title="Supprimer">
-                              <i-feather name="trash-2" class="icon-16"></i-feather>
+                          @if (direction && paiement.annulationDemandeeLe && !paiement.annuleLe) {
+                            <button type="button" class="btn-icone btn-icone--vert" (click)="repondreAnnulation(paiement)" title="Répondre à la demande d'annulation">
+                              <i-feather name="check" class="icon-16"></i-feather>
+                            </button>
+                          }
+                          @if (peutEcrire && !paiement.annulationDemandeeLe) {
+                            <button type="button" class="btn-icone btn-icone--rouge" (click)="demanderAnnulation(paiement)" title="Annuler ce paiement">
+                              <i-feather name="x" class="icon-16"></i-feather>
                             </button>
                           }
                         </td>

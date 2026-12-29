@@ -36,6 +36,8 @@ export class DecisionFinAnneeListComponent implements OnInit {
   niveaux: NiveauDto[] = [];
   elevesParId: Record<string, EleveDto> = {};
   niveauChoisiParDecision: Record<string, string> = {};
+  /** Choix du conseil ; vide tant qu'un cas à examiner n'est pas tranché. */
+  choixParDecision: Record<string, TypeDecision | ''> = {};
 
   private anneeScolaireId = '';
   anneeLibelle = '';
@@ -53,6 +55,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
   periodes: PeriodeDto[] = [];
   periodeFinaleId = '';
   seuilPassage: number | null = null;
+  seuilExamenConseil: number | null = null;
   reglagesEnregistrement = false;
   reglagesErreur = '';
 
@@ -79,6 +82,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
       next: (etab) => {
         this.etablissement = etab;
         this.seuilPassage = etab.seuilPassage;
+        this.seuilExamenConseil = etab.seuilExamenConseil;
       },
     });
 
@@ -125,23 +129,23 @@ export class DecisionFinAnneeListComponent implements OnInit {
   }
 
   enregistrerSeuilPassage(): void {
-    if (!this.etablissement || this.seuilPassage === null) return;
-    if (this.seuilPassage < 0 || this.seuilPassage > 20) {
-      this.reglagesErreur = 'Le seuil de passage doit être compris entre 0 et 20.';
+    if (!this.etablissement || this.seuilPassage === null || this.seuilExamenConseil === null) return;
+    if (this.seuilExamenConseil < 0 || this.seuilPassage > 20 || this.seuilExamenConseil > this.seuilPassage) {
+      this.reglagesErreur = 'Les seuils vont de 0 à 20, et le seuil du conseil ne dépasse pas le seuil de passage.';
       return;
     }
     this.reglagesEnregistrement = true;
     this.reglagesErreur = '';
-    const dto = { ...this.etablissement, seuilPassage: this.seuilPassage };
+    const dto = { ...this.etablissement, seuilPassage: this.seuilPassage, seuilExamenConseil: this.seuilExamenConseil };
     this.etablissementService.update(this.etablissement.id, dto).subscribe({
       next: (etab) => {
         this.etablissement = etab;
         this.reglagesEnregistrement = false;
-        Swal.fire({ icon: 'success', title: 'Seuil de passage enregistré', timer: 1500, showConfirmButton: false });
+        Swal.fire({ icon: 'success', title: 'Seuils enregistrés', timer: 1500, showConfirmButton: false });
       },
       error: (err) => {
         this.reglagesEnregistrement = false;
-        this.reglagesErreur = err?.message || "Échec de l'enregistrement du seuil de passage.";
+        this.reglagesErreur = err?.message || "Échec de l'enregistrement des seuils.";
       },
     });
   }
@@ -189,6 +193,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
         // La proposition automatique (INS-09) pré-sélectionne le niveau suggéré ; l'administration peut l'ajuster.
         this.decisions.forEach((d) => {
           if (d.niveauProposeId) this.niveauChoisiParDecision[d.id] = d.niveauProposeId;
+          this.choixParDecision[d.id] = d.aExaminer ? '' : d.typeDecision;
         });
         this.chargement = false;
       },
@@ -235,7 +240,20 @@ export class DecisionFinAnneeListComponent implements OnInit {
   }
 
   necessiteNiveau(decision: DecisionFinAnneeDto): boolean {
-    return decision.typeDecision === TypeDecision.PASSAGE || decision.typeDecision === TypeDecision.REDOUBLEMENT;
+    return this.choixParDecision[decision.id] !== TypeDecision.SORTIE;
+  }
+
+  /** Le niveau suit le choix : le même pour un redoublement, le suivant pour un passage. */
+  choisir(decision: DecisionFinAnneeDto, choix: TypeDecision): void {
+    this.choixParDecision[decision.id] = choix;
+    const propose = this.niveaux.findIndex((n) => n.id === decision.niveauProposeId);
+    const actuel = decision.typeDecision === TypeDecision.PASSAGE ? propose - 1 : propose;
+    this.niveauChoisiParDecision[decision.id] = this.niveaux[choix === TypeDecision.PASSAGE ? actuel + 1 : actuel]?.id ?? '';
+  }
+
+  /** Un passage depuis le dernier niveau de l'école est une sortie. */
+  dernierNiveau(decision: DecisionFinAnneeDto): boolean {
+    return this.choixParDecision[decision.id] === TypeDecision.PASSAGE && !this.niveauChoisiParDecision[decision.id];
   }
 
   valider(decision: DecisionFinAnneeDto): void {
@@ -245,15 +263,20 @@ export class DecisionFinAnneeListComponent implements OnInit {
       return;
     }
 
+    const choix = this.choixParDecision[decision.id];
+    if (!choix) {
+      Swal.fire({ icon: 'warning', title: 'Cas à examiner', text: 'Choisissez le passage ou le redoublement.' });
+      return;
+    }
     const niveauChoisi = this.niveauChoisiParDecision[decision.id];
-    if (this.necessiteNiveau(decision) && !niveauChoisi) {
+    if (this.necessiteNiveau(decision) && !niveauChoisi && !this.dernierNiveau(decision)) {
       Swal.fire({ icon: 'warning', title: 'Niveau manquant', text: 'Veuillez choisir le niveau avant de valider ce passage/redoublement.' });
       return;
     }
 
-    const libelleAction = decision.typeDecision === TypeDecision.SORTIE
+    const libelleAction = choix === TypeDecision.SORTIE || this.dernierNiveau(decision)
       ? 'la sortie de cet élève'
-      : `${this.libelleType(decision.typeDecision).toLowerCase()} de cet élève vers ${this.libelleNiveau(niveauChoisi)}`;
+      : `le ${this.libelleType(choix).toLowerCase()} de cet élève vers ${this.libelleNiveau(niveauChoisi)}`;
 
     Swal.fire({
       icon: 'warning',
@@ -265,7 +288,7 @@ export class DecisionFinAnneeListComponent implements OnInit {
     }).then((result) => {
       if (!result.isConfirmed) return;
       this.validationEnCours = decision.id;
-      this.decisionFinAnneeService.valider(decision.id, utilisateurId, niveauChoisi || undefined).subscribe({
+      this.decisionFinAnneeService.valider(decision.id, utilisateurId, niveauChoisi || undefined, choix === TypeDecision.SORTIE ? undefined : choix).subscribe({
         next: () => {
           this.validationEnCours = null;
           this.charger();

@@ -102,7 +102,7 @@ public final class BulletinPdfGenerator {
 
                 for (BulletinMatiere ligne : lignes) {
                     texte(cs, tronquer(ligne.getMatiere().getLibelle(), 35), xMatiere, y, PDType1Font.HELVETICA, 9);
-                    texte(cs, ligne.getMoyenneMatiere() != null ? ligne.getMoyenneMatiere().toString() : "-", xMoyenne, y, PDType1Font.HELVETICA, 9);
+                    texte(cs, ligne.getMoyenneMatiere() != null ? com.gestionscolaire.regles.Moyennes.affichee(ligne.getMoyenneMatiere()).toString() : "-", xMoyenne, y, PDType1Font.HELVETICA, 9);
                     texte(cs, ligne.getCoefficient() != null ? ligne.getCoefficient().toString() : "-", xCoef, y, PDType1Font.HELVETICA, 9);
                     texte(cs, tronquer(ligne.getAppreciationMatiere(), 30), xAppreciation, y, PDType1Font.HELVETICA, 8);
                     y -= 12;
@@ -204,7 +204,7 @@ public final class BulletinPdfGenerator {
                     float y = t.yDepart();
                     for (BulletinMatiere ligne : lignes) {
                         texte(cs, tronquer(ligne.getMatiere().getLibelle(), 35), t.x(), y, PDType1Font.HELVETICA, 9);
-                        texte(cs, ligne.getMoyenneMatiere() != null ? ligne.getMoyenneMatiere().toString() : "-", t.colMoyenneX(), y, PDType1Font.HELVETICA, 9);
+                        texte(cs, ligne.getMoyenneMatiere() != null ? com.gestionscolaire.regles.Moyennes.affichee(ligne.getMoyenneMatiere()).toString() : "-", t.colMoyenneX(), y, PDType1Font.HELVETICA, 9);
                         texte(cs, ligne.getCoefficient() != null ? ligne.getCoefficient().toString() : "-", t.colCoefficientX(), y, PDType1Font.HELVETICA, 9);
                         texte(cs, tronquer(ligne.getAppreciationMatiere(), 30), t.colAppreciationX(), y, PDType1Font.HELVETICA, 8);
                         y -= t.hauteurLigne();

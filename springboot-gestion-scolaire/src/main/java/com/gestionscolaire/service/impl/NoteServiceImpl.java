@@ -11,6 +11,7 @@ import com.gestionscolaire.model.Evaluation;
 import com.gestionscolaire.model.Note;
 import com.gestionscolaire.model.Periode;
 import com.gestionscolaire.model.enums.TypeEvaluation;
+import com.gestionscolaire.regles.Moyennes;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.EvaluationRepository;
 import com.gestionscolaire.repository.NoteRepository;
@@ -22,8 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -143,11 +144,8 @@ public class NoteServiceImpl implements NoteService {
     }
 
     /**
-     * Moyenne d'un élève dans une matière/période : chaque évaluation est normalisée
-     * sur l'échelle du cycle de sa classe (sur 20, ou sur 10 en 1er cycle du fondamental) puis pondérée par SON PROPRE coefficient (Devoir/Composition/Examen
-     * ne comptent plus à égalité - cf. correctif V4, la version précédente faisait
-     * une simple moyenne arithmétique qui ignorait totalement ce poids), multiplié
-     * par le poids Devoir/Examen configuré par l'établissement (cf. paramétrage bulletin).
+     * Moyenne d'un élève dans une matière et une période : la moyenne de ses notes de classe et celle de ses
+     * compositions, chacune ramenée à l'échelle du cycle, puis réunies selon les poids de ce cycle.
      */
     @Override
     @Transactional(readOnly = true)
@@ -156,35 +154,17 @@ public class NoteServiceImpl implements NoteService {
         if (notes.isEmpty()) {
             return null;
         }
-        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
-        BigDecimal sommePonderee = BigDecimal.ZERO;
-        BigDecimal sommeCoefficients = BigDecimal.ZERO;
+        List<Moyennes.ValeurPonderee> notesDeClasse = new ArrayList<>();
+        List<Moyennes.ValeurPonderee> compositions = new ArrayList<>();
         for (Note note : notes) {
-            BigDecimal bareme = note.getEvaluation().getBareme();
-            BigDecimal coefficient = note.getEvaluation().getCoefficient().multiply(poidsType(note.getEvaluation().getTypeEvaluation(), etablissement));
-            BigDecimal normalisee = reglesCycleResolver.pour(note.getEvaluation().getClasse())
-                    .normaliser(note.getValeur(), bareme);
-            sommePonderee = sommePonderee.add(normalisee.multiply(coefficient));
-            sommeCoefficients = sommeCoefficients.add(coefficient);
+            Evaluation evaluation = note.getEvaluation();
+            BigDecimal valeur = reglesCycleResolver.pour(evaluation.getClasse()).normaliser(note.getValeur(), evaluation.getBareme());
+            boolean composition = evaluation.getTypeEvaluation() == TypeEvaluation.COMPOSITION || evaluation.getTypeEvaluation() == TypeEvaluation.EXAMEN;
+            (composition ? compositions : notesDeClasse).add(new Moyennes.ValeurPonderee(valeur, evaluation.getCoefficient()));
         }
-        if (sommeCoefficients.compareTo(BigDecimal.ZERO) == 0) {
-            return null;
-        }
-        return sommePonderee.divide(sommeCoefficients, 2, RoundingMode.HALF_UP);
-    }
-
-    /** Poids établissement d'un type d'évaluation (Devoir/Examen) ; neutre (1) si non configuré ou pour les autres types. */
-    private BigDecimal poidsType(TypeEvaluation type, Etablissement etablissement) {
-        if (etablissement == null || type == null) {
-            return BigDecimal.ONE;
-        }
-        if (type == TypeEvaluation.DEVOIR && etablissement.getBulletinCoefDevoir() != null) {
-            return etablissement.getBulletinCoefDevoir();
-        }
-        if (type == TypeEvaluation.EXAMEN && etablissement.getBulletinCoefExamen() != null) {
-            return etablissement.getBulletinCoefExamen();
-        }
-        return BigDecimal.ONE;
+        Etablissement etablissement = etablissementRepository.findById(TenantContext.get()).orElse(null);
+        return Moyennes.deMatiere(notesDeClasse, compositions, reglesCycleResolver.pour(notes.get(0).getEvaluation().getClasse()).poids(etablissement))
+                .orElse(null);
     }
 
     @Override

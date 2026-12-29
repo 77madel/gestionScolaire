@@ -39,6 +39,6 @@ public class BulletinMatiereController {
 
     private BulletinMatiereDto toDto(BulletinMatiere bm) {
         return new BulletinMatiereDto(bm.getId(), bm.getBulletin().getId(), bm.getMatiere().getId(),
-                bm.getMoyenneMatiere(), bm.getCoefficient(), bm.getAppreciationMatiere(), bm.getNotesDetail());
+                com.gestionscolaire.regles.Moyennes.affichee(bm.getMoyenneMatiere()), bm.getCoefficient(), bm.getAppreciationMatiere(), bm.getNotesDetail());
     }
 }

@@ -110,7 +110,8 @@ public class BulletinServiceImpl implements BulletinService {
         // Note de conduite paramétrée sur 20, ramenée à l'échelle des moyennes du cycle.
         BigDecimal noteConduite = regles.depuisParametrage(calculerNoteConduite(eleveId, periode, etablissement));
         BigDecimal coefConduite = poidsConduite(etablissement);
-        if (coefConduite.compareTo(BigDecimal.ZERO) > 0) {
+        // La conduite seule ne fait pas une moyenne : un élève sans aucune note n'est pas classé.
+        if (coefConduite.compareTo(BigDecimal.ZERO) > 0 && !moyennesParMatiere.isEmpty()) {
             sommePonderee = sommePonderee.add(noteConduite.multiply(coefConduite));
             sommeCoefficients = sommeCoefficients.add(coefConduite);
         }
@@ -124,7 +125,7 @@ public class BulletinServiceImpl implements BulletinService {
         double tauxAssiduite = absenceService.tauxAssiduiteSurPeriode(eleveId, classeId, classe.getAnneeScolaire().getId(),
                 periode.getDateDebut(), periode.getDateFin());
 
-        int rang = calculerRang(classeId, periode, eleveId, moyenneGenerale, decimales, etablissement);
+        Integer rang = calculerRang(classeId, periode, eleveId, moyenneGenerale, decimales, etablissement);
 
         Bulletin bulletin = Bulletin.builder()
                 .eleve(eleve)
@@ -288,10 +289,10 @@ public class BulletinServiceImpl implements BulletinService {
      * de la classe. Seules les inscriptions validées comptent dans l'effectif concurrent, cohérent
      * avec genererPourClasse() et le reste de l'effectif "réel" d'une classe (cf. ABS-07).
      */
-    private int calculerRang(UUID classeId, Periode periode, UUID eleveId, BigDecimal moyenneEleve, int decimales,
+    private Integer calculerRang(UUID classeId, Periode periode, UUID eleveId, BigDecimal moyenneEleve, int decimales,
                               Etablissement etablissement) {
         if (moyenneEleve == null) {
-            return 0;
+            return null; // Non classé.
         }
         List<Inscription> inscriptions = inscriptionRepository.findByClasseIdAndStatutAndEtablissementId(classeId, StatutDossier.VALIDE, TenantContext.get());
         List<BigDecimal> moyennes = new ArrayList<>();
@@ -310,7 +311,7 @@ public class BulletinServiceImpl implements BulletinService {
                     sommeCoefficients = sommeCoefficients.add(mn.getCoefficient());
                 }
             }
-            if (coefConduite.compareTo(BigDecimal.ZERO) > 0) {
+            if (sommeCoefficients.signum() > 0 && coefConduite.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal noteConduiteAutre = reglesCycleResolver.pour(inscription.getClasse())
                         .depuisParametrage(calculerNoteConduite(autreEleveId, periode, etablissement));
                 sommePonderee = sommePonderee.add(noteConduiteAutre.multiply(coefConduite));
@@ -461,7 +462,9 @@ public class BulletinServiceImpl implements BulletinService {
 
     @Override
     public void deleteById(UUID id) {
-        findById(id);
+        if (findById(id).getStatut() == StatutBulletin.PUBLIE) {
+            throw new RegleGestionException("Ce bulletin est publié : il ne se supprime pas. Faites une nouvelle version pour le corriger.");
+        }
         bulletinRepository.deleteById(id);
     }
 

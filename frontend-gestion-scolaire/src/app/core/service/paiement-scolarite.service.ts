@@ -23,12 +23,16 @@ export class PaiementScolariteService {
   }
 
   /** numeroRecu n'est jamais fourni par le client : il est toujours attribué par le serveur. */
-  enregistrer(payload: Omit<PaiementScolariteDto, 'id' | 'numeroRecu'>): Observable<PaiementScolariteDto> {
+  enregistrer(payload: Pick<PaiementScolariteDto, 'eleveId' | 'anneeScolaireId' | 'type' | 'montant' | 'datePaiement' | 'statut'>): Observable<PaiementScolariteDto> {
     return this.http.post<PaiementScolariteDto>(this.base, payload);
   }
 
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+  demanderAnnulation(id: string, motif: string): Observable<PaiementScolariteDto> {
+    return this.http.post<PaiementScolariteDto>(`${this.base}/${id}/annulation`, { motif });
+  }
+
+  repondreAnnulation(id: string, reponse: 'accepter' | 'refuser'): Observable<PaiementScolariteDto> {
+    return this.http.post<PaiementScolariteDto>(`${this.base}/${id}/annulation/${reponse}`, {});
   }
 
   /** Relie les différents types de paiement entre eux et signale un éventuel retard - cf. situation(). */

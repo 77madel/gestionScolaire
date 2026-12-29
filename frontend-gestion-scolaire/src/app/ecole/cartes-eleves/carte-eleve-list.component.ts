@@ -182,8 +182,8 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
 
   private genererQrCodes(): void {
     this.toutes.forEach((l) => {
-      const valeur = l.carte?.qrCodeValeur ?? l.eleve.matricule;
-      QRCode.toDataURL(valeur, { margin: 0, width: 160, errorCorrectionLevel: 'M' })
+      if (!l.carte) return;
+      QRCode.toDataURL(l.carte.qrCodeValeur, { margin: 0, width: 160, errorCorrectionLevel: 'M' })
         .then((url) => (l.qrDataUrl = url))
         .catch(() => (l.qrDataUrl = null));
     });

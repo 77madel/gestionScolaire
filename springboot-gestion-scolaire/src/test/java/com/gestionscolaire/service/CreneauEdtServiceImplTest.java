@@ -163,7 +163,7 @@ class CreneauEdtServiceImplTest {
         when(classeRepository.findById(classeId)).thenReturn(Optional.of(classe));
         when(anneeScolaireRepository.findById(anneeId)).thenReturn(Optional.of(annee));
         when(creneauEdtRepository.findByAnneeScolaireIdAndEtablissementId(any(), any())).thenReturn(List.of(creneauExistant));
-        when(salleRepository.findAll()).thenReturn(List.of(salle));
+        when(salleRepository.findByEtablissementId(any())).thenReturn(List.of(salle));
         when(affectationEnseignantRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeId)).thenReturn(List.of(affectation));
         when(matiereNiveauService.findApplicables(niveau.getId(), null)).thenReturn(List.of(matiereNiveau));
 

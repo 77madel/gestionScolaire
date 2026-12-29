@@ -16,7 +16,12 @@ import java.util.UUID;
 @Repository
 public interface EnseignantRepository extends JpaRepository<Enseignant, UUID> {
 
-    Optional<Enseignant> findByMatriculeEnseignant(String matriculeEnseignant);
+    Optional<Enseignant> findByMatriculeEnseignantAndEtablissementId(String matriculeEnseignant, UUID etablissementId);
+
+    /** Deux établissements peuvent utiliser le même matricule : la recherche reste dans celui de la requête. */
+    default Optional<Enseignant> findByMatriculeEnseignant(String matriculeEnseignant) {
+        return findByMatriculeEnseignantAndEtablissementId(matriculeEnseignant, com.gestionscolaire.security.TenantContext.get());
+    }
 
     boolean existsByMatriculeEnseignant(String matriculeEnseignant);
 

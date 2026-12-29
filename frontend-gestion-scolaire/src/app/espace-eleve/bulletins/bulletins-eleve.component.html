@@ -41,7 +41,7 @@
                   <tr>
                     <td><span class="badge-statut badge-statut--vert">Publié</span></td>
                     <td>{{ bulletin.moyenneGenerale ?? '-' }}</td>
-                    <td>{{ bulletin.rang ?? '-' }}</td>
+                    <td>{{ bulletin.rang || 'Non classé' }}</td>
                     <td class="text-end">
                       <button type="button" class="btn-pill btn-pill--contour" [disabled]="!bulletin.fichierPdf"
                               (click)="telechargerBulletin(bulletin)">

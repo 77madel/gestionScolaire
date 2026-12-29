@@ -1,5 +1,6 @@
 package com.gestionscolaire.service.impl;
 
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 
 import org.springframework.data.domain.Page;
@@ -77,6 +78,9 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     private final com.gestionscolaire.repository.ResultatExamenNationalRepository resultatExamenRepository;
 
     private static final BigDecimal SEUIL_PASSAGE_DEFAUT = new BigDecimal("10.00");
+    private static final BigDecimal SEUIL_CONSEIL_DEFAUT = new BigDecimal("9.00");
+    /** Deux redoublements au plus : au-delà, la décision est signalée à l'administration, jamais une exclusion proposée. */
+    private static final int REDOUBLEMENTS_MAX = 2;
 
     @Override
     public DecisionFinAnnee proposer(Eleve eleve, UUID anneeScolaireId) {
@@ -96,6 +100,10 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                 .typeDecision(proposition.type())
                 .niveauPropose(proposition.niveau())
                 .motifSortie(proposition.motif())
+                .moyenneAnnuelle(proposition.moyenneAnnuelle())
+                .aExaminer(proposition.aExaminer())
+                .alerteRedoublements(proposition.type() == TypeDecision.REDOUBLEMENT
+                        && eleve.getNombreRedoublements() != null && eleve.getNombreRedoublements() >= REDOUBLEMENTS_MAX)
                 .dateProposition(LocalDate.now())
                 .statut(StatutDecision.EN_ATTENTE)
                 .build();
@@ -108,7 +116,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
 
     /**
      * Détermine automatiquement passage/redoublement/sortie et le niveau de destination à partir
-     * du bulletin de la période finale et du seuil de passage de l'établissement - cf. INS-09.
+     * de la moyenne des trimestres suivis et des seuils de l'établissement - cf. INS-09, EXA-05.
      * Si la période finale, l'inscription en cours ou le bulletin (avec une moyenne calculée) sont
      * introuvables, échoue explicitement plutôt que de proposer un passage par défaut non fondé.
      */
@@ -126,37 +134,58 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
             }
         }
 
-        Periode periodeFinale = niveauActuel != null
-                ? periodeRepository.findByAnneeScolaireIdAndPeriodeFinaleTrue(anneeScolaireId).orElse(null)
-                : null;
+        Moyenne annuelle = moyenneAnnuelle(eleve, anneeScolaireId, niveauActuel);
 
-        Bulletin bulletin = periodeFinale != null
-                ? bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periodeFinale.getId()).orElse(null)
-                : null;
+        // Les seuils sont paramétrés sur 20 ; ils sont ramenés à l'échelle du cycle de la classe.
+        com.gestionscolaire.regles.ReglesCycle regles = reglesCycleResolver.pour(annuelle.classe());
+        Optional<Etablissement> etablissement = etablissementRepository.findById(TenantContext.get());
+        BigDecimal seuilPassage = regles.depuisParametrage(etablissement.map(Etablissement::getSeuilPassage).orElse(SEUIL_PASSAGE_DEFAUT));
+        BigDecimal seuilConseil = regles.depuisParametrage(etablissement.map(Etablissement::getSeuilExamenConseil).orElse(SEUIL_CONSEIL_DEFAUT));
 
-        if (bulletin == null || bulletin.getMoyenneGenerale() == null) {
+        if (annuelle.valeur().compareTo(seuilPassage) >= 0) {
+            return passage(niveauActuel, null).avec(annuelle.valeur(), false);
+        }
+        // Juste sous le seuil, rien n'est proposé : le conseil choisira (cf. valider()).
+        boolean aExaminer = annuelle.valeur().compareTo(seuilConseil) >= 0;
+        return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel, null, annuelle.valeur(), aExaminer);
+    }
+
+    private record Moyenne(BigDecimal valeur, Classe classe) {
+    }
+
+    /**
+     * Moyenne des trimestres suivis par l'élève (dernière version de chaque bulletin). Un élève arrivé en cours d'année
+     * est jugé sur ceux qu'il a suivis, mais le dernier trimestre est toujours exigé.
+     */
+    private Moyenne moyenneAnnuelle(Eleve eleve, UUID anneeScolaireId, Niveau niveauActuel) {
+        Bulletin dernier = niveauActuel == null ? null : periodeRepository.findByAnneeScolaireIdAndPeriodeFinaleTrue(anneeScolaireId)
+                .flatMap(p -> bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), p.getId())
+                        .filter(b -> b.getMoyenneGenerale() != null))
+                .orElse(null);
+        if (dernier == null) {
             // Proposer "Passage" par défaut en l'absence de toute note donnait l'illusion d'une
             // décision fondée sur des résultats réels - l'administration doit statuer elle-même.
             throw new RegleGestionException(
                     "Aucune note disponible pour l'élève " + eleve.getMatricule()
                             + " sur la période finale : impossible de calculer une proposition automatique.");
         }
-
-        // Le seuil est paramétré sur 20 ; il est ramené à l'échelle du cycle de la classe.
-        BigDecimal seuilPassage = reglesCycleResolver.pour(bulletin.getClasse()).depuisParametrage(
-                etablissementRepository.findById(TenantContext.get())
-                        .map(Etablissement::getSeuilPassage)
-                        .orElse(SEUIL_PASSAGE_DEFAUT));
-
-        if (bulletin.getMoyenneGenerale().compareTo(seuilPassage) >= 0) {
-            return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(
-                            niveauActuel.getOrdre(), TenantContext.get())
-                    .map(niveauSuperieur -> new PropositionAutomatique(TypeDecision.PASSAGE, niveauSuperieur, null))
-                    // Pas de niveau supérieur : l'élève termine le cycle le plus élevé de l'établissement.
-                    .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null, null));
+        List<BigDecimal> moyennes = new ArrayList<>();
+        moyennes.add(dernier.getMoyenneGenerale());
+        for (Periode periode : periodeRepository.findByAnneeScolaireIdOrderByDateDebutAsc(anneeScolaireId)) {
+            if (!periode.isPeriodeFinale()) {
+                bulletinRepository.findFirstByEleveIdAndPeriodeIdOrderByVersionDesc(eleve.getId(), periode.getId())
+                        .map(Bulletin::getMoyenneGenerale).ifPresent(moyennes::add);
+            }
         }
+        BigDecimal somme = moyennes.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new Moyenne(somme.divide(BigDecimal.valueOf(moyennes.size()), 2, java.math.RoundingMode.HALF_UP), dernier.getClasse());
+    }
 
-        return new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel, null);
+    /** Passage au niveau suivant de l'établissement ou, s'il n'y en a pas, sortie de l'élève qui a terminé. */
+    private PropositionAutomatique passage(Niveau niveauActuel, com.gestionscolaire.model.enums.MotifSortie motifSortie) {
+        return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), TenantContext.get())
+                .map(suivant -> new PropositionAutomatique(TypeDecision.PASSAGE, suivant, null))
+                .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null, motifSortie));
     }
 
     /**
@@ -176,9 +205,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
         com.gestionscolaire.model.enums.MotifSortie motifSortie = examen == com.gestionscolaire.model.enums.ExamenNational.BAC
                 ? com.gestionscolaire.model.enums.MotifSortie.DIPLOME
                 : com.gestionscolaire.model.enums.MotifSortie.ORIENTE_LYCEE;
-        return niveauRepository.findFirstByOrdreGreaterThanAndEtablissementIdOrderByOrdreAsc(niveauActuel.getOrdre(), TenantContext.get())
-                .map(suivant -> new PropositionAutomatique(TypeDecision.PASSAGE, suivant, null))
-                .orElseGet(() -> new PropositionAutomatique(TypeDecision.SORTIE, null, motifSortie));
+        return passage(niveauActuel, motifSortie);
     }
 
     /**
@@ -186,9 +213,6 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
      * à la main ne peut pas faire passer un élève de 9e en 10e sans DEF.
      */
     private void verifierExamenAvantPassage(DecisionFinAnnee decision) {
-        if (decision.getTypeDecision() != TypeDecision.PASSAGE) {
-            return;
-        }
         Eleve eleve = decision.getEleve();
         UUID anneeId = decision.getAnneeScolaire().getId();
         Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), anneeId)
@@ -207,7 +231,17 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     }
 
     private record PropositionAutomatique(TypeDecision type, Niveau niveau,
-                                          com.gestionscolaire.model.enums.MotifSortie motif) {}
+                                          com.gestionscolaire.model.enums.MotifSortie motif,
+                                          BigDecimal moyenneAnnuelle, boolean aExaminer) {
+
+        PropositionAutomatique(TypeDecision type, Niveau niveau, com.gestionscolaire.model.enums.MotifSortie motif) {
+            this(type, niveau, motif, null, false);
+        }
+
+        PropositionAutomatique avec(BigDecimal moyenne, boolean cas) {
+            return new PropositionAutomatique(type, niveau, motif, moyenne, cas);
+        }
+    }
 
     /**
      * Campagne de fin d'année : propose automatiquement une décision pour chaque élève inscrit
@@ -237,7 +271,7 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
     }
 
     @Override
-    public DecisionFinAnnee valider(UUID decisionId, UUID utilisateurValidateurId, UUID niveauValideId) {
+    public DecisionFinAnnee valider(UUID decisionId, UUID utilisateurValidateurId, UUID niveauValideId, TypeDecision choix) {
         DecisionFinAnnee decision = findById(decisionId);
         if (decision.getStatut() == StatutDecision.VALIDEE) {
             throw new RegleGestionException("Cette décision de fin d'année a déjà été validée.");
@@ -252,7 +286,10 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
                     "L'élève " + eleve.getMatricule() + " a déjà quitté l'établissement : cette décision ne peut plus être validée.");
         }
 
-        verifierExamenAvantPassage(decision);
+        if (choix == TypeDecision.PASSAGE || decision.getTypeDecision() == TypeDecision.PASSAGE && choix == null) {
+            verifierExamenAvantPassage(decision);
+        }
+        appliquerChoixDuConseil(decision, choix);
 
         switch (decision.getTypeDecision()) {
             case PASSAGE, REDOUBLEMENT -> {
@@ -285,6 +322,30 @@ public class DecisionFinAnneeServiceImpl implements DecisionFinAnneeService {
         }
 
         return decisionValidee;
+    }
+
+    /** Le conseil choisit entre passage et redoublement : obligatoire pour un cas à examiner, possible pour toute proposition. */
+    private void appliquerChoixDuConseil(DecisionFinAnnee decision, TypeDecision choix) {
+        if (choix == null) {
+            if (decision.isAExaminer()) {
+                throw new RegleGestionException("La moyenne de cet élève est juste sous le seuil : choisissez le passage ou le redoublement.");
+            }
+            return;
+        }
+        if (choix == TypeDecision.SORTIE) {
+            throw new RegleGestionException("Une sortie ne se décide pas ici : utilisez la fiche de l'élève.");
+        }
+        if (choix == decision.getTypeDecision() || decision.getTypeDecision() == TypeDecision.SORTIE) {
+            return;
+        }
+        Niveau niveauActuel = inscriptionRepository.findByEleveIdAndAnneeScolaireId(decision.getEleve().getId(), decision.getAnneeScolaire().getId())
+                .map(inscription -> inscription.getClasse().getNiveau())
+                .orElseThrow(() -> new RegleGestionException("Cet élève n'a plus d'inscription pour cette année."));
+        PropositionAutomatique nouvelle = choix == TypeDecision.PASSAGE ? passage(niveauActuel, null)
+                : new PropositionAutomatique(TypeDecision.REDOUBLEMENT, niveauActuel, null);
+        decision.setTypeDecision(nouvelle.type());
+        decision.setNiveauPropose(nouvelle.niveau());
+        decision.setMotifSortie(nouvelle.motif());
     }
 
     /**

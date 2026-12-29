@@ -131,6 +131,7 @@ public class PaiementScolariteController {
         p.setMontant(dto.montant());
         p.setDatePaiement(dto.datePaiement());
         p.setStatut(dto.statut());
+        p.setEncaissePar(utilisateurConnecte());
         // numeroRecu n'est jamais accepté du client : il est toujours attribué par le serveur
         // (cf. PaiementScolariteServiceImpl.enregistrerPaiement/genererNumeroRecu).
         PaiementScolarite enregistre = paiementScolariteService.enregistrerPaiement(p);
@@ -139,13 +140,31 @@ public class PaiementScolariteController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(enregistre));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        PaiementScolarite existant = paiementScolariteService.findById(id);
-        paiementScolariteService.deleteById(id);
-        journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION_PAIEMENT", "PaiementScolarite", id,
-                existant.getMontant() + " (" + existant.getNumeroRecu() + ")", null);
-        return ResponseEntity.noContent().build();
+    /** Motif d'une annulation, repris sur le reçu. */
+    public record MotifDto(@jakarta.validation.constraints.NotBlank(message = "Indiquez le motif de l'annulation.")
+                           @jakarta.validation.constraints.Size(max = 300) String motif) {
+    }
+
+    @PostMapping("/{id}/annulation")
+    public PaiementScolariteDto demanderAnnulation(@PathVariable UUID id, @Valid @RequestBody MotifDto dto) {
+        return tracer("DEMANDE_ANNULATION_PAIEMENT", paiementScolariteService.demanderAnnulation(id, dto.motif(), utilisateurConnecte()), dto.motif());
+    }
+
+    @PostMapping("/{id}/annulation/accepter")
+    public PaiementScolariteDto accepterAnnulation(@PathVariable UUID id) {
+        PaiementScolarite annule = paiementScolariteService.accepterAnnulation(id, utilisateurConnecte());
+        return tracer("ANNULATION_PAIEMENT", annule, annule.getAnnulationMotif());
+    }
+
+    @PostMapping("/{id}/annulation/refuser")
+    public PaiementScolariteDto refuserAnnulation(@PathVariable UUID id) {
+        return tracer("REFUS_ANNULATION_PAIEMENT", paiementScolariteService.refuserAnnulation(id), null);
+    }
+
+    private PaiementScolariteDto tracer(String action, PaiementScolarite p, String motif) {
+        journalAuditService.tracer(utilisateurConnecte(), action, "PaiementScolarite", p.getId(),
+                p.getMontant() + " (" + p.getNumeroRecu() + ")", motif);
+        return toDto(p);
     }
 
     @PostMapping("/{id}/restaurer")
@@ -163,6 +182,8 @@ public class PaiementScolariteController {
 
     private PaiementScolariteDto toDto(PaiementScolarite p) {
         return new PaiementScolariteDto(p.getId(), p.getEleve().getId(), p.getAnneeScolaire().getId(),
-                p.getType(), p.getMontant(), p.getDatePaiement(), p.getStatut(), p.getNumeroRecu());
+                p.getType(), p.getMontant(), p.getDatePaiement(), p.getStatut(), p.getNumeroRecu(),
+                p.getEncaissePar() == null ? null : p.getEncaissePar().getPrenom() + " " + p.getEncaissePar().getNom(),
+                p.getAnnulationMotif(), p.getAnnulationDemandeeLe(), p.getAnnuleLe());
     }
 }

@@ -7,6 +7,7 @@ import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.TuteurRepository;
+import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.CompteGenere;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,6 +32,7 @@ public class TuteurServiceImpl implements TuteurService {
     private final EleveRepository eleveRepository;
     private final SecurityService securityService;
     private final UtilisateurService utilisateurService;
+    private final UtilisateurRepository utilisateurRepository;
 
     @Override
     public Tuteur create(Tuteur tuteur) {
@@ -41,8 +44,9 @@ public class TuteurServiceImpl implements TuteurService {
         // creerCompteParentSiEmailFourni) : sinon un échec ici (contrainte sur le Tuteur, par
         // exemple) annule le compte déjà créé alors que le parent a déjà reçu ses identifiants
         // pour un compte qui, finalement, n'existe pas.
-        CompteGenere compte = creerCompteParentSiEmailFourni(tuteur);
-        tuteur.setUtilisateur(compte != null ? compte.utilisateur() : null);
+        Optional<Utilisateur> parentConnu = compteDuParent(tuteur);
+        CompteGenere compte = parentConnu.isPresent() ? null : creerCompteParentSiEmailFourni(tuteur);
+        tuteur.setUtilisateur(compte != null ? compte.utilisateur() : parentConnu.orElse(null));
         Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
         if (compte != null) {
             utilisateurService.envoyerIdentifiants(compte.utilisateur());
@@ -67,14 +71,24 @@ public class TuteurServiceImpl implements TuteurService {
         if (existant.getUtilisateur() != null) {
             tuteur.setUtilisateur(existant.getUtilisateur());
         } else {
-            compte = creerCompteParentSiEmailFourni(tuteur);
-            tuteur.setUtilisateur(compte != null ? compte.utilisateur() : null);
+            Optional<Utilisateur> parentConnu = compteDuParent(tuteur);
+            compte = parentConnu.isPresent() ? null : creerCompteParentSiEmailFourni(tuteur);
+            tuteur.setUtilisateur(compte != null ? compte.utilisateur() : parentConnu.orElse(null));
         }
         Tuteur enregistre = tuteurRepository.saveAndFlush(tuteur);
         if (compte != null) {
             utilisateurService.envoyerIdentifiants(compte.utilisateur());
         }
         return enregistre;
+    }
+
+    /** Un parent de plusieurs enfants garde un seul compte : celui de l'école qui porte déjà son e-mail. */
+    private Optional<Utilisateur> compteDuParent(Tuteur tuteur) {
+        if (tuteur.getEmail() == null || tuteur.getEmail().isBlank()) {
+            return Optional.empty();
+        }
+        return utilisateurRepository.findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
+                tuteur.getEmail().trim(), Role.PARENT, tuteur.getEleve().getEtablissementId());
     }
 
     /**

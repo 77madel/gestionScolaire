@@ -79,7 +79,7 @@ public class InscriptionController {
         Inscription inscription = inscriptionService.validerInscription(id);
         var carte = carteEleveService.genererPourInscription(inscription);
         CarteEleveDto dto = new CarteEleveDto(carte.getId(), carte.getEleve().getId(),
-                carte.getAnneeScolaire().getId(), carte.getNumeroVersion(), carte.getQrCodeValeur(),
+                carte.getAnneeScolaire().getId(), carte.getNumeroVersion(), carteEleveService.lien(carte),
                 carte.getDateEdition(), carte.getDateValidite(), carte.getFichierPdf(), carte.getStatut());
         return ResponseEntity.ok(dto);
     }

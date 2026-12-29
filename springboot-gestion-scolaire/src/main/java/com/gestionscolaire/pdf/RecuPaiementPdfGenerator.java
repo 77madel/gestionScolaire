@@ -64,6 +64,12 @@ public final class RecuPaiementPdfGenerator {
                 y -= 20;
                 texteCentre(cs, "N° " + (paiement.getNumeroRecu() != null ? paiement.getNumeroRecu() : "-"),
                         LARGEUR_PAGE / 2, y, PDType1Font.HELVETICA_BOLD, 11);
+                if (paiement.estAnnule()) {
+                    y -= 22;
+                    texteCentre(cs, "ANNULÉ LE " + paiement.getAnnuleLe().format(DATE_FR), LARGEUR_PAGE / 2, y, PDType1Font.HELVETICA_BOLD, 14);
+                    y -= 14;
+                    texteCentre(cs, "Ce reçu n'a plus de valeur.", LARGEUR_PAGE / 2, y, PDType1Font.HELVETICA_OBLIQUE, 9);
+                }
                 y -= 35;
 
                 cs.setLineWidth(0.7f);
@@ -79,7 +85,10 @@ public final class RecuPaiementPdfGenerator {
                 y = ligne(cs, y, "Type de paiement", libelleType(paiement.getType()));
                 y = ligne(cs, y, "Date de paiement",
                         paiement.getDatePaiement() != null ? paiement.getDatePaiement().format(DATE_FR) : "-");
-                y = ligne(cs, y, "Statut", libelleStatut(paiement.getStatut()));
+                y = ligne(cs, y, "Statut", paiement.estAnnule() ? "Annulé" : libelleStatut(paiement.getStatut()));
+                if (paiement.getEncaissePar() != null) {
+                    y = ligne(cs, y, "Encaissé par", paiement.getEncaissePar().getPrenom() + " " + paiement.getEncaissePar().getNom());
+                }
                 y -= 15;
 
                 cs.moveTo(MARGE, y);
