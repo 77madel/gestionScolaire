@@ -5,12 +5,12 @@
     <li class="breadcrumb-item">Inscriptions</li>
     <li class="breadcrumb-item ms-auto">
       @if (compteurs; as c) {
-        <a routerLink="/ecole/inscriptions/a-valider" class="btn-pill btn-pill--contour me-2">
+        <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/a-valider" class="btn-pill btn-pill--contour me-2">
           <i-feather name="check-square" class="icon-16"></i-feather> À valider @if (c.aValider) { <span class="pastille-compte">{{ c.aValider }}</span> }</a>
-        <a routerLink="/ecole/inscriptions/preinscriptions" class="btn-pill btn-pill--contour me-2">
+        <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/preinscriptions" class="btn-pill btn-pill--contour me-2">
           <i-feather name="globe" class="icon-16"></i-feather> Demandes en ligne @if (c.preinscriptions) { <span class="pastille-compte">{{ c.preinscriptions }}</span> }</a>
       }
-      <a routerLink="/ecole/inscriptions/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvelle inscription
       </a>
     </li>
@@ -96,7 +96,7 @@
                               <i-feather name="clock" class="icon-14 me-2"></i-feather> Historique des transferts
                             </button>
                             <div class="dropdown-divider"></div>
-                            <button ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
+                            <button *siDroitEcole="'ELEVES_SUPPRIMER'" ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
                               <i-feather name="trash-2" class="icon-14 me-2"></i-feather> Supprimer
                             </button>
                           </div>

@@ -17,7 +17,7 @@ interface Controle {
   dateValidite?: string;
 }
 
-const PERSONNEL = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
+const PERSONNEL = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.SURVEILLANCE, Role.ECONOME, Role.ENSEIGNANT];
 
 /** Page ouverte par le QR code d'une carte d'élève : l'identité pour le personnel, « valide » ou non pour les autres (CRT-04). */
 @Component({

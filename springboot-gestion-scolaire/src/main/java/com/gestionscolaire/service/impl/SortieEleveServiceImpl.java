@@ -64,6 +64,10 @@ public class SortieEleveServiceImpl implements SortieEleveService {
             eleve.setStatutDossier(com.gestionscolaire.model.enums.StatutDossier.ABANDON);
         }
         eleveRepository.save(eleve);
+        // Un élève parti n'entre plus : son compte se ferme, et la page déjà ouverte avec lui.
+        if (eleve.getUtilisateur() != null) {
+            eleve.getUtilisateur().setStatutActif(Boolean.FALSE);
+        }
 
         // Une carte élève active ne doit pas rester utilisable après la sortie définitive - cf. SOR-03.
         for (CarteEleve carte : carteEleveRepository.findByEleveIdAndStatut(eleve.getId(), StatutCarte.ACTIVE)) {

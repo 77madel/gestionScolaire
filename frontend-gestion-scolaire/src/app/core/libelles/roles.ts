@@ -5,6 +5,8 @@ export const LIBELLES_ROLE: Record<Role, string> = {
   [Role.ADMINISTRATEUR]: 'Administrateur',
   [Role.SECRETARIAT]: 'Secrétariat',
   [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
+  [Role.SURVEILLANCE]: 'Surveillance',
+  [Role.ECONOME]: 'Économe',
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.ELEVE]: 'Élève',
   [Role.PARENT]: 'Parent',

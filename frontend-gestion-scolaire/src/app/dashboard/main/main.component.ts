@@ -18,15 +18,15 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
   AnneeScolaireService,
-  AuthService,
   ClasseService,
   DecisionFinAnneeService,
   DepenseService,
+  DroitEcole,
+  DroitsEcoleService,
   EffectifClasseDto,
   EleveService,
   EnseignantService,
   PaiementScolariteService,
-  Role,
   SituationPaiementEleveDto,
   StatistiqueDepenseDto,
   StatistiqueFinanciereDto,
@@ -35,6 +35,7 @@ import {
   TableauBordDto,
   TypeDecision,
 } from '@core';
+import { MaJourneeComponent } from '../../ecole/ma-journee/ma-journee.component';
 import { EleveDto } from '@core/models/api/eleve.model';
 import { DecisionFinAnneeDto } from '@core/models/api/decision-fin-annee.model';
 
@@ -44,6 +45,7 @@ interface KpiCarte {
   icone: string;
   couleur: string;
   fond: string;
+  droit?: DroitEcole;
 }
 
 interface EffectifsChartOptions {
@@ -70,7 +72,7 @@ interface GaugeChartOptions {
   selector: 'app-main',
   templateUrl: './main.component.html',
   styleUrls: ['./main.component.scss'],
-  imports: [CommonModule, RouterLink, NgApexchartsModule, FeatherModule],
+  imports: [CommonModule, MaJourneeComponent, RouterLink, NgApexchartsModule, FeatherModule],
 })
 export class MainComponent implements OnInit {
   chargement = true;
@@ -79,8 +81,8 @@ export class MainComponent implements OnInit {
   cartes: KpiCarte[] = [
     { titre: 'Élèves actifs', valeur: null, icone: 'users', couleur: '#2e7d32', fond: '#e6f4ea' },
     { titre: 'Classes (année en cours)', valeur: null, icone: 'grid', couleur: '#3f8cff', fond: '#e8f1ff' },
-    { titre: 'Enseignants', valeur: null, icone: 'user-check', couleur: '#b26a00', fond: '#fff4e5' },
-    { titre: 'Décisions en attente', valeur: null, icone: 'alert-circle', couleur: '#d32f2f', fond: '#fdecea' },
+    { titre: 'Enseignants', valeur: null, icone: 'user-check', couleur: '#b26a00', fond: '#fff4e5', droit: 'ENSEIGNANTS_VOIR' },
+    { titre: 'Décisions en attente', valeur: null, icone: 'alert-circle', couleur: '#d32f2f', fond: '#fdecea', droit: 'PASSAGE' },
   ];
 
   decisionsEnAttente: DecisionFinAnneeDto[] = [];
@@ -102,6 +104,10 @@ export class MainComponent implements OnInit {
 
   /** Section "Tableau de bord de direction" (STA-01/STA-03) : réservée à l'administration/la pédagogie. */
   estDirection = false;
+  peutVoirDecisions = false;
+  /** Accueil du secrétariat et de l'économe, à la place des chiffres de l'école. */
+  maJournee = false;
+  pret = false;
   chargementStats = true;
   erreurStats = '';
   tableauBord: TableauBordDto | null = null;
@@ -127,16 +133,27 @@ export class MainComponent implements OnInit {
     private classeService: ClasseService,
     private enseignantService: EnseignantService,
     private decisionFinAnneeService: DecisionFinAnneeService,
-    private authService: AuthService,
+    private droits: DroitsEcoleService,
     private statistiqueService: StatistiqueService,
     private paiementScolariteService: PaiementScolariteService,
     private depenseService: DepenseService
   ) {}
 
   ngOnInit(): void {
-    const role = this.authService.sessionValue?.role;
-    this.peutVoirAlertesPaiement = role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT || role === Role.RESPONSABLE_PEDAGOGIQUE;
+    this.droits.charger().subscribe(() => this.ouvrir());
+  }
 
+  private ouvrir(): void {
+    const peut = (droit: DroitEcole) => this.droits.peut(droit);
+    this.estDirection = peut('STATISTIQUES');
+    // Qui inscrit ou encaisse sans piloter l'école trouve d'abord son propre travail.
+    this.maJournee = !this.estDirection && (peut('INSCRIRE') || peut('PAIEMENTS_ENCAISSER'));
+    this.pret = true;
+    if (this.maJournee) return;
+
+    this.peutVoirAlertesPaiement = peut('PAIEMENTS_ENSEMBLE');
+    this.peutVoirDecisions = peut('PASSAGE');
+    this.cartes = this.cartes.filter((c) => !c.droit || peut(c.droit));
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.anneeLibelle = annee.libelle;
@@ -144,9 +161,6 @@ export class MainComponent implements OnInit {
         if (this.peutVoirAlertesPaiement) {
           this.chargerAlertesPaiement(annee.id);
           this.chargerStatistiquesFinancieres(annee.id);
-        } else {
-          this.chargementAlertesPaiement = false;
-          this.chargementStatistiquesFinancieres = false;
         }
       },
       error: () => {
@@ -157,12 +171,7 @@ export class MainComponent implements OnInit {
       },
     });
 
-    this.estDirection = role === Role.ADMINISTRATEUR || role === Role.RESPONSABLE_PEDAGOGIQUE;
-    if (this.estDirection) {
-      this.chargerTableauBord();
-    } else {
-      this.chargementStats = false;
-    }
+    if (this.estDirection) this.chargerTableauBord();
   }
 
   private chargerAlertesPaiement(anneeScolaireId: string): void {
@@ -178,7 +187,7 @@ export class MainComponent implements OnInit {
   private chargerStatistiquesFinancieres(anneeScolaireId: string): void {
     forkJoin({
       statistiques: this.paiementScolariteService.statistiques(anneeScolaireId),
-      statistiquesDepenses: this.depenseService.statistiques(anneeScolaireId),
+      statistiquesDepenses: this.droits.peut('DEPENSES') ? this.depenseService.statistiques(anneeScolaireId) : of(null),
     }).subscribe({
       next: ({ statistiques, statistiquesDepenses }) => {
         this.statistiquesFinancieres = statistiques;
@@ -277,8 +286,8 @@ export class MainComponent implements OnInit {
       classes: this.classeService
         .findByAnneeScolaire(anneeScolaireId, { size: 1 })
         .pipe(catchError(() => of(null))),
-      enseignants: this.enseignantService.findAll({ size: 1 }).pipe(catchError(() => of(null))),
-      decisions: this.estDirection
+      enseignants: this.droits.peut('ENSEIGNANTS_VOIR') ? this.enseignantService.findAll({ size: 1 }).pipe(catchError(() => of(null))) : of(null),
+      decisions: this.peutVoirDecisions
         ? this.decisionFinAnneeService.findEnAttente(anneeScolaireId, { size: 5 }).pipe(catchError(() => of(null)))
         : of(null),
       derniersEleves: this.eleveService
@@ -287,10 +296,13 @@ export class MainComponent implements OnInit {
     }).subscribe((resultats) => {
       this.chargement = false;
 
-      this.cartes[0].valeur = resultats.eleves?.totalElements ?? 0;
-      this.cartes[1].valeur = resultats.classes?.totalElements ?? 0;
-      this.cartes[2].valeur = resultats.enseignants?.totalElements ?? 0;
-      this.cartes[3].valeur = resultats.decisions?.totalElements ?? 0;
+      const totaux: Record<string, number | undefined> = {
+        'Élèves actifs': resultats.eleves?.totalElements,
+        'Classes (année en cours)': resultats.classes?.totalElements,
+        Enseignants: resultats.enseignants?.totalElements,
+        'Décisions en attente': resultats.decisions?.totalElements,
+      };
+      this.cartes.forEach((c) => (c.valeur = totaux[c.titre] ?? 0));
 
       this.decisionsEnAttente = resultats.decisions?.content ?? [];
       this.derniersEleves = resultats.derniersEleves?.content ?? [];

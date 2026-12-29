@@ -62,9 +62,13 @@ export * from './models/api/examen.model';
 // profil d'établissement (étape 2 du plan profils)
 export { moduleGuard } from './guard/module.guard';
 export { SiModuleDirective } from './profil/si-module.directive';
+export * from './droits/droits-ecole.model';
+export { DroitsEcoleService, ROLES_REGLABLES } from './droits/droits-ecole.service';
+export { SiDroitEcoleDirective } from './droits/si-droit-ecole.directive';
 export { LibellePipe } from './profil/libelle.pipe';
 export * from './libelles/referentiel-niveaux';
 export * from './libelles/exemples-saisie';
+export * from './libelles/roles';
 export * from './libelles/baremes';
 
 // formulaires

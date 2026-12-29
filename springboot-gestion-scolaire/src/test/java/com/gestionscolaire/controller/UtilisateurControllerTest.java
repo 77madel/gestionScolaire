@@ -49,24 +49,23 @@ class UtilisateurControllerTest extends ControllerTestSupport {
     }
 
     @Test
-    void create_motDePasseManquant_estAccepte_maisEmailManquant_400() throws Exception {
-        // email est @NotBlank sur UtilisateurCreateDto (le mot de passe n'existe plus sur ce DTO
-        // depuis le passage au mot de passe généré automatiquement - cf. UtilisateurCreateDto).
-        String corpsSansEmail = """
-                {"nom":"Diallo","prenom":"Awa","login":"a.diallo","email":"","telephone":null,"role":"SECRETARIAT"}
+    void create_emailMalEcrit_400() throws Exception {
+        // Sans e-mail, le service exige un téléphone (cf. DroitsEcoleTest) ; mal écrit, il est refusé dès la saisie.
+        String corps = """
+                {"nom":"Diallo","prenom":"Awa","login":"a.diallo","email":"awa","telephone":null,"role":"SECRETARIAT"}
                 """;
 
         mockMvc.perform(post("/api/utilisateurs")
                         .header("Authorization", bearerAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corpsSansEmail))
+                        .content(corps))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Email : ")));
     }
 
     @Test
     void create_succes_renvoie201_etMarqueMotDePasseAChanger() throws Exception {
-        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT);
+        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null);
         UUID id = UUID.randomUUID();
         when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(invocation -> {
             Utilisateur u = invocation.getArgument(0);
@@ -89,7 +88,7 @@ class UtilisateurControllerTest extends ControllerTestSupport {
 
     @Test
     void create_loginDejaUtilise_renvoie409() throws Exception {
-        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT);
+        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null);
         when(utilisateurService.creerAvecMotDePasseGenere(any()))
                 .thenThrow(new RegleGestionException("Ce login est déjà utilisé."));
 

@@ -19,8 +19,8 @@ import { RouteInfo } from './sidebar.metadata';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { NgScrollbar } from 'ngx-scrollbar';
-import { AuthService, MonCompteService, ProfilService, Role } from '@core';
-import { Subscription, switchMap } from 'rxjs';
+import { AuthService, DroitsEcoleService, MonCompteService, ProfilService, Role } from '@core';
+import { Subscription, forkJoin, switchMap } from 'rxjs';
 import { SidebarService } from './sidebar.service';
 import { MENU_ENSEIGNANT_UNIVERSITE, MENU_BIBLIOTHECAIRE, MENU_ETUDIANT, MENU_GARANT, menuUniversite } from '../../universite/menu-universite';
 import { DroitsService } from '../../universite/droits/droits.service';
@@ -156,12 +156,6 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
   },
 ];
 
-/** Entrées du menu de l'école que le serveur refuse à ces rôles (SecurityConfig). */
-const ENTREES_REFUSEES: Partial<Record<Role, string[]>> = {
-  [Role.SECRETARIAT]: ['/ecole/decisions-fin-annee', '/ecole/examens', '/ecole/utilisateurs', '/ecole/transferts-eleves'],
-  [Role.RESPONSABLE_PEDAGOGIQUE]: ['/ecole/inscriptions/a-valider', '/ecole/utilisateurs', '/ecole/transferts-eleves'],
-};
-
 /** "Mes cours" (espace e-learning) est réservé au rôle ÉLÈVE, pas au compte PARENT. */
 const MENU_MES_COURS: RouteInfo = {
   path: '/espace-eleve/cours',
@@ -282,7 +276,7 @@ const MENU_ENSEIGNANT: RouteInfo[] = [
   ],
 })
 export class SidebarComponent implements OnInit, OnDestroy {
-  public sidebarItems!: RouteInfo[];
+  public sidebarItems: RouteInfo[] = [];
   public innerHeight?: number;
   public bodyTag!: HTMLElement;
   listMaxHeight?: string;
@@ -304,7 +298,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private sidebarService: SidebarService,
     private monCompteService: MonCompteService,
     private profilService: ProfilService,
-    private droits: DroitsService
+    private droits: DroitsService,
+    private droitsEcole: DroitsEcoleService
   ) {
     this.routerObj = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
@@ -356,26 +351,22 @@ export class SidebarComponent implements OnInit, OnDestroy {
     } else if (role === Role.ENSEIGNANT) {
       this.sidebarItems = [...MENU_ENSEIGNANT, MENU_GUIDE];
       this.siUniversite(MENU_ENSEIGNANT_UNIVERSITE);
+      this.ajouterAuMenuDeLEnseignant();
     } else if (role === Role.BIBLIOTHECAIRE) {
       this.sidebarItems = [...MENU_BIBLIOTHECAIRE, MENU_GUIDE];
     } else if (role === Role.SUPER_ADMIN) {
       this.sidebarItems = MENU_SUPER_ADMIN;
     } else if (this.authService.sessionValue) {
-      this.sidebarService.getRouteInfo().subscribe((routes: RouteInfo[]) => {
-        const refusees = (role && ENTREES_REFUSEES[role]) || [];
-        this.sidebarItems = [...routes.filter((sidebarItem) => sidebarItem && !sidebarItem.modules?.length && !refusees.includes(sidebarItem.path)), MENU_GUIDE];
-        // Entrées liées à un module (DEF, BAC...) : ajoutées une fois le profil connu.
-        this.profilService.charger().subscribe(() => {
-          if (this.profilService.moduleActif('LMD')) {
-            // Refait quand la direction change les droits du compte.
-            this.droitsLus = this.droits.charger().pipe(switchMap(() => this.droits.lus$))
-              .subscribe(() => (this.sidebarItems = [...menuUniversite(role!, (d) => this.droits.peut(d)), MENU_GUIDE]));
-            return;
-          }
-          const visible = (item: RouteInfo) =>
-            !item.modules?.length || item.modules.some((m) => this.profilService.moduleActif(m));
-          this.sidebarItems = [...routes.filter((item) => item && visible(item) && !refusees.includes(item.path)), MENU_GUIDE];
-        });
+      // Rien ne s'affiche avant de connaître les droits : une entrée qui disparaît aussitôt dérouterait.
+      this.sidebarItems = [];
+      forkJoin([this.sidebarService.getRouteInfo(), this.profilService.charger()]).subscribe(([routes]) => {
+        if (this.profilService.moduleActif('LMD')) {
+          // Refait quand la direction change les droits du compte.
+          this.droitsLus = this.droits.charger().pipe(switchMap(() => this.droits.lus$))
+            .subscribe(() => (this.sidebarItems = [...menuUniversite(role!, (d) => this.droits.peut(d)), MENU_GUIDE]));
+          return;
+        }
+        this.droitsLus = this.droitsEcole.charger().pipe(switchMap(() => this.droitsEcole.lus$)).subscribe(() => (this.sidebarItems = [...this.menuEcole(routes), MENU_GUIDE]));
       });
     }
     this.initLeftSidebar();
@@ -392,6 +383,22 @@ export class SidebarComponent implements OnInit, OnDestroy {
           });
         }
       },
+    });
+  }
+  /** Les entrées que ce compte peut ouvrir ; un titre de groupe resté sans entrée disparaît avec elles. */
+  private menuEcole(routes: RouteInfo[]): RouteInfo[] {
+    const entrees = routes.filter((e) => e.groupTitle
+      || ((!e.modules?.length || e.modules.some((m) => this.profilService.moduleActif(m))) && (!e.droits || e.droits.some((d) => this.droitsEcole.peut(d)))));
+    return entrees.filter((e, i) => !e.groupTitle || (i + 1 < entrees.length && !entrees[i + 1].groupTitle));
+  }
+  /** Un enseignant à qui la direction a ouvert un droit trouve l'écran sous son propre menu. */
+  private ajouterAuMenuDeLEnseignant() {
+    forkJoin([this.sidebarService.getRouteInfo(), this.profilService.charger()]).subscribe(([routes]) => {
+      if (this.profilService.moduleActif('LMD')) return;
+      this.droitsLus = this.droitsEcole.charger().pipe(switchMap(() => this.droitsEcole.lus$)).subscribe(() => {
+        const ajoutees = routes.filter((e) => e.droits?.some((d) => this.droitsEcole.ouvert(d)) && !MENU_ENSEIGNANT.some((m) => m.path === e.path));
+        this.sidebarItems = [...MENU_ENSEIGNANT, ...ajoutees, MENU_GUIDE];
+      });
     });
   }
   /** Remplace le menu de l'école une fois le profil connu. */

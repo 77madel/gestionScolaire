@@ -14,13 +14,14 @@ import {
   ClasseService,
   EleveDto,
   EleveService,
+  estAdmis,
   EtablissementDto,
   EtablissementService,
   InscriptionService,
   NiveauDto,
   NiveauService,
+  SiDroitEcoleDirective,
   StatutCarte,
-  estAdmis,
 } from '@core';
 import { CarteEleveParametrageComponent } from './parametrage/carte-eleve-parametrage.component';
 
@@ -37,7 +38,7 @@ export interface CarteAffichee {
 @Component({
   selector: 'app-carte-eleve-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, CarteEleveParametrageComponent],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule, CarteEleveParametrageComponent],
   templateUrl: './carte-eleve-list.component.html',
   styleUrls: ['./carte-eleve-list.component.scss'],
 })

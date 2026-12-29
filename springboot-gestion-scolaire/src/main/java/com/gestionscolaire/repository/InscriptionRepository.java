@@ -118,6 +118,10 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     Page<Inscription> parStatut(@Param("etablissementId") UUID etablissementId, @Param("statuts") java.util.Collection<StatutDossier> statuts,
                                 @Param("classeId") UUID classeId, Pageable pageable);
 
+    /** Inscriptions saisies par cette personne, les dernières d'abord. */
+    @EntityGraph(attributePaths = {"eleve", "classe"})
+    List<Inscription> findBySaisiParIdAndStatutInOrderBySoumisLeDescIdDesc(UUID saisiParId, java.util.Collection<StatutDossier> statuts);
+
     long countByEtablissementIdAndStatut(UUID etablissementId, StatutDossier statut);
 
     long countByEtablissementIdAndStatutAndProvisoireJusquAuBefore(UUID etablissementId, StatutDossier statut, java.time.LocalDate jour);

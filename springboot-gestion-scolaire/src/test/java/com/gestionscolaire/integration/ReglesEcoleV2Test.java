@@ -132,7 +132,7 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
 
         // Une carte d'avant n'a plus de PDF : il est refait à la demande.
         jdbc.update("UPDATE carte_eleve SET fichier_pdf = NULL WHERE qr_code_valeur = ?", code);
-        appel(200, HttpMethod.GET, "/api/cartes-eleves/" + carte.get("id").asText() + "/pdf", SECRETAIRE, null);
+        appel(200, HttpMethod.GET, "/api/cartes-eleves/" + carte.get("id").asText() + "/pdf", DIRECTION, null);
         appel(204, HttpMethod.POST, "/api/cartes-eleves/" + carte.get("id").asText() + "/annuler", DIRECTION, null);
         assertThat(texte(200, HttpMethod.GET, "/api/public/cartes-eleves/" + code, null, null)).isEqualTo("{\"valide\":false}");
     }

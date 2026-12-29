@@ -6,6 +6,8 @@ import com.gestionscolaire.service.StatistiquePlateformeService;
 import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.web.ControllerTestSupport;
 import org.junit.jupiter.api.Test;
+import com.gestionscolaire.security.RolesOuverts;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 
@@ -19,13 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * GET /api/statistiques/tableau-bord n'est pas listé dans SecurityConfig.java : il retombe sur le
  * catch-all GET générique (ouvert à tout rôle d'établissement) au niveau HTTP, puis est
- * effectivement restreint par @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
+ * effectivement restreint par @PreAuthorize("@roles.un('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
  * au niveau méthode (StatistiqueController.tableauBord) - les deux mécanismes de sécurité
  * (filtre HTTP et AOP de méthode) sont donc exercés ici, pas seulement l'un des deux. Couvre
  * aussi en non-régression l'endpoint dont le bug de résolution d'établissement (TenantContext vs
  * findAll().findFirst()) a été corrigé plus tôt cette session.
  */
 @WebMvcTest(StatistiqueController.class)
+@Import(RolesOuverts.class)
 class StatistiqueControllerTest extends ControllerTestSupport {
 
     @MockBean

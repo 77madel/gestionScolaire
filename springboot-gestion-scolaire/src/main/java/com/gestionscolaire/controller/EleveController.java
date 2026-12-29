@@ -43,18 +43,19 @@ public class EleveController {
     private final JournalAuditService journalAuditService;
     private final DoublonEleveService doublonEleveService;
     private final SanteEleveService santeEleveService;
+    private final org.springframework.beans.factory.ObjectProvider<com.gestionscolaire.security.ExtensionSecurite> extensionSecurite;
 
     /** Liste globale réservée au personnel - cf. COM-03 (un parent/élève ne doit pas pouvoir lister tous les élèves). */
     @GetMapping
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public Page<EleveDto> findAll(@RequestParam(required = false) StatutScolarite statut,
                                    @RequestParam(required = false) String q,
                                    @PageableDefault(size = 20) Pageable pageable) {
         // "Ses élèves" uniquement pour l'enseignant - cf. matrice de rôles (pas tous les élèves
         // de l'établissement). Les filtres statut/q ne s'appliquent qu'à la vue personnel complète.
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean estEnseignant = authentication != null && authentication.getAuthorities().stream()
+        boolean estEnseignant = !com.gestionscolaire.security.RolesOuverts.ouvertParUnDroit() && authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
         Page<Eleve> page;
         if (estEnseignant) {
@@ -66,7 +67,14 @@ public class EleveController {
         } else {
             page = eleveService.findAll(pageable);
         }
-        return page.map(this::toDto);
+        boolean identite = identiteSeule();
+        return page.map(e -> identite ? toDto(e).identite() : toDto(e));
+    }
+
+    /** L'enseignant et l'économe d'une école ne voient que le nom, la photo et la classe. */
+    private boolean identiteSeule() {
+        Utilisateur connecte = utilisateurConnecte();
+        return connecte != null && extensionSecurite.getIfAvailable() != null && extensionSecurite.getIfAvailable().identiteSeule(connecte);
     }
 
     /** Corbeille : élèves soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
@@ -77,10 +85,11 @@ public class EleveController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#id, authentication)")
     public EleveDto findById(@PathVariable UUID id) {
-        return toDtoAvecEmail(eleveService.findById(id));
+        Eleve eleve = eleveService.findById(id);
+        return identiteSeule() ? toDto(eleve).identite() : toDtoAvecEmail(eleve);
     }
 
     /** Recherche par matricule réservée au personnel - cf. COM-03 (sinon énumération triviale des élèves). */
@@ -95,9 +104,10 @@ public class EleveController {
 
     @GetMapping("/matricule/{matricule}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public EleveDto findByMatricule(@PathVariable String matricule) {
-        return toDto(eleveService.findByMatricule(matricule));
+        EleveDto dto = toDto(eleveService.findByMatricule(matricule));
+        return identiteSeule() ? dto.identite() : dto;
     }
 
     /** Élèves déjà enregistrés qui ressemblent à celui-ci, même avec une autre orthographe - cf. INS-05. */
@@ -163,7 +173,7 @@ public class EleveController {
 
     @GetMapping("/{id}/photo")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#id, authentication)")
     public ResponseEntity<byte[]> telechargerPhoto(@PathVariable UUID id) {
         Eleve eleve = eleveService.findById(id);

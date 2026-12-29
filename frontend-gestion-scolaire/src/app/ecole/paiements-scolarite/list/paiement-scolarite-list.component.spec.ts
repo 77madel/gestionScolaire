@@ -5,6 +5,7 @@ import {
   AuthService,
   ClasseService,
   DepenseService,
+  DroitsEcoleService,
   EleveDto,
   EleveService,
   NiveauService,
@@ -64,6 +65,7 @@ describe('PaiementScolariteListComponent - plafond au reliquat', () => {
         { provide: EleveService, useValue: jasmine.createSpyObj('EleveService', ['findAll']) },
         { provide: DepenseService, useValue: jasmine.createSpyObj('DepenseService', ['statistiques']) },
         { provide: AuthService, useValue: { sessionValue: { role: Role.SECRETARIAT } } },
+        { provide: DroitsEcoleService, useValue: { peut: () => true } },
       ],
     });
     const fixture = TestBed.createComponent(PaiementScolariteListComponent);

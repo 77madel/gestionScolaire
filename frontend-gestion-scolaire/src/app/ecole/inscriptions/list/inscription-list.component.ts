@@ -7,30 +7,31 @@ import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from
 import {
   AnneeScolaireService,
   AuthService,
-  ClasseService,
   ClasseDto,
+  ClasseService,
+  CompteursDossiersDto,
   DecisionFinAnneeDto,
   DecisionFinAnneeService,
-  EleveService,
+  DroitsEcoleService,
   EleveDto,
-  InscriptionService,
+  EleveService,
   InscriptionDto,
+  InscriptionService,
   JournalAuditDto,
   JournalAuditService,
   NiveauDto,
   NiveauService,
-  Role,
+  SiDroitEcoleDirective,
   TypeDecision,
-  CompteursDossiersDto,
-  TYPES_INSCRIPTION,
   TypeInscription,
+  TYPES_INSCRIPTION,
 } from '@core';
 import { StatutDossierComponent } from '../../partage/statut-dossier.component';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-inscription-list',
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, StatutDossierComponent],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, StatutDossierComponent],
   templateUrl: './inscription-list.component.html',
   styleUrls: ['./inscription-list.component.scss'],
 })
@@ -66,12 +67,12 @@ export class InscriptionListComponent implements OnInit {
     private inscriptionService: InscriptionService,
     private decisionFinAnneeService: DecisionFinAnneeService,
     private authService: AuthService,
+    private droits: DroitsEcoleService,
     private journalAuditService: JournalAuditService
   ) {}
 
   ngOnInit(): void {
-    const role = this.authService.sessionValue?.role;
-    if (role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT) this.inscriptionService.compteurs().subscribe({ next: (c) => (this.compteurs = c), error: () => undefined });
+    if (this.droits.peut('INSCRIRE')) this.inscriptionService.compteurs().subscribe({ next: (c) => (this.compteurs = c), error: () => undefined });
     this.anneeScolaireService.findActive().subscribe({
       next: (annee) => {
         this.anneeScolaireActiveId = annee.id;

@@ -7,7 +7,7 @@
       <a routerLink="/ecole/absences/recapitulatif" class="btn-pill btn-pill--contour me-2">
         <i-feather name="bar-chart-2" class="icon-16"></i-feather> État d'assiduité
       </a>
-      <a routerLink="/ecole/absences/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'ABSENCES_GERER'" routerLink="/ecole/absences/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Signaler une absence
       </a>
     </li>
@@ -153,7 +153,7 @@
                                   Justifier
                                 </button>
                               }
-                              <a class="btn-icone" [routerLink]="['/ecole/absences', absence.id, 'modifier']" title="Modifier">
+                              <a *siDroitEcole="'ABSENCES_GERER'" class="btn-icone" [routerLink]="['/ecole/absences', absence.id, 'modifier']" title="Modifier">
                                 <i-feather name="edit-2" class="icon-16"></i-feather>
                               </a>
                               <button type="button" class="btn-icone" [disabled]="uploadJustificatifEnCours === absence.id"
@@ -165,7 +165,7 @@
                                   <i-feather name="upload" class="icon-16"></i-feather>
                                 }
                               </button>
-                              <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(absence)" title="Supprimer">
+                              <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(absence)" title="Supprimer">
                                 <i-feather name="trash-2" class="icon-16"></i-feather>
                               </button>
                             </div>
@@ -208,7 +208,7 @@
                   <input type="text" class="form-control champ-arrondi" placeholder="Ex. Bagarre en récréation" [(ngModel)]="nouveauMotifIncident">
                 </div>
                 <div class="col-md-2">
-                  <button type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enregistrementIncidentEnCours || !nouveauMotifIncident.trim()" (click)="ajouterIncident()">
+                  <button *siDroitEcole="'DISCIPLINE_GERER'" type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enregistrementIncidentEnCours || !nouveauMotifIncident.trim()" (click)="ajouterIncident()">
                     @if (enregistrementIncidentEnCours) {
                       <span class="spinner-border spinner-border-sm"></span>
                     }
@@ -233,7 +233,7 @@
                           <td>{{ incident.date | date: 'dd/MM/yyyy' }}</td>
                           <td>{{ incident.motif }}</td>
                           <td class="text-end">
-                            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerIncident(incident)" title="Supprimer">
+                            <button *siDroitEcole="'DISCIPLINE_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimerIncident(incident)" title="Supprimer">
                               <i-feather name="trash-2" class="icon-16"></i-feather>
                             </button>
                           </td>
@@ -261,7 +261,7 @@
               </p>
 
               <div class="mb-3">
-                <button type="button" class="btn-pill btn-pill--plein" [disabled]="genererLettreEnCours" (click)="nouvelleLettre()">
+                <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="genererLettreEnCours" (click)="nouvelleLettre()">
                   @if (genererLettreEnCours) {
                     <span class="spinner-border spinner-border-sm"></span>
                   }

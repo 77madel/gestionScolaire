@@ -1,0 +1,139 @@
+package com.gestionscolaire.acces;
+
+import com.gestionscolaire.model.enums.Role;
+import lombok.Getter;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+import static com.gestionscolaire.model.enums.Role.ECONOME;
+import static com.gestionscolaire.model.enums.Role.RESPONSABLE_PEDAGOGIQUE;
+import static com.gestionscolaire.model.enums.Role.SECRETARIAT;
+import static com.gestionscolaire.model.enums.Role.SURVEILLANCE;
+
+/**
+ * Ce que la direction d'une école ouvre ou ferme à son personnel (cahier V2, § 3.2 et 3.3). Chaque droit porte les adresses qu'il ouvre ;
+ * une adresse absente d'ici, de COMMUNES et de RESERVEES est refusée à tous, sauf à la direction.
+ */
+@Getter
+public enum DroitEcole {
+
+    ELEVES_LISTE("Élèves", "Voir la liste des élèves, leur photo et leur classe", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME), Set.of(),
+            "GET /api/eleves", "GET /api/eleves/*", "GET /api/eleves/*/photo", "GET /api/eleves/matricule/*", "GET /api/inscriptions/classe/*", "GET /api/inscriptions/eleve/*/historique"),
+    ELEVES_DOSSIER("Élèves", "Voir tout le dossier : naissance, adresse, parents, inscriptions", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
+            "GET /api/tuteurs", "GET /api/tuteurs/eleve/**", "GET /api/inscriptions/*", "GET /api/inscriptions/*/dossier", "GET /api/sorties-eleves/**"),
+    INSCRIRE("Élèves", "Inscrire : fiches, parents, pièces et préinscriptions", Set.of(SECRETARIAT), Set.of(ELEVES_DOSSIER),
+            "POST|PUT /api/eleves/**", "GET|POST|PUT|DELETE /api/tuteurs/**", "POST /api/inscriptions", "GET /api/inscriptions/dossiers/**", "GET /api/inscriptions/dossiers", "GET /api/inscriptions/reglages",
+            "POST /api/inscriptions/*/soumettre", "POST /api/inscriptions/*/rappel-pieces", "POST /api/inscriptions/*/incomplet", "POST /api/inscriptions/*/transferer",
+            "GET|POST|DELETE /api/pieces-justificatives/**", "GET|POST /api/preinscriptions/**"),
+    ELEVES_SUPPRIMER("Élèves", "Supprimer une fiche ou une inscription, et rétablir une fiche supprimée", Set.of(), Set.of(INSCRIRE),
+            "DELETE /api/eleves/*", "GET /api/eleves/supprimes", "POST /api/eleves/*/restaurer", "DELETE /api/inscriptions/*"),
+    ELEVES_EXPORTER("Élèves", "Exporter la liste des élèves en PDF et Excel", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/export/eleves/**"),
+    SORTIES_GERER("Élèves", "Enregistrer le départ d'un élève", Set.of(), Set.of(ELEVES_DOSSIER), "POST /api/sorties-eleves/**"),
+
+    CARTES_VOIR("Cartes", "Voir les cartes des élèves", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/cartes-eleves/**"),
+    CARTES_GERER("Cartes", "Imprimer un duplicata et annuler une carte", Set.of(), Set.of(CARTES_VOIR), "POST /api/cartes-eleves/**"),
+
+    PAIEMENTS_ENCAISSER("Finances", "Encaisser, donner un reçu et voir ce que doit un élève", Set.of(SECRETARIAT, ECONOME), Set.of(ELEVES_LISTE),
+            "GET|POST /api/paiements-scolarite", "GET /api/paiements-scolarite/*", "GET /api/paiements-scolarite/situation", "GET /api/paiements-scolarite/*/recu/pdf",
+            "POST /api/paiements-scolarite/*/annulation", "GET /api/grilles-tarifaires/**", "GET /api/echeances-scolarite"),
+    PAIEMENTS_ENSEMBLE("Finances", "Voir les totaux, les retards et la liste des impayés", Set.of(ECONOME), Set.of(ELEVES_LISTE),
+            "GET /api/paiements-scolarite/situation/classe/*", "GET /api/paiements-scolarite/alertes", "GET /api/paiements-scolarite/statistiques"),
+    TARIFS_GERER("Finances", "Fixer les frais et les échéances", Set.of(ECONOME), Set.of(),
+            "GET|POST|PUT|DELETE /api/grilles-tarifaires/**", "GET|POST|PUT|DELETE /api/echeances-scolarite/**"),
+    DEPENSES("Finances", "Voir et saisir les dépenses", Set.of(ECONOME), Set.of(), "GET|POST|PUT|DELETE /api/depenses/**"),
+
+    ABSENCES_VOIR("Absences et discipline", "Voir les absences et les lettres d'avertissement", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
+            "GET /api/absences/**", "GET /api/lettres-avertissement/**"),
+    ABSENCES_GERER("Absences et discipline", "Faire l'appel, justifier une absence, envoyer une lettre", Set.of(SURVEILLANCE), Set.of(ABSENCES_VOIR),
+            "POST|PUT|DELETE /api/absences/**", "POST /api/lettres-avertissement"),
+    DISCIPLINE_VOIR("Absences et discipline", "Voir la discipline", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/incidents-discipline/**"),
+    DISCIPLINE_GERER("Absences et discipline", "Noter et retirer un incident ou une sanction", Set.of(SURVEILLANCE), Set.of(DISCIPLINE_VOIR), "POST|DELETE /api/incidents-discipline/**"),
+
+    CLASSES_GERER("Classes et emploi du temps", "Créer et modifier classes, niveaux, filières et matières", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
+            "POST|PUT|DELETE /api/classes/**", "POST|PUT|DELETE /api/niveaux/**", "POST|PUT|DELETE /api/filieres/**", "POST|PUT|DELETE /api/matieres/**", "POST|PUT|DELETE /api/matiere-niveau/**"),
+    EDT_VOIR("Classes et emploi du temps", "Voir les emplois du temps", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(),
+            "GET /api/creneaux-edt/**", "GET /api/export/edt/**", "GET /api/affectations-enseignants/**", "GET /api/enseignants", "GET /api/enseignants/*"),
+    EDT_GERER("Classes et emploi du temps", "Composer les emplois du temps et gérer les salles", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(EDT_VOIR),
+            "POST|PUT|DELETE /api/creneaux-edt/**", "POST|PUT|DELETE /api/salles/**"),
+    PERIODES_GERER("Classes et emploi du temps", "Régler les périodes et les dates limites de saisie", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(), "POST|PUT|DELETE /api/periodes/**"),
+
+    ENSEIGNANTS_VOIR("Personnel", "Voir les enseignants et leur charge", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME), Set.of(),
+            "GET /api/enseignants", "GET /api/enseignants/**", "GET /api/affectations-enseignants/**", "GET /api/export/enseignants/**"),
+    ENSEIGNANTS_GERER("Personnel", "Modifier les fiches des enseignants et leurs classes", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ENSEIGNANTS_VOIR),
+            "POST|PUT|DELETE /api/enseignants/**", "POST|DELETE /api/affectations-enseignants/**"),
+    ENSEIGNANTS_ABSENCES("Personnel", "Noter les absences des enseignants, les remplacer et déplacer un cours", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ABSENCES_VOIR, ENSEIGNANTS_VOIR),
+            "POST /api/absences/enseignant", "POST /api/absences/*/remplacant", "POST /api/absences/deplacement"),
+
+    NOTES_VOIR("Notes et bulletins", "Voir les notes et les bulletins", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE),
+            "GET /api/notes/**", "GET /api/evaluations/**", "GET /api/bulletins/**", "GET /api/bulletin-matiere/**", "GET /api/parametrage-evaluation/**"),
+    NOTES_GERER("Notes et bulletins", "Saisir et corriger les notes, préparer les bulletins", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(NOTES_VOIR),
+            "POST|PUT|DELETE /api/notes/**", "GET /api/notes/supprimes", "POST|PUT|DELETE /api/evaluations/**", "POST|PUT /api/bulletins/**", "PUT /api/bulletin-matiere/**", "POST|PUT|DELETE /api/parametrage-evaluation/**"),
+    COURS_VOIR("Notes et bulletins", "Voir les cours et les devoirs mis en ligne", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
+            "GET /api/cours/**", "GET /api/chapitres/**", "GET /api/supports/**", "GET /api/devoirs/**", "GET /api/devoir-soumissions/**"),
+    EXAMENS("Notes et bulletins", "Saisir les résultats du DEF et du BAC", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT /api/examens/**"),
+    PASSAGE("Notes et bulletins", "Préparer et décider les passages en fin d'année", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**"),
+
+    STATISTIQUES("Pilotage", "Voir et exporter les statistiques", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET /api/statistiques/tableau-bord/**"),
+    ANNONCES("Pilotage", "Envoyer des annonces", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET|POST /api/notifications/**"),
+    VITRINE("Pilotage", "Modifier le site de l'école", Set.of(), Set.of(), "GET|POST|PUT|DELETE /api/vitrine/**", "PUT /api/etablissement/*/vitrine");
+
+    /** Rôles dont la direction règle les droits. */
+    public static final Set<Role> BASES = EnumSet.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME);
+
+    /** Ouvertes à tout le personnel : son compte, et ce qui sert à remplir les listes de choix. */
+    static final List<String> COMMUNES = List.of(
+            "GET|POST|PUT /api/mon-compte/**", "GET|POST /api/auth/**", "GET|POST|PUT|DELETE /api/public/**", "GET|POST /api/espace-eleve/notifications/**", "GET /api/droits/moi", "GET /api/ma-journee",
+            "GET /api/etablissement", "GET /api/etablissement/profil", "GET /api/etablissement/*/logo", "GET /api/annees-scolaires/**", "GET /api/periodes/**", "GET /api/classes/**", "GET /api/niveaux/**",
+            "GET /api/filieres/**", "GET /api/matieres/**", "GET /api/matiere-niveau/**", "GET /api/salles/**", "GET /api/cartes-eleves/controle/*", "GET /actuator/**");
+
+    /** Jamais ouvertes par un droit : elles restent à la direction, à l'enseignant du cours, à la plateforme ou aux familles. */
+    static final List<String> RESERVEES = List.of(
+            "GET|POST|PUT|DELETE /api/utilisateurs/**", "GET|POST|PUT|DELETE /api/securite/**", "GET|POST|PUT|DELETE /api/droits/**", "GET /api/journal-audit/**", "GET|POST|DELETE /api/sauvegardes/**",
+            "GET|PUT /api/eleves/*/sante", "GET /api/eleves/moi", "GET /api/tuteurs/moi", "GET|POST /api/demandes-transfert/**",
+            "POST /api/inscriptions/valider-lot", "POST /api/inscriptions/*/valider", "POST /api/inscriptions/*/provisoire", "POST /api/inscriptions/*/correction", "POST /api/inscriptions/*/rejeter", "PUT /api/inscriptions/reglages",
+            "POST /api/paiements-scolarite/*/annulation/*", "GET /api/paiements-scolarite/supprimes", "POST /api/paiements-scolarite/*/restaurer",
+            "POST /api/bulletins/*/publier", "POST /api/bulletins/*/nouvelle-version", "POST /api/bulletins/*/restaurer", "DELETE /api/bulletins/*", "GET /api/bulletins/supprimes",
+            "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",
+            "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",
+            "GET|POST /api/espace-eleve/**");
+
+    private final String module;
+    private final String libelle;
+    private final Set<Role> defaut;
+    /** Droits sans lesquels celui-ci ne sert à rien : ils viennent avec lui. */
+    private final Set<DroitEcole> suppose;
+    private final List<String> adresses;
+
+    DroitEcole(String module, String libelle, Set<Role> defaut, Set<DroitEcole> suppose, String... adresses) {
+        this.module = module;
+        this.libelle = libelle;
+        this.defaut = defaut;
+        this.suppose = suppose;
+        this.adresses = List.of(adresses);
+    }
+
+    static Set<DroitEcole> parDefaut(Role role) {
+        Set<DroitEcole> droits = EnumSet.noneOf(DroitEcole.class);
+        Arrays.stream(values()).filter(d -> d.defaut.contains(role)).forEach(droits::add);
+        return droits;
+    }
+
+    /** Avec ceux qu'ils supposent. Un droit ne suppose que des droits déclarés avant lui. */
+    static Set<DroitEcole> completer(Collection<DroitEcole> droits) {
+        Set<DroitEcole> complets = EnumSet.noneOf(DroitEcole.class);
+        droits.forEach(d -> {
+            complets.add(d);
+            complets.addAll(completer(d.suppose));
+        });
+        return complets;
+    }
+
+    /** Retire ces droits, et ceux qui ne servent à rien sans eux. */
+    static void retirer(Set<DroitEcole> droits, Collection<DroitEcole> fermes) {
+        droits.removeIf(d -> completer(List.of(d)).stream().anyMatch(fermes::contains));
+    }
+}

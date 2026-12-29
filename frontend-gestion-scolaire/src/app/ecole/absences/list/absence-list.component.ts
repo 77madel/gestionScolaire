@@ -4,19 +4,20 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
-  AbsenceService,
   AbsenceDto,
+  AbsenceService,
   AlerteAssiduiteDto,
-  AuthService,
-  EleveService,
-  EleveDto,
-  IncidentDisciplineService,
-  IncidentDisciplineDto,
   AnneeScolaireService,
+  AuthService,
+  EleveDto,
+  EleveService,
+  IncidentDisciplineDto,
+  IncidentDisciplineService,
   LettreAvertissementDto,
   LettreAvertissementService,
-  PeriodeService,
   PeriodeDto,
+  PeriodeService,
+  SiDroitEcoleDirective,
   TypeMotifAbsence,
 } from '@core';
 import Swal from 'sweetalert2';
@@ -28,7 +29,7 @@ function formatDateISO(date: Date): string {
 @Component({
   selector: 'app-absence-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule],
   templateUrl: './absence-list.component.html',
   styleUrls: ['./absence-list.component.scss'],
 })

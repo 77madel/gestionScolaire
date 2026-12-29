@@ -20,7 +20,7 @@ import java.util.UUID;
 /** Demandes déposées en ligne, vérifiées par le secrétariat. */
 @RestController
 @RequestMapping("/api/preinscriptions")
-@PreAuthorize("hasAnyRole('ADMINISTRATEUR','SECRETARIAT')")
+@PreAuthorize("@roles.un('ADMINISTRATEUR','SECRETARIAT')")
 @RequiredArgsConstructor
 public class PreinscriptionController {
 

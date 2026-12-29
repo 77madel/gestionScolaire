@@ -5,7 +5,7 @@ import { Subject, catchError, of, switchMap } from 'rxjs';
 import { FORMULAIRE } from '../formulaire';
 import { aujourdHui, decaler } from '../bornes-dates';
 import { telecharger } from '../telechargement';
-import { FiltreJournal, JournalDto, lisible } from './securite.model';
+import { FiltreJournal, JournalDto } from './securite.model';
 import { SecuriteService } from './securite.service';
 
 /** Qui a fait quoi, quand et d'où. Le journal se lit et s'exporte, il ne se modifie pas. */
@@ -16,7 +16,6 @@ import { SecuriteService } from './securite.service';
   styleUrls: ['../universite.scss'],
 })
 export class JournalComponent implements OnInit {
-  readonly lisible = lisible;
   readonly maximum = aujourdHui();
   filtre: FiltreJournal = { du: decaler(aujourdHui(), { jours: -7 }), au: aujourdHui(), action: '', recherche: '' };
   /** Filtre des lignes affichées : la page suivante et l'export le suivent, même si la saisie a changé depuis. */
@@ -26,7 +25,7 @@ export class JournalComponent implements OnInit {
   erreur = '';
   private readonly demandes = new Subject<number>();
 
-  constructor(private service: SecuriteService) {
+  constructor(readonly service: SecuriteService) {
     this.demandes.pipe(
       switchMap((page) => this.service.journal(this.applique, page).pipe(catchError((e: Error) => of(e))))
     ).subscribe((r) => {
@@ -37,7 +36,7 @@ export class JournalComponent implements OnInit {
 
   ngOnInit(): void {
     this.service.actions().subscribe({
-      next: (a) => (this.actions = a.sort((x, y) => lisible(x).localeCompare(lisible(y), 'fr'))),
+      next: (a) => (this.actions = a.sort((x, y) => this.service.lisible(x).localeCompare(this.service.lisible(y), 'fr'))),
       error: () => undefined,
     });
     this.demandes.next(0);

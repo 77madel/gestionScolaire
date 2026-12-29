@@ -65,10 +65,10 @@
         }
         @if (vue === 'classe' && classeId) {
           <div class="col-md-4 d-flex flex-wrap align-items-end gap-2">
-            <button class="btn-pill btn-pill--plein" (click)="ouvrirFormulaire()">
+            <button *siDroitEcole="'EDT_GERER'" class="btn-pill btn-pill--plein" (click)="ouvrirFormulaire()">
               <i-feather name="plus" class="icon-16"></i-feather> Créneau
             </button>
-            <button class="btn-pill btn-pill--contour" (click)="ouvrirFormulaireGeneration()">
+            <button *siDroitEcole="'EDT_GERER'" class="btn-pill btn-pill--contour" (click)="ouvrirFormulaireGeneration()">
               <i-feather name="zap" class="icon-16"></i-feather> Générer l'EDT
             </button>
           </div>
@@ -266,7 +266,7 @@
                           <button type="button" class="btn-icone" title="Déplacer ce cours" (click)="deplacerCours(creneau)">
                             <i-feather name="shuffle" class="icon-14"></i-feather>
                           </button>
-                          <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(creneau)">
+                          <button *siDroitEcole="'EDT_GERER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(creneau)">
                             <i-feather name="trash-2" class="icon-14"></i-feather>
                           </button>
                         </div>

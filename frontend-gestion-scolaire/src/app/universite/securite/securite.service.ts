@@ -1,15 +1,34 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { LIBELLES_ROLE } from '../../core/libelles/roles';
+import { Role } from '../../core/models/api/enums';
+import { ProfilService } from '../../core/service/profil.service';
 import { environment } from '../../../environments/environment';
-import { FiltreJournal, JournalDto, ReglageSecuriteDto, SecuriteDto, SessionDto } from './securite.model';
+import { FiltreJournal, JournalDto, ReglageSecuriteDto, SecuriteDto, SessionDto, lisible, nomRole } from './securite.model';
 
-/** API de la sécurité et du journal, réservée à la direction. */
+/** API de la sécurité et du journal, réservée à la direction de l'établissement. */
 @Injectable({ providedIn: 'root' })
 export class SecuriteService {
-  private readonly base = `${environment.apiUrl}/universite/securite`;
+  private readonly base = `${environment.apiUrl}/securite`;
+  /** Les mêmes écrans servent aux écoles, avec leurs mots et leurs adresses. */
+  get ecole(): boolean {
+    return !this.profil.moduleActif('LMD');
+  }
 
-  constructor(private http: HttpClient) {}
+  get racine(): string {
+    return this.ecole ? '/ecole' : '/universite';
+  }
+
+  nomRole(role: Role): string {
+    return this.ecole ? LIBELLES_ROLE[role] : nomRole(role);
+  }
+
+  lisible(code: string): string {
+    return lisible(code, this.ecole);
+  }
+
+  constructor(private http: HttpClient, private profil: ProfilService) {}
 
   vue(): Observable<SecuriteDto> {
     return this.http.get<SecuriteDto>(this.base);

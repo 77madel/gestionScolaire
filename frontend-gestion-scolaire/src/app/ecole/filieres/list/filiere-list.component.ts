@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { FiliereService, FiliereDto } from '@core';
+import { FiliereDto, FiliereService, SiDroitEcoleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-filiere-list',
   standalone: true,
-  imports: [RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, RouterLink, FeatherModule],
   templateUrl: './filiere-list.component.html',
   styleUrls: ['./filiere-list.component.scss'],
 })

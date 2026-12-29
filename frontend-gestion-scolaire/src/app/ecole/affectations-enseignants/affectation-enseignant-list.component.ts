@@ -4,23 +4,24 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
-  AnneeScolaireService,
-  EnseignantService,
-  EnseignantDto,
-  ClasseService,
-  ClasseDto,
-  MatiereService,
-  MatiereDto,
-  AffectationEnseignantService,
   AffectationEnseignantDto,
+  AffectationEnseignantService,
+  AnneeScolaireService,
+  ClasseDto,
+  ClasseService,
+  EnseignantDto,
+  EnseignantService,
   ExportService,
+  MatiereDto,
+  MatiereService,
+  SiDroitEcoleDirective,
 } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-affectation-enseignant-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, FormsModule, RouterLink, FeatherModule],
   templateUrl: './affectation-enseignant-list.component.html',
   styleUrls: ['./affectation-enseignant-list.component.scss'],
 })

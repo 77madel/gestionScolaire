@@ -5,6 +5,10 @@ public enum Role {
     ADMINISTRATEUR,
     SECRETARIAT,
     RESPONSABLE_PEDAGOGIQUE,
+    /** Surveillance générale d'une école : absences, discipline, remplacements. */
+    SURVEILLANCE,
+    /** Tient la caisse, les frais et les dépenses d'une école. */
+    ECONOME,
     ENSEIGNANT,
     PARENT,
     ELEVE,

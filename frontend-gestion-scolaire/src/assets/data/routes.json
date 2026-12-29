@@ -42,7 +42,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
     },
     {
       "path": "/ecole/periodes",
@@ -53,7 +56,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "PERIODES_GERER"
+      ]
     },
     {
       "path": "/ecole/eleves",
@@ -64,7 +70,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ELEVES_LISTE"
+      ]
     },
     {
       "path": "/ecole/tuteurs",
@@ -75,7 +84,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ELEVES_DOSSIER"
+      ]
     },
     {
       "path": "/ecole/inscriptions",
@@ -86,7 +98,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ELEVES_DOSSIER"
+      ]
     },
     {
       "path": "/ecole/inscriptions/a-valider",
@@ -97,7 +112,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "INSCRIRE"
+      ]
     },
     {
       "path": "/ecole/cartes-eleves",
@@ -108,7 +126,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "CARTES_VOIR"
+      ]
     },
     {
       "path": "/ecole/appel",
@@ -119,7 +140,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ABSENCES_GERER"
+      ]
     },
     {
       "path": "/ecole/absences",
@@ -130,7 +154,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ABSENCES_VOIR"
+      ]
     },
     {
       "path": "/ecole/decisions-fin-annee",
@@ -141,7 +168,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "PASSAGE"
+      ]
     },
     {
       "path": "/ecole/examens",
@@ -152,8 +182,14 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "modules": ["EXAMEN_DEF", "EXAMEN_BAC"],
-      "submenu": []
+      "modules": [
+        "EXAMEN_DEF",
+        "EXAMEN_BAC"
+      ],
+      "submenu": [],
+      "droits": [
+        "EXAMENS"
+      ]
     },
     {
       "path": "/ecole/sorties-eleves",
@@ -164,7 +200,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "SORTIES_GERER"
+      ]
     },
     {
       "path": "/ecole/paiements-scolarite",
@@ -175,7 +214,12 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "PAIEMENTS_ENCAISSER",
+        "PAIEMENTS_ENSEMBLE",
+        "TARIFS_GERER"
+      ]
     },
     {
       "path": "/ecole/depenses",
@@ -186,7 +230,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "DEPENSES"
+      ]
     },
     {
       "path": "/ecole/transferts-eleves",
@@ -197,7 +244,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
     },
     {
       "path": "",
@@ -219,7 +269,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "CLASSES_GERER"
+      ]
     },
     {
       "path": "/ecole/niveaux",
@@ -230,7 +283,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "CLASSES_GERER"
+      ]
     },
     {
       "path": "/ecole/vitrine",
@@ -241,7 +297,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "VITRINE"
+      ]
     },
     {
       "path": "/ecole/filieres",
@@ -252,7 +311,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "CLASSES_GERER"
+      ]
     },
     {
       "path": "/ecole/affectations-enseignants",
@@ -263,7 +325,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ENSEIGNANTS_GERER"
+      ]
     },
     {
       "path": "/ecole/matieres",
@@ -274,7 +339,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "CLASSES_GERER"
+      ]
     },
     {
       "path": "/ecole/enseignants",
@@ -285,7 +353,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "ENSEIGNANTS_VOIR"
+      ]
     },
     {
       "path": "/ecole/salles",
@@ -296,7 +367,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "EDT_GERER"
+      ]
     },
     {
       "path": "/ecole/emploi-du-temps",
@@ -307,7 +381,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "EDT_VOIR"
+      ]
     },
     {
       "path": "",
@@ -329,7 +406,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "NOTES_VOIR"
+      ]
     },
     {
       "path": "/ecole/notes",
@@ -340,7 +420,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "NOTES_GERER"
+      ]
     },
     {
       "path": "/ecole/bulletins",
@@ -351,7 +434,10 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "NOTES_VOIR"
+      ]
     },
     {
       "path": "",
@@ -373,7 +459,52 @@
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "submenu": []
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
+    },
+    {
+      "path": "/ecole/droits",
+      "title": "Rôles et droits",
+      "iconType": "feather",
+      "icon": "sliders",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
+    },
+    {
+      "path": "/ecole/securite",
+      "title": "Sécurité",
+      "iconType": "feather",
+      "icon": "lock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
+    },
+    {
+      "path": "/ecole/journal",
+      "title": "Journal des actions",
+      "iconType": "feather",
+      "icon": "activity",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
     }
   ]
 }

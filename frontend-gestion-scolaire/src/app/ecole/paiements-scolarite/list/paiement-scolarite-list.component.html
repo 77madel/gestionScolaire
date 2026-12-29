@@ -7,22 +7,30 @@
 
   <div class="section-body">
     <div class="onglet-segmente no-print mb-3">
+      @if (peutEcrire) {
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'"
               (click)="verOnglet('paiements')">
         <i-feather name="credit-card" class="icon-16"></i-feather> Paiements
       </button>
+      }
+      @if (voitEnsemble) {
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'ensemble'"
               (click)="verOnglet('ensemble')">
         <i-feather name="users" class="icon-16"></i-feather> Vue d'ensemble
       </button>
+      }
+      @if (voitEnsemble) {
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'statistiques'"
               (click)="verOnglet('statistiques')">
         <i-feather name="bar-chart-2" class="icon-16"></i-feather> Statistiques
       </button>
+      }
+      @if (fixeTarifs) {
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'parametrage'"
               (click)="verOnglet('parametrage')">
         <i-feather name="sliders" class="icon-16"></i-feather> Paramétrage
       </button>
+      }
     </div>
 
     <!-- Statistiques financières : chiffre d'affaires, recouvrement, comparaison années précédentes. -->

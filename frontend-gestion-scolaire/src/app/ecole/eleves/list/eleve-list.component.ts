@@ -4,26 +4,27 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
-  EleveService,
-  EleveDto,
-  StatutScolarite,
   AnneeScolaireService,
-  NiveauService,
-  NiveauDto,
-  ClasseService,
   ClasseDto,
-  ExportService,
+  ClasseService,
+  EleveDto,
+  EleveService,
   ExportElevesFiltres,
-  STATUTS_DOSSIER,
-  StatutDossier,
+  ExportService,
   naissance,
+  NiveauDto,
+  NiveauService,
+  SiDroitEcoleDirective,
+  StatutDossier,
+  STATUTS_DOSSIER,
+  StatutScolarite,
 } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-eleve-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule],
   templateUrl: './eleve-list.component.html',
   styleUrls: ['./eleve-list.component.scss'],
 })

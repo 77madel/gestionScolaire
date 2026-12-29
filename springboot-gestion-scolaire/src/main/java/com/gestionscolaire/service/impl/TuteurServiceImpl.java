@@ -17,6 +17,7 @@ import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.repository.UtilisateurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
+import com.gestionscolaire.util.Telephone;
 import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.TuteurService;
 import com.gestionscolaire.service.UtilisateurService;
@@ -40,8 +41,7 @@ import java.util.stream.Stream;
 public class TuteurServiceImpl implements TuteurService {
 
     private static final int PARENTS_PROPOSES = 10;
-    private static final int CHIFFRES_COMPARES = 8;
-
+    
     private final TuteurRepository tuteurRepository;
     private final EleveTuteurRepository lienRepository;
     private final EleveRepository eleveRepository;
@@ -131,19 +131,24 @@ public class TuteurServiceImpl implements TuteurService {
 
     /** Huit derniers chiffres : l'indicatif et les espaces ne comptent pas ; null si le numéro est trop court pour comparer. */
     static String finDuNumero(String telephone) {
-        String chiffres = telephone == null ? "" : telephone.replaceAll("\\D", "");
-        return chiffres.length() < CHIFFRES_COMPARES ? null : chiffres.substring(chiffres.length() - CHIFFRES_COMPARES);
+        return Telephone.fin(telephone);
     }
 
     /**
-     * Compte de connexion (rôle PARENT), seulement si un e-mail est connu : c'est lui qui reçoit les identifiants. Un compte de l'école qui
-     * porte déjà cet e-mail est repris. Renvoie le compte à prévenir, s'il vient d'être créé.
+     * Compte de connexion (rôle PARENT). Avec un e-mail, le parent reçoit un lien ; sans e-mail, il entre avec un code envoyé à son
+     * téléphone. Un compte de l'école qui porte déjà cet e-mail est repris. Renvoie le compte à prévenir, s'il vient d'être créé.
      */
     private Optional<Utilisateur> donnerCompte(Tuteur parent) {
-        if (parent.getUtilisateur() != null || parent.getEmail() == null || parent.getEmail().isBlank()) {
+        if (parent.getUtilisateur() != null && parent.getUtilisateur().getEmail() == null && parent.getEmail() != null && !parent.getEmail().isBlank()
+                && utilisateurRepository.findByEmail(parent.getEmail().trim()).isEmpty()) {
+            // Avec cet e-mail, il pourra aussi se donner un mot de passe.
+            parent.getUtilisateur().setEmail(parent.getEmail().trim());
+        }
+        boolean sansEmail = parent.getEmail() == null || parent.getEmail().isBlank();
+        if (parent.getUtilisateur() != null || sansEmail && !utilisateurService.telephoneSuffit(parent.getTelephone())) {
             return Optional.empty();
         }
-        Optional<Utilisateur> existant = utilisateurRepository.findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
+        Optional<Utilisateur> existant = sansEmail ? Optional.empty() : utilisateurRepository.findFirstByEmailIgnoreCaseAndRoleAndEtablissementIdAndStatutActifTrue(
                 parent.getEmail().trim(), Role.PARENT, TenantContext.get());
         if (existant.isPresent()) {
             parent.setUtilisateur(existant.get());

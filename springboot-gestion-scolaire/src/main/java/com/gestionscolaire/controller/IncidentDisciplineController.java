@@ -37,7 +37,7 @@ public class IncidentDisciplineController {
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public List<IncidentDisciplineDto> findByEleve(@PathVariable UUID eleveId) {

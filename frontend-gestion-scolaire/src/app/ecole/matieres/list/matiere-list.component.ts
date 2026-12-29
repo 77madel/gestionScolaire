@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { MatiereService, MatiereDto } from '@core';
+import { MatiereDto, MatiereService, SiDroitEcoleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-matiere-list',
   standalone: true,
-  imports: [RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, RouterLink, FeatherModule],
   templateUrl: './matiere-list.component.html',
   styleUrls: ['./matiere-list.component.scss'],
 })

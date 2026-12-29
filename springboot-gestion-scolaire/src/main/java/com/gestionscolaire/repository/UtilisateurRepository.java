@@ -27,6 +27,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
 
     boolean existsByLogin(String login);
 
+    List<Utilisateur> findByStatutActifTrueAndFinAccesBefore(java.time.LocalDate jour);
+
     List<Utilisateur> findByRole(Role role);
 
     Page<Utilisateur> findByRole(Role role, Pageable pageable);

@@ -1,10 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { forkJoin } from 'rxjs';
 import {
   AnneeScolaireDto,
   AnneeScolaireService,
@@ -12,6 +11,7 @@ import {
   ClasseDto,
   ClasseService,
   DepenseService,
+  DroitsEcoleService,
   EleveDto,
   EleveService,
   NiveauDto,
@@ -64,6 +64,8 @@ export class PaiementScolariteListComponent implements OnInit {
   erreurStatistiques = '';
 
   peutEcrire = false;
+  voitEnsemble = false;
+  fixeTarifs = false;
   /** La direction accepte ou refuse les annulations. */
   direction = false;
 
@@ -93,13 +95,20 @@ export class PaiementScolariteListComponent implements OnInit {
     private classeService: ClasseService,
     private paiementScolariteService: PaiementScolariteService,
     private depenseService: DepenseService,
-    private authService: AuthService
+    private authService: AuthService,
+    private droits: DroitsEcoleService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     const role = this.authService.sessionValue?.role;
     this.direction = role === Role.ADMINISTRATEUR;
-    this.peutEcrire = role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT;
+    this.peutEcrire = this.droits.peut('PAIEMENTS_ENCAISSER');
+    this.voitEnsemble = this.droits.peut('PAIEMENTS_ENSEMBLE');
+    this.fixeTarifs = this.droits.peut('TARIFS_GERER');
+    const demande = this.route.snapshot.queryParamMap.get('onglet');
+    if (this.voitEnsemble && (demande === 'ensemble' || !this.peutEcrire)) this.ongletActif = 'ensemble';
+    else if (this.fixeTarifs && !this.peutEcrire) this.ongletActif = 'parametrage';
 
     this.anneeScolaireService.findAll().subscribe({
       next: (annees) => (this.annees = annees),
@@ -119,7 +128,7 @@ export class PaiementScolariteListComponent implements OnInit {
 
   /** Élèves en retard de paiement ou pas encore soldés, toutes classes confondues - cf. signalement "avoir des alertes". */
   chargerAlertes(): void {
-    if (!this.anneeScolaireId) return;
+    if (!this.anneeScolaireId || !this.voitEnsemble) return;
     this.chargementAlertes = true;
     this.paiementScolariteService.alertes(this.anneeScolaireId).subscribe({
       next: (alertes) => {
@@ -241,7 +250,7 @@ export class PaiementScolariteListComponent implements OnInit {
     this.erreurStatistiques = '';
     forkJoin({
       statistiques: this.paiementScolariteService.statistiques(this.anneeScolaireId),
-      statistiquesDepenses: this.depenseService.statistiques(this.anneeScolaireId),
+      statistiquesDepenses: this.droits.peut('DEPENSES') ? this.depenseService.statistiques(this.anneeScolaireId) : of(null),
     }).subscribe({
       next: ({ statistiques, statistiquesDepenses }) => {
         this.statistiques = statistiques;

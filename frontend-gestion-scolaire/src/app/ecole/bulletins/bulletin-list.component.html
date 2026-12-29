@@ -54,7 +54,7 @@
 
             <!-- Génération en masse pour toute la classe -->
             <div class="mb-4 d-flex align-items-center flex-wrap gap-2">
-              <button type="button" class="btn-pill btn-pill--plein" [disabled]="generationMasseEnCours" (click)="genererPourClasse()">
+              <button *siDroitEcole="'NOTES_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="generationMasseEnCours" (click)="genererPourClasse()">
                 @if (generationMasseEnCours) {
                   <span class="spinner-border spinner-border-sm me-1"></span>
                 }
@@ -79,7 +79,7 @@
               @if (resultatsEleves.length) {
                 <div class="resultats-eleves mt-2">
                   @for (eleve of resultatsEleves; track eleve) {
-                    <button type="button" class="resultat-eleve justify-content-between"
+                    <button *siDroitEcole="'NOTES_GERER'" type="button" class="resultat-eleve justify-content-between"
                             [disabled]="generationEnCours" (click)="genererPour(eleve)">
                       <span class="d-flex align-items-center gap-2">
                         <span class="resultat-eleve__avatar">{{ initialesEleve(eleve) }}</span>
@@ -191,7 +191,7 @@
                                         </td>
                                         <td>
                                           @if (bulletin.statut !== 'PUBLIE') {
-                                            <button type="button" class="btn-pill btn-pill--contour"
+                                            <button *siDroitEcole="'NOTES_GERER'" type="button" class="btn-pill btn-pill--contour"
                                                     [disabled]="appreciationMatiereEnCours === ligne.id" (click)="enregistrerAppreciationMatiere(ligne)">
                                               @if (appreciationMatiereEnCours === ligne.id) {
                                                 <span class="spinner-border spinner-border-sm"></span>
@@ -228,7 +228,7 @@
                                             [ngModelOptions]="{standalone: true}" [disabled]="bulletin.statut === 'PUBLIE'"
                                             placeholder="Réservée au professeur principal de la classe..."></textarea>
                                   @if (bulletin.statut !== 'PUBLIE') {
-                                    <button type="button" class="btn-pill btn-pill--contour mt-2"
+                                    <button *siDroitEcole="'NOTES_GERER'" type="button" class="btn-pill btn-pill--contour mt-2"
                                             [disabled]="appreciationGeneraleEnCours === bulletin.id" (click)="enregistrerAppreciationGenerale(bulletin)">
                                       @if (appreciationGeneraleEnCours === bulletin.id) {
                                         <span class="spinner-border spinner-border-sm"></span>
@@ -290,7 +290,7 @@
             </div>
           </div>
 
-          <button type="button" class="btn-pill btn-pill--plein mb-4" [disabled]="!niveauId || !periodeNiveauId || generationNiveauEnCours" (click)="genererPourNiveau()">
+          <button *siDroitEcole="'NOTES_GERER'" type="button" class="btn-pill btn-pill--plein mb-4" [disabled]="!niveauId || !periodeNiveauId || generationNiveauEnCours" (click)="genererPourNiveau()">
             @if (generationNiveauEnCours) {
               <span class="spinner-border spinner-border-sm me-1"></span>
             }
@@ -606,7 +606,7 @@
                           placeholder="Laissez vide pour le modèle générique par défaut..."></textarea>
               </div>
 
-              <button type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementReglages" (click)="enregistrerReglages()">
+              <button *siDroitEcole="'NOTES_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="enregistrementReglages" (click)="enregistrerReglages()">
                 @if (enregistrementReglages) {
                   <span class="spinner-border spinner-border-sm me-1"></span>
                 }

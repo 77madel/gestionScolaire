@@ -35,13 +35,13 @@ public class StatistiqueController {
     }
 
     @GetMapping("/tableau-bord")
-    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
+    @PreAuthorize("@roles.un('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
     public TableauBordDto tableauBord() {
         return statistiqueService.genererTableauBord();
     }
 
     @GetMapping(value = "/tableau-bord/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
+    @PreAuthorize("@roles.un('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
     public ResponseEntity<byte[]> tableauBordPdf() {
         byte[] pdf = statistiqueService.genererTableauBordPdf();
         return ResponseEntity.ok()
@@ -51,7 +51,7 @@ public class StatistiqueController {
     }
 
     @GetMapping("/tableau-bord/excel")
-    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
+    @PreAuthorize("@roles.un('ADMINISTRATEUR','RESPONSABLE_PEDAGOGIQUE')")
     public ResponseEntity<byte[]> tableauBordExcel() {
         byte[] excel = statistiqueService.genererTableauBordExcel();
         return ResponseEntity.ok()

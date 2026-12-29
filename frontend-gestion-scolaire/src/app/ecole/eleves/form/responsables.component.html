@@ -64,7 +64,7 @@
           <input id="r-wa" name="rWa" type="tel" class="form-control" [(ngModel)]="s.numeroWhatsapp" maxlength="20"></div>
         <div class="col-md-4 mb-3"><label class="form-label" for="r-mail">E-mail</label>
           <input id="r-mail" name="rMail" type="email" email class="form-control" [(ngModel)]="s.email" maxlength="150">
-          <small class="text-muted">Avec un e-mail, son compte s'ouvre quand l'inscription est validée.</small></div>
+          <small class="text-muted">Son compte s'ouvre quand l'inscription est validée : par e-mail, ou par téléphone si l'école envoie des SMS.</small></div>
         <div class="col-md-4 mb-3"><label class="form-label" for="r-canal">Comment le joindre</label>
           <select id="r-canal" name="rCanal" class="form-select" [(ngModel)]="s.canalPrefere">
             @for (c of canaux; track c[0]) { <option [value]="c[0]">{{ c[1] }}</option> }

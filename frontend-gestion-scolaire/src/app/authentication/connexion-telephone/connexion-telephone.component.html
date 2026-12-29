@@ -1,0 +1,37 @@
+<main class="auth-page d-flex align-items-center justify-content-center min-vh-100 py-4">
+  <div class="auth-card">
+    <div class="auth-card__brand">
+      <img src="assets/images/doniso/doniso-marque.svg" alt="DoniSo" class="auth-card__logo">
+      <span class="auth-card__brand-name">DoniSo</span>
+    </div>
+    @if (comptes.length) {
+      <p class="auth-card__subtitle">Votre numéro ouvre plusieurs comptes. Lequel voulez-vous ouvrir ?</p>
+      <div class="d-grid gap-2">
+        @for (c of comptes; track c.compte) { <button type="button" class="btn btn-outline-primary text-start" [disabled]="enCours" (click)="connecter(c.compte)"><strong>{{ c.ecole }}</strong><br>{{ c.nom }}</button> }
+      </div>
+    } @else if (envoye) {
+      <p class="auth-card__subtitle">Si le {{ telephone }} est connu de l'école, un code à six chiffres vient d'y être envoyé. Il est valable 10 minutes.</p>
+      <form (ngSubmit)="connecter()">
+        <div class="auth-field">
+          <label for="code">Code reçu par SMS</label>
+          <div class="auth-field__input"><i-feather name="shield" class="auth-field__icon"></i-feather>
+            <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="code" required pattern="\s*\d{6}\s*" maxlength="8" title="Le code a six chiffres." placeholder="123456"></div>
+        </div>
+        <div class="auth-row"><button type="button" class="auth-lien" [disabled]="enCours" (click)="demander()">Renvoyer un code</button><button type="button" class="auth-lien" (click)="changerDeNumero()">Changer de numéro</button></div>
+        <button type="submit" class="auth-submit" [disabled]="enCours">{{ enCours ? 'Connexion en cours…' : 'Se connecter' }}</button>
+      </form>
+    } @else {
+      <p class="auth-card__subtitle">Parents : entrez le numéro de téléphone que vous avez donné à l'école</p>
+      <form (ngSubmit)="demander()">
+        <div class="auth-field">
+          <label for="telephone">Téléphone</label>
+          <div class="auth-field__input"><i-feather name="phone" class="auth-field__icon"></i-feather>
+            <input id="telephone" name="telephone" type="tel" autocomplete="tel" [(ngModel)]="telephone" required minlength="8" maxlength="30" placeholder="76 12 34 56"></div>
+        </div>
+        <button type="submit" class="auth-submit" [disabled]="enCours">{{ enCours ? 'Envoi en cours…' : 'Recevoir un code' }}</button>
+      </form>
+    }
+    @if (erreur) { <div class="alert alert-danger auth-alert mt-3">{{ erreur }}</div> }
+    <p class="text-center mt-3 mb-0"><a routerLink="/authentication/signin" class="auth-row__link">J'ai un identifiant et un mot de passe</a></p>
+  </div>
+</main>

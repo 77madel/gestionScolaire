@@ -1,8 +1,8 @@
 <section class="main-content">
   <ul class="breadcrumb breadcrumb-style">
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Sécurité</h5></li>
-    <li class="breadcrumb-item"><a routerLink="/universite/sessions">Sessions ouvertes</a></li>
-    <li class="breadcrumb-item"><a routerLink="/universite/journal">Journal des actions</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="service.racine + '/sessions'">Sessions ouvertes</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="service.racine + '/journal'">Journal des actions</a></li>
   </ul>
   <div class="section-body">
     @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
@@ -14,11 +14,13 @@
         @for (r of rolesDuPersonnel; track r.role) {
           <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [name]="r.role" [ngModel]="choix.has(r.role)" (ngModelChange)="basculer(r.role)"> {{ r.nom }}</label>
         }
-        <label class="d-block mb-3"><input type="checkbox" class="form-check-input me-1" name="jurys" [(ngModel)]="jurys"> Membres d'un jury, pendant l'année du jury</label>
-        @if (v.administrateurs < 2 && directionChoisie) {
-          <div class="alert alert-warning">Il n'y a qu'un administrateur. S'il perd son téléphone et ses codes de secours, personne ne pourra lui rouvrir l'accès : créez d'abord un deuxième compte administrateur.</div>
+        @if (!service.ecole) {
+          <label class="d-block"><input type="checkbox" class="form-check-input me-1" name="jurys" [(ngModel)]="jurys"> Membres d'un jury, pendant l'année du jury</label>
         }
-        <button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button>
+        @if (v.administrateurs < 2 && directionChoisie) {
+          <div class="alert alert-warning mt-3">Il n'y a qu'un administrateur. S'il perd son téléphone et ses codes de secours, personne ne pourra lui rouvrir l'accès : créez d'abord un deuxième compte administrateur.</div>
+        }
+        <button type="submit" class="btn btn-primary mt-3" [disabled]="envoi">Enregistrer</button>
       </form>
 
       @if (actif) {
@@ -31,7 +33,7 @@
                 @for (c of v.comptes; track c.id) {
                   <tr>
                     <td>{{ c.nom }}<br><small class="text-muted">{{ c.login }}</small></td>
-                    <td>{{ nomRole(c.role) }}</td>
+                    <td>{{ service.nomRole(c.role) }}</td>
                     <td>
                       @if (c.activeeLe) { <span class="badge-statut badge-statut--vert">Relié le {{ c.activeeLe | date: 'dd/MM/yyyy' }}</span> }
                       @else { <span class="badge-statut badge-statut--orange">À relier</span> }

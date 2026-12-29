@@ -24,7 +24,7 @@ import java.util.UUID;
 /** File « Inscriptions à valider » : le secrétariat saisit et complète, seule la direction décide. */
 @RestController
 @RequestMapping("/api/inscriptions")
-@PreAuthorize("hasAnyRole('ADMINISTRATEUR','SECRETARIAT')")
+@PreAuthorize("@roles.un('ADMINISTRATEUR','SECRETARIAT')")
 @RequiredArgsConstructor
 public class DossierInscriptionController {
 

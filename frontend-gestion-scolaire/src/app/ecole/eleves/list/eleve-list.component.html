@@ -6,10 +6,10 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Élèves</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/eleves/import" class="btn-pill btn-pill--contour me-2">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/eleves/import" class="btn-pill btn-pill--contour me-2">
         <i-feather name="upload" class="icon-16"></i-feather> Importer Excel
       </a>
-      <a routerLink="/ecole/eleves/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/eleves/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvel élève
       </a>
     </li>
@@ -18,7 +18,7 @@
   <div class="section-body">
 
     <!-- Export -->
-    <div class="carte-arrondie mb-3">
+    <div *siDroitEcole="'ELEVES_EXPORTER'" class="carte-arrondie mb-3">
       <div class="carte-arrondie__entete">
         <div class="d-flex align-items-center gap-2">
           <div class="formulaire-icone">
@@ -172,10 +172,10 @@
                     <a [routerLink]="['/ecole/eleves', eleve.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
                       <i-feather name="eye" class="icon-16"></i-feather>
                     </a>
-                    <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
+                    <a *siDroitEcole="'INSCRIRE'" [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
+                    <button *siDroitEcole="'ELEVES_SUPPRIMER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>

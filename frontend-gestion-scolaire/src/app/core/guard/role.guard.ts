@@ -1,34 +1,39 @@
 import { Injectable } from '@angular/core';
-import { Router, ActivatedRouteSnapshot } from '@angular/router';
+import { Router, ActivatedRouteSnapshot, UrlTree } from '@angular/router';
+import { Observable, map } from 'rxjs';
+import { DroitEcole } from '../droits/droits-ecole.model';
+import { DroitsEcoleService, ROLES_REGLABLES } from '../droits/droits-ecole.service';
 import { AuthService } from '../service/auth.service';
+import { ProfilService } from '../service/profil.service';
 import { Role } from '../models/api/enums';
 import { destinationParDefautPourRole } from '../utils/role-redirect.util';
 
 /**
  * Empêche un compte de naviguer directement (par URL) vers un espace qui n'est pas le sien
- * (élève/parent, enseignant, plateforme SUPER_ADMIN, administration) - jusqu'ici seul AuthGuard
- * vérifiait la connexion, pas le rôle : un lien direct suffisait à atteindre n'importe quel écran,
- * avec un 403 brut du backend plutôt qu'une redirection propre. Une route sans `data.roles` n'est
- * pas restreinte par ce garde (ex. /mon-compte, ouvert à tous les rôles).
+ * (élève/parent, enseignant, plateforme SUPER_ADMIN, administration) - AuthGuard vérifie la
+ * connexion, pas le rôle. Une route sans `data.roles` n'est pas restreinte (ex. /mon-compte).
+ * Avec `data.droits`, le personnel et les enseignants d'une école entrent s'ils ont l'un de ces
+ * droits, quel que soit leur rôle ; une liste vide réserve l'écran à la direction. Une université
+ * s'en tient aux rôles.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class RoleGuard {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(private authService: AuthService, private router: Router, private droits: DroitsEcoleService, private profil: ProfilService) {}
 
-  canActivate(route: ActivatedRouteSnapshot): boolean {
-    const rolesAutorises = route.data['roles'] as Role[] | undefined;
-    if (!rolesAutorises || rolesAutorises.length === 0) {
-      return true;
-    }
-
+  canActivate(route: ActivatedRouteSnapshot): boolean | UrlTree | Observable<boolean | UrlTree> {
+    const roles = route.data['roles'] as Role[] | undefined;
+    if (!roles?.length) return true;
     const role = this.authService.sessionValue?.role;
-    if (role && rolesAutorises.includes(role)) {
-      return true;
-    }
+    if (!role) return this.router.createUrlTree(['/authentication/signin']);
 
-    this.router.navigate([role ? destinationParDefautPourRole(role) : '/authentication/signin']);
-    return false;
+    const duRole = roles.includes(role);
+    const ailleurs = this.router.createUrlTree([destinationParDefautPourRole(role)]);
+    const droits = route.data['droits'] as DroitEcole[] | undefined;
+    if (!droits || ![...ROLES_REGLABLES, Role.ENSEIGNANT].includes(role)) return duRole || ailleurs;
+    return this.droits.charger().pipe(
+      map(() => (this.profil.moduleActif('LMD') ? duRole : droits.some((d) => this.droits.peut(d))) || ailleurs)
+    );
   }
 }

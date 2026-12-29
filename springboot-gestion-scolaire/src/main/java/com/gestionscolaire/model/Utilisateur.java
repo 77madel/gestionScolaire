@@ -6,6 +6,7 @@ import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -80,6 +81,14 @@ public class Utilisateur extends EntiteSupprimable {
     @Builder.Default
     private boolean motDePasseAChanger = false;
 
+    /** Dernier jour d'accès, connu d'avance (fin de contrat, départ) ; null : pas de fin. */
+    @Column(name = "fin_acces")
+    private LocalDate finAcces;
+
+    /** Un code provisoire reçu par SMS ne sert plus après cette date ; null une fois le mot de passe choisi. */
+    @Column(name = "code_provisoire_expire_le")
+    private LocalDateTime codeProvisoireExpireLe;
+
     /** Protection contre le brute force (cf. TentativeConnexionListener) : remis à zéro à chaque
      * connexion réussie. N'est jamais exposé au client, uniquement consulté/modifié côté serveur. */
     @Column(name = "tentatives_echouees_connexion", nullable = false)
@@ -90,6 +99,11 @@ public class Utilisateur extends EntiteSupprimable {
      * cf. CustomUserDetailsService/CustomUserDetails.isAccountNonLocked(). */
     @Column(name = "verrouille_jusqua")
     private LocalDateTime verrouilleJusqua;
+
+    /** Faux aussi quand le dernier jour d'accès est passé, sans attendre la tâche de nuit qui ferme le compte. */
+    public boolean accesOuvert() {
+        return Boolean.TRUE.equals(statutActif) && (finAcces == null || !finAcces.isBefore(LocalDate.now()));
+    }
 
     /** La connexion cherche un compte sans connaître son établissement, et un transfert nomme les agents des deux. */
     @Override

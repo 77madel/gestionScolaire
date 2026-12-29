@@ -43,16 +43,16 @@
                 </div>
               }
               <div class="col-md-6 mb-3">
-                <label class="form-label">E-mail *</label>
+                <label class="form-label">E-mail {{ profilService.moduleActif('LMD') ? '*' : '' }}</label>
                 <input type="email" class="form-control" formControlName="email"
                        [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
                 @if (!estModification) {
-                  <small class="text-muted">Les identifiants de connexion y seront envoyés.</small>
+                  <small class="text-muted">Les identifiants de connexion y seront envoyés.{{ profilService.moduleActif('LMD') ? '' : ' Sans e-mail, donnez un téléphone : un code y arrive par SMS.' }}</small>
                 }
                 @if (form.get('email')?.invalid && form.get('email')?.touched) {
                   <p class="text-danger small mb-0 mt-1">
                     @if (form.get('email')?.errors?.['required']) {
-                      <span>L'e-mail est obligatoire.</span>
+                      <span>{{ profilService.moduleActif('LMD') ? "L'e-mail est obligatoire." : 'Donnez un e-mail ou un téléphone.' }}</span>
                     }
                     @if (form.get('email')?.errors?.['email']) {
                       <span>Adresse e-mail invalide.</span>
@@ -67,11 +67,16 @@
                 <label class="form-label">Téléphone</label>
                 <input type="text" class="form-control" formControlName="telephone">
               </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="finAcces">Dernier jour d'accès</label>
+                <input id="finAcces" type="date" class="form-control" formControlName="finAcces" [min]="aujourdHui">
+                <small class="text-muted">Pour un remplaçant : son compte se ferme seul le lendemain. Laissez vide sinon.</small>
+              </div>
             </div>
 
             @if (!estModification) {
               <p class="text-muted small">
-                L'identifiant et un lien d'activation (valable 48 h) seront envoyés par e-mail : la personne y choisit elle-même son mot de passe.
+                L'identifiant et un lien (ou un code), valables 48 h, sont envoyés à la personne : elle choisit elle-même son mot de passe, que vous ne voyez jamais.
               </p>
             }
 
@@ -81,6 +86,10 @@
                 <option [value]="Role.ADMINISTRATEUR">Administrateur</option>
                 <option [value]="Role.SECRETARIAT">Secrétariat</option>
                 <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
+                @if (!profilService.moduleActif('LMD')) {
+                  <option [value]="Role.SURVEILLANCE">Surveillance</option>
+                  <option [value]="Role.ECONOME">Économe</option>
+                }
                 <option [value]="Role.ENSEIGNANT">Enseignant</option>
                 <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
                 <!-- Un compte Parent créé ici ne serait relié à aucun élève - cf. écran "Tuteurs". -->

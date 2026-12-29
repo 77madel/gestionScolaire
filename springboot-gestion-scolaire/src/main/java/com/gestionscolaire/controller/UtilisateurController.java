@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -71,6 +72,7 @@ public class UtilisateurController {
                 .email(dto.email())
                 .telephone(dto.telephone())
                 .role(dto.role())
+                .finAcces(dto.finAcces())
                 .build();
         Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
         journalAuditService.tracer(utilisateurConnecte(), "CREATION", "Utilisateur", cree.getId(),
@@ -87,7 +89,7 @@ public class UtilisateurController {
         Utilisateur existant = utilisateurService.findById(id);
         String ancienneValeur = existant.getLogin() + " (" + existant.getRole() + ")";
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
-        if (extension != null && existant.getRole() != dto.role()) {
+        if (extension != null && (existant.getRole() != dto.role() || dto.finAcces() != null && !dto.finAcces().equals(existant.getFinAcces()))) {
             extension.avantPerteDAcces(existant);
         }
         existant.setNom(dto.nom());
@@ -95,9 +97,13 @@ public class UtilisateurController {
         existant.setEmail(dto.email());
         existant.setTelephone(dto.telephone());
         existant.setRole(dto.role());
+        if (!Objects.equals(existant.getFinAcces(), dto.finAcces())) {
+            utilisateurService.verifierFinAcces(dto.finAcces());
+            existant.setFinAcces(dto.finAcces());
+        }
         Utilisateur miseAJour = utilisateurService.update(id, existant);
         journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION", "Utilisateur", id,
-                ancienneValeur, miseAJour.getLogin() + " (" + miseAJour.getRole() + ")");
+                ancienneValeur, miseAJour.getLogin() + " (" + miseAJour.getRole() + ")" + (miseAJour.getFinAcces() == null ? "" : ", accès jusqu'au " + miseAJour.getFinAcces()));
         return toDto(miseAJour);
     }
 
@@ -112,6 +118,14 @@ public class UtilisateurController {
         existant.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
         utilisateurService.update(id, existant);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Nouveau lien par e-mail, ou nouveau code par SMS : la direction ne voit jamais le mot de passe. */
+    @PostMapping("/{id}/identifiants")
+    public UtilisateurDto renvoyerIdentifiants(@PathVariable UUID id) {
+        Utilisateur utilisateur = utilisateurService.renvoyerIdentifiants(id);
+        journalAuditService.tracer(utilisateurConnecte(), "RENVOI_IDENTIFIANTS", "Utilisateur", id, null, utilisateur.getLogin());
+        return toDto(utilisateur);
     }
 
     @PostMapping("/{id}/activer")
@@ -156,6 +170,6 @@ public class UtilisateurController {
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger(), u.getFinAcces(), u.getCodeProvisoireExpireLe());
     }
 }

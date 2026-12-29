@@ -6,7 +6,7 @@
     @if (anneeLibelle) {
       <li class="breadcrumb-item ms-auto">
         <span class="badge-annee me-2">Année {{ anneeLibelle }}</span>
-        <a routerLink="/ecole/classes/nouveau" class="btn-pill btn-pill--plein">
+        <a *siDroitEcole="'CLASSES_GERER'" routerLink="/ecole/classes/nouveau" class="btn-pill btn-pill--plein">
           <i-feather name="plus" class="icon-16"></i-feather> Nouvelle classe
         </a>
       </li>
@@ -51,7 +51,7 @@
                     <a [routerLink]="['/ecole/classes', classe.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(classe)" title="Supprimer">
+                    <button *siDroitEcole="'CLASSES_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(classe)" title="Supprimer">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>

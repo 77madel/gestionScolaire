@@ -43,7 +43,7 @@ public class TuteurController {
 
     /** Parents déjà enregistrés, pour relier un autre enfant de la famille. */
     @GetMapping("/connus")
-    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','SECRETARIAT')")
+    @PreAuthorize("@roles.un('ADMINISTRATEUR','SECRETARIAT')")
     public List<ParentConnuDto> parentsConnus(@RequestParam String q) {
         return tuteurService.parentsConnus(q);
     }

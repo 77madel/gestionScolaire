@@ -1,0 +1,109 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Rôles et droits</h5></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/utilisateurs">Utilisateurs</a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/journal">Journal des actions</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (vue; as v) {
+      <div class="onglet-segmente mb-3">
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === 'roles'" (click)="onglet = 'roles'">Par rôle</button>
+        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="onglet === 'personnes'" (click)="onglet = 'personnes'">Par personne</button>
+      </div>
+
+      @if (onglet === 'roles') {
+        <form class="carte-arrondie" (ngSubmit)="enregistrer()">
+          <p class="text-muted">Choisissez un rôle, puis cochez ce qu'il peut voir et faire. Ce qui n'est pas coché disparaît aussi de son menu. Un changement s'applique tout de suite.</p>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            @for (r of v.roles; track r.role) {
+              <button type="button" class="btn-pill" [class.btn-pill--plein]="r.role === role?.role" [class.btn-pill--contour]="r.role !== role?.role" [attr.aria-pressed]="r.role === role?.role"
+                      (click)="choisirRole(r)">{{ nomRole[r.role] }} ({{ r.personnes }})</button>
+            }
+          </div>
+          <div class="grille-droits">
+            @for (m of v.modules; track m.nom) {
+              <fieldset class="mb-3">
+                <legend class="h6 mb-1">{{ m.nom }}</legend>
+                @for (d of m.droits; track d.code) {
+                  <label class="d-block mb-1"><input type="checkbox" class="form-check-input me-1" [name]="d.code" [ngModel]="choix.has(d.code)" (ngModelChange)="basculer(d.code)"> {{ d.libelle }}</label>
+                }
+              </fieldset>
+            }
+          </div>
+          <p class="text-muted">La direction garde tous les droits. Elle seule valide une inscription, accepte l'annulation d'un reçu, publie un bulletin et crée un compte. L'enseignant travaille dans ses propres classes ; vous pouvez lui
+            ajouter un droit dans « Par personne ».</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary" [disabled]="envoi || !modifie">Enregistrer</button>
+            @if (role?.modifie) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="retablir()">Rendre les droits de départ</button> }
+          </div>
+        </form>
+      } @else {
+        <div class="carte-arrondie">
+          <p class="text-muted">Une personne a les droits de son rôle. Vous pouvez lui ajouter un deuxième rôle, ou lui ouvrir ou fermer un seul droit, avec une date de fin si c'est pour un remplacement.</p>
+          <input type="search" class="form-control champ-arrondi mb-3" style="max-width: 340px" aria-label="Chercher une personne" placeholder="Chercher une personne" [(ngModel)]="recherche">
+          <div class="table-responsive">
+            <table class="table table-generique align-middle mb-0">
+              <thead><tr><th>Nom</th><th>Rôle</th><th>Changements</th><th></th></tr></thead>
+              <tbody>
+                @for (p of personnes; track p.id) {
+                  <tr class="droits-ligne" (click)="ouvrir(p)">
+                    <td>{{ p.nom }}<br><small class="text-muted">{{ p.login }}</small></td>
+                    <td>{{ rolesDe(p) }}</td>
+                    <td>
+                      @for (x of p.exceptions; track x.droit) {
+                        @if (x.enCours) { <span class="badge-statut me-1" [class.badge-statut--vert]="x.ouvert" [class.badge-statut--rouge]="!x.ouvert" [title]="x.libelle">{{ x.ouvert ? 'Ouvert' : 'Fermé' }}</span> }
+                      }
+                    </td>
+                    <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" [attr.aria-expanded]="personne?.id === p.id" (click)="ouvrir(p); $event.stopPropagation()">{{ personne?.id === p.id ? 'Fermer' : 'Régler' }}</button></td>
+                  </tr>
+                  @if (personne?.id === p.id && personne; as c) {
+                    <tr>
+                      <td colspan="4" class="droits-detail">
+                        <h6>Autres rôles</h6>
+                        <div class="d-flex flex-wrap gap-3 mb-3">
+                          @for (r of rolesPossibles(c); track r) {
+                            <label><input type="checkbox" class="form-check-input me-1" [checked]="c.rolesAjoutes.includes(r)" (change)="basculerRole(r)"> {{ nomRole[r] }}</label>
+                          }
+                        </div>
+
+                        <h6>Droits ouverts ou fermés pour cette personne</h6>
+                        @for (x of c.exceptions; track x.droit) {
+                          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="badge-statut" [class.badge-statut--vert]="x.ouvert && x.enCours" [class.badge-statut--rouge]="!x.ouvert && x.enCours" [class.badge-statut--gris]="!x.enCours">{{ !x.enCours ? 'Terminé' : x.ouvert ? 'Ouvert' : 'Fermé' }}</span>
+                            <span class="me-auto">{{ x.libelle }}<br><small class="text-muted">{{ x.jusquAu ? "Jusqu'au " + (x.jusquAu | date: 'dd/MM/yyyy') : 'Sans date de fin' }}, par {{ x.par }} : {{ x.motif }}</small></span>
+                            <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(x)">Retirer</button>
+                          </div>
+                        } @empty { <p class="text-muted">Aucun : cette personne a exactement les droits de {{ c.rolesAjoutes.length ? 'ses rôles' : 'son rôle' }}.</p> }
+
+                        <form class="row align-items-end mt-3" (ngSubmit)="excepter()">
+                          <div class="col-md-6 col-xl-2 mb-3"><label class="form-label" for="sens">Je veux *</label>
+                            <select id="sens" name="sens" class="form-select" [(ngModel)]="saisie.ouvert"><option [ngValue]="true">Ouvrir</option><option [ngValue]="false">Fermer</option></select></div>
+                          <div class="col-md-6 col-xl-4 mb-3"><label class="form-label" for="droit">Ce droit *</label>
+                            <select id="droit" name="droit" class="form-select" [(ngModel)]="saisie.droit" required>
+                              <option value="" disabled>Choisir</option>
+                              @for (m of v.modules; track m.nom) {
+                                <optgroup [label]="m.nom">@for (d of m.droits; track d.code) { <option [value]="d.code">{{ d.libelle }}</option> }</optgroup>
+                              }
+                            </select></div>
+                          <div class="col-md-6 col-xl-2 mb-3"><label class="form-label" for="jusquAu">Dernier jour</label>
+                            <input id="jusquAu" name="jusquAu" type="date" class="form-control" [(ngModel)]="saisie.jusquAu" [min]="min"></div>
+                          <div class="col-md-6 col-xl-4 mb-3"><label class="form-label" for="motif">Motif *</label>
+                            <input id="motif" name="motif" class="form-control" [(ngModel)]="saisie.motif" required maxlength="300" placeholder="Ex. remplace la caissière"></div>
+                          <div class="col-12"><button type="submit" class="btn btn-primary" [disabled]="envoi">Enregistrer</button></div>
+                        </form>
+
+                        <h6 class="mt-4">{{ c.role === Role.ENSEIGNANT ? 'En plus de ses classes, cette personne peut' : 'Au total, cette personne peut' }}</h6>
+                        <ul class="mb-0">@for (l of libelles(c); track l) { <li>{{ l }}</li> } @empty { <li class="text-muted">Rien de plus.</li> }</ul>
+                      </td>
+                    </tr>
+                  }
+                } @empty { <tr><td colspan="4" class="text-center text-muted py-4">Personne ne correspond.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>

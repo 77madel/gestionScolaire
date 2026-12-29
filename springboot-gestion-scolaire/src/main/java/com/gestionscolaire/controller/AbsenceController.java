@@ -55,7 +55,7 @@ public class AbsenceController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildAbsence(#id, authentication)")
     public AbsenceDto findById(@PathVariable UUID id) {
         return toDto(absenceService.findById(id));
@@ -63,7 +63,7 @@ public class AbsenceController {
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public Page<AbsenceDto> historiqueEleve(@PathVariable UUID eleveId,
@@ -75,7 +75,7 @@ public class AbsenceController {
 
     @GetMapping("/eleve/{eleveId}/taux-assiduite")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public double tauxAssiduite(@PathVariable UUID eleveId, @RequestParam long nombreTotalCreneauxPeriode) {
@@ -85,7 +85,7 @@ public class AbsenceController {
     /** Compare les absences/retards non justifiés d'un élève sur une période aux seuils d'alerte paramétrés - cf. ABS-05. */
     @GetMapping("/eleve/{eleveId}/alerte")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public AlerteAssiduiteDto alerteAssiduite(@PathVariable UUID eleveId,
@@ -99,7 +99,7 @@ public class AbsenceController {
     /** État récapitulatif d'assiduité d'un élève sur une période (mensuelle, trimestrielle, annuelle...) - cf. ABS-07. */
     @GetMapping("/eleve/{eleveId}/recapitulatif")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public LigneRecapitulatifAssiduiteDto recapitulatifEleve(@PathVariable UUID eleveId,
@@ -120,7 +120,7 @@ public class AbsenceController {
     /** PDF de l'état récapitulatif d'assiduité d'un élève sur une période - cf. ABS-07. */
     @GetMapping(value = "/eleve/{eleveId}/recapitulatif/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public ResponseEntity<byte[]> recapitulatifElevePdf(@PathVariable UUID eleveId,
@@ -187,7 +187,7 @@ public class AbsenceController {
     /** Télécharge la pièce jointe justificative d'une absence - cf. ABS-04/COM-03. */
     @GetMapping("/{id}/justificatif")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildAbsence(#id, authentication)")
     public ResponseEntity<byte[]> telechargerJustificatif(@PathVariable UUID id) {
         Absence absence = absenceService.findById(id);

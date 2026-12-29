@@ -31,6 +31,10 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
     @EntityGraph(attributePaths = {"encaissePar"})
     List<PaiementScolarite> findByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
 
+    /** Ce que cette personne a encaissé ce jour-là, y compris ce qui a été annulé depuis. */
+    @EntityGraph(attributePaths = {"eleve"})
+    List<PaiementScolarite> findByEncaisseParIdAndDatePaiementOrderByNumeroRecuDesc(UUID encaisseParId, java.time.LocalDate jour);
+
     List<PaiementScolarite> findByAnneeScolaireIdAndStatut(UUID anneeScolaireId, StatutPaiement statut);
 
     Optional<PaiementScolarite> findByNumeroRecu(String numeroRecu);

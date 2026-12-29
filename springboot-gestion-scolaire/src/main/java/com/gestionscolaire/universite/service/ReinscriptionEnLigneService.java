@@ -1,5 +1,7 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.util.Telephone;
+import com.gestionscolaire.service.ClasseurSimple;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.AnneeScolaire;

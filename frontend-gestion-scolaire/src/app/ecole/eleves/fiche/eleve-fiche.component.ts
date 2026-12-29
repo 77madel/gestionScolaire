@@ -2,44 +2,47 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { forkJoin, of } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
   AbsenceDto,
   AbsenceService,
   AnneeScolaireService,
+  AuthService,
   BulletinDto,
   BulletinService,
   CarteEleveDto,
   CarteEleveService,
   ClasseDto,
   ClasseService,
+  DroitEcole,
+  DroitsEcoleService,
   EleveDto,
   EleveService,
+  executer,
+  FORMULAIRE,
   IncidentDisciplineDto,
   IncidentDisciplineService,
   InscriptionDto,
+  InscriptionService,
   LettreAvertissementDto,
   LettreAvertissementService,
+  montrerDocument,
+  naissance,
   PaiementScolariteDto,
   PaiementScolariteService,
   PieceJustificativeDto,
   PieceJustificativeService,
-  SortieEleveDto,
-  SortieEleveService,
-  TuteurDto,
-  TuteurService,
-  InscriptionService,
-  AuthService,
-  FORMULAIRE,
   PIECES,
   Role,
-  STATUTS_PIECE,
   SanteEleveDto,
+  SiDroitEcoleDirective,
+  SortieEleveDto,
+  SortieEleveService,
+  STATUTS_PIECE,
+  TuteurDto,
+  TuteurService,
   TYPES_INSCRIPTION,
-  executer,
-  montrerDocument,
-  naissance,
 } from '@core';
 import Swal from 'sweetalert2';
 import { StatutDossierComponent } from '../../partage/statut-dossier.component';
@@ -49,7 +52,7 @@ type Onglet = 'identite' | 'tuteurs' | 'scolarite' | 'absences' | 'resultats' | 
 /** Fiche complète, en lecture seule, consultée depuis la liste des élèves - cf. demande "cliquer pour voir toutes les informations". */
 @Component({
   selector: 'app-eleve-fiche',
-  imports: [CommonModule, FORMULAIRE, RouterLink, FeatherModule, StatutDossierComponent],
+  imports: [SiDroitEcoleDirective, CommonModule, FORMULAIRE, RouterLink, FeatherModule, StatutDossierComponent],
   templateUrl: './eleve-fiche.component.html',
   styleUrls: ['./eleve-fiche.component.scss'],
 })
@@ -76,6 +79,8 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   /** Santé : lue seulement quand la direction ouvre l'onglet. */
   sante: SanteEleveDto | null = null;
   readonly direction: boolean;
+  /** Faux pour l'économe : il reconnaît l'élève, il ne lit pas le dossier de la famille. */
+  readonly dossier: boolean;
   readonly naissance = naissance;
   readonly types = TYPES_INSCRIPTION;
   readonly libellesPiece = PIECES;
@@ -96,8 +101,10 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private sortieService: SortieEleveService,
     private incidentService: IncidentDisciplineService,
     private lettreService: LettreAvertissementService,
+    private droitsEcole: DroitsEcoleService,
     auth: AuthService,
   ) {
+    this.dossier = droitsEcole.peut('ELEVES_DOSSIER');
     this.direction = auth.sessionValue?.role === Role.ADMINISTRATEUR;
   }
 
@@ -129,15 +136,15 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
       next: (annee) => {
         this.anneeLibelle = annee.libelle;
         forkJoin({
-          tuteurs: this.tuteurService.findByEleve(id).pipe(catchError(() => of([] as TuteurDto[]))),
+          tuteurs: this.siOuvert('ELEVES_DOSSIER', this.tuteurService.findByEleve(id), [] as TuteurDto[]),
           historique: this.inscriptionService.historiqueEleve(id, { size: 50 }).pipe(catchError(() => of({ content: [] as InscriptionDto[] } as any))),
-          absences: this.absenceService.findByEleve(id, annee.dateDebut, annee.dateFin, { size: 200 }).pipe(catchError(() => of({ content: [] as AbsenceDto[] } as any))),
-          bulletins: this.bulletinService.findByEleve(id, { size: 50 }).pipe(catchError(() => of({ content: [] as BulletinDto[] } as any))),
-          paiements: this.paiementService.findByEleveEtAnnee(id, annee.id).pipe(catchError(() => of([] as PaiementScolariteDto[]))),
-          cartes: this.carteService.historique(id).pipe(catchError(() => of([] as CarteEleveDto[]))),
-          sortie: this.sortieService.findByEleve(id).pipe(catchError(() => of(null as SortieEleveDto | null))),
-          incidents: this.incidentService.findByEleve(id).pipe(catchError(() => of([] as IncidentDisciplineDto[]))),
-          lettres: this.lettreService.findByEleve(id).pipe(catchError(() => of([] as LettreAvertissementDto[]))),
+          absences: this.siOuvert('ABSENCES_VOIR', this.absenceService.findByEleve(id, annee.dateDebut, annee.dateFin, { size: 200 }), { content: [] as AbsenceDto[] } as any),
+          bulletins: this.siOuvert('NOTES_VOIR', this.bulletinService.findByEleve(id, { size: 50 }), { content: [] as BulletinDto[] } as any),
+          paiements: this.siOuvert('PAIEMENTS_ENCAISSER', this.paiementService.findByEleveEtAnnee(id, annee.id), [] as PaiementScolariteDto[]),
+          cartes: this.siOuvert('CARTES_VOIR', this.carteService.historique(id), [] as CarteEleveDto[]),
+          sortie: this.siOuvert('ELEVES_DOSSIER', this.sortieService.findByEleve(id), null as SortieEleveDto | null),
+          incidents: this.siOuvert('DISCIPLINE_VOIR', this.incidentService.findByEleve(id), [] as IncidentDisciplineDto[]),
+          lettres: this.siOuvert('ABSENCES_VOIR', this.lettreService.findByEleve(id), [] as LettreAvertissementDto[]),
         }).subscribe((resultats) => {
           this.tuteurs = resultats.tuteurs;
           this.historiqueInscriptions = (resultats.historique.content ?? []).sort(
@@ -163,6 +170,11 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Ce que le compte n'a pas le droit de lire n'est pas demandé : un refus s'inscrirait au journal. */
+  private siOuvert<T>(droit: DroitEcole, lecture: Observable<T>, vide: T): Observable<T> {
+    return this.droitsEcole.peut(droit) ? lecture.pipe(catchError(() => of(vide))) : of(vide);
+  }
+
   /** Résout les noms de classe référencés par l'historique d'inscriptions (ids distincts seulement). */
   private resoudreClasses(): void {
     const idsDistincts = [...new Set(this.historiqueInscriptions.map((i) => i.classeId))];
@@ -177,7 +189,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   /** Pièces justificatives rattachées au dossier d'inscription le plus récent. */
   private chargerPieces(): void {
     const derniereInscription = this.historiqueInscriptions[0];
-    if (!derniereInscription) return;
+    if (!derniereInscription || !this.droitsEcole.peut('INSCRIRE')) return;
     this.pieceService.findByInscription(derniereInscription.id).subscribe({
       next: (pieces) => (this.pieces = pieces),
       error: () => (this.pieces = []),

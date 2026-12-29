@@ -74,10 +74,26 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         icone: 'shield',
         titre: 'Comptes utilisateurs',
         description:
-          'Créez les comptes du personnel (secrétariat, enseignants, direction pédagogique) : le mot de ' +
-          'passe est généré et envoyé par e-mail, jamais saisi par vous.',
+          'Créez les comptes du personnel. Chacun reçoit de quoi choisir son mot de passe : vous ne le ' +
+          "connaissez jamais. Pour un remplaçant, indiquez son dernier jour d'accès.",
         lien: '/ecole/utilisateurs',
         libelleLien: 'Gérer les comptes',
+      },
+      {
+        icone: 'sliders',
+        titre: 'Rôles et droits',
+        description:
+          "Choisissez ce que chaque rôle peut voir et faire, et ouvrez ou fermez un droit pour une seule personne, avec une date de fin si besoin.",
+        lien: '/ecole/droits',
+        libelleLien: 'Régler les droits',
+      },
+      {
+        icone: 'lock',
+        titre: 'Sécurité',
+        description:
+          "Demandez un code du téléphone à la connexion pour les comptes sensibles, fermez une session ouverte et relisez le journal des actions.",
+        lien: '/ecole/securite',
+        libelleLien: 'Régler la sécurité',
       },
       {
         icone: 'clipboard',
@@ -119,8 +135,16 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
   [Role.SECRETARIAT]: {
     intro:
       'En tant que Secrétariat, vous gérez la vie scolaire au quotidien : saisie des inscriptions, ' +
-      'constitution des dossiers, cartes élèves et documents administratifs.',
+      'constitution des dossiers, encaissements. La direction peut vous ouvrir d\'autres tâches.',
     sections: [
+      {
+        icone: 'sun',
+        titre: 'Ma journée',
+        description:
+          "Votre accueil : inscrire, encaisser, et la liste de vos dossiers et de vos reçus du jour.",
+        lien: '/dashboard/main',
+        libelleLien: 'Voir ma journée',
+      },
       SECTION_SITE_VITRINE,
       {
         icone: 'clipboard',
@@ -221,6 +245,74 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
           "Accordez une dérogation exceptionnelle de date limite de saisie pour une évaluation précise.",
         lien: '/ecole/evaluations',
         libelleLien: 'Voir les évaluations',
+      },
+    ],
+  },
+
+  [Role.SURVEILLANCE]: {
+    intro: "En tant que Surveillant(e), vous suivez les présences et la discipline des élèves.",
+    sections: [
+      {
+        icone: 'check-square',
+        titre: 'Appel',
+        description:
+          "Faites l'appel d'une classe ; les absents apparaissent aussitôt dans les absences.",
+        lien: '/ecole/appel',
+        libelleLien: "Faire l'appel",
+      },
+      {
+        icone: 'calendar',
+        titre: 'Absences et discipline',
+        description:
+          "Justifiez une absence, notez un incident, préparez une lettre d'avertissement.",
+        lien: '/ecole/absences',
+        libelleLien: 'Voir les absences',
+      },
+      {
+        icone: 'users',
+        titre: 'Élèves',
+        description:
+          "Retrouvez un élève et le téléphone de ses parents.",
+        lien: '/ecole/eleves',
+        libelleLien: 'Voir les élèves',
+      },
+      {
+        icone: 'clock',
+        titre: 'Emploi du temps',
+        description:
+          "Voyez les cours du jour et les enseignants à remplacer.",
+        lien: '/ecole/emploi-du-temps',
+        libelleLien: "Voir l'emploi du temps",
+      },
+    ],
+  },
+
+  [Role.ECONOME]: {
+    intro: "En tant qu'Économe, vous tenez les frais, les encaissements et les dépenses de l'école.",
+    sections: [
+      {
+        icone: 'sun',
+        titre: 'Ma journée',
+        description:
+          "Votre accueil : encaisser, et la liste de vos reçus du jour avec leur total.",
+        lien: '/dashboard/main',
+        libelleLien: 'Voir ma journée',
+      },
+      {
+        icone: 'dollar-sign',
+        titre: 'Paiements scolarité',
+        description:
+          "Encaissez, imprimez un reçu, suivez les retards et fixez les frais de chaque niveau. Un reçu ne se supprime pas : son annulation passe par la direction.",
+        lien: '/ecole/paiements-scolarite',
+        libelleLien: 'Gérer les paiements',
+      },
+      {
+        icone: 'credit-card',
+        titre: 'Dépenses',
+        description:
+          "Notez chaque dépense de l'école avec sa date et son motif.",
+        lien: '/ecole/depenses',
+        libelleLien: 'Gérer les dépenses',
       },
     ],
   },

@@ -46,3 +46,9 @@ export interface SessionUtilisateur {
   login: string;
   role: Role;
 }
+
+/** Réponse à un code reçu par SMS : une session, ou les comptes parmi lesquels choisir. */
+export interface ReponseCodeSms {
+  session: LoginResponse | null;
+  choix: { compte: string; nom: string; ecole: string }[];
+}

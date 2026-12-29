@@ -8,6 +8,7 @@ import {
   LoginResponse,
   RefreshRequest,
   ReinitialisationMotDePasseRequest,
+  ReponseCodeSms,
   SessionUtilisateur,
 } from '../models/api/auth.model';
 
@@ -51,6 +52,22 @@ export class AuthService {
     const requete: LoginRequest = { login, motDePasse, code };
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, requete).pipe(
       tap((reponse) => this.enregistrerSession(reponse))
+    );
+  }
+
+  /** Vrai si l'envoi de SMS est branché : sinon, la connexion d'un parent par téléphone n'est pas proposée. */
+  codeParSmsActif(): Observable<{ actif: boolean }> {
+    return this.http.get<{ actif: boolean }>(`${environment.apiUrl}/auth/code`);
+  }
+
+  demanderCodeParSms(telephone: string): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/code`, { telephone });
+  }
+
+  /** Ouvre la session, ou renvoie les comptes entre lesquels choisir quand le numéro en ouvre plusieurs. */
+  connecterAvecCode(telephone: string, code: string, compte?: string): Observable<ReponseCodeSms> {
+    return this.http.post<ReponseCodeSms>(`${environment.apiUrl}/auth/connexion-code`, { telephone, code, compte }).pipe(
+      tap((reponse) => reponse.session && this.enregistrerSession(reponse.session))
     );
   }
 

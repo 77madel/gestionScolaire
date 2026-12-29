@@ -1,8 +1,8 @@
 package com.gestionscolaire.universite;
 
+import com.gestionscolaire.acces.OutilsSecurite;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gestionscolaire.dto.LoginRequestDto;
-import com.gestionscolaire.universite.service.OutilsSecurite;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -129,11 +129,11 @@ class SecuriteApiTest extends UniversiteTestBase {
             appeler(jeton, put(SECURITE + "/reglage"), Map.of("roles", List.of(), "jurys", false)).andExpect(status().isForbidden());
         }
         appeler(direction, put(SECURITE + "/reglage"), Map.of("roles", List.of("ELEVE"), "jurys", false)).andExpect(status().isConflict());
-        // Une école n'a pas ces écrans, et sa connexion ne change pas.
+        // Une école a les mêmes écrans, et n'y voit que ses comptes ; le réglage de l'université ne la touche pas.
+        activer(List.of("ADMINISTRATEUR"), false);
         String ecole = jetonDe("admin.lyceeb");
-        appeler(ecole, get(SECURITE), null).andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM univ_session s JOIN utilisateur u ON u.id = s.utilisateur_id WHERE u.login = 'admin.lyceeb'", Integer.class)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_audit j JOIN utilisateur u ON u.id = j.utilisateur_id WHERE u.login = 'admin.lyceeb' AND j.adresse IS NOT NULL", Integer.class)).isZero();
+        String vue = appeler(ecole, get(SECURITE + "/sessions"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(vue).contains("admin.lyceeb").doesNotContain("univc");
     }
 
     // --- Sessions (EF-SEC-08) ---

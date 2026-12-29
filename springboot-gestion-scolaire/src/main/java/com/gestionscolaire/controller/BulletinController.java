@@ -50,7 +50,7 @@ public class BulletinController {
      */
     @GetMapping("/{id}/pdf")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildBulletin(#id, authentication)")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable UUID id) {
         Bulletin bulletin = bulletinService.findById(id);
@@ -78,7 +78,7 @@ public class BulletinController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildBulletin(#id, authentication)")
     public BulletinDto findById(@PathVariable UUID id) {
         return toDto(bulletinService.findById(id));
@@ -92,7 +92,7 @@ public class BulletinController {
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.recoitLesBulletins(#eleveId, authentication)")
     public Page<BulletinDto> findByEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
         // Un élève/parent ne voit que les bulletins déjà publiés par l'administration - cf. COM-03 ;
@@ -107,7 +107,7 @@ public class BulletinController {
     /** Classement complet d'une classe : réservé au personnel - cf. COM-03 (un élève/parent ne doit pas voir les moyennes des autres). */
     @GetMapping("/classement")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public List<BulletinDto> classementClasse(@RequestParam UUID classeId, @RequestParam UUID periodeId) {
         return bulletinService.classementClasse(classeId, periodeId).stream().map(this::toDto).toList();
     }

@@ -17,6 +17,7 @@ export class UtilisateurFormComponent implements OnInit {
   chargement = false;
   erreur = '';
   readonly Role = Role;
+  readonly aujourdHui = new Date().toLocaleDateString('en-CA');
 
   /** Mode édition - active quand la route contient un :id (cf. route "editer/:id"). */
   estModification = false;
@@ -36,10 +37,18 @@ export class UtilisateurFormComponent implements OnInit {
       nom: ['', Validators.required],
       prenom: ['', Validators.required],
       login: ['', Validators.required],
-      // L'e-mail est le seul canal d'envoi des identifiants générés automatiquement - obligatoire.
+      // Les identifiants partent par e-mail ; dans une école, le téléphone peut le remplacer.
       email: ['', [Validators.required, Validators.email]],
       telephone: [''],
       role: [Role.SECRETARIAT, Validators.required],
+      finAcces: [''],
+    });
+    this.profilService.charger().subscribe(() => {
+      if (this.profilService.moduleActif('LMD')) return;
+      const email = this.form.get('email')!;
+      email.setValidators([(c) => (c.value || this.form.get('telephone')!.value ? null : { required: true }), Validators.email]);
+      this.form.get('telephone')!.valueChanges.subscribe(() => email.updateValueAndValidity());
+      email.updateValueAndValidity();
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -59,6 +68,7 @@ export class UtilisateurFormComponent implements OnInit {
             email: utilisateur.email ?? '',
             telephone: utilisateur.telephone ?? '',
             role: utilisateur.role,
+            finAcces: utilisateur.finAcces ?? '',
           });
           this.chargement = false;
         },
@@ -85,12 +95,12 @@ export class UtilisateurFormComponent implements OnInit {
     this.enregistrement = true;
     this.erreur = '';
     const email = this.form.value.email;
-    this.utilisateurService.create(this.form.value).subscribe({
+    this.utilisateurService.create({ ...this.form.value, email: email || null, finAcces: this.form.value.finAcces || null }).subscribe({
       next: () => {
         Swal.fire({
           icon: 'success',
           title: 'Compte créé',
-          text: `Un e-mail contenant les identifiants de connexion a été envoyé à ${email}.`,
+          text: email ? `Un e-mail contenant les identifiants de connexion a été envoyé à ${email}.` : `Un code provisoire a été envoyé par SMS au ${this.form.value.telephone}. Il est valable 48 heures.`,
           timer: 4000,
         });
         this.router.navigate(['/ecole/utilisateurs']);
@@ -114,7 +124,8 @@ export class UtilisateurFormComponent implements OnInit {
         nom: valeurs.nom,
         prenom: valeurs.prenom,
         login: this.utilisateurOriginal.login,
-        email: valeurs.email,
+        email: valeurs.email || null,
+        finAcces: valeurs.finAcces || null,
         telephone: valeurs.telephone,
         photo: this.utilisateurOriginal.photo,
         role: valeurs.role,

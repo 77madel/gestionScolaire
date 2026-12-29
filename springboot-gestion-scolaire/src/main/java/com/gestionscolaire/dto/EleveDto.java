@@ -44,4 +44,11 @@ public record EleveDto(
         Boolean accordPhoto,
         LocalDate accordDate,
         @Size(max = 200) String accordPar
-) {}
+) {
+
+    /** Ce qu'il faut pour reconnaître l'élève, sans rien de sa famille. */
+    public EleveDto identite() {
+        return new EleveDto(id, matricule, nom, prenom, null, null, sexe, photo, null, statutScolarite, statutDossier, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null);
+    }
+}

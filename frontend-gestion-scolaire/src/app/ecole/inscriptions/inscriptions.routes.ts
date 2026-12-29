@@ -8,7 +8,7 @@ import { InscriptionsAValiderComponent } from './a-valider/a-valider.component';
 import { PreinscriptionsComponent } from './preinscriptions/preinscriptions.component';
 import { ReglagesInscriptionComponent } from './reglages/reglages-inscription.component';
 
-const BUREAU = { canActivate: [RoleGuard], data: { roles: [Role.ADMINISTRATEUR, Role.SECRETARIAT] } };
+const BUREAU = { canActivate: [RoleGuard], data: { roles: [Role.ADMINISTRATEUR, Role.SECRETARIAT], droits: ['INSCRIRE'] } };
 
 export const INSCRIPTIONS_ROUTE: Route[] = [
   { path: '', component: InscriptionListComponent },

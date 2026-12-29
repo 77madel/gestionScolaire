@@ -44,7 +44,7 @@ public class PaiementScolariteController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildPaiement(#id, authentication)")
     public PaiementScolariteDto findById(@PathVariable UUID id) {
         return toDto(paiementScolariteService.findById(id));
@@ -52,7 +52,7 @@ public class PaiementScolariteController {
 
     @GetMapping
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public List<PaiementScolariteDto> findByEleveEtAnnee(@RequestParam UUID eleveId, @RequestParam UUID anneeScolaireId) {
         return paiementScolariteService.findByEleveEtAnnee(eleveId, anneeScolaireId).stream().map(this::toDto).toList();
@@ -65,7 +65,7 @@ public class PaiementScolariteController {
      */
     @GetMapping("/situation")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public com.gestionscolaire.dto.SituationPaiementDto situation(@RequestParam UUID eleveId, @RequestParam UUID anneeScolaireId) {
         return paiementScolariteService.situation(eleveId, anneeScolaireId);
@@ -74,7 +74,7 @@ public class PaiementScolariteController {
     /** Même situation consolidée, pour tous les élèves inscrits d'une classe à la fois - vue d'ensemble. */
     @GetMapping("/situation/classe/{classeId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public List<com.gestionscolaire.dto.SituationPaiementEleveDto> situationParClasse(
             @PathVariable UUID classeId, @RequestParam UUID anneeScolaireId) {
         return paiementScolariteService.situationParClasse(classeId, anneeScolaireId);
@@ -86,7 +86,7 @@ public class PaiementScolariteController {
      */
     @GetMapping("/alertes")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
     public List<com.gestionscolaire.dto.SituationPaiementEleveDto> alertes(@RequestParam UUID anneeScolaireId) {
         return paiementScolariteService.alertesPaiement(anneeScolaireId);
     }
@@ -97,7 +97,7 @@ public class PaiementScolariteController {
      */
     @GetMapping("/statistiques")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
     public com.gestionscolaire.dto.StatistiqueFinanciereDto statistiques(@RequestParam UUID anneeScolaireId) {
         return paiementScolariteService.statistiquesFinancieres(anneeScolaireId);
     }
@@ -105,7 +105,7 @@ public class PaiementScolariteController {
     /** Reçu PDF imprimable/téléchargeable d'un paiement - cf. signalement "pas de reçu imprimable". */
     @GetMapping("/{id}/recu/pdf")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildPaiement(#id, authentication)")
     public ResponseEntity<byte[]> telechargerRecu(@PathVariable UUID id) {
         PaiementScolarite paiement = paiementScolariteService.findById(id);

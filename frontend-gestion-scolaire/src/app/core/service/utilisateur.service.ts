@@ -28,8 +28,13 @@ export class UtilisateurService {
     return this.http.post<UtilisateurDto>(this.base, utilisateur);
   }
 
-  update(id: string, utilisateur: Omit<UtilisateurDto, 'id' | 'statutActif' | 'dateCreation' | 'derniereConnexion'>): Observable<UtilisateurDto> {
+  update(id: string, utilisateur: Omit<UtilisateurDto, 'id' | 'statutActif' | 'dateCreation' | 'derniereConnexion' | 'codeProvisoireExpireLe'>): Observable<UtilisateurDto> {
     return this.http.put<UtilisateurDto>(`${this.base}/${id}`, utilisateur);
+  }
+
+  /** Nouveau lien par e-mail, ou nouveau code par SMS. */
+  renvoyerIdentifiants(id: string): Observable<UtilisateurDto> {
+    return this.http.post<UtilisateurDto>(`${this.base}/${id}/identifiants`, {});
   }
 
   activer(id: string): Observable<void> {

@@ -1,3 +1,6 @@
+@if (maJournee) {
+<app-ma-journee></app-ma-journee>
+} @else if (pret) {
 <section class="main-content dashboard-direction">
   <ul class="breadcrumb breadcrumb-style ">
     <li class="breadcrumb-item">
@@ -165,6 +168,7 @@
 
     <div class="row">
       <!-- Décisions de fin d'année en attente -->
+      @if (peutVoirDecisions) {
       <div class="col-lg-6 col-md-12 mb-3">
         <div class="carte-arrondie h-100">
           <h6 class="mb-3">Décisions de fin d'année en attente</h6>
@@ -204,6 +208,8 @@
           }
         </div>
       </div>
+
+      }
 
       <!-- Derniers élèves inscrits -->
       <div class="col-lg-6 col-md-12 mb-3">
@@ -375,3 +381,4 @@
 
   </div>
 </section>
+}

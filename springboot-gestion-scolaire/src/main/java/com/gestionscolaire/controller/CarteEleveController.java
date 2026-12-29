@@ -24,7 +24,7 @@ public class CarteEleveController {
 
     @GetMapping("/{id}/pdf")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildCarte(#id, authentication)")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable UUID id) {
         CarteEleve carte = carteEleveService.findById(id);
@@ -46,7 +46,7 @@ public class CarteEleveController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildCarte(#id, authentication)")
     public CarteEleveDto findById(@PathVariable UUID id) {
         return toDto(carteEleveService.findById(id));
@@ -54,7 +54,7 @@ public class CarteEleveController {
 
     @GetMapping("/eleve/{eleveId}/historique")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public List<CarteEleveDto> historique(@PathVariable UUID eleveId) {
         return carteEleveService.historique(eleveId).stream().map(this::toDto).toList();
@@ -62,7 +62,7 @@ public class CarteEleveController {
 
     @GetMapping("/eleve/{eleveId}/active")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public CarteEleveDto derniereActive(@PathVariable UUID eleveId, @RequestParam UUID anneeScolaireId) {
         return toDto(carteEleveService.dernierePourAnnee(eleveId, anneeScolaireId));

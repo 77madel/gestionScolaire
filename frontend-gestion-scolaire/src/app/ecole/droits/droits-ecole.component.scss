@@ -1,0 +1,25 @@
+.grille-droits {
+  columns: 2 340px;
+  column-gap: 2rem;
+
+  fieldset {
+    break-inside: avoid;
+  }
+}
+
+.droits-ligne {
+  cursor: pointer;
+}
+
+.droits-detail {
+  background: #f8fafc;
+}
+
+.table > tbody > tr > .droits-detail {
+  padding: 1.2rem;
+}
+
+.grille-droits label {
+  padding-left: 1.4rem;
+  text-indent: -1.4rem;
+}

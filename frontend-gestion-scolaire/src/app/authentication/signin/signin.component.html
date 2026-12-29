@@ -66,6 +66,9 @@
       <button type="submit" class="auth-submit" [disabled]="loading">
         {{ loading ? 'Connexion en cours…' : etape ? 'Valider' : 'Se connecter' }}
       </button>
+      @if (parTelephone && !etape) {
+        <p class="text-center mt-3 mb-0">Parent d'élève ? <a routerLink="/authentication/telephone" class="auth-row__link">Recevoir un code sur mon téléphone</a></p>
+      }
     </form>
   </div>
 </main>

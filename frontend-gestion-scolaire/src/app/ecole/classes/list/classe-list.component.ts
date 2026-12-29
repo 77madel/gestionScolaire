@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { AnneeScolaireService, ClasseService, ClasseDto, NiveauService, NiveauDto, FiliereService, FiliereDto, ExportService } from '@core';
+import { AnneeScolaireService, ClasseDto, ClasseService, ExportService, FiliereDto, FiliereService, NiveauDto, NiveauService, SiDroitEcoleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-classe-list',
   standalone: true,
-  imports: [RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, RouterLink, FeatherModule],
   templateUrl: './classe-list.component.html',
   styleUrls: ['./classe-list.component.scss'],
 })

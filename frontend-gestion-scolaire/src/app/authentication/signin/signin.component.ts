@@ -26,6 +26,8 @@ export class SigninComponent implements OnInit {
   hide = true;
   /** Second facteur demandé par une université ; null pour la connexion habituelle. */
   etape: EtapeConnexion | null = null;
+  /** Un parent peut recevoir un code sur son téléphone : proposé seulement si les SMS sont branchés. */
+  parTelephone = false;
 
   constructor(
     private formBuilder: UntypedFormBuilder,
@@ -42,6 +44,7 @@ export class SigninComponent implements OnInit {
       code: [''],
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '';
+    this.authService.codeParSmsActif().subscribe({ next: (r) => (this.parTelephone = r.actif), error: () => undefined });
     // Sans connexion, personne ne peut se connecter : la session encore ouverte mène à son espace.
     const session = this.authService.sessionValue;
     if (session && !navigator.onLine) this.router.navigate([destinationParDefautPourRole(session.role)]);

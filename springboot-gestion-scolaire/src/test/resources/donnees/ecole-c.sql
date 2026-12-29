@@ -11,7 +11,8 @@ INSERT INTO utilisateur (id, nom, prenom, login, mot_de_passe_hash, role, statut
 SELECT ('ec0c0000-0000-0000-0000-0000000f000' || n)::uuid, nom, prenom, login, '$2b$10$QByaXiYKMFODmuYRgEP4x.jL.DsDKuG1ov7kWvzOQBnPh6wh4rWhC', role, TRUE, now(),
        'ec0c0000-0000-0000-0000-00000000e7ab'
 FROM (VALUES (1, 'Sidibé', 'Awa', 'direction.c', 'ADMINISTRATEUR'), (2, 'Touré', 'Issa', 'adjoint.c', 'ADMINISTRATEUR'),
-             (3, 'Konaté', 'Rokia', 'secretaire.c', 'SECRETARIAT'), (4, 'Diarra', 'Moussa', 'maitre.c', 'ENSEIGNANT')) AS u (n, nom, prenom, login, role)
+             (3, 'Konaté', 'Rokia', 'secretaire.c', 'SECRETARIAT'), (4, 'Diarra', 'Moussa', 'maitre.c', 'ENSEIGNANT'),
+             (5, 'Cissé', 'Sira', 'surveillante.c', 'SURVEILLANCE'), (6, 'Maïga', 'Ali', 'econome.c', 'ECONOME')) AS u (n, nom, prenom, login, role)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO niveau (id, libelle, ordre, cycle, etablissement_id) VALUES

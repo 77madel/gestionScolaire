@@ -324,7 +324,7 @@ public class SecurityService {
         }
         boolean estEnseignant = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
-        if (!estEnseignant) {
+        if (!estEnseignant || RolesOuverts.ouvertParUnDroit()) {
             return null;
         }
 

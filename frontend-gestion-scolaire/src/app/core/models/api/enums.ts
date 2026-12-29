@@ -4,6 +4,10 @@ export enum Role {
   ADMINISTRATEUR = 'ADMINISTRATEUR',
   SECRETARIAT = 'SECRETARIAT',
   RESPONSABLE_PEDAGOGIQUE = 'RESPONSABLE_PEDAGOGIQUE',
+  /** Écoles : absences, retards et discipline. */
+  SURVEILLANCE = 'SURVEILLANCE',
+  /** Écoles : frais, encaissements et dépenses. */
+  ECONOME = 'ECONOME',
   ENSEIGNANT = 'ENSEIGNANT',
   PARENT = 'PARENT',
   ELEVE = 'ELEVE',

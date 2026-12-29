@@ -1,0 +1,79 @@
+import { Role } from '../models/api/enums';
+
+/** Droits d'une école, tels que le serveur les nomme (DroitEcole). */
+export type DroitEcole =
+  | 'ELEVES_LISTE' | 'ELEVES_DOSSIER' | 'INSCRIRE' | 'ELEVES_SUPPRIMER' | 'ELEVES_EXPORTER' | 'SORTIES_GERER'
+  | 'CARTES_VOIR' | 'CARTES_GERER'
+  | 'PAIEMENTS_ENCAISSER' | 'PAIEMENTS_ENSEMBLE' | 'TARIFS_GERER' | 'DEPENSES'
+  | 'ABSENCES_VOIR' | 'ABSENCES_GERER' | 'DISCIPLINE_VOIR' | 'DISCIPLINE_GERER'
+  | 'CLASSES_GERER' | 'EDT_VOIR' | 'EDT_GERER' | 'PERIODES_GERER'
+  | 'ENSEIGNANTS_VOIR' | 'ENSEIGNANTS_GERER' | 'ENSEIGNANTS_ABSENCES'
+  | 'NOTES_VOIR' | 'NOTES_GERER' | 'COURS_VOIR' | 'EXAMENS' | 'PASSAGE'
+  | 'STATISTIQUES' | 'ANNONCES' | 'VITRINE';
+
+/** DIRECTION : ce qui ne s'ouvre à personne d'autre que l'administrateur. */
+export type Exigence = DroitEcole | 'DIRECTION';
+
+export interface DroitEcoleDto {
+  code: DroitEcole;
+  libelle: string;
+  /** Droits sans lesquels celui-ci ne sert à rien. */
+  suppose: DroitEcole[];
+}
+
+export interface RoleDroitsDto {
+  role: Role;
+  droits: DroitEcole[];
+  modifie: boolean;
+  personnes: number;
+}
+
+export interface DroitPersonneDto {
+  droit: DroitEcole;
+  libelle: string;
+  ouvert: boolean;
+  jusquAu: string | null;
+  motif: string;
+  par: string;
+  enCours: boolean;
+}
+
+export interface PersonneDroitsDto {
+  id: string;
+  nom: string;
+  login: string;
+  role: Role;
+  rolesAjoutes: Role[];
+  exceptions: DroitPersonneDto[];
+  droits: DroitEcole[];
+}
+
+export interface DroitsEcoleDto {
+  modules: { nom: string; droits: DroitEcoleDto[] }[];
+  roles: RoleDroitsDto[];
+  personnes: PersonneDroitsDto[];
+}
+
+export interface DroitPersonneSaisieDto {
+  droit: DroitEcole;
+  ouvert: boolean;
+  jusquAu: string | null;
+  motif: string;
+}
+
+/** Cocher un droit coche ceux qu'il suppose ; le décocher décoche ceux qui ne servent à rien sans lui. */
+export function basculerDroit(choix: ReadonlySet<DroitEcole>, code: DroitEcole, tous: DroitEcoleDto[]): Set<DroitEcole> {
+  const resultat = new Set(choix);
+  const parCode = new Map(tous.map((d) => [d.code, d]));
+  const ajouter = (c: DroitEcole): void => {
+    resultat.add(c);
+    parCode.get(c)?.suppose.forEach(ajouter);
+  };
+  const retirer = (c: DroitEcole): void => {
+    resultat.delete(c);
+    tous.filter((d) => resultat.has(d.code) && d.suppose.includes(c)).forEach((d) => retirer(d.code));
+  };
+  if (resultat.has(code)) retirer(code);
+  else ajouter(code);
+  return resultat;
+}

@@ -25,7 +25,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
             throws IOException {
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
         if (extension != null) {
-            extension.accesRefuse(request.getMethod(), request.getServletPath());
+            extension.accesRefuse(request.getMethod(), request.getRequestURI());
         }
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json");

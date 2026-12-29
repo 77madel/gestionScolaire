@@ -48,7 +48,7 @@
           @if (eleve.statutScolarite === 'SORTI') {
             <span class="badge-statut badge-statut--gris">Sorti</span>
           }
-          <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-pill btn-pill--contour">
+          <a *siDroitEcole="'INSCRIRE'" [routerLink]="['/ecole/eleves', eleve.id]" class="btn-pill btn-pill--contour">
             <i-feather name="edit-2" class="icon-16"></i-feather> Modifier
           </a>
         </div>
@@ -56,14 +56,14 @@
 
       <div class="onglet-segmente no-print mb-3 onglet-segmente--scroll">
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'identite'" (click)="verOnglet('identite')">Identité</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
+        <button *siDroitEcole="'ELEVES_DOSSIER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'scolarite'" (click)="verOnglet('scolarite')">Scolarité</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">Absences</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Documents</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
+        <button *siDroitEcole="'ABSENCES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">Absences</button>
+        <button *siDroitEcole="'NOTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
+        <button *siDroitEcole="'PAIEMENTS_ENCAISSER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
+        <button *siDroitEcole="'CARTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
+        <button *siDroitEcole="'INSCRIRE'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Documents</button>
+        <button *siDroitEcole="'DISCIPLINE_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
         @if (direction) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'sante'" (click)="verOnglet('sante')">Santé</button> }
       </div>
 
@@ -71,6 +71,7 @@
       @if (ongletActif === 'identite') {
         <div class="carte-arrondie">
           <div class="row g-3">
+            @if (dossier) {
             <div class="col-md-4"><span class="text-muted small d-block">Date de naissance</span>{{ naissance(eleve) }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Lieu de naissance</span>{{ eleve.lieuNaissance || '—' }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Adresse</span>{{ eleve.adresse || '—' }}</div>
@@ -89,6 +90,7 @@
             <div class="col-md-8"><span class="text-muted small d-block">Accord de la famille</span>
               Informations : {{ reponse(eleve.accordDonnees) }}, photo : {{ reponse(eleve.accordPhoto) }}@if (eleve.accordDate) { (le {{ eleve.accordDate | date:'dd/MM/yyyy' }}@if (eleve.accordPar) { par {{ eleve.accordPar }}})}
             </div>
+            } @else { <p class="text-muted mb-0">Votre compte voit seulement le nom, la photo et la classe des élèves.</p> }
             @if (sortie) {
               <div class="col-md-6">
                 <span class="text-muted small d-block">Sortie de l'établissement</span>

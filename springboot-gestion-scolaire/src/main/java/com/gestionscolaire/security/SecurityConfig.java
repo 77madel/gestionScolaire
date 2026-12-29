@@ -95,7 +95,7 @@ public class SecurityConfig {
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler))
             .authorizeHttpRequests(auth -> auth
-                // Droits réglés par l'établissement (université) : ils passent avant toutes les règles ci-dessous, qui restent celles par défaut.
+                // Droits réglés par l'établissement (université ou école) : ils passent avant toutes les règles ci-dessous, qui restent celles par défaut.
                 .requestMatchers(requete -> Boolean.TRUE.equals(droitRegle(requete))).authenticated()
                 .requestMatchers(requete -> Boolean.FALSE.equals(droitRegle(requete))).denyAll()
                 // --- Public ---
@@ -330,7 +330,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/messages/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/annonces/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 // Sécurité : comptes, sessions et journal ne sont ouverts qu'à la direction.
-                .requestMatchers("/api/universite/securite/**").hasRole(ADMIN)
+                .requestMatchers("/api/universite/securite/**", "/api/securite/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/droits/moi", "/api/ma-journee").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/droits/**").hasRole(ADMIN)
                 // Statistiques : StatistiqueService réserve en plus les finances à la direction et à la scolarité.
                 .requestMatchers(HttpMethod.PUT, "/api/universite/statistiques/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/statistiques/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
@@ -408,6 +410,10 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    static boolean ouverteParUnDroit(HttpServletRequest requete) {
+        return requete.getAttribute(DROIT_REGLE) instanceof Optional<?> droit && droit.isPresent() && Boolean.TRUE.equals(droit.get());
     }
 
     /** Null quand aucun droit réglé ne concerne la requête. Lu une fois par requête. */

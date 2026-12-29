@@ -7,11 +7,10 @@ import { forkJoin } from 'rxjs';
 import {
   AnneeScolaireDto,
   AnneeScolaireService,
-  AuthService,
   CategorieDepense,
   DepenseDto,
   DepenseService,
-  Role,
+  DroitsEcoleService,
   StatistiqueDepenseDto,
 } from '@core';
 import Swal from 'sweetalert2';
@@ -54,12 +53,11 @@ export class DepenseListComponent implements OnInit {
   constructor(
     private anneeScolaireService: AnneeScolaireService,
     private depenseService: DepenseService,
-    private authService: AuthService,
+    private droits: DroitsEcoleService,
   ) {}
 
   ngOnInit(): void {
-    const role = this.authService.sessionValue?.role;
-    this.peutEcrire = role === Role.ADMINISTRATEUR || role === Role.SECRETARIAT;
+    this.peutEcrire = this.droits.peut('DEPENSES');
 
     this.anneeScolaireService.findAll().subscribe({ next: (annees) => (this.annees = annees) });
     this.anneeScolaireService.findActive().subscribe({

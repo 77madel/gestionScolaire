@@ -193,7 +193,7 @@ public class EleveServiceImpl implements EleveService {
     /** Vide pour un compte qui voit tous les élèves de l'établissement. */
     private Optional<Page<Eleve>> visibles(StatutScolarite statut, String motCle, Pageable pageable) {
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
-        return extension == null ? Optional.empty() : extension.etudiantsVisibles(statut, motCle, pageable);
+        return extension == null ? Optional.empty() : extension.elevesVisibles(statut, motCle, pageable);
     }
 
     @Override

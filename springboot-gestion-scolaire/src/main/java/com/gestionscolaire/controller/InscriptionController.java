@@ -53,7 +53,7 @@ public class InscriptionController {
 
     @GetMapping("/eleve/{eleveId}/historique")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public Page<InscriptionDto> historiqueEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
         return inscriptionService.historiqueEleve(eleveId, pageable).map(this::toDto);
