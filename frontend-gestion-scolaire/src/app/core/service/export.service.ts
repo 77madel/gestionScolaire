@@ -1,13 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { StatutScolarite } from '../models/api/enums';
+import { StatutDossier, StatutScolarite } from '../models/api/enums';
 import Swal from 'sweetalert2';
 
 export interface ExportElevesFiltres {
   classeId?: string;
   niveauId?: string;
   statut?: StatutScolarite;
+  sexe?: 'M' | 'F';
+  dossier?: StatutDossier;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +24,8 @@ export class ExportService {
     if (filtres.classeId) params = params.set('classeId', filtres.classeId);
     if (filtres.niveauId) params = params.set('niveauId', filtres.niveauId);
     if (filtres.statut) params = params.set('statut', filtres.statut);
+    if (filtres.sexe) params = params.set('sexe', filtres.sexe);
+    if (filtres.dossier) params = params.set('dossier', filtres.dossier);
     return params;
   }
 
@@ -46,33 +50,6 @@ export class ExportService {
     this.http.get(`${this.baseExport}/enseignants/${enseignantId}/fiche-charge/pdf`, { responseType: 'blob' }).subscribe({
       next: (blob) => this.declencherTelechargement(blob, nomFichier),
       error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de la fiche de charge a échoué." }),
-    });
-  }
-
-  /** Télécharge l'emploi du temps d'une classe en PDF, pour affichage/impression - cf. EDT-07. */
-  exporterEdtClasse(classeId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/classe/${classeId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
-    });
-  }
-
-  /** Télécharge l'emploi du temps d'un enseignant en PDF - cf. EDT-07. */
-  exporterEdtEnseignant(enseignantId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/enseignant/${enseignantId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
-    });
-  }
-
-  /** Télécharge l'emploi du temps d'une salle en PDF - cf. EDT-07. */
-  exporterEdtSalle(salleId: string, anneeScolaireId: string, nomFichier: string): void {
-    const params = new HttpParams().set('anneeScolaireId', anneeScolaireId);
-    this.http.get(`${this.baseExport}/edt/salle/${salleId}/pdf`, { params, responseType: 'blob' }).subscribe({
-      next: (blob) => this.declencherTelechargement(blob, nomFichier),
-      error: (err) => Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'export de l'emploi du temps a échoué." }),
     });
   }
 

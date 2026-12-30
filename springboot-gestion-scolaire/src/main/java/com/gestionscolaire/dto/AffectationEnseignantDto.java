@@ -12,5 +12,6 @@ public record AffectationEnseignantDto(
         @NotNull UUID classeId,
         @NotNull UUID matiereId,
         @NotNull UUID anneeScolaireId,
-        @NotNull @Positive BigDecimal volumeHoraire
+        @NotNull @Positive BigDecimal volumeHoraire,
+        String codeRegroupement
 ) {}

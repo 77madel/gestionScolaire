@@ -3,13 +3,13 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { EnseignantService, EnseignantDto } from '@core';
+import { EnseignantDto, EnseignantService, SiDroitEcoleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-enseignant-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, FormsModule, RouterLink, FeatherModule],
   templateUrl: './enseignant-list.component.html',
   styleUrls: ['./enseignant-list.component.scss'],
 })

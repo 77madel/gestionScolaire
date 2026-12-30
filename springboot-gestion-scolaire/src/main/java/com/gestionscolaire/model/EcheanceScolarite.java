@@ -12,9 +12,7 @@ import java.util.UUID;
  * sur une année scolaire donnée - permet de juger un retard de paiement par échéance dépassée
  * plutôt que par un seuil global en %, qui pénalisait injustement en début d'année.
  *
- * classe == null : échéancier par défaut de tout le niveau. classe renseignée : échéancier propre
- * à cette classe précise, qui remplace entièrement celui du niveau (pas de fusion) - cf.
- * GrilleTarifaire pour la même logique appliquée aux montants.
+ * Même portée que GrilleTarifaire : niveau, filière ou classe. Le plus précis remplace entièrement l'autre (pas de fusion).
  */
 @Entity
 @Table(name = "echeance_scolarite")
@@ -33,6 +31,10 @@ public class EcheanceScolarite extends EntiteEtablissement {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "niveau_id", nullable = false)
     private Niveau niveau;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "filiere_id")
+    private Filiere filiere;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "classe_id")

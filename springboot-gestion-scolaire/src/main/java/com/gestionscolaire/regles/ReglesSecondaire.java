@@ -28,6 +28,11 @@ public class ReglesSecondaire implements ReglesCycle {
     }
 
     @Override
+    public boolean entreeApresDef() {
+        return true;
+    }
+
+    @Override
     public Libelles libelles() {
         return Libelles.LYCEE;
     }

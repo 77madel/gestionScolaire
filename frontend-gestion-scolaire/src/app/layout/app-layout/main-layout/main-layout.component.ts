@@ -5,6 +5,7 @@ import { RightSidebarComponent } from '../../right-sidebar/right-sidebar.compone
 import { SidebarComponent } from '../../sidebar/sidebar.component';
 import { HeaderComponent } from '../../header/header.component';
 import { DirectionService, InConfiguration } from '@core';
+import { TravailSansInternetService } from './travail-sans-internet.service';
 import { ConfigService } from '@config/config.service';
 
 @Component({
@@ -23,7 +24,8 @@ export class MainLayoutComponent {
   public config!: InConfiguration;
   constructor(
     private directoryService: DirectionService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    _sansInternet: TravailSansInternetService
   ) {
     this.config = this.configService.configData;
     this.directoryService.currentData.subscribe((currentData) => {

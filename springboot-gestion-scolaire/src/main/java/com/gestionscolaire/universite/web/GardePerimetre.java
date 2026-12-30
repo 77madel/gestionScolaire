@@ -49,7 +49,7 @@ class GardePerimetre extends RequestBodyAdviceAdapter implements HandlerIntercep
     private static final Pattern IDENTIFIANT = Pattern.compile("[0-9a-fA-F]+(?:-[0-9a-fA-F]+){4}");
 
     /** Adresses du socle qui cherchent parmi tous les étudiants de l'établissement, sans identifiant à contrôler. */
-    private static final List<PathPattern> ADRESSES_FERMEES = Stream.of("/api/eleves/supprimes", "/api/eleves/matricule/*", "/api/eleves/doublons", "/api/tuteurs")
+    private static final List<PathPattern> ADRESSES_FERMEES = Stream.of("/api/eleves/supprimes", "/api/eleves/matricule/*", "/api/eleves/doublons", "/api/tuteurs", "/api/tuteurs/connus")
             .map(PathPatternParser.defaultInstance::parse).toList();
     private static final PathPattern CREATION_ETUDIANT = PathPatternParser.defaultInstance.parse("/api/eleves");
 

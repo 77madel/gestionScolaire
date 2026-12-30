@@ -66,6 +66,14 @@
                 </div>
               }
             </div>
+            <div class="col-md-5 mb-3">
+              <label class="form-label" for="bareme">Notes et moyennes sur</label>
+              <select id="bareme" class="form-select" formControlName="bareme">
+                <option [ngValue]="null">Comme le cycle ({{ baremeDuCycle }})</option>
+                <option [ngValue]="10">10</option>
+                <option [ngValue]="20">20</option>
+              </select>
+            </div>
           </div>
           <div class="mt-3">
             <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">

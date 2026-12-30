@@ -6,15 +6,17 @@ import { FeatherModule } from 'angular-feather';
 import {
   AnneeScolaireService,
   AuthService,
-  ClasseService,
   ClasseDto,
-  PeriodeService,
-  PeriodeDto,
-  MatiereService,
-  MatiereDto,
-  EvaluationService,
+  ClasseService,
+  DroitsEcoleService,
   EvaluationDto,
+  EvaluationService,
+  MatiereDto,
+  MatiereService,
+  PeriodeDto,
+  PeriodeService,
   Role,
+  SiDroitEcoleDirective,
   TypeEvaluation,
 } from '@core';
 import Swal from 'sweetalert2';
@@ -22,7 +24,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-evaluation-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, FormsModule, RouterLink, FeatherModule],
   templateUrl: './evaluation-list.component.html',
   styleUrls: ['./evaluation-list.component.scss'],
 })
@@ -47,12 +49,13 @@ export class EvaluationListComponent implements OnInit {
     private periodeService: PeriodeService,
     private matiereService: MatiereService,
     private evaluationService: EvaluationService,
-    private authService: AuthService
+    private authService: AuthService,
+    private droits: DroitsEcoleService
   ) {}
 
   ngOnInit(): void {
     const session = this.authService.sessionValue;
-    this.estDirection = session?.role === Role.ADMINISTRATEUR || session?.role === Role.RESPONSABLE_PEDAGOGIQUE;
+    this.estDirection = session?.role !== Role.ENSEIGNANT && this.droits.peut('NOTES_GERER');
 
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
 
@@ -100,6 +103,7 @@ export class EvaluationListComponent implements OnInit {
   libelleType(type: TypeEvaluation): string {
     switch (type) {
       case TypeEvaluation.DEVOIR: return 'Devoir';
+      case TypeEvaluation.INTERROGATION: return 'Interrogation';
       case TypeEvaluation.COMPOSITION: return 'Composition';
       case TypeEvaluation.EXAMEN: return 'Examen';
       default: return type;

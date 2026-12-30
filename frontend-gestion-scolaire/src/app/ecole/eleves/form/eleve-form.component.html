@@ -1,276 +1,116 @@
 <section class="main-content">
   <ul class="breadcrumb breadcrumb-style ">
-    <li class="breadcrumb-item">
-      <h5 class="page-title m-b-0">{{ modeEdition ? "Modifier l'élève" : 'Nouvel élève' }}</h5>
-    </li>
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">{{ eleveId ? "Modifier l'élève" : 'Nouvel élève' }}</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item"><a routerLink="/ecole/eleves">Élèves</a></li>
-    <li class="breadcrumb-item">{{ modeEdition ? 'Modification' : 'Création' }}</li>
+    <li class="breadcrumb-item">{{ eleveId ? 'Modification' : 'Création' }}</li>
   </ul>
 
   <div class="section-body">
-    <div class="card">
-      <div class="card-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <app-doublons [doublons]="doublons"></app-doublons>
 
-        @if (erreur) {
-          <div class="alert alert-danger">{{ erreur }}</div>
-        }
-        @if (modeEdition) {
-          <div class="mb-3">
-            <span class="text-muted">Matricule : </span><strong>{{ matricule }}</strong>
-            <span class="text-muted ms-1">(permanent)</span>
-          </div>
-        }
-
-        <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="nom"
-                     [class.is-invalid]="form.get('nom')?.invalid && form.get('nom')?.touched">
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Prénom *</label>
-              <input type="text" class="form-control" formControlName="prenom"
-                     [class.is-invalid]="form.get('prenom')?.invalid && form.get('prenom')?.touched">
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Date de naissance *</label>
-              <input type="date" class="form-control" formControlName="dateNaissance" [max]="aujourdHui"
-                     [class.is-invalid]="form.get('dateNaissance')?.invalid && form.get('dateNaissance')?.touched">
-              @if (form.get('dateNaissance')?.errors?.['dateFuture'] && form.get('dateNaissance')?.touched) {
-                <p class="text-danger small mb-0 mt-1">
-                  La date de naissance ne peut pas être dans le futur.
-                </p>
-              }
-            </div>
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Lieu de naissance</label>
-              <input type="text" class="form-control" formControlName="lieuNaissance">
-            </div>
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Sexe *</label>
-              <select class="form-select" formControlName="sexe">
-                <option value="M">Masculin</option>
-                <option value="F">Féminin</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">Adresse</label>
-            <input type="text" class="form-control" formControlName="adresse">
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">E-mail de l'élève</label>
-            <input type="email" class="form-control" formControlName="email"
-                   [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched">
-            @if (form.get('email')?.errors?.['email'] && form.get('email')?.touched) {
-              <p class="text-danger small mb-0 mt-1">
-                Adresse e-mail invalide.
-              </p>
+    <form #f="ngForm" id="fiche" (ngSubmit)="enregistrer()">
+      <div class="carte-arrondie mb-3">
+        <div class="carte-arrondie__entete">
+          <h6 class="mb-0">Identité</h6>
+          @if (eleveId) { <span class="text-muted">Matricule <strong>{{ eleve.matricule }}</strong> (permanent)</span> }
+        </div>
+        <div class="row">
+          <div class="col-md-4 mb-3"><label class="form-label" for="nom">Nom *</label>
+            <input id="nom" name="nom" class="form-control" [(ngModel)]="eleve.nom" (ngModelChange)="doublons = []" required maxlength="100"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="prenom">Prénom *</label>
+            <input id="prenom" name="prenom" class="form-control" [(ngModel)]="eleve.prenom" (ngModelChange)="doublons = []" required maxlength="100"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="sexe">Sexe *</label>
+            <select id="sexe" name="sexe" class="form-select" [(ngModel)]="eleve.sexe" required>
+              <option [ngValue]="undefined" disabled>Choisir</option>
+              <option value="F">Féminin</option>
+              <option value="M">Masculin</option>
+            </select></div>
+          <div class="col-md-4 mb-3">
+            @if (eleve.naissanceApproximative) {
+              <label class="form-label" for="annee">Né(e) vers *</label>
+              <input id="annee" name="annee" type="number" step="1" class="form-control" [(ngModel)]="annee" required [min]="anneeEnCours - 40" [max]="anneeEnCours" placeholder="Ex. 2013">
+            } @else {
+              <label class="form-label" for="naissance">Date de naissance *</label>
+              <input id="naissance" name="naissance" type="date" class="form-control" [(ngModel)]="eleve.dateNaissance" required [max]="aujourdHui">
             }
-            @if (!aDejaUnCompte) {
-              <small class="text-muted">
-                Si renseigné, un compte de connexion sera créé pour l'élève : il recevra à cette adresse son
-                identifiant et ses informations de connexion.
-              </small>
-            }
-            @if (aDejaUnCompte) {
-              <small class="text-muted">L'élève a déjà un compte : cette adresse est celle de son compte.</small>
-            }
+            <div class="form-check mt-2">
+              <input id="approximative" name="approximative" type="checkbox" class="form-check-input" [(ngModel)]="eleve.naissanceApproximative">
+              <label class="form-check-label" for="approximative">Seule l'année est connue</label>
+            </div>
           </div>
-
-          <!-- Photo d'identité -->
-          <!--<div class="mb-3">
-            <label class="form-label">Photo d'identité</label>
-            <div class="d-flex align-items-center gap-3">
-              <div class="eleve-photo-apercu">
-                <img *ngIf="photoPreviewUrl" [src]="photoPreviewUrl" alt="Photo de l'élève">
-                <span *ngIf="!photoPreviewUrl" class="text-muted small text-center">Aucune photo</span>
-              </div>
-              <div class="flex-grow-1">
-                <input type="file" accept="image/jpeg, image/png" class="form-control"
-                       (change)="onPhotoSelectionnee($event)">
-                <div class="alert alert-danger mt-2 py-1 px-2 small" *ngIf="photoErreur">{{ photoErreur }}</div>
-                <button type="button" class="btn btn-sm btn-outline-primary mt-2" *ngIf="modeEdition"
-                        (click)="televerserPhoto()" [disabled]="!photoSelectionnee || photoEnCours">
-                  {{ photoEnCours ? 'Envoi...' : 'Enregistrer la photo' }}
-                </button>
-                <p class="text-muted small mb-0 mt-1" *ngIf="!modeEdition && photoSelectionnee">
-                  La photo sera enregistrée à la création de l'élève.
-                </p>
-              </div>
-            </div>
-          </div>-->
-
-          @if (modeEdition) {
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Statut de scolarité</label>
-                <select class="form-select" formControlName="statutScolarite">
-                  <option [value]="StatutScolarite.ACTIF">Actif</option>
-                  <option [value]="StatutScolarite.EN_ATTENTE_DECISION">En attente de décision</option>
-                  <option [value]="StatutScolarite.EN_ATTENTE_PASSAGE">En attente de passage</option>
-                  <option [value]="StatutScolarite.REDOUBLANT">Redoublant</option>
-                  <option [value]="StatutScolarite.SORTI">Sorti</option>
-                </select>
-              </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Statut du dossier</label>
-                <select class="form-select" formControlName="statutDossier">
-                  <option [value]="StatutDossier.EN_ATTENTE">En attente</option>
-                  <option [value]="StatutDossier.INCOMPLET">Incomplet</option>
-                  <option [value]="StatutDossier.VALIDE">Validé</option>
-                  <option [value]="StatutDossier.REJETE">Rejeté</option>
-                </select>
-              </div>
-            </div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="lieu">Lieu de naissance</label>
+            <input id="lieu" name="lieu" class="form-control" [(ngModel)]="eleve.lieuNaissance" maxlength="100"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="nationalite">Nationalité</label>
+            <input id="nationalite" name="nationalite" class="form-control" [(ngModel)]="eleve.nationalite" maxlength="60"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="pere">Prénom et nom du père</label>
+            <input id="pere" name="pere" class="form-control" [(ngModel)]="eleve.nomPere" maxlength="200"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="mere">Prénom et nom de la mère</label>
+            <input id="mere" name="mere" class="form-control" [(ngModel)]="eleve.nomMere" maxlength="200"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="adresse">Quartier, adresse</label>
+            <input id="adresse" name="adresse" class="form-control" [(ngModel)]="eleve.adresse" maxlength="255"></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="commune">Commune</label>
+            <input id="commune" name="commune" class="form-control" [(ngModel)]="eleve.commune" maxlength="100"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="officiel">Matricule officiel</label>
+            <input id="officiel" name="officiel" class="form-control" [(ngModel)]="eleve.matriculeOfficiel" maxlength="30">
+            <small class="text-muted">Celui donné par l'État, s'il existe.</small></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="nina">Numéro NINA</label>
+            <input id="nina" name="nina" class="form-control" [(ngModel)]="eleve.nina" maxlength="20"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="email">E-mail de l'élève</label>
+            <input id="email" name="email" type="email" email class="form-control" [(ngModel)]="eleve.email" maxlength="150">
+            <small class="text-muted">{{ eleve.utilisateurId ? "C'est l'adresse de son compte." : "Facultatif : un compte s'ouvre et l'élève reçoit ses identifiants." }}</small></div>
+          @if (eleveId) {
+            <div class="col-md-4 mb-3"><label class="form-label" for="scolarite">Situation</label>
+              <select id="scolarite" name="scolarite" class="form-select" [(ngModel)]="eleve.statutScolarite">
+                <option [value]="StatutScolarite.ACTIF">Actif</option>
+                <option [value]="StatutScolarite.EN_ATTENTE_DECISION">En attente de décision</option>
+                <option [value]="StatutScolarite.EN_ATTENTE_PASSAGE">En attente de passage</option>
+                <option [value]="StatutScolarite.REDOUBLANT">Redoublant</option>
+                <option [value]="StatutScolarite.SORTI">Sorti</option>
+              </select></div>
           }
+        </div>
 
-          <div class="mt-3">
-            <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              @if (enregistrement) {
-                <span class="spinner-border spinner-border-sm me-1"></span>
-              }
-              Enregistrer
-            </button>
-            <a routerLink="/ecole/eleves" class="btn btn-outline-secondary">Annuler</a>
+        <span class="form-label d-block">Photo d'identité</span>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="eleve-photo-apercu">
+            @if (photoUrl) { <img [src]="photoUrl" alt="Photo de l'élève"> } @else { <span class="text-muted small text-center">Aucune photo</span> }
           </div>
-        </form>
-
+          <app-choix-fichier nom="photo de l'élève" accepte="image/jpeg,image/png" [coteMax]="cotePhoto" [occupe]="photoEnCours" (fichier)="choisirPhoto($event)"></app-choix-fichier>
+        </div>
       </div>
-    </div>
 
-    <!-- Tuteurs / contacts -->
-    <div class="card mt-3">
-      <div class="card-body">
-        <h5 class="card-title mb-3">Tuteurs</h5>
-        @if (!modeEdition) {
-          <p class="text-muted small">
-            Les tuteurs saisis ici seront enregistrés à la création de l'élève.
-          </p>
-        }
-
-        @if (tuteursAffiches.length) {
-          <div class="table-responsive">
-            <table class="table table-sm align-middle">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Lien</th>
-                  <th>Téléphone</th>
-                  <th>Email</th>
-                  <th>Principal</th>
-                  <th>Compte</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of tuteursAffiches; track t; let i = $index) {
-                  <tr>
-                    <td>{{ t.prenom }} {{ t.nom }}</td>
-                    <td>{{ t.lienParente }}</td>
-                    <td>{{ t.telephone }}</td>
-                    <td>{{ t.email || '—' }}</td>
-                    <td>@if (t.tuteurPrincipal) {
-                  <span class="badge bg-success">Oui</span>
-                  }</td>
-                    <td>
-                      @if ($any(t).utilisateurId) {
-                        <span class="badge bg-light-success text-success">Créé</span>
-                      }
-                      @if (!$any(t).utilisateurId) {
-                        <span class="text-muted small">—</span>
-                      }
-                    </td>
-                    <td class="text-end text-nowrap">
-                      @if (modeEdition) {
-
-                        <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="modifierTuteur($any(t))">Modifier</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="supprimerTuteur($any(t))">Supprimer</button>
-                  
-    } @else {
-
-                        <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="modifierTuteurEnAttente(i)">Modifier</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="supprimerTuteurEnAttente(i)">Supprimer</button>
-                  
-    }
-                  
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-        @if (!tuteursAffiches.length) {
-          <p class="text-muted">Aucun tuteur enregistré.</p>
-        }
-
-        <hr>
-
-        <h6>{{ (tuteurEnEdition || tuteurIndexEnEdition !== null) ? 'Modifier le tuteur' : 'Ajouter un tuteur' }}</h6>
-        @if (tuteurErreur) {
-          <div class="alert alert-danger py-1 px-2 small">{{ tuteurErreur }}</div>
-        }
-
-        <form [formGroup]="tuteurForm" (ngSubmit)="enregistrerTuteur()" novalidate>
-          <div class="row">
-            <div class="col-md-6 mb-2">
-              <label class="form-label">Nom *</label>
-              <input type="text" class="form-control" formControlName="nom"
-                     [class.is-invalid]="tuteurForm.get('nom')?.invalid && tuteurForm.get('nom')?.touched">
-            </div>
-            <div class="col-md-6 mb-2">
-              <label class="form-label">Prénom *</label>
-              <input type="text" class="form-control" formControlName="prenom"
-                     [class.is-invalid]="tuteurForm.get('prenom')?.invalid && tuteurForm.get('prenom')?.touched">
-            </div>
-          </div>
-          <div class="row">
-            <div class="col-md-4 mb-2">
-              <label class="form-label">Lien de parenté *</label>
-              <input type="text" class="form-control" formControlName="lienParente" placeholder="Ex: Père, Mère, Tuteur légal"
-                     [class.is-invalid]="tuteurForm.get('lienParente')?.invalid && tuteurForm.get('lienParente')?.touched">
-            </div>
-            <div class="col-md-4 mb-2">
-              <label class="form-label">Téléphone *</label>
-              <input type="text" class="form-control" formControlName="telephone"
-                     [class.is-invalid]="tuteurForm.get('telephone')?.invalid && tuteurForm.get('telephone')?.touched">
-            </div>
-            <div class="col-md-4 mb-2">
-              <label class="form-label">Email</label>
-              <input type="email" class="form-control" formControlName="email">
-              <small class="text-muted">
-                Si renseigné, un compte de connexion sera créé pour ce tuteur : il recevra à cette
-                adresse son identifiant et un lien (valable 48 h) pour choisir son mot de passe.
-              </small>
-            </div>
-          </div>
-          <div class="mb-2">
-            <label class="form-label">Adresse</label>
-            <input type="text" class="form-control" formControlName="adresse">
-          </div>
-          <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="tuteurPrincipal" formControlName="tuteurPrincipal">
-            <label class="form-check-label" for="tuteurPrincipal">Contact principal</label>
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-sm me-2" [disabled]="tuteurEnregistrement">
-            {{ tuteurEnregistrement ? 'Enregistrement...' : ((tuteurEnEdition || tuteurIndexEnEdition !== null) ? 'Mettre à jour' : 'Ajouter') }}
-          </button>
-          @if (tuteurEnEdition || tuteurIndexEnEdition !== null) {
-            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="annulerEditionTuteur()">
-              Annuler
-            </button>
+      <div class="carte-arrondie">
+        <h6>Accord de la famille</h6>
+        <p class="text-muted">L'école garde ces informations pour la scolarité. La famille dit si elle est d'accord, et peut refuser la photo.</p>
+        <div class="row">
+          <div class="col-md-3 mb-3"><label class="form-label" for="accord-donnees">Garder les informations</label>
+            <select id="accord-donnees" name="accordDonnees" class="form-select" [(ngModel)]="eleve.accordDonnees">
+              <option [ngValue]="null">Pas encore demandé</option><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option>
+            </select></div>
+          <div class="col-md-3 mb-3"><label class="form-label" for="accord-photo">Utiliser la photo</label>
+            <select id="accord-photo" name="accordPhoto" class="form-select" [(ngModel)]="eleve.accordPhoto">
+              <option [ngValue]="null">Pas encore demandé</option><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option>
+            </select></div>
+          @if (accordRepondu) {
+            <div class="col-md-3 mb-3"><label class="form-label" for="accord-date">Réponse donnée le</label>
+              <input id="accord-date" name="accordDate" type="date" class="form-control" [(ngModel)]="eleve.accordDate" [max]="aujourdHui">
+              <small class="text-muted">Vide : aujourd'hui.</small></div>
+            <div class="col-md-3 mb-3"><label class="form-label" for="accord-par">Par</label>
+              <input id="accord-par" name="accordPar" class="form-control" [(ngModel)]="eleve.accordPar" maxlength="200" placeholder="Ex. Fanta Traoré, mère"></div>
           }
-        </form>
+        </div>
       </div>
+    </form>
+
+    <app-responsables [eleveId]="eleveId"></app-responsables>
+
+    <div class="mt-3">
+      <button type="submit" form="fiche" class="btn btn-primary me-2" [disabled]="enregistrement">
+        @if (enregistrement) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        {{ doublons.length ? "Ce n'est pas le même élève, créer" : eleveId ? 'Enregistrer' : "Créer l'élève" }}</button>
+      <a routerLink="/ecole/eleves" class="btn btn-outline-secondary">Annuler</a>
     </div>
   </div>
 </section>

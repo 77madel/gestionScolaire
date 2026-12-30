@@ -11,6 +11,7 @@ import com.gestionscolaire.repository.MatiereNiveauRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AffectationEnseignantService;
+import com.gestionscolaire.edt.EmploiDuTempsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class AffectationEnseignantServiceImpl implements AffectationEnseignantSe
     private final ClasseRepository classeRepository;
     private final MatiereNiveauRepository matiereNiveauRepository;
     private final SecurityService securityService;
+    private final EmploiDuTempsService emplois;
 
     /**
      * Vérifie automatiquement la charge horaire totale de l'enseignant avant d'ajouter
@@ -59,11 +61,7 @@ public class AffectationEnseignantServiceImpl implements AffectationEnseignantSe
                     .findByEnseignantIdAndAnneeScolaireId(
                             affectation.getEnseignant().getId(), affectation.getAnneeScolaire().getId());
 
-            BigDecimal chargeActuelle = existantes.stream()
-                    .map(AffectationEnseignant::getVolumeHoraire)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal chargeApres = chargeActuelle.add(affectation.getVolumeHoraire());
+            BigDecimal chargeApres = com.gestionscolaire.regles.ChargeHoraire.total(existantes).add(affectation.getVolumeHoraire());
             if (chargeApres.compareTo(volumeHoraireMaxEnseignant) > 0) {
                 throw new RegleGestionException(
                         "Cette affectation porterait la charge horaire de l'enseignant à " + chargeApres
@@ -99,7 +97,10 @@ public class AffectationEnseignantServiceImpl implements AffectationEnseignantSe
 
     @Override
     public void deleteById(UUID id) {
-        findById(id);
+        AffectationEnseignant affectation = findById(id);
+        if (emplois.aDesCours(affectation)) {
+            throw new RegleGestionException("Cet enseignant a des cours dans l'emploi du temps publié. Choisissez plutôt « Changer d'enseignant ».");
+        }
         affectationEnseignantRepository.deleteById(id);
     }
 

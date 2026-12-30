@@ -84,6 +84,11 @@ public class Etablissement {
     @Builder.Default
     private BigDecimal seuilPassage = new BigDecimal("10.00");
 
+    /** De ce seuil (/20) jusqu'au seuil de passage, le cas est laissé au conseil. */
+    @Column(name = "seuil_examen_conseil", nullable = false, precision = 4, scale = 2)
+    @Builder.Default
+    private BigDecimal seuilExamenConseil = new BigDecimal("9.00");
+
     // --- Paramétrage du calcul des bulletins (propre à l'établissement) ---
 
     @Column(name = "bulletin_decimales_moyenne", nullable = false)
@@ -112,15 +117,24 @@ public class Etablissement {
 
     // --- Paramétrage du poids des devoirs/examens et de la note de conduite ---
 
-    /** Poids des évaluations de type DEVOIR dans le calcul de la moyenne de matière. */
+    /** Poids de la note de classe (moyenne des devoirs) au 2nd cycle et au lycée. */
     @Column(name = "bulletin_coef_devoir", nullable = false, precision = 3, scale = 1)
     @Builder.Default
     private BigDecimal bulletinCoefDevoir = new BigDecimal("1.0");
 
-    /** Poids des évaluations de type EXAMEN dans le calcul de la moyenne de matière. */
+    /** Poids de la composition (ou de l'examen) au 2nd cycle et au lycée. */
     @Column(name = "bulletin_coef_examen", nullable = false, precision = 3, scale = 1)
     @Builder.Default
     private BigDecimal bulletinCoefExamen = new BigDecimal("2.0");
+
+    /** Les mêmes poids au 1er cycle du fondamental, où seules les compositions comptent par défaut. */
+    @Column(name = "bulletin_coef_classe_cycle1", nullable = false, precision = 3, scale = 1)
+    @Builder.Default
+    private BigDecimal bulletinCoefClasseCycle1 = BigDecimal.ZERO;
+
+    @Column(name = "bulletin_coef_composition_cycle1", nullable = false, precision = 3, scale = 1)
+    @Builder.Default
+    private BigDecimal bulletinCoefCompositionCycle1 = BigDecimal.ONE;
 
     /** Poids de la note de conduite dans la moyenne générale du bulletin (0 = ne compte pas). */
     @Column(name = "bulletin_coef_conduite", nullable = false, precision = 3, scale = 1)

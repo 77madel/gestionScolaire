@@ -1,0 +1,69 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Conseil de fin d'année{{ classe ? ', ' + classe.classe : '' }}</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/decisions-fin-annee">Passage et orientation</a></li>
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (lignes; as ls) {
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <button type="button" class="btn-pill" [class.btn-pill--plein]="!ls.length" [class.btn-pill--contour]="ls.length" [disabled]="occupe" (click)="proposer()">{{ ls.length ? 'Refaire les propositions' : 'Proposer les décisions' }}</button>
+          @if (classe?.sansProposition) { <span class="text-muted">{{ classe?.sansProposition }} élève(s) sans proposition : il manque une note, ou un résultat d'examen.</span> }
+          @if (occupe) { <span class="spinner-border spinner-border-sm" role="status"></span> }
+        </div>
+        @if (coches.size) {
+          <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto">{{ coches.size }} élève(s) choisi(s)</span>
+            @if (nonAdmisCoches) { <div class="form-check mb-0"><input id="demandeLot" type="checkbox" class="form-check-input" [(ngModel)]="demandeLot"><label class="form-check-label" for="demandeLot">Leurs familles ont demandé le redoublement</label></div> }
+            <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="validerLot()">Valider comme proposé</button>
+          </div>
+        }
+        @if (ls.length) {
+          <div class="table-responsive">
+            <table class="table table-generique align-middle mb-0">
+              <thead><tr><th><input type="checkbox" class="form-check-input" aria-label="Tout choisir" [disabled]="!possibles.length" [ngModel]="possibles.length > 0 && coches.size === possibles.length" (ngModelChange)="cocherTout($event)"></th><th>Élève</th><th>Résultats</th><th>Assiduité et conduite</th><th>Proposition</th><th>Décision</th></tr></thead>
+              <tbody>
+                @for (l of ls; track l.id) {
+                  <tr>
+                    <td>@if (enLot(l)) { <input type="checkbox" class="form-check-input" [attr.aria-label]="'Choisir ' + l.eleve" [ngModel]="coches.has(l.id)" (ngModelChange)="cocher(l.id, $event)"> }</td>
+                    <td><span class="eleve-cellule__nom">{{ l.eleve }}</span><small class="d-block text-muted">{{ l.matricule }}</small>
+                      @if (l.redoublements) { <small class="d-block" [class.text-danger]="l.alerteRedoublements" [class.text-muted]="!l.alerteRedoublements">A déjà redoublé {{ l.redoublements }} fois</small> }</td>
+                    <td>@if (l.examen) { {{ l.examen }} : @if (l.resultatExamen; as r) { <strong>{{ resultats[r].libelle }}</strong> } @else { pas encore connu } }
+                      @else if (l.moyenneAnnuelle !== null) { <strong>{{ l.moyenneAnnuelle | number: '1.2-2' }}</strong> sur {{ l.bareme }} }
+                      @if (l.moyennes.length) { <small class="d-block text-muted text-nowrap">@for (m of l.moyennes; track $index) { {{ $first ? '' : ' · ' }}{{ (m | number: '1.2-2') ?? '–' }} }</small> }</td>
+                    <td class="small">{{ assiduite(l) }}</td>
+                    <td>@if (l.proposition; as p) { <span class="badge-statut badge-statut--{{ propositions[p].couleur }}">{{ propositions[p].libelle }}</span> }
+                      @if (l.voeux.length) { <small class="d-block text-muted">Vœux : {{ l.voeux.join(', ') }}</small> }</td>
+                    <td>
+                      @if (enAttente(l)) { <button type="button" class="btn-pill" [class.btn-pill--plein]="l.proposition === 'CAS_A_EXAMINER'" [class.btn-pill--contour]="l.proposition !== 'CAS_A_EXAMINER'" (click)="decider(l)">Décider</button> }
+                      @else {
+                        <strong>{{ decisions[l.type] }}</strong>@if (l.niveau) {, {{ l.niveau }}}@if (l.filiere) { {{ l.filiere }}}
+                        <small class="d-block text-muted">le {{ l.valideeLe | date: 'dd/MM/yyyy' }}@if (l.valideePar) {, {{ l.valideePar }}}</small>
+                        @if (l.motif) { <small class="d-block text-muted">{{ l.motif }}</small> }
+                        @if (direction) { <button type="button" class="btn-pill btn-pill--contour mt-1" (click)="rouvrir(l)">Rouvrir</button> }
+                      }
+                    </td>
+                  </tr>
+                  @if (ouvert === l.id) {
+                    <tr><td colspan="6">
+                      <form class="row g-3 align-items-end" (ngSubmit)="valider(l)">
+                        <div class="col-md-3"><label class="form-label" for="type">Décision du conseil *</label><select id="type" name="type" class="form-select champ-arrondi" required [(ngModel)]="c.type"><option value="" disabled>Choisir</option>@for (t of choix(l); track t) { <option [value]="t">{{ decisions[t] }}</option> }</select></div>
+                        @if (aFiliere) { <div class="col-md-3"><label class="form-label" for="filiere">Série{{ c.type === 'REORIENTATION' ? ' *' : '' }}</label><select id="filiere" name="filiere" class="form-select champ-arrondi" [required]="c.type === 'REORIENTATION'" [(ngModel)]="c.filiereId"><option value="">{{ c.type === 'REORIENTATION' ? 'Choisir' : 'La même, ou aucune' }}</option>@for (f of filieres; track f.id) { <option [value]="f.id">{{ f.libelle }}</option> }</select></div> }
+                        @if (c.type === 'EXCLUSION') { <div class="col-md-3"><label class="form-label" for="entendue">Famille entendue le *</label><input id="entendue" name="entendue" type="date" class="form-control champ-arrondi" required [max]="jour" [(ngModel)]="c.familleEntendueLe"></div> }
+                        <div class="col-md-4"><label class="form-label" for="motif">Motif{{ c.type === 'EXCLUSION' ? ' *' : '' }}</label><input id="motif" name="motif" class="form-control champ-arrondi" maxlength="255" [required]="c.type === 'EXCLUSION'" [(ngModel)]="c.motif"></div>
+                        @if (l.examen && c.type === 'REDOUBLEMENT') { <div class="col-12"><div class="form-check"><input id="demande" name="demande" type="checkbox" class="form-check-input" required [(ngModel)]="c.demandeFamille"><label class="form-check-label" for="demande">La famille a demandé le redoublement</label></div></div> }
+                        <div class="col-12"><button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="occupe">Valider</button><button type="button" class="btn-pill btn-pill--contour" (click)="ouvert = ''">Annuler</button></div>
+                      </form>
+                    </td></tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <p class="text-muted mb-0">Aucune proposition pour cette classe. Il faut les bulletins du dernier trimestre ou, en classe d'examen, les résultats officiels.</p> }
+      </div>
+    } @else if (!erreur) { <div class="text-center py-5"><span class="spinner-border" role="status"></span></div> }
+  </div>
+</section>

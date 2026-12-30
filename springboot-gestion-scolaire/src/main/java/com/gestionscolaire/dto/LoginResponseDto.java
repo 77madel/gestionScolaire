@@ -10,9 +10,11 @@ public record LoginResponseDto(
         String type,
         UUID userId,
         String login,
-        Role role
+        Role role,
+        /** Nom du rôle créé par la direction ; null quand le compte a un rôle connu de l'application. */
+        String nomRole
 ) {
-    public static LoginResponseDto bearer(String token, String refreshToken, UUID userId, String login, Role role) {
-        return new LoginResponseDto(token, refreshToken, "Bearer", userId, login, role);
+    public static LoginResponseDto bearer(String token, String refreshToken, UUID userId, String login, Role role, String nomRole) {
+        return new LoginResponseDto(token, refreshToken, "Bearer", userId, login, role, nomRole);
     }
 }

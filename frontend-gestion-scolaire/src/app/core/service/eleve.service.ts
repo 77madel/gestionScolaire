@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Observable, catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EleveDto } from '../models/api/eleve.model';
+import { EleveDto, RechercheDoublonDto, RessemblanceDto, SanteEleveDto } from '../models/api/eleve.model';
+import { confirmer } from '../formulaire/confirmation';
+import { alleger } from '../formulaire/fichiers';
 import { Page } from '../models/api/page.model';
 import { StatutScolarite } from '../models/api/enums';
 
@@ -43,10 +45,25 @@ export class EleveService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
+  /** Le serveur contrôle le visage et recadre. S'il refuse, la personne peut garder sa photo ; si elle renonce, rien n'est émis. */
   uploaderPhoto(id: string, fichier: File): Observable<EleveDto> {
+    return alleger(fichier).pipe(
+      switchMap((f) =>
+        this.envoyerPhoto(id, f, false).pipe(
+          catchError((e: Error) =>
+            (e.cause as HttpErrorResponse | undefined)?.status === 422
+              ? confirmer('Cette photo ne convient pas', 'La garder quand même', e.message).pipe(switchMap(() => this.envoyerPhoto(id, f, true)))
+              : throwError(() => e)
+          )
+        )
+      )
+    );
+  }
+
+  private envoyerPhoto(id: string, fichier: File, forcer: boolean): Observable<EleveDto> {
     const formData = new FormData();
     formData.append('fichier', fichier);
-    return this.http.post<EleveDto>(`${this.base}/${id}/photo`, formData);
+    return this.http.post<EleveDto>(`${this.base}/${id}/photo`, formData, { params: { forcer } });
   }
 
   /** L'endpoint est protégé par JWT : on récupère le blob via HttpClient (pas de <img src> direct). */
@@ -54,9 +71,21 @@ export class EleveService {
     return this.http.get(`${this.base}/${id}/photo`, { responseType: 'blob' });
   }
 
-  /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
-  detecterDoublons(nom: string, prenom: string, dateNaissance: string): Observable<EleveDto[]> {
-    const params = new HttpParams().set('nom', nom).set('prenom', prenom).set('dateNaissance', dateNaissance);
-    return this.http.get<EleveDto[]>(`${this.base}/doublons`, { params });
+  /** Élèves déjà enregistrés qui ressemblent à celui-ci, même avec une autre orthographe - cf. INS-05. */
+  chercherDoublons(recherche: RechercheDoublonDto): Observable<RessemblanceDto[]> {
+    return this.http.post<RessemblanceDto[]>(`${this.base}/doublons`, recherche);
+  }
+
+  /** Même recherche pour toutes les lignes d'un fichier, dans leur ordre. */
+  chercherDoublonsLot(recherches: RechercheDoublonDto[]): Observable<RessemblanceDto[][]> {
+    return this.http.post<RessemblanceDto[][]>(`${this.base}/doublons/lot`, { recherches });
+  }
+
+  sante(id: string): Observable<SanteEleveDto> {
+    return this.http.get<SanteEleveDto>(`${this.base}/${id}/sante`);
+  }
+
+  enregistrerSante(id: string, sante: SanteEleveDto): Observable<SanteEleveDto> {
+    return this.http.put<SanteEleveDto>(`${this.base}/${id}/sante`, sante);
   }
 }

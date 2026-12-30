@@ -3,6 +3,8 @@ package com.gestionscolaire.controller;
 import com.gestionscolaire.security.ConnexionIncompleteException;
 import com.gestionscolaire.security.ExtensionSecurite;
 import org.springframework.beans.factory.ObjectProvider;
+import com.gestionscolaire.acces.CodeConnexionDtos;
+import com.gestionscolaire.acces.CodeConnexionService;
 import com.gestionscolaire.dto.DemandeReinitialisationDto;
 import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.dto.LoginResponseDto;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +48,7 @@ public class AuthController {
     private final UtilisateurRepository utilisateurRepository;
     private final ReinitialisationMotDePasseService reinitialisationMotDePasseService;
     private final ObjectProvider<ExtensionSecurite> extensionSecurite;
+    private final CodeConnexionService codeConnexionService;
 
     @PostMapping("/login")
     public LoginResponseDto login(@Valid @RequestBody LoginRequestDto dto) {
@@ -53,10 +57,35 @@ public class AuthController {
 
         Utilisateur utilisateur = utilisateurRepository.findByLogin(dto.login())
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable après authentification"));
+        if (utilisateur.getCodeProvisoireExpireLe() != null && utilisateur.getCodeProvisoireExpireLe().isBefore(LocalDateTime.now())) {
+            throw new RegleGestionException("Ce code provisoire a expiré. Demandez-en un autre à la direction.");
+        }
+        return ouvrirSession(utilisateur, dto.code());
+    }
 
+    /** L'écran de connexion ne propose le téléphone que si l'envoi de SMS est branché. */
+    @GetMapping("/code")
+    public CodeConnexionDtos.CodeParSmsDto codeParSms() {
+        return new CodeConnexionDtos.CodeParSmsDto(codeConnexionService.actif());
+    }
+
+    /** Envoie à un parent un code pour se connecter avec son numéro. La réponse ne dit pas si le numéro est connu. */
+    @PostMapping("/code")
+    public ResponseEntity<Void> demanderCode(@Valid @RequestBody CodeConnexionDtos.DemandeCodeDto dto) {
+        codeConnexionService.demander(dto.telephone());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/connexion-code")
+    public CodeConnexionDtos.ReponseCodeDto connecterAvecCode(@Valid @RequestBody CodeConnexionDtos.SaisieCodeDto dto) {
+        CodeConnexionService.Resultat resultat = codeConnexionService.verifier(dto.telephone(), dto.code(), dto.compte());
+        return new CodeConnexionDtos.ReponseCodeDto(resultat.utilisateur() == null ? null : ouvrirSession(resultat.utilisateur(), null), resultat.choix());
+    }
+
+    private LoginResponseDto ouvrirSession(Utilisateur utilisateur, String code) {
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
         if (extension != null) {
-            extension.avantOuverture(utilisateur, dto.code()).ifPresent(etape -> {
+            extension.avantOuverture(utilisateur, code).ifPresent(etape -> {
                 throw new ConnexionIncompleteException(etape);
             });
         }
@@ -78,7 +107,7 @@ public class AuthController {
         tentativeConnexionListener.tracerReussite(utilisateur);
 
         return LoginResponseDto.bearer(accessToken, refreshToken,
-                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole(), extension == null ? null : extension.nomRole(utilisateur).orElse(null));
     }
 
     /**
@@ -90,7 +119,7 @@ public class AuthController {
         Utilisateur utilisateur = refreshTokenService.valider(dto.refreshToken());
         // Un compte désactivé après l'émission de ce refresh token ne doit pas pouvoir se
         // renouveler un jeton d'accès indéfiniment - cf. JwtAuthenticationFilter.compteDesactive.
-        if (!Boolean.TRUE.equals(utilisateur.getStatutActif())) {
+        if (!utilisateur.accesOuvert()) {
             throw new RegleGestionException("Votre compte a été désactivé.");
         }
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
@@ -101,7 +130,7 @@ public class AuthController {
         String accessToken = jwtService.genererToken(utilisateur);
 
         return LoginResponseDto.bearer(accessToken, nouveauRefreshToken,
-                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole(), extension == null ? null : extension.nomRole(utilisateur).orElse(null));
     }
 
     /** Déconnexion explicite : révoque le refresh token pour qu'il ne soit plus utilisable. */

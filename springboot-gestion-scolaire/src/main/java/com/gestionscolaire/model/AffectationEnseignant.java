@@ -41,4 +41,8 @@ public class AffectationEnseignant extends EntiteEtablissement {
 
     @Column(name = "volume_horaire", nullable = false, precision = 4, scale = 1)
     private BigDecimal volumeHoraire;
+
+    /** Même code : un seul cours pour plusieurs classes réunies. */
+    @Column(name = "code_regroupement", length = 40)
+    private String codeRegroupement;
 }

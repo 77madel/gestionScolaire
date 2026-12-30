@@ -54,10 +54,10 @@ public class NiveauController {
     }
 
     private Niveau toEntity(NiveauDto dto) {
-        return Niveau.builder().id(dto.id()).libelle(dto.libelle()).ordre(dto.ordre()).cycle(dto.cycle()).build();
+        return Niveau.builder().libelle(dto.libelle()).ordre(dto.ordre()).cycle(dto.cycle()).bareme(dto.bareme()).build();
     }
 
     private NiveauDto toDto(Niveau n) {
-        return new NiveauDto(n.getId(), n.getLibelle(), n.getOrdre(), n.getCycle());
+        return new NiveauDto(n.getId(), n.getLibelle(), n.getOrdre(), n.getCycle(), n.getBareme());
     }
 }

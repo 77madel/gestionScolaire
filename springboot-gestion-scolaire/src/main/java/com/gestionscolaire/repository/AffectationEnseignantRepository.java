@@ -17,6 +17,9 @@ public interface AffectationEnseignantRepository extends JpaRepository<Affectati
     @EntityGraph(attributePaths = {"classe", "matiere", "enseignant"})
     Optional<AffectationEnseignant> findById(UUID id);
 
+    @EntityGraph(attributePaths = {"classe", "matiere", "enseignant"})
+    List<AffectationEnseignant> findByAnneeScolaireIdAndEtablissementId(UUID anneeScolaireId, UUID etablissementId);
+
     /** Classe/matière chargées en même temps : évite les LazyInitializationException pour la fiche de charge - cf. CLS-08. */
     @EntityGraph(attributePaths = {"classe", "matiere"})
     List<AffectationEnseignant> findByEnseignantIdAndAnneeScolaireId(UUID enseignantId, UUID anneeScolaireId);

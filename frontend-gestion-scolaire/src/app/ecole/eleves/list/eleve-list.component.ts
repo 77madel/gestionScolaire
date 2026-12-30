@@ -4,22 +4,27 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
-  EleveService,
-  EleveDto,
-  StatutScolarite,
   AnneeScolaireService,
-  NiveauService,
-  NiveauDto,
-  ClasseService,
   ClasseDto,
+  ClasseService,
+  EleveDto,
+  EleveService,
+  ExportElevesFiltres,
   ExportService,
+  naissance,
+  NiveauDto,
+  NiveauService,
+  SiDroitEcoleDirective,
+  StatutDossier,
+  STATUTS_DOSSIER,
+  StatutScolarite,
 } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-eleve-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule],
   templateUrl: './eleve-list.component.html',
   styleUrls: ['./eleve-list.component.scss'],
 })
@@ -43,6 +48,11 @@ export class EleveListComponent implements OnInit {
   exportNiveauId = '';
   exportClasseId = '';
   exportStatut: StatutScolarite | '' = '';
+  exportSexe: 'M' | 'F' | '' = '';
+  exportDossier: StatutDossier | '' = '';
+  readonly dossiers = [StatutDossier.VALIDE, StatutDossier.PROVISOIRE, StatutDossier.EN_ATTENTE, StatutDossier.INCOMPLET, StatutDossier.A_CORRIGER, StatutDossier.REJETE];
+  readonly statutsDossier = STATUTS_DOSSIER;
+  readonly naissance = naissance;
   private anneeScolaireActiveId = '';
 
   constructor(
@@ -68,20 +78,22 @@ export class EleveListComponent implements OnInit {
     return this.exportNiveauId ? this.classes.filter((c) => c.niveauId === this.exportNiveauId) : this.classes;
   }
 
-  exporterPdf(): void {
-    this.exportService.exporterPdf({
+  private get filtres(): ExportElevesFiltres {
+    return {
       classeId: this.exportClasseId || undefined,
       niveauId: this.exportNiveauId || undefined,
-      statut: (this.exportStatut || undefined) as StatutScolarite | undefined,
-    });
+      statut: this.exportStatut || undefined,
+      sexe: this.exportSexe || undefined,
+      dossier: this.exportDossier || undefined,
+    };
+  }
+
+  exporterPdf(): void {
+    this.exportService.exporterPdf(this.filtres);
   }
 
   exporterExcel(): void {
-    this.exportService.exporterExcel({
-      classeId: this.exportClasseId || undefined,
-      niveauId: this.exportNiveauId || undefined,
-      statut: (this.exportStatut || undefined) as StatutScolarite | undefined,
-    });
+    this.exportService.exporterExcel(this.filtres);
   }
 
   charger(): void {

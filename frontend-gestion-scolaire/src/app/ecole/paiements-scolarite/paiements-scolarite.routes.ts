@@ -1,6 +1,4 @@
 import { Route } from '@angular/router';
-import { PaiementScolariteListComponent } from './list/paiement-scolarite-list.component';
+import { FinancesEcoleComponent } from './finances.component';
 
-export const PAIEMENTS_SCOLARITE_ROUTE: Route[] = [
-  { path: '', component: PaiementScolariteListComponent },
-];
+export const PAIEMENTS_SCOLARITE_ROUTE: Route[] = [{ path: '', component: FinancesEcoleComponent }];

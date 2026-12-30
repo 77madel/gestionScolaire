@@ -15,6 +15,7 @@ import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.service.CompteGenere;
 import com.gestionscolaire.service.UtilisateurService;
 import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.regles.Orthographe;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
@@ -23,6 +24,7 @@ import com.gestionscolaire.security.ExtensionSecurite;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
+import com.gestionscolaire.photo.ControlePhoto;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,7 +32,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +48,7 @@ public class EleveServiceImpl implements EleveService {
 
     private final EleveRepository eleveRepository;
     private final StorageService storageService;
+    private final ControlePhoto controlePhoto;
     private final SecurityService securityService;
     private final EnseignantRepository enseignantRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -83,6 +85,12 @@ public class EleveServiceImpl implements EleveService {
     public Eleve update(UUID id, Eleve eleve) {
         Eleve existant = findById(id);
         eleve.setId(id);
+        // Ce que le formulaire ne porte pas ne change pas : la photo a son propre envoi, le statut du dossier suit l'inscription.
+        eleve.setMatricule(existant.getMatricule());
+        eleve.setPhoto(existant.getPhoto());
+        eleve.setStatutDossier(existant.getStatutDossier());
+        eleve.setNombreRedoublements(existant.getNombreRedoublements());
+        eleve.setDateInscriptionInitiale(existant.getDateInscriptionInitiale());
         // Le formulaire n'envoie pas le compte de l'élève : sans ce report, chaque modification
         // de la fiche détachait l'élève de son compte de connexion.
         if (eleve.getUtilisateur() == null) {
@@ -162,13 +170,13 @@ public class EleveServiceImpl implements EleveService {
     @Override
     @Transactional(readOnly = true)
     public List<Eleve> rechercherParNom(String motCle) {
-        return eleveRepository.rechercherParNom(TenantContext.get(), motCle);
+        return eleveRepository.chercher(TenantContext.get(), Orthographe.sansAccents(motCle));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Eleve> rechercherParNom(String motCle, Pageable pageable) {
-        return visibles(null, motCle, pageable).orElseGet(() -> eleveRepository.rechercherParNom(TenantContext.get(), motCle, pageable));
+        return visibles(null, motCle, pageable).orElseGet(() -> eleveRepository.chercher(TenantContext.get(), Orthographe.sansAccents(motCle), pageable));
     }
 
     @Override
@@ -186,7 +194,7 @@ public class EleveServiceImpl implements EleveService {
     /** Vide pour un compte qui voit tous les élèves de l'établissement. */
     private Optional<Page<Eleve>> visibles(StatutScolarite statut, String motCle, Pageable pageable) {
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
-        return extension == null ? Optional.empty() : extension.etudiantsVisibles(statut, motCle, pageable);
+        return extension == null ? Optional.empty() : extension.elevesVisibles(statut, motCle, pageable);
     }
 
     @Override
@@ -207,26 +215,19 @@ public class EleveServiceImpl implements EleveService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance) {
-        return eleveRepository.findByEtablissementIdAndNomIgnoreCaseAndPrenomIgnoreCaseAndDateNaissance(
-                TenantContext.get(), nom, prenom, dateNaissance);
-    }
-
-    @Override
     public String genererMatricule() {
         String annee = String.valueOf(Year.now().getValue());
-        long sequence;
+        eleveRepository.verrouillerMatricules();
+        long sequence = eleveRepository.dernierNumero(annee);
         String candidat;
         do {
-            sequence = eleveRepository.count() + 1;
-            candidat = annee + "-" + String.format("%05d", sequence);
-        } while (eleveRepository.existsByMatricule(candidat));
+            candidat = annee + "-" + String.format("%05d", ++sequence);
+        } while (eleveRepository.matriculeDejaDonne(candidat));
         return candidat;
     }
 
     @Override
-    public Eleve uploaderPhoto(UUID id, MultipartFile fichier) {
+    public Eleve uploaderPhoto(UUID id, MultipartFile fichier, boolean forcer) {
         Eleve eleve = findById(id);
 
         if (fichier == null || fichier.isEmpty()) {
@@ -249,9 +250,17 @@ public class EleveServiceImpl implements EleveService {
             throw new java.io.UncheckedIOException("Impossible de lire la photo envoyée", e);
         }
 
-        String chemin = storageService.sauvegarder("photos", id + extension, contenu);
+        if (!forcer) {
+            contenu = controlePhoto.preparer(contenu);
+            extension = ".jpg";
+        }
+        String ancienne = eleve.getPhoto(), chemin = storageService.sauvegarder("photos", id + extension, contenu);
         eleve.setPhoto(chemin);
-        return eleveRepository.save(eleve);
+        eleve = eleveRepository.save(eleve);
+        if (ancienne != null && !ancienne.isBlank() && !ancienne.equals(chemin)) {
+            storageService.effacer(ancienne);
+        }
+        return eleve;
     }
 
     @Override

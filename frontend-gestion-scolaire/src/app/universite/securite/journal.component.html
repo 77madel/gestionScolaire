@@ -1,8 +1,8 @@
 <section class="main-content">
   <ul class="breadcrumb breadcrumb-style">
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Journal des actions</h5></li>
-    <li class="breadcrumb-item"><a routerLink="/universite/securite">Sécurité</a></li>
-    <li class="breadcrumb-item"><a routerLink="/universite/sessions">Sessions ouvertes</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="service.racine + '/securite'">Sécurité</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="service.racine + '/sessions'">Sessions ouvertes</a></li>
   </ul>
   <div class="section-body">
     <form #f="ngForm" class="carte-arrondie mb-4" (ngSubmit)="chercher()">
@@ -14,7 +14,7 @@
         <div class="col-md-6 col-lg-3"><label class="form-label" for="action">Action</label>
           <select id="action" name="action" class="form-select" [(ngModel)]="filtre.action">
             <option value="">Toutes</option>
-            @for (a of actions; track a) { <option [value]="a">{{ lisible(a) }}</option> }
+            @for (a of actions; track a) { <option [value]="a">{{ service.lisible(a) }}</option> }
           </select></div>
         <div class="col-md-6 col-lg-3"><label class="form-label" for="recherche">Personne ou valeur</label>
           <input id="recherche" name="recherche" class="form-control" [(ngModel)]="filtre.recherche" maxlength="100" placeholder="Nom, identifiant, adresse…"></div>
@@ -36,7 +36,7 @@
                 <tr>
                   <td class="text-nowrap">{{ l.date | date: 'dd/MM/yyyy' }}<br><small class="text-muted">{{ l.date | date: 'HH:mm:ss' }}</small></td>
                   <td>{{ l.auteur || 'Application' }}<br><small class="text-muted">{{ l.login }}</small></td>
-                  <td>{{ lisible(l.action) }}<br><small class="text-muted">{{ lisible(l.objet) }}</small></td>
+                  <td>{{ service.lisible(l.action) }}<br><small class="text-muted">{{ service.lisible(l.objet) }}</small></td>
                   <td class="text-break" style="max-width: 260px">{{ l.avant || '-' }}</td>
                   <td class="text-break" style="max-width: 260px">{{ l.apres || '-' }}</td>
                   <td>{{ l.adresse || '-' }}</td>

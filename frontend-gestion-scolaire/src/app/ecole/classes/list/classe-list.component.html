@@ -6,7 +6,8 @@
     @if (anneeLibelle) {
       <li class="breadcrumb-item ms-auto">
         <span class="badge-annee me-2">Année {{ anneeLibelle }}</span>
-        <a routerLink="/ecole/classes/nouveau" class="btn-pill btn-pill--plein">
+        <a *siDroitEcole="'CLASSES_REPARTIR'" routerLink="/ecole/classes/repartition" class="btn-pill btn-pill--contour me-2">Répartir les élèves</a>
+        <a *siDroitEcole="'CLASSES_GERER'" routerLink="/ecole/classes/nouveau" class="btn-pill btn-pill--plein">
           <i-feather name="plus" class="icon-16"></i-feather> Nouvelle classe
         </a>
       </li>
@@ -27,8 +28,9 @@
               <tr>
                 <th>Classe</th>
                 <th>Niveau</th>
-                <th>Filière</th>
-                <th>Effectif max</th>
+                @if (filieres.length) { <th>Filière</th> }
+                <th>Élèves</th>
+                <th>En attente</th>
                 <th class="text-end">Actions</th>
               </tr>
             </thead>
@@ -42,16 +44,25 @@
                     </div>
                   </td>
                   <td><span class="badge-statut badge-statut--bleu">{{ libelleNiveau(classe.niveauId) }}</span></td>
-                  <td>{{ libelleFiliere(classe.filiereId) }}</td>
-                  <td>{{ classe.effectifMax }}</td>
+                  @if (filieres.length) { <td>{{ libelleFiliere(classe.filiereId) }}</td> }
+                  <td>
+                    @if (effectifs.get(classe.id); as e) {
+                      <strong>{{ e.effectif }}</strong> sur {{ e.maximum }} <span class="ms-1" [class]="etats[e.etat].badge">{{ etats[e.etat].libelle }}</span>
+                      <small class="d-block text-muted">{{ e.filles }} filles, {{ e.effectif - e.filles }} garçons</small>
+                    } @else { {{ classe.effectifMax }} places }
+                  </td>
+                  <td>{{ effectifs.get(classe.id)?.enAttente || '-' }}</td>
                   <td class="text-end">
                     <button type="button" class="btn-icone" (click)="imprimerListe(classe)" title="Éditer la liste nominative de cette classe">
                       <i-feather name="printer" class="icon-16"></i-feather>
                     </button>
-                    <a [routerLink]="['/ecole/classes', classe.id]" class="btn-icone" title="Modifier">
+                    @if (effectifs.get(classe.id)?.etat !== 'LIBRE' && effectifs.has(classe.id)) {
+                      <button *siDroitEcole="'CLASSES_GERER'" type="button" class="btn-pill btn-pill--contour me-1" (click)="dedoubler(classe)">Dédoubler</button>
+                    }
+                    <a *siDroitEcole="'CLASSES_GERER'" [routerLink]="['/ecole/classes', classe.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(classe)" title="Supprimer">
+                    <button *siDroitEcole="'CLASSES_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(classe)" title="Supprimer">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>
@@ -59,7 +70,7 @@
               }
               @if (!classes.length) {
                 <tr>
-                  <td colspan="5" class="text-center text-muted py-4">Aucune classe pour cette année scolaire.</td>
+                  <td colspan="6" class="text-center text-muted py-4">Aucune classe pour cette année scolaire.</td>
                 </tr>
               }
             </tbody>

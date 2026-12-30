@@ -4,13 +4,20 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Inscriptions</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/inscriptions/nouveau" class="btn-pill btn-pill--plein">
+      @if (compteurs; as c) {
+        <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/a-valider" class="btn-pill btn-pill--contour me-2">
+          <i-feather name="check-square" class="icon-16"></i-feather> À valider @if (c.aValider) { <span class="pastille-compte">{{ c.aValider }}</span> }</a>
+        <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/preinscriptions" class="btn-pill btn-pill--contour me-2">
+          <i-feather name="globe" class="icon-16"></i-feather> Demandes en ligne @if (c.preinscriptions) { <span class="pastille-compte">{{ c.preinscriptions }}</span> }</a>
+      }
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvelle inscription
       </a>
     </li>
   </ul>
 
   <div class="section-body">
+    <app-fiches-gardees *siDroitEcole="'INSCRIRE'"></app-fiches-gardees>
 
     <div class="onglet-segmente mb-3">
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'par-classe'"
@@ -68,66 +75,27 @@
                         </div>
                       </div>
                     </td>
-                    <td>{{ libelleType(inscription.type) }}</td>
+                    <td>{{ types[inscription.type] }}</td>
                     <td>{{ inscription.dateInscription | date: 'dd/MM/yyyy' }}</td>
                     <td>
-                      @if (inscription.statut === 'VALIDE') {
-                        <span class="badge-statut badge-statut--vert">Validé</span>
-                      }
-                      @if (inscription.statut === 'EN_ATTENTE') {
-                        <span class="badge-statut badge-statut--orange">En attente</span>
-                      }
-                      @if (inscription.statut === 'INCOMPLET') {
-                        <span class="badge-statut badge-statut--bleu" [title]="inscription.motifStatut || ''">Incomplet</span>
-                      }
-                      @if (inscription.statut === 'REJETE') {
-                        <span class="badge-statut badge-statut--rouge" [title]="inscription.motifStatut || ''">Rejeté</span>
-                      }
-                      @if (inscription.motifStatut && (inscription.statut === 'INCOMPLET' || inscription.statut === 'REJETE')) {
-                        <div class="text-muted font-12 mt-1">
-                          {{ inscription.motifStatut }}
-                        </div>
-                      }
+                      <app-statut-dossier [statut]="inscription.statut" [motif]="inscription.motifStatut"></app-statut-dossier>
                     </td>
                     <td class="text-end">
                       <div class="actions-ligne">
-                        @if (inscription.statut === 'EN_ATTENTE' || inscription.statut === 'INCOMPLET') {
-
-                          <button type="button" class="btn-action btn-action--vert"
-                                  [disabled]="validationEnCours === inscription.id" (click)="valider(inscription)">
-                            @if (validationEnCours === inscription.id) {
-                              <span class="spinner-border spinner-border-sm"></span>
-                            }
-                            @if (validationEnCours !== inscription.id) {
-                              <i-feather name="check" class="icon-14"></i-feather>
-                            }
-                            Valider
-                          </button>
-                          <button type="button" class="btn-action btn-action--orange" (click)="marquerIncomplet(inscription)">
-                            <i-feather name="alert-triangle" class="icon-14"></i-feather> Incomplet
-                          </button>
-                          <button type="button" class="btn-action btn-action--rouge" (click)="rejeter(inscription)">
-                            <i-feather name="x" class="icon-14"></i-feather> Rejeter
-                          </button>
-                  
-      }
-
+                        <a class="btn-action btn-action--bleu" [routerLink]="['/ecole/inscriptions/fiche', inscription.id]">
+                          <i-feather name="folder" class="icon-14"></i-feather> Ouvrir
+                        </a>
                         <div ngbDropdown container="body" class="d-inline-block">
                           <button type="button" class="btn-plus" ngbDropdownToggle aria-label="Plus d'actions" title="Plus d'actions">
                             <i-feather name="more-vertical" class="icon-16"></i-feather>
                           </button>
                           <div ngbDropdownMenu class="dropdown-menu-end">
-                            <a ngbDropdownItem [routerLink]="['/ecole/inscriptions/fiche', inscription.id]">
-                              <i-feather name="file-text" class="icon-14 me-2"></i-feather> Fiche d'inscription
-                            </a>
-                            <button ngbDropdownItem type="button" (click)="transferer(inscription)">
-                              <i-feather name="shuffle" class="icon-14 me-2"></i-feather> Transférer de classe
+                            <button *siDroitEcole="'CLASSES_REPARTIR'" ngbDropdownItem type="button" (click)="transferer(inscription)">
+                              <i-feather name="shuffle" class="icon-14 me-2"></i-feather> Changer de classe
                             </button>
-                            <button ngbDropdownItem type="button" (click)="voirHistoriqueTransferts(inscription)">
-                              <i-feather name="clock" class="icon-14 me-2"></i-feather> Historique des transferts
-                            </button>
+                            <a ngbDropdownItem [routerLink]="['/ecole/eleves', inscription.eleveId, 'fiche']"><i-feather name="user" class="icon-14 me-2"></i-feather> Voir la fiche</a>
                             <div class="dropdown-divider"></div>
-                            <button ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
+                            <button *siDroitEcole="'ELEVES_SUPPRIMER'" ngbDropdownItem type="button" class="text-danger" (click)="supprimer(inscription)">
                               <i-feather name="trash-2" class="icon-14 me-2"></i-feather> Supprimer
                             </button>
                           </div>

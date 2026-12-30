@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AbsenceDto, AlerteAssiduiteDto, AppelPayload, LigneRecapitulatifAssiduiteDto } from '../models/api/absence.model';
+import { AbsenceDto, AlerteAssiduiteDto, LigneRecapitulatifAssiduiteDto } from '../models/api/absence.model';
 import { Page } from '../models/api/page.model';
 import { TypeAbsence, TypeMotifAbsence } from '../models/api/enums';
 
@@ -66,56 +66,6 @@ export class AbsenceService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
-  }
-
-  /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe sur une période - cf. EDT-06. */
-  findModificationsPonctuellesClasse(classeId: string, debut: string, fin: string): Observable<AbsenceDto[]> {
-    const params = new HttpParams().set('debut', debut).set('fin', fin);
-    return this.http.get<AbsenceDto[]>(`${this.base}/classe/${classeId}/modifications-ponctuelles`, { params });
-  }
-
-  /** Tuteurs notifiables (compte lié) des élèves de la classe - cf. EDT-06. */
-  findDestinatairesClasse(classeId: string): Observable<{ utilisateurId: string; nom: string; prenom: string }[]> {
-    return this.http.get<{ utilisateurId: string; nom: string; prenom: string }[]>(`${this.base}/classe/${classeId}/destinataires`);
-  }
-
-  declarerAbsenceEnseignant(payload: {
-    enseignantId: string;
-    creneauId: string;
-    date: string;
-    motif?: string;
-    saisiParId: string;
-  }): Observable<AbsenceDto> {
-    return this.http.post<AbsenceDto>(`${this.base}/enseignant`, { ...payload, type: 'ABSENCE_ENSEIGNANT' });
-  }
-
-  affecterRemplacant(absenceId: string, enseignantRemplacantId: string): Observable<AbsenceDto> {
-    const params = new HttpParams().set('enseignantRemplacantId', enseignantRemplacantId);
-    return this.http.post<AbsenceDto>(`${this.base}/${absenceId}/remplacant`, {}, { params });
-  }
-
-  deplacerCours(payload: {
-    creneauId: string;
-    date: string;
-    nouvelleDate: string;
-    nouvelHeureDebut: string;
-    nouvelHeureFin: string;
-    nouvelleSalleId: string;
-    motif?: string;
-    saisiParId: string;
-  }): Observable<AbsenceDto> {
-    return this.http.post<AbsenceDto>(`${this.base}/deplacement`, { ...payload, type: 'DEPLACEMENT' });
-  }
-
-  /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
-  findAppelExistant(creneauId: string, date: string): Observable<AbsenceDto[]> {
-    const params = new HttpParams().set('creneauId', creneauId).set('date', date);
-    return this.http.get<AbsenceDto[]>(`${this.base}/appel`, { params });
-  }
-
-  /** Enregistre l'appel (absents/retards) d'une classe pour un créneau/date - cf. ABS-01. */
-  enregistrerAppel(payload: AppelPayload): Observable<AbsenceDto[]> {
-    return this.http.post<AbsenceDto[]>(`${this.base}/appel`, payload);
   }
 
   /** État récapitulatif d'assiduité d'un élève sur une période (mensuelle, trimestrielle, annuelle...) - cf. ABS-07. */

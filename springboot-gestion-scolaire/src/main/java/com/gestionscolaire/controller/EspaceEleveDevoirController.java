@@ -54,6 +54,7 @@ public class EspaceEleveDevoirController {
     @PreAuthorize("hasRole('ELEVE')")
     public DevoirEleveDto soumettre(@PathVariable UUID devoirId, @RequestParam MultipartFile fichier) {
         Utilisateur utilisateur = utilisateurConnecte();
+        devoirService.findPourEleve(devoirId, utilisateur.getId());
         DevoirSoumission soumission = devoirSoumissionService.soumettre(devoirId, utilisateur.getId(), fichier);
         return toDto(soumission.getDevoir(), Optional.of(soumission));
     }
@@ -62,7 +63,7 @@ public class EspaceEleveDevoirController {
     @GetMapping("/{devoirId}/fichier-consigne")
     @PreAuthorize("hasRole('ELEVE')")
     public ResponseEntity<byte[]> telechargerConsigne(@PathVariable UUID devoirId) {
-        Devoir devoir = devoirService.findById(devoirId);
+        Devoir devoir = devoirService.findPourEleve(devoirId, utilisateurConnecte().getId());
         if (devoir.getFichierConsigne() == null) {
             return ResponseEntity.notFound().build();
         }

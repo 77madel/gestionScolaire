@@ -48,48 +48,50 @@
           @if (eleve.statutScolarite === 'SORTI') {
             <span class="badge-statut badge-statut--gris">Sorti</span>
           }
-          <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-pill btn-pill--contour">
+          <a *siDroitEcole="'INSCRIRE'" [routerLink]="['/ecole/eleves', eleve.id]" class="btn-pill btn-pill--contour">
             <i-feather name="edit-2" class="icon-16"></i-feather> Modifier
           </a>
         </div>
       </div>
 
-      <div class="onglet-segmente no-print mb-3 onglet-segmente--scroll">
+      <div class="onglet-segmente no-print mb-3 flex-wrap">
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'identite'" (click)="verOnglet('identite')">Identité</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
+        <button *siDroitEcole="'ELEVES_DOSSIER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'tuteurs'" (click)="verOnglet('tuteurs')">Tuteurs</button>
         <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'scolarite'" (click)="verOnglet('scolarite')">Scolarité</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">Absences</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Documents</button>
-        <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
+        <button *siDroitEcole="'ABSENCES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">Absences</button>
+        <button *siDroitEcole="'NOTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'resultats'" (click)="verOnglet('resultats')">Résultats</button>
+        <button *siDroitEcole="'PAIEMENTS_ENCAISSER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'paiements'" (click)="verOnglet('paiements')">Paiements</button>
+        <button *siDroitEcole="'CARTES_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'carte'" (click)="verOnglet('carte')">Carte</button>
+        <button *siDroitEcole="'INSCRIRE'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'documents'" (click)="verOnglet('documents')">Pièces</button>
+        <button *siDroitEcole="'DOCUMENTS_DELIVRER'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'certificats'" (click)="verOnglet('certificats')">Certificats</button>
+        <button *siDroitEcole="'DISCIPLINE_VOIR'" type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'discipline'" (click)="verOnglet('discipline')">Discipline</button>
+        @if (direction) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'sante'" (click)="verOnglet('sante')">Santé</button> }
       </div>
 
       <!-- Identité -->
       @if (ongletActif === 'identite') {
         <div class="carte-arrondie">
           <div class="row g-3">
-            <div class="col-md-4"><span class="text-muted small d-block">Date de naissance</span>{{ eleve.dateNaissance | date:'dd/MM/yyyy' }}</div>
+            @if (dossier) {
+            <div class="col-md-4"><span class="text-muted small d-block">Date de naissance</span>{{ naissance(eleve) }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Lieu de naissance</span>{{ eleve.lieuNaissance || '—' }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Adresse</span>{{ eleve.adresse || '—' }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Date d'inscription initiale</span>{{ eleve.dateInscriptionInitiale | date:'dd/MM/yyyy' }}</div>
             <div class="col-md-4"><span class="text-muted small d-block">Redoublements</span>{{ eleve.nombreRedoublements || 0 }}</div>
             <div class="col-md-4">
               <span class="text-muted small d-block">Statut du dossier</span>
-              @if (eleve.statutDossier === 'VALIDE') {
-                <span class="badge-statut badge-statut--vert">Validé</span>
-              }
-              @if (eleve.statutDossier === 'EN_ATTENTE') {
-                <span class="badge-statut badge-statut--orange">En attente</span>
-              }
-              @if (eleve.statutDossier === 'INCOMPLET') {
-                <span class="badge-statut badge-statut--orange">Incomplet</span>
-              }
-              @if (eleve.statutDossier === 'REJETE') {
-                <span class="badge-statut badge-statut--gris">Rejeté</span>
-              }
+              <app-statut-dossier [statut]="eleve.statutDossier"></app-statut-dossier>
             </div>
+            <div class="col-md-4"><span class="text-muted small d-block">Nationalité</span>{{ eleve.nationalite || '—' }}</div>
+            <div class="col-md-4"><span class="text-muted small d-block">Commune</span>{{ eleve.commune || '—' }}</div>
+            <div class="col-md-4"><span class="text-muted small d-block">Père</span>{{ eleve.nomPere || '—' }}</div>
+            <div class="col-md-4"><span class="text-muted small d-block">Mère</span>{{ eleve.nomMere || '—' }}</div>
+            <div class="col-md-4"><span class="text-muted small d-block">Matricule officiel</span>{{ eleve.matriculeOfficiel || '—' }}</div>
+            <div class="col-md-4"><span class="text-muted small d-block">NINA</span>{{ eleve.nina || '—' }}</div>
+            <div class="col-md-8"><span class="text-muted small d-block">Accord de la famille</span>
+              Informations : {{ reponse(eleve.accordDonnees) }}, photo : {{ reponse(eleve.accordPhoto) }}@if (eleve.accordDate) { (le {{ eleve.accordDate | date:'dd/MM/yyyy' }}@if (eleve.accordPar) { par {{ eleve.accordPar }}})}
+            </div>
+            } @else { <p class="text-muted mb-0">Votre compte voit seulement le nom, la photo et la classe des élèves.</p> }
             @if (sortie) {
               <div class="col-md-6">
                 <span class="text-muted small d-block">Sortie de l'établissement</span>
@@ -110,17 +112,16 @@
         <div class="carte-arrondie">
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Nom</th><th>Lien</th><th>Téléphone</th><th>Email</th><th>Principal</th><th>Compte</th></tr></thead>
+              <thead><tr><th>Nom</th><th>Lien</th><th>Téléphone</th><th>Email</th><th>Reçoit</th><th>Compte</th></tr></thead>
               <tbody>
                 @for (t of tuteurs; track t) {
                   <tr>
-                    <td>{{ t.prenom }} {{ t.nom }}</td>
+                    <td>{{ t.prenom }} {{ t.nom }} @if (t.tuteurPrincipal) { <span class="badge-statut badge-statut--vert ms-1">Contact principal</span> }
+                      @if (t.autresEnfants?.length) { <small class="d-block text-muted">Aussi parent de {{ t.autresEnfants?.join(', ') }}</small> }</td>
                     <td>{{ t.lienParente }}</td>
                     <td>{{ t.telephone }}</td>
                     <td>{{ t.email || '—' }}</td>
-                    <td>@if (t.tuteurPrincipal) {
-                  <span class="badge-statut badge-statut--vert">Oui</span>
-                  }</td>
+                    <td>{{ droits(t) }}</td>
                     <td>
                       @if (t.utilisateurId) {
                         <span class="badge-statut badge-statut--vert">Créé</span>
@@ -143,7 +144,10 @@
       <!-- Scolarité -->
       @if (ongletActif === 'scolarite') {
         <div class="carte-arrondie">
-          <p class="text-muted small mb-3">Historique des inscriptions, de la plus récente à la plus ancienne.</p>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="text-muted small me-auto">Historique des inscriptions, de la plus récente à la plus ancienne.</span>
+            @if (inscriptionActuelle) { <button *siDroitEcole="'CLASSES_REPARTIR'" type="button" class="btn-pill btn-pill--contour" (click)="changerClasse()">Changer de classe</button> }
+          </div>
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
               <thead><tr><th>Date</th><th>Classe</th><th>Type</th><th>Statut</th></tr></thead>
@@ -153,29 +157,10 @@
                     <td>{{ i.dateInscription | date:'dd/MM/yyyy' }}</td>
                     <td>{{ nomClasse(i.classeId) }}</td>
                     <td>
-                      @if (i.type === 'NOUVELLE') {
-                        <span>Nouvelle inscription</span>
-                      }
-                      @if (i.type === 'REINSCRIPTION') {
-                        <span>Réinscription</span>
-                      }
-                      @if (i.type === 'REDOUBLEMENT') {
-                        <span>Redoublement</span>
-                      }
+                      {{ types[i.type] }}
                     </td>
                     <td>
-                      @if (i.statut === 'VALIDE') {
-                        <span class="badge-statut badge-statut--vert">Validé</span>
-                      }
-                      @if (i.statut === 'EN_ATTENTE') {
-                        <span class="badge-statut badge-statut--orange">En attente</span>
-                      }
-                      @if (i.statut === 'INCOMPLET') {
-                        <span class="badge-statut badge-statut--orange">Incomplet</span>
-                      }
-                      @if (i.statut === 'REJETE') {
-                        <span class="badge-statut badge-statut--gris">Rejeté</span>
-                      }
+                      <app-statut-dossier [statut]="i.statut" [motif]="i.motifStatut"></app-statut-dossier>
                     </td>
                   </tr>
                 }
@@ -185,8 +170,17 @@
               </tbody>
             </table>
           </div>
+          @if (changements.length) {
+            <h6 class="mt-4">Changements de classe</h6>
+            @for (c of changements; track c.id) {
+              <p class="mb-1">Le {{ c.dateEffet | date: 'dd/MM/yyyy' }}, de {{ c.ancienne }} en {{ c.nouvelle }}. <span class="text-muted">{{ c.motif }}, décidé par {{ c.decidePar }}</span></p>
+            }
+          }
         </div>
       }
+
+      <!-- Certificats, attestations et dossier -->
+      @if (ongletActif === 'certificats') { <div class="carte-arrondie"><app-documents-eleve [eleve]="eleve"></app-documents-eleve></div> }
 
       <!-- Absences -->
       @if (ongletActif === 'absences') {
@@ -238,30 +232,24 @@
         <div class="carte-arrondie">
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Date de génération</th><th>Moyenne générale</th><th>Rang</th><th>Statut</th><th class="text-end">PDF</th></tr></thead>
+              <thead><tr><th>Période</th><th>Moyenne</th><th>Rang</th><th>Statut</th><th class="text-end">Bulletin</th></tr></thead>
               <tbody>
-                @for (b of bulletins; track b) {
+                @for (h of bulletins; track h.bulletin.id) {
+                  @let b = h.bulletin;
                   <tr>
-                    <td>{{ b.dateGeneration | date:'dd/MM/yyyy' }}</td>
-                    <td>{{ b.moyenneGenerale ?? '—' }}</td>
-                    <td>{{ b.rang ?? '—' }}</td>
-                    <td>
-                      @if (b.statut === 'PUBLIE') {
-                        <span class="badge-statut badge-statut--vert">Publié</span>
-                      }
-                      @if (b.statut === 'BROUILLON') {
-                        <span class="badge-statut badge-statut--gris">Brouillon</span>
-                      }
-                    </td>
+                    <td>{{ h.periode }}<small class="d-block text-muted">{{ h.classe }}, {{ h.annee }}</small></td>
+                    <td>{{ b.moyenne === null ? 'Pas de note' : (b.moyenne | number: '1.2-2') + ' sur ' + h.bareme }}</td>
+                    <td>{{ b.rang ?? 'Non classé' }}</td>
+                    <td><span class="badge-statut badge-statut--{{ statutsBulletin[b.statut].couleur }}">{{ statutsBulletin[b.statut].libelle }}</span>
+                      @if (b.remise === 'RETENU') { <span class="badge-statut badge-statut--orange ms-1">Retenu</span> }
+                      @if (b.version > 1) { <small class="d-block text-muted">version {{ b.version }}</small> }</td>
                     <td class="text-end">
-                      <button type="button" class="btn-icone" [disabled]="!b.fichierPdf" title="Télécharger" (click)="telechargerBulletin(b)">
-                        <i-feather name="download" class="icon-16"></i-feather>
-                      </button>
+                      <button type="button" class="btn-icone" title="Voir le bulletin" [disabled]="b.remise === 'RETENU'" (click)="voirBulletin(h)"><i-feather name="file-text" class="icon-16"></i-feather></button>
                     </td>
                   </tr>
                 }
                 @if (!bulletins.length) {
-                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun bulletin généré.</td></tr>
+                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun bulletin pour cet élève.</td></tr>
                 }
               </tbody>
             </table>
@@ -272,40 +260,25 @@
       <!-- Paiements -->
       @if (ongletActif === 'paiements') {
         <div class="carte-arrondie">
-          <p class="text-muted small mb-3">Année scolaire {{ anneeLibelle }}.</p>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="text-muted me-auto">Année scolaire {{ anneeLibelle }}</span>
+            <a routerLink="/ecole/paiements-scolarite" [queryParams]="{ eleve: eleve.id }" class="btn-pill btn-pill--plein">Voir le compte et encaisser</a>
+          </div>
           <div class="table-responsive">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Statut</th><th>N° reçu</th></tr></thead>
+              <thead><tr><th>Date</th><th>Reçu</th><th>Pour</th><th>Moyen</th><th class="text-end">Montant</th></tr></thead>
               <tbody>
-                @for (p of paiements; track p) {
+                @for (p of paiements; track p.id) {
                   <tr>
                     <td>{{ p.datePaiement | date:'dd/MM/yyyy' }}</td>
-                    <td>
-                      @if (p.type === 'FRAIS_INSCRIPTION') {
-                        <span>Frais d'inscription</span>
-                      }
-                      @if (p.type === 'TRANCHE_SCOLARITE') {
-                        <span>Tranche de scolarité</span>
-                      }
-                    </td>
-                    <td>{{ p.montant | number }} FCFA</td>
-                    <td>
-                      @if (p.statut === 'PAYE') {
-                        <span class="badge-statut badge-statut--vert">Payé</span>
-                      }
-                      @if (p.statut === 'PARTIEL') {
-                        <span class="badge-statut badge-statut--orange">Partiel</span>
-                      }
-                      @if (p.statut === 'IMPAYE') {
-                        <span class="badge-statut badge-statut--gris">Impayé</span>
-                      }
-                    </td>
-                    <td>{{ p.numeroRecu || '—' }}</td>
+                    <td>{{ p.numeroRecu || '-' }}
+                      @if (p.annuleLe) { <span class="badge-statut badge-statut--rouge" [title]="p.annulationMotif ?? ''">Annulé</span> }
+                      @else if (p.remboursement === 'RENDU') { <span class="badge-statut badge-statut--rouge">Remboursé</span> }</td>
+                    <td>{{ objetDuRecu(p) }}</td>
+                    <td>{{ p.mode ? modes[p.mode] : '-' }}</td>
+                    <td class="text-end">{{ p.montant | number }} FCFA</td>
                   </tr>
-                }
-                @if (!paiements.length) {
-                  <tr><td colspan="5" class="text-center text-muted py-4">Aucun paiement enregistré sur l'année en cours.</td></tr>
-                }
+                } @empty { <tr><td colspan="5" class="text-center text-muted py-4">Aucun paiement enregistré sur l'année en cours.</td></tr> }
               </tbody>
             </table>
           </div>
@@ -336,7 +309,7 @@
                       }
                     </td>
                     <td class="text-end">
-                      <button type="button" class="btn-icone" [disabled]="!c.fichierPdf" title="Télécharger" (click)="telechargerCarte(c)">
+                      <button type="button" class="btn-icone" title="Télécharger" (click)="telechargerCarte(c)">
                         <i-feather name="download" class="icon-16"></i-feather>
                       </button>
                     </td>
@@ -361,7 +334,7 @@
               <tbody>
                 @for (p of pieces; track p) {
                   <tr>
-                    <td>{{ p.type }}</td>
+                    <td>{{ libellesPiece[p.type] }} <span class="ms-1" [class]="statutsPiece[p.statut].badge">{{ statutsPiece[p.statut].libelle }}</span></td>
                     <td>{{ p.nomFichierOriginal }}</td>
                     <td>{{ p.dateAjout | date:'dd/MM/yyyy' }}</td>
                     <td class="text-end">
@@ -380,22 +353,38 @@
         </div>
       }
 
+      <!-- Santé : la direction seulement -->
+      @if (ongletActif === 'sante' && sante) {
+        <form class="carte-arrondie" (ngSubmit)="enregistrerSante()">
+          <p class="text-muted">Seule la direction lit et remplit cette page. N'écrivez que ce qui sert à protéger l'élève à l'école.</p>
+          <div class="mb-3"><label class="form-label" for="urgence">À savoir en cas d'urgence</label>
+            <textarea id="urgence" name="urgence" class="form-control" rows="3" maxlength="2000" [(ngModel)]="sante.informationsUrgence" placeholder="Ex. Asthme, allergie à la pénicilline"></textarea></div>
+          <div class="mb-3"><label class="form-label" for="besoins">Handicap ou besoins particuliers</label>
+            <textarea id="besoins" name="besoins" class="form-control" rows="3" maxlength="2000" [(ngModel)]="sante.besoinsParticuliers" placeholder="Ex. Doit être assis au premier rang"></textarea></div>
+          <div class="mb-3"><label class="form-label" for="contact">Personne à appeler</label>
+            <input id="contact" name="contact" class="form-control" maxlength="200" [(ngModel)]="sante.contactUrgence" placeholder="Ex. Dr Keita, 70 00 00 00"></div>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          @if (sante.modifieLe) { <span class="text-muted ms-2">Modifié le {{ sante.modifieLe | date: 'dd/MM/yyyy à HH:mm' }}</span> }
+        </form>
+      }
+
       <!-- Discipline -->
       @if (ongletActif === 'discipline') {
         <div class="carte-arrondie">
-          <h6 class="mb-3">Incidents disciplinaires</h6>
+          <h6 class="mb-3">Incidents et félicitations</h6>
           <div class="table-responsive mb-4">
             <table class="table table-generique align-middle mb-0">
-              <thead><tr><th>Date</th><th>Motif</th></tr></thead>
+              <thead><tr><th>Date</th><th>Fait</th><th>Suite</th></tr></thead>
               <tbody>
                 @for (i of incidents; track i) {
                   <tr>
                     <td>{{ i.date | date:'dd/MM/yyyy' }}</td>
-                    <td>{{ i.motif }}</td>
+                    <td><span class="badge-statut badge-statut--{{ typesFait[i.type].couleur }} me-1">{{ typesFait[i.type].libelle }}</span> {{ i.motif }}</td>
+                    <td>{{ statutsFait[i.statut].libelle }}@for (s of i.sanctions; track s.id) { <small class="d-block text-muted">{{ sanctionsFait[s.type] }}{{ s.decideeLe ? '' : ' (à valider)' }}, {{ s.dateDebut | date: 'dd/MM/yyyy' }}</small> }</td>
                   </tr>
                 }
                 @if (!incidents.length) {
-                  <tr><td colspan="2" class="text-center text-muted py-4">Aucun incident enregistré.</td></tr>
+                  <tr><td colspan="3" class="text-center text-muted py-4">Rien de noté.</td></tr>
                 }
               </tbody>
             </table>

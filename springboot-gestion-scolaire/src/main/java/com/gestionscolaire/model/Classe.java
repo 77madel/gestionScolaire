@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.Vacation;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.UUID;
@@ -39,6 +40,16 @@ public class Classe extends EntiteEtablissement {
 
     @Column(name = "effectif_max", nullable = false)
     private Integer effectifMax;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private Vacation vacation = Vacation.JOURNEE;
+
+    /** Salle où la classe a cours d'habitude ; vide : la génération en cherche une à chaque cours. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "salle_id")
+    private Salle salle;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "professeur_principal_id")

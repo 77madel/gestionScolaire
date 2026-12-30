@@ -1,0 +1,50 @@
+@let d = dossier;
+<div class="dossier">
+  <div class="dossier__photo">
+    @if (photoUrl) { <img [src]="photoUrl" [alt]="'Photo de ' + nom"> } @else { <span>{{ d.prenom[0] }}{{ d.nom[0] }}</span> }
+  </div>
+  <div class="dossier__corps">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <strong class="font-16">{{ nom }}</strong>
+      <app-statut-dossier [statut]="d.statut"></app-statut-dossier>
+      @if (d.enRetard) { <span class="badge-statut badge-statut--rouge">En retard</span> }
+      @if (d.canal === 'EN_LIGNE') { <span class="badge-statut badge-statut--gris">Demande en ligne</span> }
+    </div>
+    <div class="text-muted">{{ d.matricule }}, {{ ne }}. {{ types[d.type] }}@if (d.origine !== 'FAMILLE') {, {{ origines[d.origine].toLowerCase() }}}@if (d.etablissementOrigine) { ({{ d.etablissementOrigine }})}.</div>
+    @if (d.motif) { <div><strong>Motif :</strong> {{ d.motif }}</div> }
+    @if (d.provisoireJusquAu) { <div [class.text-danger]="echu">Accueil provisoire jusqu'au {{ d.provisoireJusquAu | date: 'dd/MM/yyyy' }}{{ echu ? ', terminé' : '' }}.</div> }
+
+    <ul class="dossier__points">
+      <li [class.attention]="d.piecesManquantes.length">
+        <i-feather [name]="d.piecesManquantes.length ? 'alert-circle' : 'check-circle'" class="icon-16"></i-feather>
+        {{ d.piecesManquantes.length ? 'Il manque : ' + manquantes : 'Pièces reçues' }}
+        @if (d.piecesAControler) { <span class="text-muted">({{ d.piecesAControler }} à contrôler)</span> }</li>
+      <li [class.attention]="pleine">
+        <i-feather [name]="pleine ? 'alert-circle' : 'check-circle'" class="icon-16"></i-feather>
+        Classe {{ d.classe }} : {{ d.effectif }}{{ d.capacite ? ' / ' + d.capacite : '' }} élèves{{ pleine ? ', pleine' : '' }}</li>
+      <li [class.attention]="!d.fraisInscriptionPayes">
+        <i-feather [name]="d.fraisInscriptionPayes ? 'check-circle' : 'alert-circle'" class="icon-16"></i-feather>
+        Frais d'inscription {{ d.fraisInscriptionPayes ? 'payés' : 'non payés' }}</li>
+      <li [class.attention]="!d.responsableConnu">
+        <i-feather [name]="d.responsableConnu ? 'check-circle' : 'alert-circle'" class="icon-16"></i-feather>
+        {{ d.responsableConnu ? 'Responsable enregistré' : 'Aucun responsable enregistré' }}</li>
+    </ul>
+    <app-doublons [doublons]="d.doublons"></app-doublons>
+    <div class="text-muted font-12">
+      @if (d.soumisLe) { Envoyé le {{ d.soumisLe | date: 'dd/MM/yyyy à HH:mm' }}@if (d.saisiPar) { par {{ d.saisiPar }}}. }
+      @if (d.nombreRelances) { {{ d.nombreRelances }} rappel(s) à la famille, le dernier le {{ d.derniereRelanceLe | date: 'dd/MM/yyyy' }}. }
+    </div>
+  </div>
+  <div class="dossier__actions">
+    @if (!surLaFiche) { <a class="btn-pill btn-pill--contour" [routerLink]="['/ecole/inscriptions/fiche', d.id]"><i-feather name="folder" class="icon-16"></i-feather> Ouvrir</a> }
+    @if (direction && aDecider) {
+      <button type="button" class="btn-pill btn-pill--plein" (click)="valider()" [disabled]="enCours"><i-feather name="check" class="icon-16"></i-feather> Valider</button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="accepterProvisoirement()" [disabled]="enCours">{{ d.statut === 'PROVISOIRE' ? 'Prolonger' : 'Accueil provisoire' }}</button>
+      @if (!admis) { <button type="button" class="btn-pill btn-pill--contour" (click)="corriger()" [disabled]="enCours">Demander une correction</button> }
+      <button type="button" class="btn-pill btn-pill--contour text-danger" (click)="refuser()" [disabled]="enCours">Refuser</button>
+    }
+    @if (aRenvoyer) { <button type="button" class="btn-pill btn-pill--plein" (click)="soumettre()" [disabled]="enCours">Renvoyer à la direction</button> }
+    @if (!direction && d.statut === 'EN_ATTENTE') { <button type="button" class="btn-pill btn-pill--contour" (click)="marquerIncomplet()" [disabled]="enCours">Marquer incomplet</button> }
+    @if (d.piecesManquantes.length && aDecider && d.responsableConnu) { <button type="button" class="btn-pill btn-pill--contour" (click)="rappeler()" [disabled]="enCours">Rappeler la famille</button> }
+  </div>
+</div>

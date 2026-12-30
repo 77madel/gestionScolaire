@@ -1,20 +1,24 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.dto.TuteurDto;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Tuteur;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
+import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.repository.EleveRepository;
+import com.gestionscolaire.repository.EleveTuteurRepository;
 import com.gestionscolaire.repository.TuteurRepository;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.service.impl.TuteurServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +41,9 @@ class TuteurServiceImplTest {
     private TuteurRepository tuteurRepository;
 
     @Mock
+    private EleveTuteurRepository lienRepository;
+
+    @Mock
     private EleveRepository eleveRepository;
 
     @Mock
@@ -45,58 +52,67 @@ class TuteurServiceImplTest {
     @Mock
     private UtilisateurService utilisateurService;
 
+    @Mock
+    private com.gestionscolaire.repository.UtilisateurRepository utilisateurRepository;
+
     @InjectMocks
     private TuteurServiceImpl tuteurService;
 
-    private Tuteur tuteurAvecEmail() {
-        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).build();
-        return Tuteur.builder()
-                .eleve(eleve).nom("Diallo").prenom("Fatou").lienParente("Mère")
-                .telephone("0102030405").email("fatou.diallo@test.fr").build();
+    private TuteurDto tuteur(String email, StatutDossier dossier) {
+        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).nom("Diallo").prenom("Awa").statutDossier(dossier).build();
+        when(eleveRepository.findById(eleve.getId())).thenReturn(Optional.of(eleve));
+        return new TuteurDto(null, eleve.getId(), "Diallo", "Fatou", "Mère", "0102030405", email, null, false,
+                null, null, null, null, null, null, null, null, null, null, null);
     }
 
-    @Test
-    void create_devraitEnvoyerLesIdentifiants_siToutReussit() {
-        Tuteur tuteur = tuteurAvecEmail();
+    private void compteGenere() {
         when(utilisateurService.genererLoginUnique(any(), any())).thenReturn("fdiallo");
         when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> {
             Utilisateur u = inv.getArgument(0);
             u.setId(UUID.randomUUID());
-            u.setRole(Role.PARENT);
             return new CompteGenere(u);
         });
+    }
+
+    @Test
+    void create_devraitEnvoyerLesIdentifiants_siLEleveEstAdmis() {
+        TuteurDto tuteur = tuteur("fatou.diallo@test.fr", StatutDossier.VALIDE);
+        compteGenere();
         when(tuteurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(lienRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Tuteur cree = tuteurService.create(tuteur);
+        tuteurService.create(tuteur);
 
-        assertThat(cree.getUtilisateur()).isNotNull();
-        assertThat(cree.getUtilisateur().getRole()).isEqualTo(Role.PARENT);
-        verify(utilisateurService).envoyerIdentifiants(cree.getUtilisateur());
+        ArgumentCaptor<Utilisateur> compte = ArgumentCaptor.forClass(Utilisateur.class);
+        verify(utilisateurService).envoyerIdentifiants(compte.capture());
+        assertThat(compte.getValue().getRole()).isEqualTo(Role.PARENT);
+    }
+
+    @Test
+    void create_neDevraitPasCreerDeCompte_tantQueLInscriptionNEstPasValidee() {
+        TuteurDto tuteur = tuteur("fatou.diallo@test.fr", StatutDossier.EN_ATTENTE);
+        when(tuteurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(lienRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(tuteurService.create(tuteur).utilisateurId()).isNull();
+        verify(utilisateurService, never()).genererCompteSansEnvoi(any());
     }
 
     @Test
     void create_neDevraitPasCreerDeCompte_siAucunEmailFourni() {
-        Tuteur tuteur = tuteurAvecEmail();
-        tuteur.setEmail(null);
+        TuteurDto tuteur = tuteur(null, StatutDossier.VALIDE);
         when(tuteurRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(lienRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Tuteur cree = tuteurService.create(tuteur);
-
-        assertThat(cree.getUtilisateur()).isNull();
+        assertThat(tuteurService.create(tuteur).utilisateurId()).isNull();
         verify(utilisateurService, never()).genererCompteSansEnvoi(any());
         verify(utilisateurService, never()).envoyerIdentifiants(any());
     }
 
     @Test
     void create_neDevraitJamaisEnvoyerLesIdentifiants_siLaSauvegardeDuTuteurEchoue() {
-        Tuteur tuteur = tuteurAvecEmail();
-        when(utilisateurService.genererLoginUnique(any(), any())).thenReturn("fdiallo");
-        when(utilisateurService.genererCompteSansEnvoi(any())).thenAnswer(inv -> {
-            Utilisateur u = inv.getArgument(0);
-            u.setId(UUID.randomUUID());
-            u.setRole(Role.PARENT);
-            return new CompteGenere(u);
-        });
+        TuteurDto tuteur = tuteur("fatou.diallo@test.fr", StatutDossier.VALIDE);
+        compteGenere();
         when(tuteurRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("contrainte violée"));
 
         assertThatThrownBy(() -> tuteurService.create(tuteur))

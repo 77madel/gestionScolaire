@@ -1,0 +1,66 @@
+<div class="carte-arrondie">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h6 class="mb-0 me-auto">Réductions et aides</h6>
+    @if (!saisie && postes.length) { <button type="button" class="btn-pill btn-pill--contour" (click)="nouvelle()"><i-feather name="plus" class="icon-16"></i-feather> {{ direction ? 'Accorder une réduction' : 'Demander une réduction' }}</button> }
+  </div>
+  @if (accords; as a) {
+    @if (a.fratrie.length) {
+      <p class="mb-2">Même famille : {{ a.fratrie.join(', ') }}.
+        @if (proposerFratrie && !saisie) { <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="nouvelle(true)">Proposer la réduction de fratrie : {{ a.proposition | number }} FCFA</button> }</p>
+    }
+    @for (r of a.remises; track r.id) {
+      <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+        <span class="flex-grow-1">{{ types[r.type] }} @if (r.organisme) { ({{ r.organisme }}) } : <strong>{{ r.montant | number }} FCFA</strong> sur « {{ frais[r.frais] }} »
+          <small class="text-muted d-block">{{ r.motif }}@if (r.reponse) { . Réponse : {{ r.reponse }} }@if (priseEnCharge(r.type) && r.statut === 'ACCORDEE') { . Déjà versé : {{ r.paye | number }} FCFA }</small></span>
+        <span [class]="statuts[r.statut].badge">{{ statuts[r.statut].libelle }}</span>
+        @if (direction && r.statut === 'ACCORDEE') { <button type="button" class="btn-pill btn-pill--contour" (click)="retirer(r)">Retirer</button> }
+      </div>
+    } @empty { @if (!saisie) { <p class="text-muted mb-0">Aucune réduction ni aide.</p> } }
+  }
+  @if (saisie; as s) {
+    <form (ngSubmit)="demander()" class="row g-3 mt-1">
+      <div class="col-md-6"><label class="form-label" for="type">Nature</label>
+        <select id="type" name="type" class="form-select champ-arrondi" [(ngModel)]="s.type">@for (t of listeTypes; track t) { <option [value]="t">{{ types[t] }}</option> }</select></div>
+      <div class="col-md-6"><label class="form-label" for="fraisReduit">Sur</label>
+        <select id="fraisReduit" name="frais" class="form-select champ-arrondi" [(ngModel)]="s.frais">@for (p of postes; track p.type) { <option [value]="p.type">{{ frais[p.type] }}</option> }</select></div>
+      @if (priseEnCharge(s.type)) {
+        <div class="col-md-6"><label class="form-label" for="organisme">Qui paie ? *</label>
+          <input id="organisme" name="organisme" class="form-control champ-arrondi" [(ngModel)]="s.organisme" required maxlength="150" placeholder="Ex. Académie de Kayes"></div>
+      }
+      <div class="col-md-6"><label class="form-label" for="reduction">Montant (FCFA) *</label>
+        <input id="reduction" name="montant" type="number" step="1" min="1" [max]="plafond(s)" class="form-control champ-arrondi" [(ngModel)]="s.montant" required>
+        <button type="button" class="btn btn-link btn-sm px-0" (click)="s.montant = plafond(s)">Tout : {{ plafond(s) | number }} FCFA</button></div>
+      <div class="col-12"><label class="form-label" for="motif">Motif *</label><input id="motif" name="motif" class="form-control champ-arrondi" [(ngModel)]="s.motif" required maxlength="300"></div>
+      <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours">{{ direction ? 'Accorder' : 'Envoyer à la direction' }}</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null">Fermer</button>
+      </div>
+    </form>
+  }
+</div>
+
+@if ((direction && scolarite) || regle) {
+  <div class="carte-arrondie mt-3">
+    <h6 class="mb-3">Accord avec la famille</h6>
+    <div class="d-flex flex-wrap gap-2">
+      @if (direction && scolarite && !tranches) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="convenir()"><i-feather name="calendar" class="icon-16"></i-feather> Convenir d'autres dates de paiement</button>
+        @if (situation.echeancierConvenu) { <button type="button" class="btn-pill btn-pill--contour" (click)="reprendreLaClasse()">Revenir aux dates de la classe</button> }
+      }
+      @if (regle) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="basculerRappels()"><i-feather [name]="situation.rappelsSuspendus ? 'bell' : 'bell-off'" class="icon-16"></i-feather>
+          {{ situation.rappelsSuspendus ? 'Reprendre les rappels' : 'Suspendre les rappels' }}</button>
+      }
+    </div>
+    @if (tranches; as t) {
+      <form (ngSubmit)="enregistrerTranches()" class="mt-3" [manque]="ecart && 'Les tranches doivent faire la somme à payer.'">
+        <p class="text-muted">Scolarité à la charge de la famille : {{ scolarite | number }} FCFA.</p>
+        <app-tranches [tranches]="t" [total]="scolarite" [annee]="annee"></app-tranches>
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn-pill btn-pill--plein" [disabled]="enCours || !t.length">Enregistrer</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="tranches = null">Fermer</button>
+        </div>
+      </form>
+    }
+  </div>
+}

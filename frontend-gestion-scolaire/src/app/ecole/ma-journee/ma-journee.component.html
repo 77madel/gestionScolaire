@@ -1,0 +1,73 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Ma journée</h5></li>
+    @if (journee) { <li class="breadcrumb-item">{{ journee.jour | date: 'dd/MM/yyyy' }}</li> }
+  </ul>
+  <div class="section-body">
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    <nav class="gestes mb-4" aria-label="Mes tâches">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/inscriptions/nouveau" class="geste"><span class="geste__icone"><i-feather name="user-plus"></i-feather></span> Inscrire un élève</a>
+      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" class="geste"><span class="geste__icone"><i-feather name="dollar-sign"></i-feather></span> Encaisser</a>
+      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ chercher: 'recu' }" class="geste"><span class="geste__icone"><i-feather name="file-text"></i-feather></span> Retrouver un reçu</a>
+      <a *siDroitEcole="'PAIEMENTS_ENCAISSER'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'ma-caisse' }" class="geste"><span class="geste__icone"><i-feather name="inbox"></i-feather></span> Compter ma caisse</a>
+      <a *siDroitEcole="'PAIEMENTS_ENSEMBLE'" routerLink="/ecole/paiements-scolarite" [queryParams]="{ onglet: 'impayes' }" class="geste"><span class="geste__icone"><i-feather name="alert-circle"></i-feather></span> Voir les impayés</a>
+      <a *siDroitEcole="'DEPENSES'" routerLink="/ecole/depenses" class="geste"><span class="geste__icone"><i-feather name="credit-card"></i-feather></span> Noter une dépense</a>
+    </nav>
+
+    @if (journee; as j) {
+      <div *siDroitEcole="'INSCRIRE'" class="carte-arrondie mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <h6 class="mb-0 me-auto">Mes inscriptions</h6>
+          <a routerLink="/ecole/inscriptions/a-valider" class="btn-pill btn-pill--contour">Tous les dossiers</a>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-4 chiffre"><strong>{{ j.aReprendre }}</strong><span class="text-muted">à compléter ou corriger</span></div>
+          <div class="col-4 chiffre"><strong>{{ j.enAttente }}</strong><span class="text-muted">chez la direction</span></div>
+          <div class="col-4 chiffre"><strong>{{ j.valideesAujourdhui }}</strong><span class="text-muted">validées aujourd'hui</span></div>
+        </div>
+        @if (j.inscriptions.length) {
+          <div class="table-responsive">
+            <table class="table table-generique align-middle mb-0">
+              <thead><tr><th>Élève</th><th>Classe</th><th>État</th><th></th></tr></thead>
+              <tbody>
+                @for (i of j.inscriptions; track i.id) {
+                  <tr>
+                    <td>{{ i.eleve }}</td>
+                    <td>{{ i.classe || '-' }}</td>
+                    <td><span [class]="dossier[i.statut].badge">{{ dossier[i.statut].libelle }}</span>@if (i.motif) { <br><small class="text-muted">{{ i.motif }}</small> }</td>
+                    <td class="text-end"><a [routerLink]="['/ecole/inscriptions/fiche', i.id]" class="btn-pill btn-pill--contour">Ouvrir</a></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <p class="text-muted mb-0">Aucun dossier à suivre.</p> }
+      </div>
+
+      <div *siDroitEcole="'PAIEMENTS_ENCAISSER'" class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <h6 class="mb-0 me-auto">Mes encaissements du jour</h6>
+          <strong>{{ j.encaisse | number }} FCFA</strong>
+        </div>
+        @if (j.recus.length) {
+          <div class="table-responsive">
+            <table class="table table-generique align-middle mb-0">
+              <thead><tr><th>Reçu</th><th>Élève</th><th>Paiement</th><th class="text-end">Montant</th><th></th></tr></thead>
+              <tbody>
+                @for (r of j.recus; track r.id) {
+                  <tr>
+                    <td>{{ r.numero || '-' }} @if (r.annule) { <span class="badge-statut badge-statut--gris">Annulé</span> }</td>
+                    <td>{{ r.eleve }}</td>
+                    <td>{{ objet(r.frais) }}</td>
+                    <td class="text-end">{{ r.montant | number }} FCFA</td>
+                    <td class="text-end"><button type="button" class="btn-pill btn-pill--contour" (click)="recu(r.id, r.numero)">Imprimer</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <p class="text-muted mb-0">Aucun encaissement aujourd'hui.</p> }
+      </div>
+    }
+  </div>
+</section>

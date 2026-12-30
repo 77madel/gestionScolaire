@@ -28,6 +28,8 @@ const LIBELLES_ROLE_COURT: Record<Role, string> = {
   [Role.ADMINISTRATEUR]: 'Admin.',
   [Role.SECRETARIAT]: 'Secrétariat',
   [Role.RESPONSABLE_PEDAGOGIQUE]: 'Pédagogie',
+  [Role.SURVEILLANCE]: 'Surveillance',
+  [Role.ECONOME]: 'Économes',
   [Role.ENSEIGNANT]: 'Enseignants',
   [Role.ELEVE]: 'Élèves',
   [Role.PARENT]: 'Parents',

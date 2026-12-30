@@ -74,10 +74,22 @@ export const ROLES_DU_PERSONNEL: { role: Role; nom: string }[] = [
   { role: Role.BIBLIOTHECAIRE, nom: 'Bibliothécaires' },
 ];
 
+/** Rôles du personnel d'une école à qui demander un code. */
+export const ROLES_D_ECOLE: { role: Role; nom: string }[] = [
+  { role: Role.ADMINISTRATEUR, nom: 'Direction (administrateurs)' },
+  { role: Role.ECONOME, nom: 'Économe (frais et dépenses)' },
+  { role: Role.SECRETARIAT, nom: 'Secrétariat (inscriptions et encaissements)' },
+  { role: Role.RESPONSABLE_PEDAGOGIQUE, nom: 'Responsables pédagogiques' },
+  { role: Role.SURVEILLANCE, nom: 'Surveillance' },
+  { role: Role.ENSEIGNANT, nom: 'Enseignants' },
+];
+
 const NOMS_ROLES: Record<Role, string> = {
   [Role.ADMINISTRATEUR]: 'Direction',
   [Role.SECRETARIAT]: 'Scolarité',
   [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
+  [Role.SURVEILLANCE]: 'Surveillance',
+  [Role.ECONOME]: 'Économe',
   [Role.ENSEIGNANT]: 'Enseignant',
   [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
   [Role.ELEVE]: 'Étudiant',
@@ -92,7 +104,7 @@ export function nomRole(role: Role): string {
 /** Mots du journal qui s'écrivent avec un accent ou en sigle. */
 const MOTS: Record<string, string> = {
   acces: 'accès', acceptee: 'acceptée', activee: 'activée', annee: 'année', bibliotheque: 'bibliothèque', bloquee: 'bloquée', cloture: 'clôture',
-  controle: 'contrôle', competences: 'compétences', creation: 'création', decision: 'décision', decisions: 'décisions', declaration: 'déclaration', depot: 'dépôt',
+  controle: 'contrôle', defaut: 'défaut', competences: 'compétences', creation: 'création', decision: 'décision', decisions: 'décisions', declaration: 'déclaration', depot: 'dépôt',
   derogation: 'dérogation', desactivation: 'désactivation', diplomes: 'diplômes', ec: 'EC', ecart: 'écart', echeancier: 'échéancier',
   echouee: 'échouée', edition: 'édition', eleve: 'étudiant', enquete: 'enquête', etablissement: 'établissement', etat: 'état', etudiant: 'étudiant',
   evaluation: 'évaluation', ferie: 'férié', impayes: 'impayés', indisponibilite: 'indisponibilité', levee: 'levée', memoire: 'mémoire',
@@ -104,8 +116,8 @@ const MOTS: Record<string, string> = {
 };
 
 /** « DEPOT_MEMOIRE » ou « ReglageFinance », tels que le journal les garde, en français lisible. */
-export function lisible(code: string): string {
-  const mots = code.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split('_').map((m) => MOTS[m] ?? m);
+export function lisible(code: string, ecole = false): string {
+  const mots = code.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split('_').map((m) => (ecole && m === 'eleve' ? 'élève' : MOTS[m] ?? m));
   const texte = mots.join(' ');
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }

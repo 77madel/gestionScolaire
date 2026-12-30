@@ -129,3 +129,25 @@
     color: #fff;
   }
 }
+
+.appel-ligne__minutes {
+  max-width: 110px;
+}
+
+/* Reste visible en bas de l'écran : une classe de 60 élèves ne tient pas sur un téléphone. */
+.appel-bas {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-border);
+
+  /* Le bandeau « Pas de connexion » occupe le bas de l'écran. */
+  &--coupe {
+    bottom: 4rem;
+  }
+}

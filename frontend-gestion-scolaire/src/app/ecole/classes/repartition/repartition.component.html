@@ -1,0 +1,72 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Répartir les élèves</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/classes">Classes</a></li>
+  </ul>
+  <div class="section-body">
+    <form class="carte-arrondie mb-3" (ngSubmit)="proposer()">
+      <p class="text-muted">DoniSo équilibre l'effectif, les filles et les garçons, les redoublants et le niveau. Rien ne change avant que vous ayez validé.</p>
+      <div class="d-flex flex-wrap align-items-end gap-2">
+        @if (annees.length > 1) {
+          <div><label class="form-label" for="annee">Année</label><select id="annee" name="annee" class="form-select champ-arrondi" [(ngModel)]="anneeId" (ngModelChange)="proposition = null">@for (a of annees; track a.id) { <option [value]="a.id">{{ a.libelle }}</option> }</select></div>
+        }
+        <div><label class="form-label" for="niveau">Niveau *</label><select id="niveau" name="niveau" required class="form-select champ-arrondi" [(ngModel)]="niveauId" (ngModelChange)="proposition = null"><option value="" disabled>Choisir</option>@for (n of niveaux; track n.id) { <option [value]="n.id">{{ n.libelle }}</option> }</select></div>
+        @if (filieres.length) {
+          <div><label class="form-label" for="filiere">Filière</label><select id="filiere" name="filiere" class="form-select champ-arrondi" [(ngModel)]="filiereId" (ngModelChange)="proposition = null"><option value="">Sans filière</option>@for (f of filieres; track f.id) { <option [value]="f.id">{{ f.libelle }}</option> }</select></div>
+        }
+        <div><label class="form-label" for="etendue">Changer</label><select id="etendue" name="etendue" class="form-select champ-arrondi" [(ngModel)]="etendue"><option value="MINIMUM">Le moins d'élèves possible</option><option value="COMPLETE">Tout le monde, à neuf</option></select></div>
+        <div><label class="form-label" for="fratries">Frères et sœurs</label><select id="fratries" name="fratries" class="form-select champ-arrondi" [(ngModel)]="fratries"><option value="INDIFFERENT">Sans règle</option><option value="ENSEMBLE">Dans la même classe</option><option value="SEPAREES">Dans des classes différentes</option></select></div>
+        <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">@if (occupe) { <span class="spinner-border spinner-border-sm me-1"></span> } Proposer</button>
+      </div>
+    </form>
+
+    @if (proposition; as p) {
+      <div class="carte-arrondie mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <strong class="me-auto">{{ mouvements.length ? mouvements.length + (mouvements.length > 1 ? ' élèves changent de classe' : ' élève change de classe') : 'Personne ne change de classe' }}</strong>
+          @if (depassee && !direction) { <span class="text-danger small">Une classe dépasse son maximum.</span> }
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe || !mouvements.length || (depassee && !direction)" (click)="appliquer()">Appliquer</button>
+        </div>
+        <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+          <thead><tr><th>Classe</th><th>Élèves</th><th>Filles</th><th>Garçons</th><th>Redoublants</th><th>Moyenne</th></tr></thead>
+          <tbody>
+            @for (c of p.classes; track c.classeId) {
+              @let avant = bilanDe(c.classeId, 'classeActuelle'); @let apres = bilanDe(c.classeId, 'classeProposee');
+              <tr>
+                <td><strong>{{ c.nom }}</strong></td>
+                <td [class.text-danger]="apres.total > c.maximum">{{ avant.total }} → <strong>{{ apres.total }}</strong>&ngsp;<small class="text-muted">sur {{ c.maximum }}</small></td>
+                <td>{{ avant.filles }} → <strong>{{ apres.filles }}</strong></td>
+                <td>{{ avant.total - avant.filles }} → <strong>{{ apres.total - apres.filles }}</strong></td>
+                <td>{{ avant.redoublants }} → <strong>{{ apres.redoublants }}</strong></td>
+                <td>{{ avant.moyenne ?? '-' }} → <strong>{{ apres.moyenne ?? '-' }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      </div>
+      <div class="carte-arrondie">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+          <h6 class="mb-0 me-auto">Élèves</h6>
+          <label><input type="checkbox" [(ngModel)]="seulementChanges"> Seulement ceux qui changent</label>
+        </div>
+        <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+          <thead><tr><th>Élève</th><th>Aujourd'hui</th><th>Proposition</th></tr></thead>
+          <tbody>
+            @for (e of visibles; track e.inscriptionId) {
+              <tr>
+                <td>{{ e.nom }} {{ e.prenom }}<small class="d-block text-muted">{{ details(e) }}</small></td>
+                <td>{{ nom(e.classeActuelle) }}</td>
+                <td>
+                  <select class="form-select champ-arrondi w-auto" [class.fw-bold]="e.classeActuelle !== e.classeProposee" [attr.aria-label]="'Classe de ' + e.prenom + ' ' + e.nom" [(ngModel)]="e.classeProposee">
+                    @for (c of p.classes; track c.classeId) { <option [value]="c.classeId">{{ c.nom }}</option> }
+                  </select>
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="3" class="text-center text-muted py-4">Aucun élève.</td></tr> }
+          </tbody>
+        </table></div>
+      </div>
+    }
+  </div>
+</section>

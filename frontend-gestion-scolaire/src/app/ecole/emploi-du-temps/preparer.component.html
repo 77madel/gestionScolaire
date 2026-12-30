@@ -1,0 +1,103 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (!pret && !erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+
+@if (pret && !projet) {
+  <div class="carte-arrondie">
+    <h6>{{ enVigueur ? 'Changer l\'emploi du temps' : 'Préparer le premier emploi du temps' }}</h6>
+    <p class="text-muted">Vous travaillez sur un projet. Personne ne le voit tant qu'il n'est pas publié.@if (enVigueur) { Il part de la version {{ enVigueur.version }}, qui reste appliquée en attendant. }</p>
+    <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="commencer()">Commencer un projet</button>
+    @if (anciennes.length) {
+      <h6 class="mt-4">Versions publiées</h6>
+      <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+        <thead><tr><th>Version</th><th>Appliquée</th><th>Cours</th><th>Publiée par</th><th></th></tr></thead>
+        <tbody>
+          @for (v of anciennes; track v.id) {
+            <tr>
+              <td>{{ v.version }} @if (v.enVigueur) { <span class="badge-statut badge-statut--vert">Actuelle</span> }</td>
+              <td>du {{ v.dateEffet | date: 'dd/MM/yyyy' }}@if (v.finEffet) { au {{ v.finEffet | date: 'dd/MM/yyyy' }} }</td>
+              <td>{{ v.cours }}</td><td>{{ v.publiePar ?? '-' }}</td>
+              <td class="text-end">@if (!v.enVigueur) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="commencer(v)">Repartir de celle-ci</button> }</td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </div>
+}
+
+@if (pret && projet; as p) {
+  <div class="carte-arrondie mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="me-auto">
+        <strong>Projet, version {{ p.version }}</strong>
+        <span class="d-block text-muted small">{{ cours.length }} cours placés, {{ totalManques }} à placer</span>
+      </div>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="supprimerProjet()">Abandonner</button>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="generer()">@if (occupe) { <span class="spinner-border spinner-border-sm me-1"></span> } Placer automatiquement</button>
+      <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="publication = !publication">Publier</button>
+    </div>
+    @if (publication) {
+      <form class="d-flex flex-wrap align-items-end gap-2 mt-3" (ngSubmit)="publier()">
+        <div><label class="form-label" for="effet">Appliqué à partir du</label><input id="effet" name="effet" type="date" class="form-control champ-arrondi" required [(ngModel)]="dateEffet" [min]="premierJour" [max]="annee.dateFin"></div>
+        <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Publier et prévenir</button>
+        <span class="text-muted small">Enseignants et familles concernés sont prévenus.</span>
+      </form>
+    }
+  </div>
+
+  @if (problemes.length) {
+    <details class="carte-arrondie mb-3" [open]="graves > 0">
+      <summary><strong>À vérifier : {{ problemes.length }}</strong>@if (graves) { <span class="badge-statut badge-statut--rouge ms-2">{{ graves }} à corriger</span> }</summary>
+      <ul class="list-unstyled mb-0 mt-2">
+        @for (x of problemes; track $index) {
+          <li class="py-1"><span class="badge-statut" [class.badge-statut--rouge]="x.grave" [class.badge-statut--orange]="!x.grave">{{ x.sujet }}</span> {{ x.probleme }} <span class="text-muted">{{ x.solution }}</span></li>
+        }
+      </ul>
+    </details>
+  }
+
+  <div class="carte-arrondie">
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+      <div>
+        <label class="form-label" for="classe">Classe</label>
+        <select id="classe" class="form-select champ-arrondi" [(ngModel)]="classeId" (ngModelChange)="changerDeClasse()">
+          @for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}{{ restants(c.id) ? ' (' + restants(c.id) + ' à placer)' : '' }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="salle">Salle</label>
+        <select id="salle" class="form-select champ-arrondi" [(ngModel)]="salleId">
+          <option value="">Choisie automatiquement</option>
+          @for (s of salles; track s.id) { <option [value]="s.id">{{ s.nom }}</option> }
+        </select>
+      </div>
+    </div>
+
+    <div class="manques" aria-label="Cours à placer">
+      @for (m of manquesClasse; track m.matiereId) {
+        <button type="button" class="manque" [class.manque--choisi]="!!enMain && !enMain.coursId && enMain.matiereId === m.matiereId" [disabled]="!m.enseignantId || occupe" [draggable]="!!m.enseignantId"
+                (dragstart)="glisser($event, m)" (dragend)="lacher()" (click)="choisir(m)">
+          <strong>{{ m.matiere }}</strong> <span class="pastille-compte">{{ m.prevus - m.places }}</span>
+          <small>{{ m.enseignant ?? "Pas d'enseignant" }}</small>
+        </button>
+      } @empty { <span class="badge-statut badge-statut--vert">Tous les cours de cette classe sont placés</span> }
+    </div>
+    <p class="text-muted small my-2">
+      @if (enMain; as e) { Touchez une case « + » pour y placer {{ e.matiere }} ({{ e.enseignant }}). Les cases pâles sont prises : passez dessus pour savoir pourquoi. }
+      @else { Glissez un cours dans une case, ou touchez-le puis touchez la case. }
+    </p>
+
+    @if (enMain?.coursId && choisi; as c) {
+      <div class="eleve-bandeau flex-wrap mb-2">
+        <span class="eleve-bandeau__nom">{{ c.matiere }}, {{ c.enseignant }}, {{ c.salle }}@if (c.codeRegroupement) { <small class="text-muted"> (classes réunies : elles bougent ensemble)</small> }</span>
+        <div class="ms-auto d-flex flex-wrap gap-2">
+          @if (salleId && salleId !== c.salleId) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="poser(c)">Mettre dans la salle choisie</button> }
+          <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="retirer(c)">Retirer de la semaine</button>
+          <button type="button" class="btn-pill btn-pill--contour" (click)="lacher(true)">Fermer</button>
+        </div>
+      </div>
+    }
+    <app-grille-semaine [cours]="coursClasse" [seances]="seances" [modifiable]="!occupe" [enMain]="!!enMain" [choisi]="enMain?.coursId" [empeche]="empeche"
+                        (poser)="poser($event)" (saisir)="toucher($event, true)" (lache)="lacher()" (toucher)="toucher($event)"></app-grille-semaine>
+  </div>
+}

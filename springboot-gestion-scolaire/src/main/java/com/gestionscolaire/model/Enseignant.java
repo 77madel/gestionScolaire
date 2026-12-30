@@ -1,6 +1,8 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.Sexe;
 import com.gestionscolaire.model.enums.StatutCompte;
+import com.gestionscolaire.model.enums.TypePersonnel;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -57,4 +59,18 @@ public class Enseignant extends EntiteEtablissement {
     /** Charge horaire hebdomadaire maximale contractuelle ; null = pas de limite contrôlée - cf. CLS-06. */
     @Column(name = "volume_horaire_max", precision = 4, scale = 1)
     private BigDecimal volumeHoraireMax;
+
+    /** Diplôme le plus élevé. */
+    @Column(length = 100)
+    private String diplome;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type_personnel", nullable = false, length = 20)
+    @Builder.Default
+    private TypePersonnel typePersonnel = TypePersonnel.PERMANENT;
+
+    /** Demandé par les états du CAP et de l'académie ; vide tant qu'il n'est pas renseigné. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 5)
+    private Sexe sexe;
 }

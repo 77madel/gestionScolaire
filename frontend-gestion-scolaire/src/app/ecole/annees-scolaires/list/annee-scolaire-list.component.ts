@@ -4,6 +4,8 @@ import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGr
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { AnneeScolaireDto, AnneeScolaireService, StatutAnneeScolaire } from '@core';
+import { CopieAnneeComponent } from './copie-annee.component';
+import { RentreeComponent } from './rentree.component';
 import Swal from 'sweetalert2';
 
 /** La date de fin doit être postérieure à la date de début - cf. contrainte SQL ck_annee_scolaire_dates. */
@@ -54,7 +56,7 @@ function libelleCoherentAvecDatesValidator(group: AbstractControl): ValidationEr
 @Component({
   selector: 'app-annee-scolaire-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, FeatherModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, FeatherModule, CopieAnneeComponent, RentreeComponent],
   templateUrl: './annee-scolaire-list.component.html',
   styleUrls: ['./annee-scolaire-list.component.scss'],
 })
@@ -69,6 +71,13 @@ export class AnneeScolaireListComponent implements OnInit {
   anneeEnEdition: AnneeScolaireDto | null = null;
   enregistrement = false;
   formErreur = '';
+
+  /** Année qui reçoit la copie. */
+  cible: AnneeScolaireDto | null = null;
+  /** Année dont on prépare la rentrée. */
+  rentree: AnneeScolaireDto | null = null;
+
+  depuisRentree = false;
 
   activationEnCours: string | null = null;
 
@@ -102,6 +111,25 @@ export class AnneeScolaireListComponent implements OnInit {
         this.chargement = false;
       },
     });
+  }
+
+  ouvrirCopie(annee: AnneeScolaireDto): void {
+    // Un composant neuf pour chaque année.
+    this.cible = this.rentree = null;
+    setTimeout(() => (this.cible = annee));
+  }
+
+  ouvrirRentree(annee: AnneeScolaireDto): void {
+    this.cible = this.rentree = null;
+    setTimeout(() => (this.rentree = annee));
+  }
+
+  /** Après une copie demandée depuis la rentrée, on y revient. */
+  fermerCopie(annee: AnneeScolaireDto): void {
+    const revenir = this.depuisRentree;
+    this.cible = null;
+    this.depuisRentree = false;
+    if (revenir) this.ouvrirRentree(annee);
   }
 
   modifier(annee: AnneeScolaireDto): void {

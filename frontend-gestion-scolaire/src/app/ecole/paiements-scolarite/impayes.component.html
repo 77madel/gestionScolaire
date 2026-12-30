@@ -1,0 +1,31 @@
+<div class="carte-arrondie">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <select class="form-select champ-arrondi w-auto" [(ngModel)]="jours" (ngModelChange)="montres = 50" aria-label="Retard">@for (r of retards; track r.jours) { <option [ngValue]="r.jours">{{ r.libelle }}</option> }</select>
+    <select class="form-select champ-arrondi w-auto" [(ngModel)]="classeId" (ngModelChange)="montres = 50" aria-label="Classe"><option value="">Toutes les classes</option>@for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select>
+    <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="exporter()" title="Tous ceux qui doivent encore"><i-feather name="download" class="icon-16"></i-feather> Excel</button>
+  </div>
+  @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+  @if (sansTarif.length) { <div class="alert alert-warning">Aucun tarif pour : {{ sansTarif.join(', ') }}. Ces élèves n'apparaissent pas ici.</div> }
+  @if (comptes) {
+    @let liste = lignes;
+    <p><strong>{{ liste.length }}</strong> élève{{ liste.length > 1 ? 's' : '' }}, <strong>{{ total(liste, 'exigible') | number }} FCFA</strong> en retard, {{ total(liste, 'reste') | number }} FCFA restent à payer sur l'année.</p>
+    <div class="table-responsive">
+      <table class="table table-generique align-middle mb-0">
+        <thead><tr><th>Élève</th><th>Classe</th><th class="text-end">En retard</th><th>Depuis</th><th class="text-end">Reste de l'année</th><th></th></tr></thead>
+        <tbody>
+          @for (l of liste.slice(0, montres); track l.eleveId) {
+            <tr>
+              <td>{{ l.prenom }} {{ l.nom }} <small class="text-muted d-block">{{ l.matricule }}@if (l.parti) { , a quitté l'école }</small></td>
+              <td>{{ l.classe }}</td>
+              <td class="text-end">@if (l.exigible) { <strong class="text-danger">{{ l.exigible | number }}</strong> } @else { - }</td>
+              <td>@if (l.joursRetard) { <span class="badge-statut" [class.badge-statut--rouge]="l.joursRetard >= 30" [class.badge-statut--orange]="l.joursRetard < 30">{{ l.joursRetard }} jour{{ l.joursRetard > 1 ? 's' : '' }}</span> }</td>
+              <td class="text-end">{{ l.reste | number }}</td>
+              <td class="text-end">@if (peutEncaisser) { <button type="button" class="btn-pill btn-pill--contour" (click)="eleve.emit(l.eleveId)">Ouvrir</button> }</td>
+            </tr>
+          } @empty { <tr><td colspan="6" class="text-center text-muted py-4">{{ jours ? 'Aucun retard.' : 'Tout est payé.' }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (liste.length > montres) { <button type="button" class="btn-pill btn-pill--contour mt-3" (click)="montres = montres + 50">Afficher la suite</button> }
+  } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+</div>

@@ -9,6 +9,9 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.gateway.EmailGateway;
+import com.gestionscolaire.gateway.SmsGateway;
+import com.gestionscolaire.util.Telephone;
+import com.gestionscolaire.security.CodeAcces;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.model.enums.Role;
@@ -30,6 +33,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +44,9 @@ import java.util.UUID;
 @Slf4j
 public class UtilisateurServiceImpl implements UtilisateurService {
 
+    /** « XXXX-XXXX » : quarante bits, et le compte se bloque après cinq essais. */
+    private static final int LONGUEUR_CODE_PROVISOIRE = 9;
+
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailGateway emailGateway;
@@ -49,13 +56,18 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     private final EtablissementRepository etablissementRepository;
     private final ObjectProvider<ExtensionSecurite> extensionSecurite;
 
+    private final SmsGateway smsGateway;
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     @Value("${app.securite.activation-expiration-heures:48}")
     private long activationExpirationHeures;
 
     @Override
     public Utilisateur create(Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
-        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
+        verifierRoleDeLEtablissement(utilisateur.getRole());
         if (utilisateurRepository.existsByLogin(utilisateur.getLogin())) {
             throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
         }
@@ -72,15 +84,16 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public CompteGenere genererCompteSansEnvoi(Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
-        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
-        if (utilisateur.getEmail() == null || utilisateur.getEmail().isBlank()) {
-            throw new RegleGestionException(
-                    "Une adresse e-mail est obligatoire pour envoyer les identifiants de connexion.");
+        verifierRoleDeLEtablissement(utilisateur.getRole());
+        utilisateur.setEmail(utilisateur.getEmail() == null || utilisateur.getEmail().isBlank() ? null : utilisateur.getEmail().trim());
+        if (utilisateur.getEmail() == null) {
+            exigerTelephone(utilisateur);
         }
+        verifierFinAcces(utilisateur.getFinAcces());
         if (utilisateurRepository.existsByLogin(utilisateur.getLogin())) {
             throw new IllegalArgumentException("Ce login est déjà utilisé : " + utilisateur.getLogin());
         }
-        if (utilisateurRepository.findByEmail(utilisateur.getEmail()).isPresent()) {
+        if (utilisateur.getEmail() != null && utilisateurRepository.findByEmail(utilisateur.getEmail()).isPresent()) {
             throw new RegleGestionException("Cette adresse e-mail est déjà utilisée par un autre compte : " + utilisateur.getEmail());
         }
 
@@ -88,7 +101,8 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         // d'activation (étape 7). Le compte n'est donc jamais ouvert avec un mot de passe vide.
         String motDePasseGenere = GenerateurMotDePasse.generer();
         utilisateur.setMotDePasseHash(passwordEncoder.encode(motDePasseGenere));
-        utilisateur.setMotDePasseAChanger(true);
+        // Un parent sans e-mail n'a pas de mot de passe à choisir : il entre avec un code reçu par SMS.
+        utilisateur.setMotDePasseAChanger(utilisateur.getEmail() != null || utilisateur.getRole() != Role.PARENT);
         if (utilisateur.getDateCreation() == null) {
             utilisateur.setDateCreation(LocalDateTime.now());
         }
@@ -107,6 +121,10 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
     @Override
     public void envoyerIdentifiants(Utilisateur utilisateur) {
+        if (utilisateur.getEmail() == null) {
+            envoyerParSms(utilisateur);
+            return;
+        }
         // Étape 7 : plus aucun mot de passe en clair par e-mail, seulement un lien à usage unique.
         String lien = reinitialisationMotDePasseService.creerLienActivation(utilisateur);
         boolean envoye = emailGateway.envoyer(utilisateur.getEmail(), "Activez votre compte",
@@ -121,6 +139,68 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         }
     }
 
+    /** Un parent se connecte avec son numéro ; les autres reçoivent un code provisoire à changer dès la première connexion. */
+    private void envoyerParSms(Utilisateur utilisateur) {
+        String message = "DoniSo : votre espace parent est ouvert. Connectez-vous avec votre numero de telephone sur " + frontendUrl;
+        if (utilisateur.getRole() != Role.PARENT) {
+            String code = CodeAcces.tirerCode().substring(0, LONGUEUR_CODE_PROVISOIRE);
+            utilisateur.setMotDePasseHash(passwordEncoder.encode(code));
+            utilisateur.setMotDePasseAChanger(true);
+            utilisateur.setCodeProvisoireExpireLe(LocalDateTime.now().plusHours(activationExpirationHeures));
+            utilisateurRepository.saveAndFlush(utilisateur);
+            message = "DoniSo : votre compte est ouvert. Identifiant : " + utilisateur.getLogin() + " Code provisoire : " + code + " (valable " + activationExpirationHeures + " h). " + frontendUrl;
+        }
+        if (!smsGateway.envoyer(Telephone.international(utilisateur.getTelephone()), message)) {
+            log.error("Échec de l'envoi des identifiants par SMS au compte {}", utilisateur.getLogin());
+        }
+    }
+
+    private void exigerTelephone(Utilisateur utilisateur) {
+        if (!telephoneSuffit(utilisateur.getTelephone())) {
+            throw new RegleGestionException(ecole() ? "Donnez une adresse e-mail ou un numéro de téléphone : les identifiants de connexion y sont envoyés."
+                    : "Une adresse e-mail est obligatoire pour envoyer les identifiants de connexion.");
+        }
+        if (utilisateur.getRole() != Role.PARENT && !smsGateway.estConfiguree()) {
+            throw new RegleGestionException("L'envoi de SMS n'est pas encore activé : donnez une adresse e-mail pour envoyer les identifiants de connexion.");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean telephoneSuffit(String telephone) {
+        return telephone != null && telephone.replaceAll("\\D", "").length() >= Telephone.CHIFFRES && ecole();
+    }
+
+    private boolean ecole() {
+        return etablissementRepository.findById(TenantContext.get()).map(e -> !e.getProfil().moduleActif(Module.LMD)).orElse(false);
+    }
+
+    @Override
+    public void verifierFinAcces(LocalDate finAcces) {
+        if (finAcces != null && finAcces.isBefore(LocalDate.now())) {
+            throw new RegleGestionException("Le dernier jour d'accès ne peut pas être déjà passé : pour fermer un compte tout de suite, désactivez-le.");
+        }
+    }
+
+    @Override
+    public Utilisateur renvoyerIdentifiants(UUID id) {
+        Utilisateur utilisateur = findById(id);
+        if (utilisateur.getEmail() != null && !utilisateur.isMotDePasseAChanger()) {
+            throw new RegleGestionException("Cette personne a déjà choisi son mot de passe. Si elle l'a oublié, elle clique sur « Mot de passe oublié ».");
+        }
+        if (!utilisateur.accesOuvert()) {
+            throw new RegleGestionException("Ce compte est désactivé : activez-le d'abord.");
+        }
+        if (utilisateur.getEmail() == null) {
+            exigerTelephone(utilisateur);
+            // Le code remplace le mot de passe : la page déjà ouverte ailleurs se ferme.
+            utilisateur.setSessionId(null);
+            refreshTokenService.revoquerTous(utilisateur);
+        }
+        envoyerIdentifiants(utilisateur);
+        return utilisateur;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public String genererLoginUnique(String prenom, String nom) {
@@ -130,7 +210,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     @Override
     public Utilisateur update(UUID id, Utilisateur utilisateur) {
         interdireRoleSuperAdmin(utilisateur.getRole());
-        reserverBibliothecaireAuxUniversites(utilisateur.getRole());
+        verifierRoleDeLEtablissement(utilisateur.getRole());
         findById(id);
         utilisateur.setId(id);
         return utilisateurRepository.save(utilisateur);
@@ -197,6 +277,10 @@ public class UtilisateurServiceImpl implements UtilisateurService {
     public void activerCompte(UUID id) {
         Utilisateur utilisateur = findById(id);
         utilisateur.setStatutActif(Boolean.TRUE);
+        // Un dernier jour déjà passé refermerait le compte aussitôt.
+        if (utilisateur.getFinAcces() != null && utilisateur.getFinAcces().isBefore(LocalDate.now())) {
+            utilisateur.setFinAcces(null);
+        }
         utilisateurRepository.save(utilisateur);
     }
 
@@ -238,8 +322,11 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         }
     }
 
-    /** Une école n'a pas d'écran de bibliothèque : ce compte n'y ouvrirait rien. */
-    private void reserverBibliothecaireAuxUniversites(Role role) {
+    /** Bibliothécaire dans une université, surveillance et économe dans une école : ailleurs, ce compte n'ouvrirait rien. */
+    private void verifierRoleDeLEtablissement(Role role) {
+        if ((role == Role.SURVEILLANCE || role == Role.ECONOME) && !ecole()) {
+            throw new RegleGestionException("Les rôles Surveillance générale et Économe n'existent que dans une école.");
+        }
         if (role == Role.BIBLIOTHECAIRE && !etablissementRepository.findById(TenantContext.get())
                 .map(e -> e.getProfil().moduleActif(Module.LMD)).orElse(false)) {
             throw new RegleGestionException("Le rôle Bibliothécaire n'existe que dans une université.");

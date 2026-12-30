@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CYCLES, Cycle, EtablissementService, LIBELLES_CYCLE, NiveauReferentiel, NiveauService, REFERENTIEL_NIVEAUX } from '@core';
+import { BAREME_MAX_PAR_CYCLE, CYCLES, Cycle, EtablissementService, LIBELLES_CYCLE, NiveauReferentiel, NiveauService, REFERENTIEL_NIVEAUX } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -38,6 +38,7 @@ export class NiveauFormComponent implements OnInit {
       libelle: ['', Validators.required],
       ordre: [1, [Validators.required, Validators.min(1)]],
       cycle: [null, Validators.required],
+      bareme: [null],
     });
 
     this.etablissementService.profil().subscribe({
@@ -65,6 +66,11 @@ export class NiveauFormComponent implements OnInit {
         error: () => (this.erreur = 'Impossible de charger le niveau.'),
       });
     }
+  }
+
+  get baremeDuCycle(): string {
+    const cycle = this.form.value.cycle as Cycle | null;
+    return cycle ? `sur ${BAREME_MAX_PAR_CYCLE[cycle]}` : 'sur 10 ou sur 20';
   }
 
   /** Choix d'un niveau du référentiel : remplit libellé, ordre et cycle (modifiables ensuite). */

@@ -1,134 +1,94 @@
-<section class="main-content notes-page">
+<section class="main-content">
   <ul class="breadcrumb breadcrumb-style ">
     <li class="breadcrumb-item"><h5 class="page-title m-b-0">Saisie des notes</h5></li>
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Notes</li>
-    <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/evaluations" class="btn-pill btn-pill--contour">
-        <i-feather name="edit-3" class="icon-16"></i-feather> Gérer les évaluations
-      </a>
-    </li>
+    <li class="breadcrumb-item ms-auto"><a routerLink="/ecole/evaluations" class="btn-pill btn-pill--contour"><i-feather name="edit-3" class="icon-16"></i-feather> Gérer les évaluations</a></li>
   </ul>
 
   <div class="section-body">
+    @for (g of gardees; track g.id) {
+      @if (g.conflits.length) {
+        <div class="carte-arrondie mb-3">
+          <h6>Quelqu'un d'autre a changé ces notes : {{ g.classe.nom }}, {{ libelle(g.feuille) }}</h6>
+          @for (c of g.conflits; track c.eleveId) {
+            <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+              <span class="me-auto"><strong>{{ nom(g, c.eleveId) }}</strong> : vous avez mis {{ ecrite(mienne(g, c)) }}.
+                @if (c.motif) { {{ c.motif }} }
+                @else { {{ c.par ?? 'L’école' }} {{ c.actuelle === null ? 'l’a retirée' : 'a mis ' + ecrite(c.actuelle) }}@if (c.le) { le {{ c.le | date: 'dd/MM à HH:mm' }}}. }</span>
+              @if (!c.motif) { <button type="button" class="btn-pill btn-pill--plein" (click)="trancher(g, c, true)">Garder la mienne</button> }
+              <button type="button" class="btn-pill btn-pill--contour" (click)="trancher(g, c, false)">{{ c.motif ? 'Retirer' : 'Garder l’autre' }}</button>
+            </div>
+          }
+        </div>
+      } @else if (g.refus) {
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2"><span class="me-auto">{{ g.classe.nom }}, {{ libelle(g.feuille) }} : les notes n'ont pas été acceptées. {{ g.refus }}</span>
+          <button type="button" class="btn-pill btn-pill--plein" (click)="reessayer(g)">Réessayer</button><button type="button" class="btn-pill btn-pill--contour" (click)="retirer(g)">Retirer</button></div>
+      } @else {
+        <div class="alert alert-info">{{ g.classe.nom }}, {{ libelle(g.feuille) }} : {{ g.notes.length }} note{{ g.notes.length > 1 ? 's' : '' }} sur cet appareil. L'envoi se fera dès que la connexion revient.</div>
+      }
+    }
+
     <div class="carte-arrondie">
-
-      @if (erreur) {
-        <div class="alert alert-danger">{{ erreur }}</div>
-      }
-      @if (messageSucces) {
-        <div class="alert alert-success">{{ messageSucces }}</div>
-      }
-
-      <div class="row mb-3">
-        <div class="col-md-4 mb-2">
-          <label class="form-label">Classe</label>
-          <select class="form-select champ-arrondi" [(ngModel)]="classeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
-            <option value="" disabled>Sélectionner une classe</option>
-            @for (classe of classes; track classe) {
-              <option [value]="classe.id">{{ classe.nom }}</option>
+      @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label" for="classe">Classe</label>
+          <select id="classe" class="form-select champ-arrondi" [ngModel]="classeId" (ngModelChange)="changerClasse($event)">
+            <option value="" disabled>Choisir une classe</option>
+            @for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+          </select></div>
+        <div class="col-md-8"><label class="form-label" for="evaluation">Évaluation</label>
+          <select id="evaluation" class="form-select champ-arrondi" [ngModel]="evaluationId" (ngModelChange)="changerEvaluation($event)" [disabled]="!periodes.length">
+            <option value="" disabled>Choisir une évaluation</option>
+            @for (p of periodes; track p.nom) {
+              <optgroup [label]="p.nom">@for (f of p.feuilles; track f.id) { <option [value]="f.id">{{ libelle(f) }}</option> }</optgroup>
             }
-          </select>
-        </div>
-        <div class="col-md-4 mb-2">
-          <label class="form-label">Période</label>
-          <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="changerFiltres()" [disabled]="chargementFiltres">
-            <option value="" disabled>Sélectionner une période</option>
-            @for (periode of periodes; track periode) {
-              <option [value]="periode.id">{{ periode.libelle }}</option>
-            }
-          </select>
-          @if (erreurPeriodes) {
-            <small class="text-danger d-block mt-1">{{ erreurPeriodes }}</small>
-          }
-          @if (periodesChargees && !erreurPeriodes && !periodes.length) {
-            <small class="text-warning d-block mt-1">
-              Aucune période n'est définie pour l'année scolaire active.
-              @if (!estEnseignant) {
-                <a routerLink="/ecole/periodes">Créer les périodes</a>
-              }
-              @if (estEnseignant) {
-                <span>Demandez à la direction de les créer.</span>
-              }
-            </small>
-          }
-        </div>
-        <div class="col-md-4 mb-2">
-          <label class="form-label">Évaluation</label>
-          <select class="form-select champ-arrondi" [(ngModel)]="evaluationId" (change)="selectionnerEvaluation()"
-                  [disabled]="!classeId || !periodeId">
-            <option value="" disabled>Sélectionner une évaluation</option>
-            @for (evaluation of evaluations; track evaluation) {
-              <option [value]="evaluation.id">
-                {{ libelleMatiere(evaluation.matiereId) }} - {{ libelleType(evaluation.typeEvaluation) }} ({{ evaluation.date | date: 'dd/MM/yyyy' }})
-              </option>
-            }
-          </select>
-        </div>
+          </select></div>
       </div>
 
-      @if (chargementGrille) {
-        <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
-      }
-
-      @if (!chargementGrille && evaluationSelectionnee) {
-        <div class="table-responsive">
-          <span class="badge-annee mb-2 d-inline-block">Barème : /{{ evaluationSelectionnee.bareme }}</span>
-          <table class="table table-notes align-middle mb-0">
-            <thead>
-              <tr><th>Élève</th><th style="width: 160px">Note</th><th class="text-end">Actions</th></tr>
-            </thead>
-            <tbody>
-              @for (ligne of lignes; track ligne) {
-                <tr>
-                  <td>
-                    @if (ligne.eleve) {
-                      <div class="eleve-cellule">
-                        <div class="eleve-cellule__avatar">{{ initiales(ligne.eleve) }}</div>
-                        <span class="eleve-cellule__nom">{{ ligne.eleve.prenom }} {{ ligne.eleve.nom }}
-                          <span class="eleve-cellule__matricule d-block">{{ ligne.eleve.matricule }}</span>
-                        </span>
-                      </div>
-                    } @else {
-                      ...
-                    }
-                
-                  </td>
-                  <td>
-                    <input type="number" class="form-control champ-arrondi" [(ngModel)]="ligne.valeur"
-                           [min]="0" [max]="evaluationSelectionnee.bareme" step="0.25"
-                           [class.is-invalid]="valeurInvalide(ligne)">
-                    @if (valeurInvalide(ligne)) {
-                      <p class="text-danger small mb-0 mt-1">Doit être entre 0 et {{ evaluationSelectionnee.bareme }}.</p>
-                    }
-                  </td>
-                  <td class="text-end">
-                    <button type="button" class="btn-pill btn-pill--plein" [disabled]="ligne.enregistrement || ligne.valeur === null || valeurInvalide(ligne)"
-                            (click)="enregistrerLigne(ligne)">
-                      @if (ligne.enregistrement) {
-                        <span class="spinner-border spinner-border-sm me-1"></span>
-                      }
-                      {{ ligne.noteId ? 'Modifier' : 'Enregistrer' }}
-                    </button>
-                  </td>
-                </tr>
-              }
-              @if (!lignes.length) {
-                <tr>
-                  <td colspan="3" class="text-center text-muted py-4">Aucun élève inscrit dans cette classe.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+      @else if (feuille) {
+        @let f = feuille;
+        <p class="text-muted">Notes sur {{ f.bareme | number: '1.0-2' }}. {{ saisies }} sur {{ lignes.length }} élève{{ lignes.length > 1 ? 's' : '' }}.
+          @if (f.ouverte) { @if (f.limite) { À saisir avant le {{ f.limite | date: 'dd/MM/yyyy' }} au soir. } }
+          @else { <strong>La date limite est passée : la direction peut accorder un délai.</strong> }</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn-pill btn-pill--contour" (click)="ficheVierge()"><i-feather name="printer" class="icon-16"></i-feather> Fiche à remplir à la main</button>
+          @if (f.ouverte && lignes.length) {
+            <button type="button" class="btn-pill btn-pill--contour" (click)="modele()"><i-feather name="download" class="icon-16"></i-feather> Fichier Excel de la classe</button>
+            <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="champ.click()"><i-feather name="upload" class="icon-16"></i-feather> Importer le fichier Excel</button>
+            <input #champ type="file" class="d-none" accept=".xlsx" aria-label="Fichier Excel des notes" (change)="importer(champ)">
+          }
         </div>
-      }
-
-      @if (!evaluationSelectionnee && !chargementGrille) {
-        <p class="text-muted">
-          Sélectionnez une classe, une période puis une évaluation pour saisir les notes.
-        </p>
-      }
-
+        @if (erreursClasseur.length) {
+          <div class="alert alert-warning"><strong>Lignes du fichier à revoir</strong>@for (x of erreursClasseur; track x) { <span class="d-block">{{ x }}</span> }</div>
+        }
+        <form (ngSubmit)="enregistrer()">
+          <div class="table-responsive">
+            <table class="table table-notes align-middle mb-0">
+              <thead><tr><th>Élève</th><th class="colonne-note">Note</th></tr></thead>
+              <tbody>
+                @for (l of lignes; track l.eleve.id) {
+                  <tr>
+                    <td><label class="eleve-cellule mb-0" [for]="'n' + l.eleve.id"><span class="eleve-cellule__avatar">{{ l.eleve.prenom[0] }}{{ l.eleve.nom[0] }}</span>
+                      <span class="eleve-cellule__nom">{{ l.eleve.nom }} {{ l.eleve.prenom }}<span class="eleve-cellule__matricule d-block">{{ l.eleve.matricule }}</span></span></label></td>
+                    <td><div class="case-note"><input [id]="'n' + l.eleve.id" [name]="'n' + l.eleve.id" type="number" inputmode="decimal" min="0" [max]="f.bareme" step="0.01" class="form-control champ-arrondi champ-note"
+                               [(ngModel)]="l.valeur" [disabled]="!f.ouverte || l.statut !== 'NOTE'" [class.is-invalid]="invalide(l)" (keydown.enter)="suivant($event)">
+                      <select [name]="'s' + l.eleve.id" class="form-select champ-arrondi" [attr.aria-label]="'Situation de ' + l.eleve.prenom + ' ' + l.eleve.nom" [disabled]="!f.ouverte" [ngModel]="l.statut" (ngModelChange)="changerStatut(l, $event)">
+                        @for (s of statuts; track s.valeur) { <option [value]="s.valeur">{{ s.libelle }}</option> }
+                      </select></div></td>
+                  </tr>
+                } @empty { <tr><td colspan="2" class="text-center text-muted py-4">Aucun élève inscrit dans cette classe.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+          @if (f.ouverte && lignes.length) {
+            <button type="submit" class="btn-pill btn-pill--plein mt-3" [disabled]="occupe || !modifie">@if (occupe) { <span class="spinner-border spinner-border-sm"></span> } Enregistrer les notes</button>
+          }
+        </form>
+      } @else if (classeId && donnees && !periodes.length) { <p class="text-muted mb-0">Aucune évaluation pour cette classe. <a routerLink="/ecole/evaluations">En créer une</a></p> }
+      @else if (enseignant && donnees && !classes.length) { <p class="text-muted mb-0">Vous n'avez pas encore d'évaluation. <a routerLink="/ecole/evaluations">En créer une</a></p> }
+      @else if (!erreur) { <p class="text-muted mb-0">Choisissez une classe, puis une évaluation.</p> }
     </div>
   </div>
 </section>

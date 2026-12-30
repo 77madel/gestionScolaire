@@ -20,10 +20,14 @@
             <option [value]="Role.ADMINISTRATEUR">Administrateur</option>
             <option [value]="Role.SECRETARIAT">Secrétariat</option>
             <option [value]="Role.RESPONSABLE_PEDAGOGIQUE">Responsable pédagogique</option>
+            @if (!profilService.moduleActif('LMD')) {
+              <option [value]="Role.SURVEILLANCE">Surveillance</option>
+              <option [value]="Role.ECONOME">Économe</option>
+            }
             <option [value]="Role.ENSEIGNANT">Enseignant</option>
             <option [value]="Role.BIBLIOTHECAIRE" *siModule="'LMD'">Bibliothécaire</option>
-            <option [value]="Role.PARENT">Parent</option>
-            <option [value]="Role.ELEVE">Élève</option>
+            <option [value]="Role.PARENT">{{ profilService.nomRole(Role.PARENT) }}</option>
+            <option [value]="Role.ELEVE">{{ profilService.nomRole(Role.ELEVE) }}</option>
           </select>
         </div>
       </div>
@@ -46,16 +50,18 @@
                     </div>
                   </td>
                   <td>{{ utilisateur.login }}</td>
-                  <td><span class="badge-statut badge-statut--bleu">{{ utilisateur.role }}</span></td>
+                  <td><span class="badge-statut badge-statut--bleu">{{ utilisateur.nomRole ?? profilService.nomRole(utilisateur.role) }}</span></td>
                   <td>
                     @if (utilisateur.statutActif) {
-                      <span class="badge-statut badge-statut--vert">Actif</span>
+                      <span class="badge-statut" [class.badge-statut--vert]="!enAttente(utilisateur)" [class.badge-statut--orange]="enAttente(utilisateur)">{{ enAttente(utilisateur) ? 'Pas encore connecté' : 'Actif' }}</span>
                     }
+                    @if (utilisateur.finAcces) { <small class="d-block text-muted">Jusqu'au {{ utilisateur.finAcces | date: 'dd/MM/yyyy' }}</small> }
                     @if (!utilisateur.statutActif) {
                       <span class="badge-statut badge-statut--gris">Désactivé</span>
                     }
                   </td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
+                    @if (enAttente(utilisateur)) { <button type="button" class="btn-action btn-action--vert me-2" (click)="renvoyer(utilisateur)" title="Renvoyer le lien ou le code de connexion">Renvoyer</button> }
                     <a [routerLink]="['/ecole/utilisateurs/editer', utilisateur.id]" class="btn-action btn-action--bleu me-2">
                       Modifier
                     </a>

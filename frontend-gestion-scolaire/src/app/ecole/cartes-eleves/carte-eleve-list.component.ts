@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { catchError, forkJoin, of, switchMap, tap, throwError } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import * as QRCode from 'qrcode';
 import Swal from 'sweetalert2';
 import {
@@ -14,13 +14,14 @@ import {
   ClasseService,
   EleveDto,
   EleveService,
+  estAdmis,
   EtablissementDto,
   EtablissementService,
   InscriptionService,
   NiveauDto,
   NiveauService,
+  SiDroitEcoleDirective,
   StatutCarte,
-  StatutDossier,
 } from '@core';
 import { CarteEleveParametrageComponent } from './parametrage/carte-eleve-parametrage.component';
 
@@ -37,7 +38,7 @@ export interface CarteAffichee {
 @Component({
   selector: 'app-carte-eleve-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FeatherModule, CarteEleveParametrageComponent],
+  imports: [SiDroitEcoleDirective, CommonModule, FormsModule, RouterLink, FeatherModule, CarteEleveParametrageComponent],
   templateUrl: './carte-eleve-list.component.html',
   styleUrls: ['./carte-eleve-list.component.scss'],
 })
@@ -131,7 +132,7 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
                     const classe = this.classes[i];
                     (page?.content ?? [])
                       // élèves effectivement inscrits (dossier validé), une seule carte par élève
-                      .filter((ins) => ins.statut === StatutDossier.VALIDE)
+                      .filter((ins) => estAdmis(ins.statut))
                       .forEach((ins) => {
                         const eleve = elevesParId.get(ins.eleveId);
                         if (!eleve || dejaVus.has(eleve.id)) return;
@@ -182,8 +183,8 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
 
   private genererQrCodes(): void {
     this.toutes.forEach((l) => {
-      const valeur = l.carte?.qrCodeValeur ?? l.eleve.matricule;
-      QRCode.toDataURL(valeur, { margin: 0, width: 160, errorCorrectionLevel: 'M' })
+      if (!l.carte) return;
+      QRCode.toDataURL(l.carte.qrCodeValeur, { margin: 0, width: 160, errorCorrectionLevel: 'M' })
         .then((url) => (l.qrDataUrl = url))
         .catch(() => (l.qrDataUrl = null));
     });
@@ -466,16 +467,14 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
   private enregistrerPhotoPour(l: CarteAffichee, fichier: File) {
     this.photoEnCours = l.eleve.id;
     return this.eleveService.uploaderPhoto(l.eleve.id, fichier).pipe(
-      tap((eleve) => {
+      // Le serveur a recadré la photo : c'est la sienne qui s'affiche.
+      switchMap((eleve) => this.eleveService.obtenirPhoto(l.eleve.id).pipe(map((photo) => ({ eleve, photo })))),
+      tap(({ eleve, photo }) => {
         if (l.photoDataUrl) URL.revokeObjectURL(l.photoDataUrl);
         l.eleve = eleve;
-        l.photoDataUrl = URL.createObjectURL(fichier);
-        this.photoEnCours = null;
+        l.photoDataUrl = URL.createObjectURL(photo);
       }),
-      catchError((err) => {
-        this.photoEnCours = null;
-        return throwError(() => err);
-      }),
+      finalize(() => (this.photoEnCours = null)),
     );
   }
 
@@ -514,8 +513,8 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
     if (!eleveCourant || !this.fichierPhotoCourant) return;
     this.enregistrementPhotoEnCours = true;
     this.enregistrerPhotoPour(eleveCourant, this.fichierPhotoCourant).subscribe({
+      complete: () => (this.enregistrementPhotoEnCours = false),
       next: () => {
-        this.enregistrementPhotoEnCours = false;
         // L'aperçu et la photo affichée sur la carte sont deux URL de blob distinctes (créées
         // séparément à partir du même fichier) : l'aperçu doit être révoqué explicitement ici.
         if (this.previewPhotoCourante) URL.revokeObjectURL(this.previewPhotoCourante);

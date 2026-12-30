@@ -3,7 +3,9 @@ import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
+  AppelsHorsLigneService,
   AuthService,
+  aujourdhui,
   EnseignantService,
   EnseignantDto,
   AnneeScolaireService,
@@ -17,6 +19,7 @@ import {
   CreneauEdtDto,
   SalleService,
   SalleDto,
+  estCoupure,
 } from '@core';
 
 interface LigneClasse {
@@ -40,6 +43,8 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
   chargement = true;
   erreur = '';
+  /** Sans connexion, l'appel et les notes marchent encore. */
+  coupe = false;
 
   classes: ClasseDto[] = [];
   matieres: MatiereDto[] = [];
@@ -56,12 +61,16 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     private matiereService: MatiereService,
     private affectationEnseignantService: AffectationEnseignantService,
     private creneauEdtService: CreneauEdtService,
-    private salleService: SalleService
+    private salleService: SalleService,
+    private appels: AppelsHorsLigneService
   ) {}
 
   ngOnInit(): void {
     const session = this.authService.sessionValue;
     if (!session) return;
+
+    // La semaine et la page d'appel sont gardées sur l'appareil : l'appel marchera même si la connexion tombe ensuite.
+    this.appels.duJour(aujourdhui()).subscribe({ next: () => import('../../ecole/appel/appel.routes'), error: () => undefined });
 
     this.matiereService.findAll().subscribe({ next: (m) => { this.matieres = m; this.construireLignesClasses(); } });
     this.salleService.findAll().subscribe({ next: (s) => (this.salles = s) });
@@ -97,8 +106,9 @@ export class TableauDeBordEnseignantComponent implements OnInit {
           },
         });
       },
-      error: () => {
-        this.erreur = "Aucun profil enseignant n'est lié à votre compte.";
+      error: (e: Error) => {
+        this.coupe = estCoupure(e);
+        if (!this.coupe) this.erreur = "Aucun profil enseignant n'est lié à votre compte.";
         this.chargement = false;
       },
     });

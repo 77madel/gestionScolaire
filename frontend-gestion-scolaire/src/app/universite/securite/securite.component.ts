@@ -6,7 +6,7 @@ import Swal from 'sweetalert2';
 import { FORMULAIRE } from '../formulaire';
 import { Role } from '../../core/models/api/enums';
 import { confirmer, executer } from '../confirmation';
-import { CompteDoubleDto, ExecutionDto, ROLES_DU_PERSONNEL, SecuriteDto, nomRole } from './securite.model';
+import { CompteDoubleDto, ExecutionDto, ROLES_DU_PERSONNEL, ROLES_D_ECOLE, SecuriteDto } from './securite.model';
 import { SecuriteService } from './securite.service';
 
 /** Double authentification et sauvegardes : ce que la direction règle et surveille. */
@@ -17,15 +17,16 @@ import { SecuriteService } from './securite.service';
   styleUrls: ['../universite.scss'],
 })
 export class SecuriteComponent implements OnInit {
-  readonly rolesDuPersonnel = ROLES_DU_PERSONNEL;
-  readonly nomRole = nomRole;
+  readonly rolesDuPersonnel: { role: Role; nom: string }[];
   vue: SecuriteDto | null = null;
   choix = new Set<Role>();
   jurys = false;
   envoi = false;
   erreur = '';
 
-  constructor(private service: SecuriteService) {}
+  constructor(readonly service: SecuriteService) {
+    this.rolesDuPersonnel = service.ecole ? ROLES_D_ECOLE : ROLES_DU_PERSONNEL;
+  }
 
   ngOnInit(): void {
     this.service.vue().subscribe({ next: (v) => this.montrer(v), error: (e: Error) => (this.erreur = e.message) });

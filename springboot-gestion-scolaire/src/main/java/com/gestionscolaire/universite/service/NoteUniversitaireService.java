@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.service.ClasseurSimple;
 import com.gestionscolaire.universite.model.Droit;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Eleve;

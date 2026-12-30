@@ -71,6 +71,48 @@ public class Eleve extends EntiteSupprimable {
     @Builder.Default
     private Integer nombreRedoublements = 0;
 
+    /** Numéro donné par l'administration, facultatif. */
+    @Column(name = "matricule_officiel", length = 30)
+    private String matriculeOfficiel;
+
+    @Column(length = 20)
+    private String nina;
+
+    /** « Né vers » : seule l'année est connue, la date est au 1er janvier. */
+    @Column(name = "naissance_approximative", nullable = false)
+    @Builder.Default
+    private boolean naissanceApproximative = false;
+
+    @Column(length = 60)
+    private String nationalite;
+
+    /** Prénom et nom. */
+    @Column(name = "nom_pere", length = 200)
+    private String nomPere;
+
+    @Column(name = "nom_mere", length = 200)
+    private String nomMere;
+
+    @Column(length = 100)
+    private String commune;
+
+    /** Accord du responsable sur l'usage des données ; null tant que la question n'a pas été posée. */
+    @Column(name = "accord_donnees")
+    private Boolean accordDonnees;
+
+    @Column(name = "accord_photo")
+    private Boolean accordPhoto;
+
+    @Column(name = "accord_date")
+    private LocalDate accordDate;
+
+    @Column(name = "accord_par", length = 200)
+    private String accordPar;
+
+    /** Nom, prénom, nom, sans accents et en majuscules : calculé par la base. */
+    @Column(name = "nom_recherche", insertable = false, updatable = false)
+    private String nomRecherche;
+
     /** Compte portail élève, optionnel. */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "utilisateur_id")

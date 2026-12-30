@@ -17,18 +17,6 @@ export interface GuideRole {
   sections: SectionGuide[];
 }
 
-/** Libellés affichés pour chaque rôle - cf. sidebar.component.ts, même mapping. */
-export const LIBELLES_ROLE_GUIDE: Record<Role, string> = {
-  [Role.ADMINISTRATEUR]: 'Administrateur',
-  [Role.SECRETARIAT]: 'Secrétariat',
-  [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
-  [Role.ENSEIGNANT]: 'Enseignant',
-  [Role.ELEVE]: 'Élève',
-  [Role.PARENT]: 'Parent',
-  [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
-  [Role.SUPER_ADMIN]: 'Super administrateur',
-};
-
 /**
  * Contenu du guide, propre à chaque rôle - cf. page Guide (un seul écran, le contenu affiché
  * dépend du rôle réellement connecté, cf. GuideComponent).
@@ -59,6 +47,22 @@ const SECTION_SITE_VITRINE: SectionGuide = {
   libelleLien: 'Personnaliser mon site',
 };
 
+/** Même travail pour la direction et le responsable pédagogique. */
+const SECTION_EMPLOI_DU_TEMPS: SectionGuide = {
+  icone: 'clock',
+  titre: 'Emploi du temps',
+  nouveau: true,
+  description: "Préparez un projet, vérifiez-le, puis publiez-le à la date voulue. Personne ne voit le projet avant.",
+  etapes: [
+    "Réglez d'abord les heures de cours dans « Horaires », et les heures des vacataires dans « Disponibilités ».",
+    "Dans « Préparer », commencez un projet et cliquez sur « Placer automatiquement ». Glissez ensuite les cours à la main pour corriger.",
+    "« À vérifier » dit ce qui bloque et comment le régler. Cliquez sur « Publier » : enseignants et familles sont prévenus.",
+    "Un enseignant est absent ? « Absences et remplacements » propose ceux qui sont libres à cette heure.",
+  ],
+  lien: '/ecole/emploi-du-temps',
+  libelleLien: "Gérer l'emploi du temps",
+};
+
 export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
   [Role.ADMINISTRATEUR]: {
     intro:
@@ -71,34 +75,68 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         titre: 'Années scolaires',
         description:
           "Créez l'année scolaire et activez-la : elle devient la référence pour les inscriptions, " +
-          "l'emploi du temps et les bulletins.",
+          "l'emploi du temps et les bulletins. Le bouton « Copier » reprend les classes de l'an dernier, sans les élèves.",
         lien: '/ecole/annees-scolaires',
         libelleLien: 'Gérer les années scolaires',
       },
       {
         icone: 'grid',
         titre: 'Classes, niveaux, filières, matières',
-        description: "Structurez l'organisation pédagogique de l'établissement avant le début des inscriptions.",
+        description: "Créez vos classes et voyez celles qui se remplissent : vous pouvez en dédoubler une et répartir les élèves équitablement.",
         lien: '/ecole/classes',
         libelleLien: 'Gérer les classes',
+      },
+      SECTION_EMPLOI_DU_TEMPS,
+      {
+        icone: 'file',
+        titre: 'Documents',
+        nouveau: true,
+        description: 'Certificats, attestations, relevés de notes et listes de classe, avec un numéro et un QR code à scanner.',
+        etapes: [
+          "Dans « Modèles et signature », écrivez l'en-tête, la ville et le nom du signataire, puis ajoutez la signature et le cachet.",
+          "Dans « Délivrer », cherchez l'élève, choisissez le document et imprimez-le. Une seconde impression porte la mention « Duplicata ».",
+          "« Anciens élèves » retrouve un élève parti et télécharge tout son dossier.",
+        ],
+        lien: '/ecole/documents',
+        libelleLien: 'Délivrer un document',
       },
       {
         icone: 'shield',
         titre: 'Comptes utilisateurs',
         description:
-          'Créez les comptes du personnel (secrétariat, enseignants, direction pédagogique) : le mot de ' +
-          'passe est généré et envoyé par e-mail, jamais saisi par vous.',
+          'Créez les comptes du personnel. Chacun reçoit de quoi choisir son mot de passe : vous ne le ' +
+          "connaissez jamais. Pour un remplaçant, indiquez son dernier jour d'accès.",
         lien: '/ecole/utilisateurs',
         libelleLien: 'Gérer les comptes',
+      },
+      {
+        icone: 'sliders',
+        titre: 'Rôles et droits',
+        description:
+          "Choisissez ce que chaque rôle peut voir et faire, et ouvrez ou fermez un droit pour une seule personne, avec une date de fin si besoin.",
+        lien: '/ecole/droits',
+        libelleLien: 'Régler les droits',
+      },
+      {
+        icone: 'lock',
+        titre: 'Sécurité',
+        description:
+          "Demandez un code du téléphone à la connexion pour les comptes sensibles, fermez une session ouverte et relisez le journal des actions.",
+        lien: '/ecole/securite',
+        libelleLien: 'Régler la sécurité',
       },
       {
         icone: 'clipboard',
         titre: 'Validation finale des inscriptions',
         description:
-          'Après la saisie par le secrétariat, validez le dossier pour déclencher automatiquement la ' +
-          "génération de la carte élève.",
-        lien: '/ecole/inscriptions',
-        libelleLien: 'Voir les inscriptions',
+          "La file montre, pour chaque dossier, les pièces manquantes, un doublon possible, la place dans la classe et les frais. " +
+          "Validez, accueillez provisoirement, demandez une correction ou refusez. La carte et le compte parent s'ouvrent à la validation.",
+        etapes: [
+          'Cochez plusieurs dossiers pour les valider ensemble : ceux qui demandent un regard restent dans la file.',
+          'Dans les réglages, choisissez les pièces demandées, les rappels aux familles et la préinscription en ligne.',
+        ],
+        lien: '/ecole/inscriptions/a-valider',
+        libelleLien: 'Voir la file',
       },
       {
         icone: 'flag',
@@ -109,10 +147,17 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       },
       {
         icone: 'dollar-sign',
-        titre: 'Paiements scolarité',
-        description: 'Suivez les paiements de frais et de scolarité, et enregistrez les règlements.',
+        titre: 'Frais et caisse',
+        description: "Fixez les frais, suivez les impayés, répondez aux demandes de réduction et d'annulation, et contrôlez les caisses.",
         lien: '/ecole/paiements-scolarite',
-        libelleLien: 'Gérer les paiements',
+        libelleLien: 'Ouvrir les frais',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Envoyez une annonce, invitez les parents, suivez chaque message. Dans « Réglages » : le budget du mois, WhatsApp et les textes.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
       },
       {
         icone: 'database',
@@ -127,29 +172,44 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
   [Role.SECRETARIAT]: {
     intro:
       'En tant que Secrétariat, vous gérez la vie scolaire au quotidien : saisie des inscriptions, ' +
-      'constitution des dossiers, cartes élèves et documents administratifs.',
+      'constitution des dossiers, encaissements. La direction peut vous ouvrir d\'autres tâches.',
     sections: [
+      {
+        icone: 'sun',
+        titre: 'Ma journée',
+        description:
+          "Votre accueil : inscrire, encaisser, et la liste de vos dossiers et de vos reçus du jour.",
+        lien: '/dashboard/main',
+        libelleLien: 'Voir ma journée',
+      },
       SECTION_SITE_VITRINE,
       {
         icone: 'clipboard',
         titre: 'Inscriptions',
         description:
-          "Saisissez les nouvelles inscriptions et réinscriptions ; l'administrateur les valide ensuite " +
-          'pour générer la carte élève.',
+          "Saisissez les inscriptions et photographiez les pièces ; la direction valide ensuite. " +
+          'Un dossier à corriger vous revient avec un message.',
         lien: '/ecole/inscriptions',
         libelleLien: 'Saisir une inscription',
       },
       {
         icone: 'users',
         titre: 'Élèves',
-        description: 'Constituez et modifiez les dossiers élèves (identité, photo, statut).',
+        description: 'Constituez et modifiez les dossiers élèves (identité, parents, photo, accord de la famille).',
         lien: '/ecole/eleves',
         libelleLien: 'Voir les élèves',
       },
       {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Envoyez une annonce, invitez les parents à un rendez-vous et corrigez les numéros qui ne répondent plus.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
+      },
+      {
         icone: 'phone',
         titre: 'Tuteurs',
-        description: 'Enregistrez les tuteurs/parents et leurs coordonnées.',
+        description: "Un parent garde une seule fiche pour tous ses enfants : retrouvez-le par son nom ou son téléphone.",
         lien: '/ecole/tuteurs',
         libelleLien: 'Gérer les tuteurs',
       },
@@ -167,10 +227,10 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       },
       {
         icone: 'dollar-sign',
-        titre: 'Paiements scolarité',
-        description: "Enregistrez les paiements de frais d'inscription et de scolarité.",
+        titre: 'Frais et caisse',
+        description: 'Encaissez, remettez le reçu, et comptez votre caisse à la fin de la journée.',
         lien: '/ecole/paiements-scolarite',
-        libelleLien: 'Gérer les paiements',
+        libelleLien: 'Ouvrir les frais',
       },
       {
         icone: 'log-out',
@@ -201,13 +261,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
         lien: '/ecole/affectations-enseignants',
         libelleLien: 'Gérer les affectations',
       },
-      {
-        icone: 'clock',
-        titre: 'Emploi du temps',
-        description: 'Construisez et modifiez les créneaux de cours de chaque classe.',
-        lien: '/ecole/emploi-du-temps',
-        libelleLien: "Gérer l'emploi du temps",
-      },
+      SECTION_EMPLOI_DU_TEMPS,
       {
         icone: 'map-pin',
         titre: 'Salles',
@@ -233,6 +287,81 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
     ],
   },
 
+  [Role.SURVEILLANCE]: {
+    intro: "En tant que Surveillant(e), vous suivez les présences et la discipline des élèves.",
+    sections: [
+      {
+        icone: 'check-square',
+        titre: 'Appel',
+        description:
+          "Faites l'appel d'une classe, ou recopiez une feuille papier. La page marche aussi sans internet : l'appel part quand la connexion revient.",
+        lien: '/ecole/appel',
+        libelleLien: "Faire l'appel",
+      },
+      {
+        icone: 'calendar',
+        titre: 'Absences et discipline',
+        description:
+          "Suivez les appels et les absents du jour. Dans « À traiter », répondez aux justificatifs des familles, validez les messages en attente et préparez les lettres.",
+        lien: '/ecole/absences',
+        libelleLien: 'Voir les absences',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages aux familles',
+        description: "Convoquez un parent, suivez sa réponse et vérifiez que les messages sont arrivés.",
+        lien: '/ecole/messages',
+        libelleLien: 'Écrire aux familles',
+      },
+      {
+        icone: 'users',
+        titre: 'Élèves',
+        description:
+          "Retrouvez un élève et le téléphone de ses parents.",
+        lien: '/ecole/eleves',
+        libelleLien: 'Voir les élèves',
+      },
+      {
+        icone: 'clock',
+        titre: 'Emploi du temps',
+        description:
+          "Voyez les cours du jour et les enseignants à remplacer.",
+        lien: '/ecole/emploi-du-temps',
+        libelleLien: "Voir l'emploi du temps",
+      },
+    ],
+  },
+
+  [Role.ECONOME]: {
+    intro: "En tant qu'Économe, vous tenez les frais, les encaissements et les dépenses de l'école.",
+    sections: [
+      {
+        icone: 'sun',
+        titre: 'Ma journée',
+        description:
+          "Votre accueil : encaisser, et la liste de vos reçus du jour avec leur total.",
+        lien: '/dashboard/main',
+        libelleLien: 'Voir ma journée',
+      },
+      {
+        icone: 'dollar-sign',
+        titre: 'Frais et caisse',
+        description:
+          "Encaissez, remettez le reçu, comptez votre caisse, suivez les retards et fixez les frais. Un reçu ne se supprime pas : son annulation passe par la direction.",
+        lien: '/ecole/paiements-scolarite',
+        libelleLien: 'Ouvrir les frais',
+      },
+      {
+        icone: 'credit-card',
+        titre: 'Dépenses',
+        description:
+          "Notez chaque dépense de l'école avec sa date et son motif.",
+        lien: '/ecole/depenses',
+        libelleLien: 'Gérer les dépenses',
+      },
+    ],
+  },
+
   [Role.ENSEIGNANT]: {
     intro:
       'En tant qu\'Enseignant, vous suivez vos classes au quotidien : emploi du temps, appel, ' +
@@ -248,7 +377,7 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       {
         icone: 'check-square',
         titre: 'Appel',
-        description: 'Faites l\'appel (absences, retards) pour chacun de vos créneaux.',
+        description: 'Tous les élèves sont présents au départ : touchez seulement les absents et les retards. Cela marche aussi sans internet, l\'appel part quand la connexion revient.',
         lien: '/ecole/appel',
         libelleLien: "Faire l'appel",
       },
@@ -378,16 +507,30 @@ export const GUIDE_PAR_ROLE: Record<Role, GuideRole> = {
       {
         icone: 'calendar',
         titre: 'Absences',
-        description: 'Consultez l\'historique des absences et retards de votre enfant.',
+        description: 'Consultez les absences et les retards de votre enfant, et expliquez une absence avec une photo du mot ou du certificat.',
         lien: '/espace-eleve/absences',
         libelleLien: 'Voir les absences',
       },
       {
         icone: 'file-text',
         titre: 'Bulletins',
-        description: 'Téléchargez les bulletins déjà publiés de votre enfant.',
+        description: "Ouvrez le bulletin de votre enfant, dites à l'école que vous l'avez reçu, et demandez un rendez-vous si besoin.",
         lien: '/espace-eleve/bulletins',
         libelleLien: 'Voir les bulletins',
+      },
+      {
+        icone: 'credit-card',
+        titre: 'Frais de scolarité',
+        description: 'Voyez ce qui reste à payer, les dates, et tous vos reçus.',
+        lien: '/espace-eleve/frais',
+        libelleLien: 'Voir les frais',
+      },
+      {
+        icone: 'message-square',
+        titre: 'Messages et rendez-vous',
+        description: "Relisez les messages de l'école, confirmez un rendez-vous ou demandez-en un.",
+        lien: '/espace-eleve/messages',
+        libelleLien: 'Voir les messages',
       },
     ],
   },

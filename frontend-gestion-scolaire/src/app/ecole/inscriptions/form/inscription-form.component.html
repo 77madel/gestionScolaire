@@ -6,83 +6,54 @@
     <li class="breadcrumb-item">Création</li>
   </ul>
 
+  <ng-template #portrait let-e>
+    <div class="portrait">@if (photos[e.id]) { <img [src]="photos[e.id]" [alt]="'Photo de ' + e.prenom"> } @else { {{ e.prenom[0] }}{{ e.nom[0] }} }</div>
+    <div class="text-start"><strong>{{ e.prenom }} {{ e.nom }}</strong><div class="text-muted">{{ e.matricule }}, né(e) {{ e.naissanceApproximative ? '' : 'le ' }}{{ naissance(e) }}</div></div>
+  </ng-template>
+
   <div class="section-body">
-    <div class="card">
-      <div class="card-body">
-
-        @if (erreur) {
-          <div class="alert alert-danger">{{ erreur }}</div>
-        }
-
-        <!-- Étape 1 : choisir l'élève -->
-        <div class="mb-4">
-          <label class="form-label">Élève *</label>
-
-          @if (!eleveSelectionne) {
-            <div>
-              <input type="text" class="form-control" placeholder="Rechercher par nom ou prénom..."
-                     [(ngModel)]="rechercheEleve" (keyup.enter)="rechercherEleve()" [ngModelOptions]="{standalone: true}">
-              <button class="btn btn-outline-secondary btn-sm mt-2" (click)="rechercherEleve()">Rechercher</button>
-
-              @if (resultatsEleves.length) {
-                <div class="list-group mt-2">
-                  @for (eleve of resultatsEleves; track eleve) {
-                    <button type="button" class="list-group-item list-group-item-action"
-                            (click)="selectionnerEleve(eleve)">
-                      {{ eleve.prenom }} {{ eleve.nom }} — {{ eleve.matricule }}
-                    </button>
-                  }
-                </div>
-              }
-              @if (rechercheEnCours) {
-                <p class="text-muted mt-2">Recherche en cours...</p>
-              }
-            </div>
-          }
-
-          @if (eleveSelectionne) {
-            <div class="alert alert-info d-flex justify-content-between align-items-center">
-              <span>{{ eleveSelectionne.prenom }} {{ eleveSelectionne.nom }} — {{ eleveSelectionne.matricule }}</span>
-              <button class="btn btn-sm btn-outline-secondary" (click)="changerEleve()">Changer</button>
-            </div>
-          }
-        </div>
-
-        <!-- Étape 2 : classe + type -->
-        <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Classe *</label>
-              <select class="form-select" formControlName="classeId"
-                      [class.is-invalid]="form.get('classeId')?.invalid && form.get('classeId')?.touched">
-                <option value="" disabled>Sélectionner une classe</option>
-                @for (classe of classes; track classe) {
-                  <option [value]="classe.id">{{ classe.nom }}</option>
-                }
-              </select>
-            </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Type d'inscription *</label>
-              <select class="form-select" formControlName="type">
-                <option [value]="TypeInscription.NOUVELLE">Nouvelle inscription</option>
-                <option [value]="TypeInscription.REINSCRIPTION">Réinscription</option>
-                <option [value]="TypeInscription.REDOUBLEMENT">Redoublement</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="mt-3">
-            <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">
-              @if (enregistrement) {
-                <span class="spinner-border spinner-border-sm me-1"></span>
-              }
-              Inscrire
-            </button>
-            <a routerLink="/ecole/inscriptions" class="btn btn-outline-secondary">Annuler</a>
-          </div>
+    <app-fiches-gardees *siDroitEcole="'INSCRIRE'"></app-fiches-gardees>
+    <div class="carte-arrondie">
+      @if (!eleve) {
+        <form class="row align-items-end" (ngSubmit)="chercher()">
+          <div class="col-md-9 mb-3"><label class="form-label" for="recherche">Élève *</label>
+            <input id="recherche" name="recherche" type="search" class="form-control" [(ngModel)]="recherche" required placeholder="Nom, prénom ou matricule, même mal écrit"></div>
+          <div class="col-md-3 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="rechercheEnCours">Rechercher</button></div>
         </form>
-
-      </div>
+        @if (resultats) {
+          <div class="list-group mb-3">
+            @for (e of resultats; track e.id) {
+              <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-3" (click)="choisir(e)"><ng-container *ngTemplateOutlet="portrait; context: { $implicit: e }"></ng-container></button>
+            } @empty { <div class="list-group-item text-muted">Aucun élève trouvé.</div> }
+          </div>
+        }
+        <p class="text-muted mb-0">Il n'est pas encore enregistré ? <a routerLink="/ecole/eleves/nouveau">Créer son dossier</a></p>
+      } @else {
+        <div class="d-flex align-items-center gap-3 mb-4"><ng-container *ngTemplateOutlet="portrait; context: { $implicit: eleve }"></ng-container>
+          <button type="button" class="btn-pill btn-pill--contour ms-auto" (click)="eleve = null">Changer d'élève</button></div>
+        <form (ngSubmit)="enregistrer()">
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="classe">Classe *</label>
+              <select id="classe" name="classe" class="form-select" [(ngModel)]="classeId" required><option value="" disabled>Choisir</option>
+                @for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }</select></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="type">Type d'inscription *</label>
+              <select id="type" name="type" class="form-select" [(ngModel)]="type" required>@for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }</select></div>
+            @if (type !== 'REDOUBLEMENT') {
+              <div class="col-md-6 mb-3"><label class="form-label" for="origine">D'où vient l'élève *</label>
+                <select id="origine" name="origine" class="form-select" [(ngModel)]="origine" required>
+                  @for (o of origines; track o[0]) { @if (o[0] !== 'REDOUBLANT') { <option [value]="o[0]">{{ o[1] }}</option> } }</select></div>
+              @if (origine === 'TRANSFERT') {
+                <div class="col-md-6 mb-3"><label class="form-label" for="ecole">École d'origine *</label>
+                  <input id="ecole" name="ecole" class="form-control" [(ngModel)]="ecoleOrigine" required maxlength="150"></div>
+              }
+            }
+          </div>
+          @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+          <button type="submit" class="btn btn-primary me-2" [disabled]="enregistrement">Inscrire et ajouter les pièces</button>
+          <a routerLink="/ecole/inscriptions" class="btn btn-outline-secondary">Annuler</a>
+        </form>
+      }
+      @if (erreur && !eleve) { <div class="alert alert-danger mt-3 mb-0">{{ erreur }}</div> }
     </div>
   </div>
 </section>

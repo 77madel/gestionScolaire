@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.EcriturePdf;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.universite.web.PlanningDtos.GroupeSeanceDto;
 import com.gestionscolaire.universite.web.PlanningDtos.SeanceDto;

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { TuteurDto } from '../models/api/tuteur.model';
+import { ParentConnuDto, TuteurDto } from '../models/api/tuteur.model';
 import { Page } from '../models/api/page.model';
 
 @Injectable({ providedIn: 'root' })
@@ -31,6 +31,11 @@ export class TuteurService {
 
   findContactPrincipal(eleveId: string): Observable<TuteurDto> {
     return this.http.get<TuteurDto>(`${this.base}/eleve/${eleveId}/principal`);
+  }
+
+  /** Parents déjà enregistrés dans l'école, par nom ou téléphone. */
+  connus(q: string): Observable<ParentConnuDto[]> {
+    return this.http.get<ParentConnuDto[]>(`${this.base}/connus`, { params: { q } });
   }
 
   create(tuteur: Partial<TuteurDto>): Observable<TuteurDto> {

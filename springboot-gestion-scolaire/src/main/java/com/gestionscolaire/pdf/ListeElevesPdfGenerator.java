@@ -23,7 +23,8 @@ public final class ListeElevesPdfGenerator {
 
     private static final float X_MATRICULE = MARGE;
     private static final float X_NOM = MARGE + 90;
-    private static final float X_PRENOM = MARGE + 200;
+    private static final float X_PRENOM = MARGE + 180;
+    private static final float X_SEXE = MARGE + 275;
     private static final float X_CLASSE = MARGE + 310;
     private static final float X_NIVEAU = MARGE + 390;
     private static final float X_STATUT = MARGE + 460;
@@ -61,6 +62,7 @@ public final class ListeElevesPdfGenerator {
                 texte(cs[0], inscription.getEleve().getMatricule(), X_MATRICULE, y[0], PDType1Font.HELVETICA, 8);
                 texte(cs[0], tronquer(inscription.getEleve().getNom(), 18), X_NOM, y[0], PDType1Font.HELVETICA, 8);
                 texte(cs[0], tronquer(inscription.getEleve().getPrenom(), 18), X_PRENOM, y[0], PDType1Font.HELVETICA, 8);
+                texte(cs[0], String.valueOf(inscription.getEleve().getSexe()), X_SEXE, y[0], PDType1Font.HELVETICA, 8);
                 texte(cs[0], inscription.getClasse().getNom(), X_CLASSE, y[0], PDType1Font.HELVETICA, 8);
                 texte(cs[0], inscription.getClasse().getNiveau().getLibelle(), X_NIVEAU, y[0], PDType1Font.HELVETICA, 8);
                 texte(cs[0], libelleStatut(inscription.getEleve().getStatutScolarite()), X_STATUT, y[0], PDType1Font.HELVETICA, 8);
@@ -81,6 +83,7 @@ public final class ListeElevesPdfGenerator {
         texte(cs, "Matricule", X_MATRICULE, y, PDType1Font.HELVETICA_BOLD, 9);
         texte(cs, "Nom", X_NOM, y, PDType1Font.HELVETICA_BOLD, 9);
         texte(cs, "Prénom", X_PRENOM, y, PDType1Font.HELVETICA_BOLD, 9);
+        texte(cs, "Sexe", X_SEXE, y, PDType1Font.HELVETICA_BOLD, 9);
         texte(cs, "Classe", X_CLASSE, y, PDType1Font.HELVETICA_BOLD, 9);
         texte(cs, "Niveau", X_NIVEAU, y, PDType1Font.HELVETICA_BOLD, 9);
         texte(cs, "Statut", X_STATUT, y, PDType1Font.HELVETICA_BOLD, 9);
@@ -108,7 +111,7 @@ public final class ListeElevesPdfGenerator {
         cs.beginText();
         cs.setFont(police, taille);
         cs.newLineAtOffset(x, y);
-        cs.showText(contenu != null ? contenu : "");
+        cs.showText(TextePdf.imprimable(contenu));
         cs.endText();
     }
 

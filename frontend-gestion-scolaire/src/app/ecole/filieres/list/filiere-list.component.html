@@ -4,7 +4,7 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Filières</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/filieres/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'CLASSES_GERER'" routerLink="/ecole/filieres/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvelle filière
       </a>
     </li>
@@ -43,7 +43,7 @@
                     <a [routerLink]="['/ecole/filieres', filiere.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(filiere)" title="Supprimer">
+                    <button *siDroitEcole="'CLASSES_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(filiere)" title="Supprimer">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>

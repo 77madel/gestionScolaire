@@ -2,6 +2,8 @@ package com.gestionscolaire.controller;
 
 import com.gestionscolaire.security.ExtensionSecurite;
 import org.springframework.beans.factory.ObjectProvider;
+import com.gestionscolaire.acces.RoleCree;
+import com.gestionscolaire.acces.RolesCrees;
 import com.gestionscolaire.dto.ChangePasswordDto;
 import com.gestionscolaire.dto.UtilisateurCreateDto;
 import com.gestionscolaire.dto.UtilisateurDto;
@@ -21,6 +23,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -32,6 +36,7 @@ public class UtilisateurController {
     private final PasswordEncoder passwordEncoder;
     private final JournalAuditService journalAuditService;
     private final ObjectProvider<ExtensionSecurite> extensionSecurite;
+    private final RolesCrees rolesCrees;
 
     @GetMapping
     public Page<UtilisateurDto> findAll(@RequestParam(required = false) Role role,
@@ -39,7 +44,14 @@ public class UtilisateurController {
         Page<Utilisateur> page = role != null
                 ? utilisateurService.findByRole(role, pageable)
                 : utilisateurService.findAll(pageable);
-        return page.map(this::toDto);
+        Map<UUID, RoleCree> crees = rolesCrees.parCompte();
+        return page.map(u -> toDto(u, crees));
+    }
+
+    /** Rôles créés par la direction, à proposer avec les autres dans la fiche d'un compte. */
+    @GetMapping("/roles-crees")
+    public List<RoleCree> rolesCrees() {
+        return rolesCrees.roles();
     }
 
     @GetMapping("/{id}")
@@ -71,10 +83,11 @@ public class UtilisateurController {
                 .email(dto.email())
                 .telephone(dto.telephone())
                 .role(dto.role())
+                .finAcces(dto.finAcces())
                 .build();
-        Utilisateur cree = utilisateurService.creerAvecMotDePasseGenere(utilisateur);
+        Utilisateur cree = rolesCrees.creer(utilisateur, dto.roleCreeId());
         journalAuditService.tracer(utilisateurConnecte(), "CREATION", "Utilisateur", cree.getId(),
-                null, cree.getLogin() + " (" + cree.getRole() + ")");
+                null, decrire(cree));
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
     }
 
@@ -85,9 +98,9 @@ public class UtilisateurController {
     @PutMapping("/{id}")
     public UtilisateurDto update(@PathVariable UUID id, @Valid @RequestBody UtilisateurDto dto) {
         Utilisateur existant = utilisateurService.findById(id);
-        String ancienneValeur = existant.getLogin() + " (" + existant.getRole() + ")";
+        String ancienneValeur = decrire(existant);
         ExtensionSecurite extension = extensionSecurite.getIfAvailable();
-        if (extension != null && existant.getRole() != dto.role()) {
+        if (extension != null && (existant.getRole() != dto.role() || dto.finAcces() != null && !dto.finAcces().equals(existant.getFinAcces()))) {
             extension.avantPerteDAcces(existant);
         }
         existant.setNom(dto.nom());
@@ -95,9 +108,13 @@ public class UtilisateurController {
         existant.setEmail(dto.email());
         existant.setTelephone(dto.telephone());
         existant.setRole(dto.role());
-        Utilisateur miseAJour = utilisateurService.update(id, existant);
+        if (!Objects.equals(existant.getFinAcces(), dto.finAcces())) {
+            utilisateurService.verifierFinAcces(dto.finAcces());
+            existant.setFinAcces(dto.finAcces());
+        }
+        Utilisateur miseAJour = rolesCrees.modifier(id, existant, dto.roleCreeId());
         journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION", "Utilisateur", id,
-                ancienneValeur, miseAJour.getLogin() + " (" + miseAJour.getRole() + ")");
+                ancienneValeur, decrire(miseAJour) + (miseAJour.getFinAcces() == null ? "" : ", accès jusqu'au " + miseAJour.getFinAcces()));
         return toDto(miseAJour);
     }
 
@@ -112,6 +129,14 @@ public class UtilisateurController {
         existant.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
         utilisateurService.update(id, existant);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Nouveau lien par e-mail, ou nouveau code par SMS : la direction ne voit jamais le mot de passe. */
+    @PostMapping("/{id}/identifiants")
+    public UtilisateurDto renvoyerIdentifiants(@PathVariable UUID id) {
+        Utilisateur utilisateur = utilisateurService.renvoyerIdentifiants(id);
+        journalAuditService.tracer(utilisateurConnecte(), "RENVOI_IDENTIFIANTS", "Utilisateur", id, null, utilisateur.getLogin());
+        return toDto(utilisateur);
     }
 
     @PostMapping("/{id}/activer")
@@ -153,9 +178,20 @@ public class UtilisateurController {
         return utilisateurService.findByLogin(authentication.getName());
     }
 
+    private String decrire(Utilisateur u) {
+        RoleCree cree = rolesCrees.parCompte().get(u.getId());
+        return u.getLogin() + " (" + (cree == null ? u.getRole() : cree.nom()) + ")";
+    }
+
     private UtilisateurDto toDto(Utilisateur u) {
+        return toDto(u, rolesCrees.parCompte());
+    }
+
+    private static UtilisateurDto toDto(Utilisateur u, Map<UUID, RoleCree> crees) {
+        RoleCree cree = crees.get(u.getId());
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger(), u.getFinAcces(), u.getCodeProvisoireExpireLe(),
+                cree == null ? null : cree.id(), cree == null ? null : cree.nom());
     }
 }

@@ -31,4 +31,11 @@ public class ReglesFondamental1 implements ReglesCycle {
     public Libelles libelles() {
         return Libelles.SCOLAIRE;
     }
+
+    /** Moyenne des compositions mensuelles, sauf réglage de l'établissement. */
+    @Override
+    public Poids poids(com.gestionscolaire.model.Etablissement etablissement) {
+        return etablissement == null ? new Poids(java.math.BigDecimal.ZERO, java.math.BigDecimal.ONE)
+                : new Poids(etablissement.getBulletinCoefClasseCycle1(), etablissement.getBulletinCoefCompositionCycle1());
+    }
 }

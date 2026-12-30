@@ -57,7 +57,6 @@ public class CoursController {
 
     private Cours toEntity(CoursDto dto) {
         Cours c = new Cours();
-        c.setId(dto.id());
         c.setTitre(dto.titre());
         c.setDescription(dto.description());
         c.setMatiere(matiereRepository.findById(dto.matiereId())

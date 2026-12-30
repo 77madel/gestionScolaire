@@ -1,6 +1,7 @@
 package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.fichier.DocumentRecu;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.DevoirSoumission;
 import com.gestionscolaire.model.Eleve;
@@ -13,13 +14,10 @@ import com.gestionscolaire.service.DevoirSoumissionService;
 import com.gestionscolaire.service.NotificationInterneService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -65,24 +63,13 @@ public class DevoirSoumissionServiceImpl implements DevoirSoumissionService {
         Eleve eleve = eleveRepository.findByUtilisateurId(utilisateurId)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun dossier élève n'est lié à ce compte."));
 
-        byte[] contenu;
-        try {
-            contenu = fichier.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Impossible de lire le fichier envoyé", e);
-        }
-        String nomOriginal = fichier.getOriginalFilename();
-        String extension = nomOriginal != null && nomOriginal.contains(".")
-                ? nomOriginal.substring(nomOriginal.lastIndexOf('.'))
-                : "";
-        String nomFichierStocke = UUID.randomUUID() + extension;
-        String chemin = storageService.sauvegarder("devoirs-reponses", nomFichierStocke, contenu);
+        String chemin = DocumentRecu.garderTravail(storageService, "devoirs-reponses", fichier);
 
         DevoirSoumission soumission = devoirSoumissionRepository.findByDevoirIdAndEleveId(devoirId, eleve.getId())
                 .orElseGet(() -> DevoirSoumission.builder().devoir(devoir).eleve(eleve).build());
 
         soumission.setFichierReponse(chemin);
-        soumission.setNomFichierReponse(nomOriginal);
+        soumission.setNomFichierReponse(DocumentRecu.nom(fichier));
         soumission.setDateSoumission(LocalDateTime.now());
         // Une re-soumission (après correction) relance le cycle : l'ancienne correction n'est plus valable.
         soumission.setStatut(StatutSoumission.SOUMIS);
@@ -108,19 +95,8 @@ public class DevoirSoumissionServiceImpl implements DevoirSoumissionService {
         soumission.setDateCorrection(LocalDateTime.now());
 
         if (fichierCorrige != null && !fichierCorrige.isEmpty()) {
-            byte[] contenu;
-            try {
-                contenu = fichierCorrige.getBytes();
-            } catch (IOException e) {
-                throw new UncheckedIOException("Impossible de lire le fichier corrigé", e);
-            }
-            String nomOriginal = fichierCorrige.getOriginalFilename();
-            String extension = nomOriginal != null && nomOriginal.contains(".")
-                    ? nomOriginal.substring(nomOriginal.lastIndexOf('.'))
-                    : "";
-            String nomFichierStocke = UUID.randomUUID() + extension;
-            soumission.setFichierCorrige(storageService.sauvegarder("devoirs-corriges", nomFichierStocke, contenu));
-            soumission.setNomFichierCorrige(nomOriginal);
+            soumission.setFichierCorrige(DocumentRecu.garderTravail(storageService, "devoirs-corriges", fichierCorrige));
+            soumission.setNomFichierCorrige(DocumentRecu.nom(fichierCorrige));
         }
 
         DevoirSoumission sauvegardee = devoirSoumissionRepository.save(soumission);

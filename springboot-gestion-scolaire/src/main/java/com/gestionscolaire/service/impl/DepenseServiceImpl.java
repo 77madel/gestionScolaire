@@ -104,7 +104,7 @@ public class DepenseServiceImpl implements DepenseService {
         String chemin = storageService.sauvegarder("depenses", nomFichierStocke, contenu);
 
         depense.setCheminJustificatif(chemin);
-        depense.setNomFichierJustificatif(fichier.getOriginalFilename());
+        depense.setNomFichierJustificatif(com.gestionscolaire.fichier.DocumentRecu.nom(fichier));
         return depenseRepository.save(depense);
     }
 

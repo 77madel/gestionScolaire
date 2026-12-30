@@ -53,7 +53,6 @@ public class ChapitreController {
 
     private Chapitre toEntity(ChapitreCrudDto dto) {
         Chapitre ch = new Chapitre();
-        ch.setId(dto.id());
         ch.setTitre(dto.titre());
         ch.setOrdre(dto.ordre());
         ch.setCours(coursRepository.findById(dto.coursId())

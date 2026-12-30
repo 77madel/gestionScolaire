@@ -4,7 +4,7 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Enseignants</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/enseignants/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'DIRECTION'" routerLink="/ecole/enseignants/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvel enseignant
       </a>
     </li>
@@ -52,10 +52,10 @@
                     <a [routerLink]="['/ecole/enseignants', enseignant.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
                       <i-feather name="eye" class="icon-16"></i-feather>
                     </a>
-                    <a [routerLink]="['/ecole/enseignants', enseignant.id]" class="btn-icone" title="Modifier">
+                    <a *siDroitEcole="'ENSEIGNANTS_GERER'" [routerLink]="['/ecole/enseignants', enseignant.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(enseignant)" title="Supprimer">
+                    <button *siDroitEcole="'ENSEIGNANTS_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(enseignant)" title="Supprimer">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>

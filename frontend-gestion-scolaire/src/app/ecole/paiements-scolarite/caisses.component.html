@@ -1,0 +1,43 @@
+<div class="carte-arrondie">
+  <form (ngSubmit)="charger()" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div><label class="form-label" for="debut">Du</label><input id="debut" name="debut" type="date" class="form-control champ-arrondi" [(ngModel)]="debut" required [max]="fin"></div>
+    <div><label class="form-label" for="fin">Au</label><input id="fin" name="fin" type="date" class="form-control champ-arrondi" [(ngModel)]="fin" required [max]="jour"></div>
+    <button type="submit" class="btn-pill btn-pill--contour">Afficher</button>
+  </form>
+  @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+  @if (caisses) {
+    <div class="table-responsive">
+      <table class="table table-generique align-middle mb-0">
+        <thead><tr><th>Jour</th><th>Caisse de</th><th class="text-end">Attendu</th><th class="text-end">Compté</th><th class="text-end">Écart</th><th>État</th><th></th></tr></thead>
+        <tbody>
+          @for (c of caisses; track c.id) {
+            <tr>
+              <td>{{ c.jour | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ c.caissier }}</td>
+              <td class="text-end">{{ c.attendu | number }}</td>
+              <td class="text-end">{{ c.compte === null ? '-' : (c.compte | number) }}</td>
+              <td class="text-end">@if (c.ecart) { <strong class="text-danger">{{ c.ecart | number }}</strong> <small class="d-block text-muted">{{ c.justification }}</small> } @else { {{ c.ecart ?? '-' }} }</td>
+              <td><span [class]="statuts[c.statut].badge">{{ statuts[c.statut].libelle }}</span> @if (c.valideePar) { <small class="d-block text-muted">par {{ c.valideePar }}</small> }</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn-pill btn-pill--contour" (click)="ouvrir(c)">{{ detail?.caisse?.id === c.id ? 'Fermer' : 'Voir' }}</button>
+                @if (c.statut === 'COMPTEE' && c.caissierId !== moi) {
+                  <button type="button" class="btn-pill btn-pill--plein ms-1" (click)="valider(c)">Valider</button>
+                  <button type="button" class="btn-pill btn-pill--contour ms-1" (click)="renvoyer(c)">Faire recompter</button>
+                }
+                @if (c.statut === 'COMPTEE' && c.caissierId === moi) { <small class="d-block text-muted">Une autre personne doit la contrôler.</small> }
+              </td>
+            </tr>
+            @if (detail && detail.caisse.id === c.id) {
+              <tr><td colspan="7">
+                @for (r of detail.recus; track r.id) {
+                  <div class="d-flex gap-3 py-1"><span>{{ r.numeroRecu }}</span><span class="flex-grow-1">{{ r.eleve }}</span>@if (r.annuleLe) { <span class="badge-statut badge-statut--rouge">Annulé</span> }@else if (r.remboursement === 'RENDU') { <span class="badge-statut badge-statut--rouge">Remboursé</span> }<span>{{ r.montant | number }} FCFA</span></div>
+                } @empty { <p class="text-muted mb-0">Aucun reçu.</p> }
+                <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="imprimer(c)">État de caisse à signer</button>
+              </td></tr>
+            }
+          } @empty { <tr><td colspan="7" class="text-center text-muted py-4">Aucune caisse sur cette période.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!erreur) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+</div>

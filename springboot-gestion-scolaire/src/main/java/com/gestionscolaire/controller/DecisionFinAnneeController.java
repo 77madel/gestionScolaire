@@ -7,13 +7,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.DecisionFinAnneeDto;
+import com.gestionscolaire.dto.PassageDtos.ChoixConseilDto;
 import com.gestionscolaire.model.DecisionFinAnnee;
 import com.gestionscolaire.model.Eleve;
-import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.EleveRepository;
-import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.AuteurCourant;
 import com.gestionscolaire.service.DecisionFinAnneeService;
-import com.gestionscolaire.service.JournalAuditService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,8 +25,8 @@ import java.util.UUID;
 /**
  * Expose la règle centrale du cahier des charges : proposer() suggère une décision
  * (sans effet sur la scolarité de l'élève), valider() est la SEULE action qui déclenche
- * réellement le passage/redoublement/sortie - et exige explicitement un utilisateur
- * administrateur validateur.
+ * réellement le passage/redoublement/sortie. Le conseil de classe
+ * et les décisions en lot sont dans PassageController.
  */
 @RestController
 @RequestMapping("/api/decisions-fin-annee")
@@ -35,8 +35,7 @@ public class DecisionFinAnneeController {
 
     private final DecisionFinAnneeService decisionFinAnneeService;
     private final EleveRepository eleveRepository;
-    private final UtilisateurRepository utilisateurRepository;
-    private final JournalAuditService journalAuditService;
+    private final AuteurCourant auteur;
 
     @GetMapping("/{id}")
     public DecisionFinAnneeDto findById(@PathVariable UUID id) {
@@ -63,29 +62,18 @@ public class DecisionFinAnneeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(decision));
     }
 
-    /** Campagne de fin d'année (INS-09) : propose automatiquement une décision pour toute la classe. */
-    @PostMapping("/proposer-masse")
-    public List<DecisionFinAnneeDto> proposerPourClasse(@RequestParam UUID classeId, @RequestParam UUID anneeScolaireId) {
-        return decisionFinAnneeService.proposerPourClasse(classeId, anneeScolaireId).stream().map(this::toDto).toList();
-    }
-
     /**
      * Validation explicite par l'administration - seule action qui fait basculer
      * l'élève au niveau supérieur, en redoublement, ou en sortie.
      */
     @PostMapping("/{id}/valider")
-    public DecisionFinAnneeDto valider(@PathVariable UUID id,
-                                        @RequestParam UUID utilisateurValidateurId,
-                                        @RequestParam(required = false) UUID niveauValideId) {
+    public DecisionFinAnneeDto valider(@PathVariable UUID id, @Valid @RequestBody ChoixConseilDto choix) {
         DecisionFinAnnee avant = decisionFinAnneeService.findById(id);
         String ancienneValeur = avant.getStatut() + " / " + avant.getTypeDecision();
-
-        DecisionFinAnnee validee = decisionFinAnneeService.valider(id, utilisateurValidateurId, niveauValideId);
-
-        Utilisateur validateur = utilisateurRepository.findById(utilisateurValidateurId).orElse(null);
+        DecisionFinAnnee validee = decisionFinAnneeService.valider(id, auteur.id(), choix);
         String nouvelleValeur = validee.getStatut() + " / " + validee.getTypeDecision()
-                + (validee.getNiveauValide() != null ? " -> " + validee.getNiveauValide().getLibelle() : "");
-        journalAuditService.tracer(validateur, "VALIDATION_DECISION_FIN_ANNEE", "DecisionFinAnnee", id,
+                + (validee.getNiveauValide() != null ? " -> " + validee.getNiveauValide().getLibelle() : "") + (validee.getMotif() == null ? "" : " : " + validee.getMotif());
+        auteur.tracer("VALIDATION_DECISION_FIN_ANNEE", "DecisionFinAnnee", id,
                 ancienneValeur, nouvelleValeur);
 
         return toDto(validee);
@@ -97,6 +85,6 @@ public class DecisionFinAnneeController {
                 d.getNiveauValide() != null ? d.getNiveauValide().getId() : null,
                 d.getDateProposition(), d.getDateValidation(),
                 d.getValidePar() != null ? d.getValidePar().getId() : null, d.getStatut(),
-                d.getMotifSortie());
+                d.getMotifSortie(), d.getMoyenneAnnuelle(), d.isAExaminer(), d.isAlerteRedoublements());
     }
 }

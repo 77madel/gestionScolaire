@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.DemiJournee;
 import com.gestionscolaire.model.enums.StatutJustification;
 import com.gestionscolaire.model.enums.TypeAbsence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
@@ -100,4 +101,29 @@ public class Absence extends EntiteEtablissement {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "nouvelle_salle_id")
     private Salle nouvelleSalle;
+
+    /** Appel d'origine ; vide si l'absence a été saisie après coup. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appel_id")
+    private AppelClasse appel;
+
+    /** Vide : toute la journée. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "demi_journee", length = 10)
+    private DemiJournee demiJournee;
+
+    @Column(name = "minutes_retard")
+    private Integer minutesRetard;
+
+    /** Qui a accepté le justificatif (règle 10). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "justifie_par_id")
+    private Utilisateur justifiePar;
+
+    @Column(name = "justifie_le")
+    private LocalDateTime justifieLe;
+
+    /** Envoi du justificatif par la famille. */
+    @Column(name = "justificatif_recu_le")
+    private LocalDateTime justificatifRecuLe;
 }

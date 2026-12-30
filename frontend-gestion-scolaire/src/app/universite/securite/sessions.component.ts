@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { confirmer, executer } from '../confirmation';
-import { SessionDto, nomRole } from './securite.model';
+import { SessionDto } from './securite.model';
 import { SecuriteService } from './securite.service';
 
 /** Comptes connectés en ce moment ; la direction peut en fermer un. */
@@ -13,8 +13,8 @@ import { SecuriteService } from './securite.service';
     <section class="main-content">
       <ul class="breadcrumb breadcrumb-style">
         <li class="breadcrumb-item"><h5 class="page-title m-b-0">Sessions ouvertes</h5></li>
-        <li class="breadcrumb-item"><a routerLink="/universite/securite">Sécurité</a></li>
-        <li class="breadcrumb-item"><a routerLink="/universite/journal">Journal des actions</a></li>
+        <li class="breadcrumb-item"><a [routerLink]="service.racine + '/securite'">Sécurité</a></li>
+        <li class="breadcrumb-item"><a [routerLink]="service.racine + '/journal'">Journal des actions</a></li>
       </ul>
       <div class="section-body">
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
@@ -28,7 +28,7 @@ import { SecuriteService } from './securite.service';
                   @for (s of liste; track s.utilisateurId) {
                     <tr>
                       <td>{{ s.nom }}<br><small class="text-muted">{{ s.login }}</small></td>
-                      <td>{{ nomRole(s.role) }}</td>
+                      <td>{{ service.nomRole(s.role) }}</td>
                       <td>{{ s.ouverteLe ? (s.ouverteLe | date: 'dd/MM/yyyy HH:mm') : '-' }}</td>
                       <td>{{ s.appareil || 'Inconnu' }}</td>
                       <td>{{ s.adresse || '-' }}</td>
@@ -49,11 +49,10 @@ import { SecuriteService } from './securite.service';
   styleUrls: ['../universite.scss'],
 })
 export class SessionsComponent implements OnInit {
-  readonly nomRole = nomRole;
   sessions: SessionDto[] | null = null;
   erreur = '';
 
-  constructor(private service: SecuriteService) {}
+  constructor(readonly service: SecuriteService) {}
 
   ngOnInit(): void {
     this.service.sessions().subscribe({ next: (s) => (this.sessions = s), error: (e: Error) => (this.erreur = e.message) });

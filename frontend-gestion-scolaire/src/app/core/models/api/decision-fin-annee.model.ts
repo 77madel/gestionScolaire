@@ -14,4 +14,10 @@ export interface DecisionFinAnneeDto {
   statut: StatutDecision;
   /** Motif de la sortie proposée (DIPLOME après le BAC, ORIENTE_LYCEE après le DEF sans lycée). */
   motifSortie?: MotifSortie | null;
+  /** Moyenne des trimestres suivis ; vide pour une classe d'examen. */
+  moyenneAnnuelle: number | null;
+  /** Moyenne juste sous le seuil : le conseil choisit. */
+  aExaminer: boolean;
+  /** Redoublement envisagé après deux redoublements. */
+  alerteRedoublements: boolean;
 }

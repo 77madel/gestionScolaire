@@ -1,5 +1,6 @@
 package com.gestionscolaire.storage;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import java.nio.file.Paths;
  * sous app.storage.dir. Chemin relatif stocké en base (colonne fichier_pdf).
  */
 @Service
+@Slf4j
 public class StorageService {
 
     @Value("${app.storage.dir}")
@@ -36,6 +38,15 @@ public class StorageService {
             return Files.readAllBytes(Paths.get(storageDir, cheminRelatif));
         } catch (IOException e) {
             throw new UncheckedIOException("Impossible de lire le fichier " + cheminRelatif, e);
+        }
+    }
+
+    /** Un fichier déjà absent, ou impossible à effacer, n'arrête pas le travail en cours. */
+    public void effacer(String cheminRelatif) {
+        try {
+            Files.deleteIfExists(resoudre(cheminRelatif));
+        } catch (IOException e) {
+            log.warn("Fichier non effacé : {}", cheminRelatif, e);
         }
     }
 

@@ -48,15 +48,17 @@ public class ReglesCycleResolver {
         if (classe == null || classe.getNiveau() == null || classe.getNiveau().getCycle() == null) {
             return parCycle.get(Cycle.SECONDAIRE);
         }
-        return pour(classe.getNiveau().getCycle());
+        return pour(classe.getNiveau());
     }
 
-    /** Règles d'un niveau ; sans cycle connu, règles du secondaire (même repli que pour une classe). */
+    /** Règles d'un niveau, avec le barème choisi par l'école ; sans cycle connu, règles du secondaire (même repli que pour une classe). */
     public ReglesCycle pour(com.gestionscolaire.model.Niveau niveau) {
         if (niveau == null || niveau.getCycle() == null) {
             return parCycle.get(Cycle.SECONDAIRE);
         }
-        return pour(niveau.getCycle());
+        ReglesCycle regles = pour(niveau.getCycle());
+        Bareme choisi = niveau.getBareme() == null ? regles.bareme() : niveau.getBareme() == 10 ? Bareme.SUR_10 : Bareme.SUR_20;
+        return choisi.equals(regles.bareme()) ? regles : new ReglesAvecBareme(regles, choisi);
     }
 
     /** Résolveur avec les implémentations du code, pour les tests et les usages hors Spring. */

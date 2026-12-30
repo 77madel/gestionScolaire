@@ -72,6 +72,13 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(409, "Règle de gestion non respectée", ex.getMessage()));
     }
 
+    /** 422 : seul refus que la personne peut passer, en renvoyant la photo avec « forcer ». */
+    @ExceptionHandler(com.gestionscolaire.exception.PhotoRefuseeException.class)
+    public ResponseEntity<ApiError> handlePhotoRefusee(com.gestionscolaire.exception.PhotoRefuseeException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiError.of(422, "Photo refusée", ex.getMessage()));
+    }
+
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleMaxUploadSize(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
@@ -100,6 +107,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiError.of(400, "Paramètre manquant",
                         "Le paramètre \"" + ex.getParameterName() + "\" est obligatoire."));
+    }
+
+    /** En-tête ou fichier absent, ou liste demandée dans un ordre qui n'existe pas. */
+    @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class, org.springframework.web.multipart.MultipartException.class, org.springframework.data.mapping.PropertyReferenceException.class,
+            org.springframework.dao.InvalidDataAccessApiUsageException.class})
+    public ResponseEntity<ApiError> handleDemandeIncorrecte(Exception ex) {
+        log.warn("Demande incorrecte", ex);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiError.of(400, "Requête invalide", "Cette demande est incomplète ou incorrecte."));
     }
 
     /** Même principe pour un paramètre/variable de chemin dont le type ne correspond pas (ex. UUID mal formé). */

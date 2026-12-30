@@ -1,0 +1,68 @@
+<section class="main-content">
+  <ul class="breadcrumb breadcrumb-style ">
+    <li class="breadcrumb-item"><h5 class="page-title m-b-0">Inscriptions à valider</h5></li>
+    <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
+    <li class="breadcrumb-item"><a routerLink="/ecole/inscriptions">Inscriptions</a></li>
+    <li class="breadcrumb-item ms-auto">
+      <a routerLink="/ecole/inscriptions/preinscriptions" class="btn-pill btn-pill--contour me-2">
+        <i-feather name="globe" class="icon-16"></i-feather> Demandes en ligne
+        @if (compteurs?.preinscriptions) { <span class="pastille-compte">{{ compteurs?.preinscriptions }}</span> }</a>
+      @if (direction) { <a routerLink="/ecole/inscriptions/reglages" class="btn-pill btn-pill--contour"><i-feather name="settings" class="icon-16"></i-feather> Réglages</a> }
+    </li>
+  </ul>
+
+  <div class="section-body">
+    <div class="onglet-segmente mb-3 flex-wrap">
+      @for (e of etapes; track e.cle) {
+        <a class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="etape === e.cle" [routerLink]="[]" [queryParams]="{ etape: e.cle }">
+          {{ e.libelle }} @if (compte(e.cle)) { <span class="pastille-compte">{{ compte(e.cle) }}</span> }</a>
+      }
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <select class="form-select champ-arrondi w-auto" [(ngModel)]="classeId" (change)="revenir()" aria-label="Classe">
+        <option value="">Toutes les classes</option>
+        @for (c of classes; track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+      </select>
+      @if (direction && etape === 'A_VALIDER' && page?.content?.length) {
+        <button type="button" class="btn-pill btn-pill--contour" (click)="toutCocher()">{{ choisis.size === page?.content?.length ? 'Tout décocher' : 'Tout cocher' }}</button>
+        <button type="button" class="btn-pill btn-pill--plein" (click)="validerLot()" [disabled]="!choisis.size || enCours">
+          @if (enCours) { <span class="spinner-border spinner-border-sm"></span> } Valider les dossiers cochés ({{ choisis.size }})</button>
+      }
+    </div>
+
+    @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+    @if (resultat; as r) {
+      <div class="alert" [class.alert-success]="!r.ecartes.length" [class.alert-warning]="r.ecartes.length">
+        <strong>{{ r.valides }} dossier(s) validé(s).</strong>
+        @if (r.ecartes.length) {
+          À regarder un par un :
+          <ul class="mb-0">@for (e of r.ecartes; track e.id) { <li><a [routerLink]="['/ecole/inscriptions/fiche', e.id]">{{ e.eleve }}</a> : {{ e.raison }}</li> }</ul>
+        }
+      </div>
+    }
+    @if (etape === 'PROVISOIRES' && compteurs?.provisoiresEchus) {
+      <div class="alert alert-warning">{{ compteurs?.provisoiresEchus }} accueil(s) provisoire(s) terminé(s) : validez le dossier ou prolongez l'accueil.</div>
+    }
+
+    @if (chargement) { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }
+    @for (d of page?.content; track d.id) {
+      <div class="carte-arrondie mb-3 d-flex gap-3">
+        @if (direction && etape === 'A_VALIDER') { <input type="checkbox" class="form-check-input flex-shrink-0" [checked]="choisis.has(d.id)" (change)="cocher(d.id)" [attr.aria-label]="'Choisir ' + d.prenom + ' ' + d.nom"> }
+        <app-dossier-inscription class="flex-grow-1" [dossier]="d" (change)="charger()"></app-dossier-inscription>
+      </div>
+    } @empty {
+      @if (!chargement && !erreur) { @for (e of etapes; track e.cle) { @if (e.cle === etape) { <div class="carte-arrondie text-center text-muted py-4">{{ e.vide }}</div> } } }
+    }
+
+    @if (page && page.totalPages > 1) {
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="pastille-effectif">{{ page.totalElements }} dossiers, page {{ numero + 1 }} / {{ page.totalPages }}</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-icone" title="Précédent" [disabled]="!numero" (click)="numero = numero - 1; charger()"><i-feather name="chevron-left" class="icon-16"></i-feather></button>
+          <button type="button" class="btn-icone" title="Suivant" [disabled]="numero + 1 >= page.totalPages" (click)="numero = numero + 1; charger()"><i-feather name="chevron-right" class="icon-16"></i-feather></button>
+        </div>
+      </div>
+    }
+  </div>
+</section>

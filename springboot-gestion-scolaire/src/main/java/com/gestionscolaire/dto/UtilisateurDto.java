@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -26,5 +27,13 @@ public record UtilisateurDto(
         Boolean statutActif,
         LocalDateTime dateCreation,
         LocalDateTime derniereConnexion,
-        boolean motDePasseAChanger
+        boolean motDePasseAChanger,
+        /** Dernier jour d'accès ; null : pas de fin. */
+        LocalDate finAcces,
+        /** Fin de validité du code provisoire envoyé par SMS ; null s'il n'y en a pas. */
+        LocalDateTime codeProvisoireExpireLe,
+        /** Rôle créé par la direction, à la place des droits du rôle ; null sinon. */
+        UUID roleCreeId,
+        /** Nom de ce rôle, en lecture seulement. */
+        String nomRole
 ) {}

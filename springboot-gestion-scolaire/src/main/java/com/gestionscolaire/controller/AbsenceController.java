@@ -8,13 +8,11 @@ import org.springframework.data.domain.Page;
 
 import com.gestionscolaire.dto.AbsenceDto;
 import com.gestionscolaire.dto.AlerteAssiduiteDto;
-import com.gestionscolaire.dto.AppelDto;
 import com.gestionscolaire.dto.LigneRecapitulatifAssiduiteDto;
 import com.gestionscolaire.service.AlerteAssiduite;
 import com.gestionscolaire.service.LigneRecapitulatifAssiduite;
 import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.enums.TypeMotifAbsence;
-import com.gestionscolaire.service.AppelEntree;
 import com.gestionscolaire.repository.CreneauEdtRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -55,7 +53,7 @@ public class AbsenceController {
 
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildAbsence(#id, authentication)")
     public AbsenceDto findById(@PathVariable UUID id) {
         return toDto(absenceService.findById(id));
@@ -63,7 +61,7 @@ public class AbsenceController {
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public Page<AbsenceDto> historiqueEleve(@PathVariable UUID eleveId,
@@ -75,7 +73,7 @@ public class AbsenceController {
 
     @GetMapping("/eleve/{eleveId}/taux-assiduite")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public double tauxAssiduite(@PathVariable UUID eleveId, @RequestParam long nombreTotalCreneauxPeriode) {
@@ -85,7 +83,7 @@ public class AbsenceController {
     /** Compare les absences/retards non justifiés d'un élève sur une période aux seuils d'alerte paramétrés - cf. ABS-05. */
     @GetMapping("/eleve/{eleveId}/alerte")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public AlerteAssiduiteDto alerteAssiduite(@PathVariable UUID eleveId,
@@ -99,7 +97,7 @@ public class AbsenceController {
     /** État récapitulatif d'assiduité d'un élève sur une période (mensuelle, trimestrielle, annuelle...) - cf. ABS-07. */
     @GetMapping("/eleve/{eleveId}/recapitulatif")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public LigneRecapitulatifAssiduiteDto recapitulatifEleve(@PathVariable UUID eleveId,
@@ -120,7 +118,7 @@ public class AbsenceController {
     /** PDF de l'état récapitulatif d'assiduité d'un élève sur une période - cf. ABS-07. */
     @GetMapping(value = "/eleve/{eleveId}/recapitulatif/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public ResponseEntity<byte[]> recapitulatifElevePdf(@PathVariable UUID eleveId,
@@ -187,7 +185,7 @@ public class AbsenceController {
     /** Télécharge la pièce jointe justificative d'une absence - cf. ABS-04/COM-03. */
     @GetMapping("/{id}/justificatif")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or @securityService.isSelfOrChildAbsence(#id, authentication)")
     public ResponseEntity<byte[]> telechargerJustificatif(@PathVariable UUID id) {
         Absence absence = absenceService.findById(id);
@@ -217,61 +215,6 @@ public class AbsenceController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Tuteurs notifiables (compte lié) des élèves de la classe - pour notifier manuellement après une modification ponctuelle (cf. EDT-06). */
-    @GetMapping("/classe/{classeId}/destinataires")
-    public List<DestinataireDto> destinatairesClasse(@PathVariable UUID classeId) {
-        return absenceService.findDestinatairesClasse(classeId).stream()
-                .map(u -> new DestinataireDto(u.getId(), u.getNom(), u.getPrenom()))
-                .toList();
-    }
-
-    public record DestinataireDto(UUID utilisateurId, String nom, String prenom) {}
-
-    /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe - cf. EDT-06. */
-    @GetMapping("/classe/{classeId}/modifications-ponctuelles")
-    public List<AbsenceDto> modificationsPonctuellesClasse(@PathVariable UUID classeId,
-                                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
-                                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return absenceService.findModificationsPonctuellesClasse(classeId, debut, fin).stream().map(this::toDto).toList();
-    }
-
-    /** Déclare l'absence d'un enseignant sur une occurrence précise (créneau + date) - cf. EDT-06. */
-    @PostMapping("/enseignant")
-    public ResponseEntity<AbsenceDto> declarerAbsenceEnseignant(@Valid @RequestBody AbsenceDto dto) {
-        Absence declaree = absenceService.declarerAbsenceEnseignant(toEntity(dto));
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(declaree));
-    }
-
-    /** Affecte un enseignant remplaçant à une absence enseignant déjà déclarée - cf. EDT-06. */
-    @PostMapping("/{id}/remplacant")
-    public AbsenceDto affecterRemplacant(@PathVariable UUID id, @RequestParam UUID enseignantRemplacantId) {
-        return toDto(absenceService.affecterRemplacant(id, enseignantRemplacantId));
-    }
-
-    /** Déplace une occurrence précise d'un cours vers une nouvelle date/heure/salle - cf. EDT-06. */
-    @PostMapping("/deplacement")
-    public ResponseEntity<AbsenceDto> deplacerCours(@Valid @RequestBody AbsenceDto dto) {
-        Absence deplacee = absenceService.deplacerCours(toEntity(dto));
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(deplacee));
-    }
-
-    /** Appel déjà enregistré (absents/retards) pour un créneau et une date - cf. ABS-01. */
-    @GetMapping("/appel")
-    public List<AbsenceDto> appelExistant(@RequestParam UUID creneauId,
-                                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return absenceService.findAppelExistant(creneauId, date).stream().map(this::toDto).toList();
-    }
-
-    /** Enregistre l'appel (absents/retards) d'une classe pour un créneau/date - cf. ABS-01. */
-    @PostMapping("/appel")
-    public List<AbsenceDto> enregistrerAppel(@Valid @RequestBody AppelDto dto) {
-        List<AppelEntree> entrees = dto.absents().stream()
-                .map(e -> new AppelEntree(e.eleveId(), e.type(), e.motif()))
-                .toList();
-        return absenceService.enregistrerAppel(dto.classeId(), dto.creneauId(), dto.date(), dto.saisiParId(), entrees)
-                .stream().map(this::toDto).toList();
-    }
-
     private Utilisateur utilisateurConnecte() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {
@@ -282,7 +225,6 @@ public class AbsenceController {
 
     private Absence toEntity(AbsenceDto dto) {
         Absence a = new Absence();
-        a.setId(dto.id());
         if (dto.eleveId() != null) {
             eleveRepository.findById(dto.eleveId()).ifPresent(a::setEleve);
         }
@@ -296,9 +238,6 @@ public class AbsenceController {
         a.setTypeMotif(dto.typeMotif());
         a.setDocumentJustificatif(dto.documentJustificatif());
         a.setNomFichierJustificatif(dto.nomFichierJustificatif());
-        if (dto.saisiParId() != null) {
-            utilisateurRepository.findById(dto.saisiParId()).ifPresent(a::setSaisiPar);
-        }
         a.setDateSaisie(dto.dateSaisie() != null ? dto.dateSaisie() : LocalDateTime.now());
         if (dto.enseignantId() != null) {
             enseignantRepository.findById(dto.enseignantId()).ifPresent(a::setEnseignant);

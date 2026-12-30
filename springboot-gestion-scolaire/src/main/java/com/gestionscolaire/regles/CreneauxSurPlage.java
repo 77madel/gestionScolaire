@@ -1,13 +1,16 @@
 package com.gestionscolaire.regles;
 
 import com.gestionscolaire.model.CreneauEdt;
+import com.gestionscolaire.model.EmploiDuTemps;
+import com.gestionscolaire.model.enums.DemiJournee;
 import com.gestionscolaire.model.enums.JourSemaine;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.EnumMap;
+import java.time.temporal.TemporalAdjusters;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 /**
  * Nombre de créneaux de cours réellement programmés sur une plage de dates : chaque créneau
@@ -21,17 +24,32 @@ public final class CreneauxSurPlage {
     }
 
     public static long compter(List<CreneauEdt> creneauxHebdo, LocalDate debut, LocalDate fin) {
+        return compter(creneauxHebdo, debut, fin, Set.of(), false);
+    }
+
+    /** fermes : jours sans cours, qui ne comptent pas. demiJournee : plusieurs cours d'une même demi-journée comptent une fois. */
+    public static long compter(List<CreneauEdt> creneauxHebdo, LocalDate debut, LocalDate fin, Set<LocalDate> fermes, boolean demiJournee) {
         if (creneauxHebdo == null || creneauxHebdo.isEmpty() || debut == null || fin == null || fin.isBefore(debut)) {
             return 0;
         }
-        Map<DayOfWeek, Long> joursDansLaPlage = new EnumMap<>(DayOfWeek.class);
-        for (LocalDate jour = debut; !jour.isAfter(fin); jour = jour.plusDays(1)) {
-            joursDansLaPlage.merge(jour.getDayOfWeek(), 1L, Long::sum);
+        long total = 0;
+        Set<String> demiJournees = new HashSet<>();
+        for (CreneauEdt c : creneauxHebdo) {
+            if (c.getJourSemaine() == null) {
+                continue;
+            }
+            // Un cours ne compte que pendant la version de l'emploi du temps qui le porte.
+            EmploiDuTemps version = c.getEmploiDuTemps();
+            LocalDate du = version == null || version.getDateEffet() == null || version.getDateEffet().isBefore(debut) ? debut : version.getDateEffet();
+            LocalDate au = version == null || version.getFinEffet() == null || version.getFinEffet().isAfter(fin) ? fin : version.getFinEffet();
+            LocalDate premier = du.with(TemporalAdjusters.nextOrSame(versDayOfWeek(c.getJourSemaine())));
+            for (LocalDate jour = premier; !jour.isAfter(au); jour = jour.plusWeeks(1)) {
+                if (!fermes.contains(jour) && (!demiJournee || demiJournees.add(jour + "/" + DemiJournee.de(c.getHeureDebut())))) {
+                    total++;
+                }
+            }
         }
-        return creneauxHebdo.stream()
-                .filter(c -> c.getJourSemaine() != null)
-                .mapToLong(c -> joursDansLaPlage.getOrDefault(versDayOfWeek(c.getJourSemaine()), 0L))
-                .sum();
+        return total;
     }
 
     /** Fin de plage ramenée à aujourd'hui : une période en cours ne compte pas les cours à venir. */
@@ -40,7 +58,7 @@ public final class CreneauxSurPlage {
         return fin != null && fin.isAfter(aujourdHui) ? aujourdHui : fin;
     }
 
-    private static DayOfWeek versDayOfWeek(JourSemaine jour) {
+    public static DayOfWeek versDayOfWeek(JourSemaine jour) {
         return switch (jour) {
             case LUNDI -> DayOfWeek.MONDAY;
             case MARDI -> DayOfWeek.TUESDAY;

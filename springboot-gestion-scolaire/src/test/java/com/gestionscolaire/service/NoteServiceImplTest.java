@@ -48,6 +48,14 @@ class NoteServiceImplTest {
     @Mock
     private SecurityService securityService;
 
+    @Mock
+    private com.gestionscolaire.repository.ReglageBulletinRepository reglageRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void reglagesDeDepart() {
+        org.mockito.Mockito.lenient().when(reglageRepository.de(org.mockito.ArgumentMatchers.any())).thenReturn(new com.gestionscolaire.model.ReglageBulletin());
+    }
+
     /** Vraies règles par cycle (pas de mock) : le calcul testé est celui de production. */
     @org.mockito.Spy
     private com.gestionscolaire.regles.ReglesCycleResolver reglesCycleResolver = com.gestionscolaire.regles.ReglesCycleResolver.parDefaut();

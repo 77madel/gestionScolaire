@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.web;
 
+import com.gestionscolaire.web.Telechargement;
 import com.gestionscolaire.universite.service.AccesPublic;
 import com.gestionscolaire.universite.service.InscriptionUniversitaireService;
 import com.gestionscolaire.universite.service.ReinscriptionEnLigneService;

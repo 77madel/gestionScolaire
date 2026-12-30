@@ -1,11 +1,11 @@
 package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.fichier.DocumentRecu;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Inscription;
-import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.repository.DevoirRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
@@ -21,8 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,11 +60,17 @@ public class DevoirServiceImpl implements DevoirService {
         AnneeScolaire annee = anneeScolaireService.findActive();
         Inscription inscription = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), annee.getId())
                 .orElseThrow(() -> new AccessDeniedException("Aucune inscription pour l'année scolaire active."));
-        if (inscription.getStatut() != StatutDossier.VALIDE) {
+        if (!inscription.getStatut().estAdmis()) {
             throw new AccessDeniedException("Votre inscription n'est pas validée pour l'année scolaire active.");
         }
         return devoirRepository.findByClasseIdAndAnneeScolaireIdOrderByDateCreationDesc(
                 inscription.getClasse().getId(), annee.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Devoir findPourEleve(UUID id, UUID utilisateurId) {
+        return findPourEleveConnecte(utilisateurId).stream().filter(d -> d.getId().equals(id)).findFirst().orElseThrow(() -> new ResourceNotFoundException("Devoir", id));
     }
 
     @Override
@@ -100,18 +104,7 @@ public class DevoirServiceImpl implements DevoirService {
         if (fichierConsigne == null || fichierConsigne.isEmpty()) {
             return;
         }
-        byte[] contenu;
-        try {
-            contenu = fichierConsigne.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Impossible de lire le fichier de consignes", e);
-        }
-        String nomOriginal = fichierConsigne.getOriginalFilename();
-        String extension = nomOriginal != null && nomOriginal.contains(".")
-                ? nomOriginal.substring(nomOriginal.lastIndexOf('.'))
-                : "";
-        String nomFichierStocke = UUID.randomUUID() + extension;
-        devoir.setFichierConsigne(storageService.sauvegarder("devoirs-consignes", nomFichierStocke, contenu));
-        devoir.setNomFichierConsigne(nomOriginal);
+        devoir.setFichierConsigne(DocumentRecu.garderTravail(storageService, "devoirs-consignes", fichierConsigne));
+        devoir.setNomFichierConsigne(DocumentRecu.nom(fichierConsigne));
     }
 }

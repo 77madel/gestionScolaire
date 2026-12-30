@@ -68,12 +68,12 @@ public class EvaluationController {
 
     private Evaluation toEntity(EvaluationDto dto) {
         Evaluation e = new Evaluation();
-        e.setId(dto.id());
         matiereRepository.findById(dto.matiereId()).ifPresent(e::setMatiere);
         classeRepository.findById(dto.classeId()).ifPresent(e::setClasse);
         enseignantRepository.findById(dto.enseignantId()).ifPresent(e::setEnseignant);
         periodeRepository.findById(dto.periodeId()).ifPresent(e::setPeriode);
         e.setTypeEvaluation(dto.typeEvaluation());
+        e.setLibelle(dto.libelle() == null || dto.libelle().isBlank() ? null : dto.libelle().trim());
         e.setDate(dto.date());
         e.setBareme(dto.bareme() != null ? dto.bareme() : new BigDecimal("20.00"));
         e.setCoefficient(dto.coefficient() != null ? dto.coefficient() : BigDecimal.ONE);
@@ -85,6 +85,6 @@ public class EvaluationController {
     private EvaluationDto toDto(Evaluation e) {
         return new EvaluationDto(e.getId(), e.getMatiere().getId(), e.getClasse().getId(),
                 e.getEnseignant().getId(), e.getPeriode().getId(), e.getTypeEvaluation(), e.getDate(),
-                e.getBareme(), e.getCoefficient(), e.getDateLimiteDerogation());
+                e.getBareme(), e.getCoefficient(), e.getDateLimiteDerogation(), e.getLibelle());
     }
 }

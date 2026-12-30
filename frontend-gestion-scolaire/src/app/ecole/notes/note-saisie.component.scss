@@ -3,3 +3,15 @@
 .table-notes {
   @extend .table-generique;
 }
+
+.colonne-note { width: 340px; }
+.case-note { display: flex; gap: 0.5rem; .champ-note { width: 110px; } }
+
+@media (max-width: 575px) {
+  .table-notes { min-width: 0; table-layout: fixed; }
+  .colonne-note { width: 160px; }
+  .case-note { flex-direction: column; gap: 0.25rem; .champ-note { width: 100%; } }
+  .table-notes td, .table-notes th { padding-inline: 0.25rem; }
+  .eleve-cellule__nom { white-space: normal; overflow-wrap: anywhere; }
+  .eleve-cellule__avatar { display: none; }
+}

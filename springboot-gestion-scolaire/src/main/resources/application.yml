@@ -152,6 +152,15 @@ app:
     api-key: ${SMS_API_KEY:}
     sender: ${SMS_SENDER:EcoleGestion}
 
+  whatsapp:
+    # Interface officielle de Meta. Chaque école met l'identifiant de son numéro dans ses réglages ; les secrets restent ici.
+    url: ${WHATSAPP_URL:https://graph.facebook.com/v26.0}
+    token: ${WHATSAPP_TOKEN:}
+    # Clé secrète de l'application Meta : elle signe les accusés de réception et les réponses des familles.
+    secret: ${WHATSAPP_SECRET:}
+    # Mot choisi par nous, à recopier chez Meta quand on déclare l'adresse /api/public/whatsapp.
+    verification: ${WHATSAPP_VERIFICATION:}
+
 logging:
   level:
     # "debug" loggue l'intégralité des requêtes SQL (utile en développement) : sous forte charge,
@@ -170,9 +179,8 @@ management:
         include: health,info
   endpoint:
     health:
-      # Le détail par composant (ex. "db") n'est pas sensible ici (pas de mot de passe/requête
-      # affichés, juste UP/DOWN) - utile pour diagnostiquer sans avoir à se connecter au serveur.
-      show-details: always
+      # Cette page est publique : elle dit seulement UP ou DOWN, sans le dossier ni le disque du serveur.
+      show-details: never
   health:
     mail:
       # Un échec d'envoi d'e-mail (SMTP non configuré/indisponible) ne doit jamais faire paraître

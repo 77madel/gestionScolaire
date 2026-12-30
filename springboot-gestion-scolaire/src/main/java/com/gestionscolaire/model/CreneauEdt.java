@@ -55,4 +55,16 @@ public class CreneauEdt extends EntiteEtablissement {
 
     @Column(name = "heure_fin", nullable = false)
     private LocalTime heureFin;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "emploi_du_temps_id", nullable = false)
+    private EmploiDuTemps emploiDuTemps;
+
+    /** Même code : un seul cours pour plusieurs classes réunies. */
+    @Column(name = "code_regroupement", length = 40)
+    private String codeRegroupement;
+
+    public PlageHoraire plage() {
+        return new PlageHoraire(jourSemaine, heureDebut, heureFin);
+    }
 }

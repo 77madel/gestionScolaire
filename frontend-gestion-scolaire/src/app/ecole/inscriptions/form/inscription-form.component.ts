@@ -1,106 +1,99 @@
-import { Component, OnInit } from '@angular/core';
-
-import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
 import {
-  AnneeScolaireService,
-  ClasseService,
-  ClasseDto,
-  EleveService,
-  EleveDto,
-  InscriptionService,
-  TypeInscription,
+  AnneeScolaireService, ClasseDto, ClasseService, EleveDto, EleveService, FORMULAIRE, InscriptionService, ORIGINES_INSCRIPTION, OrigineInscription, TYPES_INSCRIPTION, SiDroitEcoleDirective, TypeInscription, naissance,
 } from '@core';
+import { FichesGardeesComponent } from '../sans-internet/fiches-gardees.component';
 
+/** Inscrire un élève déjà enregistré dans une classe de l'année en cours. */
 @Component({
   selector: 'app-inscription-form',
-  standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [FichesGardeesComponent, SiDroitEcoleDirective, FORMULAIRE, NgTemplateOutlet, RouterLink],
   templateUrl: './inscription-form.component.html',
+  styleUrls: ['../../_ui-ecole.scss', './inscription-form.component.scss'],
 })
-export class InscriptionFormComponent implements OnInit {
-  form!: UntypedFormGroup;
+export class InscriptionFormComponent implements OnInit, OnDestroy {
   classes: ClasseDto[] = [];
+  classeId = '';
+  type = TypeInscription.NOUVELLE;
+  origine: OrigineInscription = 'FAMILLE';
+  ecoleOrigine = '';
   enregistrement = false;
   erreur = '';
-  readonly TypeInscription = TypeInscription;
 
-  rechercheEleve = '';
-  resultatsEleves: EleveDto[] = [];
-  eleveSelectionne: EleveDto | null = null;
+  recherche = '';
+  resultats: EleveDto[] | null = null;
+  photos: Record<string, string> = {};
+  eleve: EleveDto | null = null;
   rechercheEnCours = false;
+  readonly types = Object.entries(TYPES_INSCRIPTION);
+  readonly origines = Object.entries(ORIGINES_INSCRIPTION);
+  readonly naissance = naissance;
 
   constructor(
-    private fb: UntypedFormBuilder,
-    private anneeScolaireService: AnneeScolaireService,
-    private classeService: ClasseService,
-    private eleveService: EleveService,
-    private inscriptionService: InscriptionService,
+    private annees: AnneeScolaireService,
+    private classesService: ClasseService,
+    private eleves: EleveService,
+    private inscriptions: InscriptionService,
+    private route: ActivatedRoute,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.form = this.fb.group({
-      classeId: ['', Validators.required],
-      type: [TypeInscription.NOUVELLE, Validators.required],
+    this.annees.findActive().pipe(switchMap((a) => this.classesService.findByAnneeScolaire(a.id, { size: 100 }))).subscribe({
+      next: (p) => (this.classes = p.content),
+      error: () => (this.erreur = "Aucune année scolaire n'est ouverte : ouvrez-la d'abord."),
     });
-
-    this.anneeScolaireService.findActive().subscribe({
-      next: (annee) => {
-        this.classeService.findByAnneeScolaire(annee.id, { size: 100 }).subscribe({
-          next: (page) => (this.classes = page.content),
-        });
-      },
-      error: () => (this.erreur = "Aucune année scolaire active n'est configurée côté serveur."),
-    });
+    const connu = this.route.snapshot.queryParamMap.get('eleve');
+    if (connu) this.eleves.findById(connu).subscribe({ next: (e) => this.choisir(e), error: () => undefined });
   }
 
-  rechercherEleve(): void {
-    if (!this.rechercheEleve.trim()) {
-      this.resultatsEleves = [];
-      return;
-    }
+  ngOnDestroy(): void {
+    Object.values(this.photos).forEach((u) => URL.revokeObjectURL(u));
+  }
+
+  chercher(): void {
+    if (!this.recherche.trim()) return;
     this.rechercheEnCours = true;
-    this.eleveService.findAll({ q: this.rechercheEleve, size: 10 }).subscribe({
-      next: (page) => {
-        this.resultatsEleves = page.content;
-        this.rechercheEnCours = false;
-      },
-      error: () => (this.rechercheEnCours = false),
+    this.eleves
+      .findAll({ q: this.recherche.trim(), size: 10 })
+      .pipe(finalize(() => (this.rechercheEnCours = false)))
+      .subscribe({
+        next: (p) => {
+          this.resultats = p.content;
+          p.content.forEach((e) => this.chargerPhoto(e));
+        },
+        error: (e: Error) => (this.erreur = e.message),
+      });
+  }
+
+  /** Un élève qui a déjà été inscrit revient avec tout son dossier : c'est une réinscription. */
+  choisir(eleve: EleveDto): void {
+    this.eleve = eleve;
+    this.resultats = null;
+    this.chargerPhoto(eleve);
+    this.inscriptions.historiqueEleve(eleve.id, { size: 1 }).subscribe({
+      next: (h) => (this.type = h.totalElements ? TypeInscription.REINSCRIPTION : TypeInscription.NOUVELLE),
+      error: () => undefined,
     });
-  }
-
-  selectionnerEleve(eleve: EleveDto): void {
-    this.eleveSelectionne = eleve;
-    this.resultatsEleves = [];
-    this.rechercheEleve = '';
-  }
-
-  changerEleve(): void {
-    this.eleveSelectionne = null;
   }
 
   enregistrer(): void {
-    if (!this.eleveSelectionne) {
-      this.erreur = 'Veuillez sélectionner un élève.';
-      return;
-    }
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.erreur = "Veuillez corriger les champs invalides avant d'enregistrer.";
-      return;
-    }
+    if (!this.eleve) return;
     this.enregistrement = true;
     this.erreur = '';
+    this.inscriptions
+      .inscrire(this.eleve.id, this.classeId, this.type, {
+        origine: this.type === TypeInscription.REDOUBLEMENT ? 'REDOUBLANT' : this.origine,
+        etablissementOrigine: this.origine === 'TRANSFERT' ? this.ecoleOrigine.trim() || null : null,
+      })
+      .pipe(finalize(() => (this.enregistrement = false)))
+      .subscribe({ next: (i) => this.router.navigate(['/ecole/inscriptions/fiche', i.id]), error: (e: Error) => (this.erreur = e.message) });
+  }
 
-    this.inscriptionService
-      .inscrire(this.eleveSelectionne.id, this.form.value.classeId, this.form.value.type)
-      .subscribe({
-        next: () => this.router.navigate(['/ecole/inscriptions']),
-        error: (err) => {
-          this.enregistrement = false;
-          this.erreur = err?.message || "Échec de l'inscription.";
-        },
-      });
+  private chargerPhoto(e: EleveDto): void {
+    if (e.photo && !this.photos[e.id]) this.eleves.obtenirPhoto(e.id).subscribe({ next: (b) => (this.photos[e.id] = URL.createObjectURL(b)), error: () => undefined });
   }
 }

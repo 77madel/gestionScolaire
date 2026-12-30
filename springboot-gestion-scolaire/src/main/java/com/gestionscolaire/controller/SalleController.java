@@ -47,7 +47,7 @@ public class SalleController {
     }
 
     private Salle toEntity(SalleDto dto) {
-        return Salle.builder().id(dto.id()).nom(dto.nom()).capacite(dto.capacite())
+        return Salle.builder().nom(dto.nom()).capacite(dto.capacite())
                 .typeEquipement(dto.typeEquipement()).build();
     }
 

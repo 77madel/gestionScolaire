@@ -95,3 +95,8 @@
     }
   }
 }
+
+// L'interrupteur est plus large qu'une case : son texte lui laisse la place.
+.form-switch .form-check-input + .form-check-label {
+  padding-left: 36px;
+}

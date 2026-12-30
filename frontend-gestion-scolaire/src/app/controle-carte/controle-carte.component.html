@@ -1,0 +1,30 @@
+<main class="controle">
+  <h1 class="h4 mb-3">Contrôle d'une carte d'élève</h1>
+  @if (controle; as c) {
+    <div class="carte-arrondie">
+      @if (c.valide) {
+        <div class="alert alert-success"><strong>Carte valide.</strong></div>
+      } @else {
+        <div class="alert alert-danger"><strong>Carte non valide.</strong></div>
+      }
+      @if (c.nom) {
+        <div class="d-flex gap-3 align-items-center">
+          @if (photo) { <img [src]="photo" [alt]="'Photo de ' + c.prenom + ' ' + c.nom" class="controle__photo"> }
+          <div>
+            <h2 class="h5 mb-1">{{ c.prenom }} {{ c.nom }}</h2>
+            <p class="mb-0">{{ c.classe || 'Sans classe' }}<br>Année scolaire {{ c.anneeScolaire }}<br>Valable jusqu'au {{ c.dateValidite | date: 'dd/MM/yyyy' }}</p>
+            @if (!photo) { <p class="text-muted mt-2 mb-0">Aucune photo dans le dossier.</p> }
+          </div>
+        </div>
+      } @else if (!personnel) {
+        <p class="text-muted mb-0">Le personnel de l'école voit le nom et la photo après s'être connecté.</p>
+      } @else {
+        <p class="text-muted mb-0">Cette carte n'est pas reconnue dans votre école.</p>
+      }
+    </div>
+  } @else if (erreur) {
+    <div class="alert alert-danger">{{ erreur }}</div>
+  } @else {
+    <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+  }
+</main>

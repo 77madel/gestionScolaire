@@ -7,7 +7,6 @@ import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
-import com.gestionscolaire.repository.BulletinRepository;
 import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -41,7 +40,6 @@ public class SecurityService {
     private final AffectationEnseignantRepository affectationEnseignantRepository;
     private final EtablissementRepository etablissementRepository;
     private final AbsenceRepository absenceRepository;
-    private final BulletinRepository bulletinRepository;
     private final PaiementScolariteRepository paiementScolariteRepository;
     private final CarteEleveRepository carteEleveRepository;
 
@@ -99,25 +97,13 @@ public class SecurityService {
                 .orElse(true);
     }
 
-    /**
-     * Variante de isSelfOrChild pour les endpoints identifiés par l'ID du bulletin (pas par
-     * l'élève) - cf. COM-03. Pour un compte ÉLÈVE/PARENT, un bulletin encore BROUILLON (moyenne/
-     * appréciations provisoires, pas encore publiées par l'administration) n'est jamais visible,
-     * même s'il s'agit bien de son propre bulletin.
-     */
-    public boolean isSelfOrChildBulletin(UUID bulletinId, Authentication authentication) {
-        if (bulletinId == null) {
+    /** Comme isSelfOrChild ; un responsable à qui l'école n'a pas ouvert les bulletins n'en voit aucun. */
+    public boolean recoitLesBulletins(UUID eleveId, Authentication authentication) {
+        if (!isSelfOrChild(eleveId, authentication)) {
             return false;
         }
-        return bulletinRepository.findById(bulletinId)
-                .map(bulletin -> {
-                    if (estEleveOuParent(authentication)
-                            && bulletin.getStatut() != com.gestionscolaire.model.enums.StatutBulletin.PUBLIE) {
-                        return false;
-                    }
-                    return isSelfOrChild(bulletin.getEleve().getId(), authentication);
-                })
-                .orElse(true);
+        return authentication.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_PARENT"))
+                || utilisateurRepository.findByLogin(authentication.getName()).map(u -> tuteurRepository.recoitLesBulletins(eleveId, u.getId())).orElse(false);
     }
 
     /**
@@ -252,7 +238,7 @@ public class SecurityService {
             return;
         }
         if (classe.getProfesseurPrincipal() == null || !classe.getProfesseurPrincipal().getId().equals(enseignant.getId())) {
-            throw new AccessDeniedException("Seul le professeur principal de cette classe peut saisir l'appréciation générale.");
+            throw new AccessDeniedException("Seul le professeur principal de cette classe peut le faire.");
         }
     }
 
@@ -307,6 +293,11 @@ public class SecurityService {
         throw new AccessDeniedException("Vous n'êtes pas autorisé à accéder à cette ressource.");
     }
 
+    /** Vrai pour un enseignant à qui la direction n'a pas ouvert davantage. */
+    public boolean limiteASesCours() {
+        return enseignantConnecteSiRestriction() != null;
+    }
+
     /** Résout l'enseignant authentifié si le rôle courant est ENSEIGNANT ; sinon null (aucune restriction à appliquer). */
     private Enseignant enseignantConnecteSiRestriction() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -315,7 +306,7 @@ public class SecurityService {
         }
         boolean estEnseignant = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
-        if (!estEnseignant) {
+        if (!estEnseignant || RolesOuverts.ouvertParUnDroit()) {
             return null;
         }
 

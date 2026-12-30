@@ -94,6 +94,7 @@
               <label class="form-label">Type *</label>
               <select class="form-select" formControlName="typeEvaluation" (change)="appliquerParametrageParDefaut()">
                 <option [value]="TypeEvaluation.DEVOIR">Devoir</option>
+                <option [value]="TypeEvaluation.INTERROGATION">Interrogation</option>
                 <option [value]="TypeEvaluation.COMPOSITION">Composition</option>
                 <option [value]="TypeEvaluation.EXAMEN">Examen</option>
               </select>
@@ -115,10 +116,10 @@
                      [class.is-invalid]="form.get('bareme')?.invalid && form.get('bareme')?.touched">
               @if (form.get('bareme')?.errors?.['max']) {
                 <div class="invalid-feedback d-block">
-                  Dans ce cycle, une évaluation est notée sur {{ baremeMax }} au plus.
+                  Dans cette classe, une évaluation est notée sur {{ baremeMax }} au plus.
                 </div>
               }
-              <small class="text-muted">Pré-rempli selon le paramétrage niveau/matière (cf. NOT-02) si défini, modifiable au cas par cas.</small>
+              <small class="text-muted">Proposé selon vos réglages, modifiable ici.</small>
             </div>
           </div>
 
@@ -127,7 +128,11 @@
               <label class="form-label">Coefficient *</label>
               <input type="number" class="form-control" formControlName="coefficient" min="0.5" step="0.5"
                      [class.is-invalid]="form.get('coefficient')?.invalid && form.get('coefficient')?.touched">
-              <small class="text-muted">Poids de cette évaluation dans la moyenne de matière (une composition compte généralement plus qu'un devoir).</small>
+              <small class="text-muted">Poids de cette évaluation parmi les autres du même type. Le poids des devoirs face à la composition se règle dans Bulletins.</small>
+            </div>
+            <div class="col-md-8 mb-3">
+              <label class="form-label" for="libelle">Nom</label>
+              <input id="libelle" type="text" class="form-control" formControlName="libelle" maxlength="100" placeholder="Devoir n° 2, chapitre des fractions">
             </div>
           </div>
 

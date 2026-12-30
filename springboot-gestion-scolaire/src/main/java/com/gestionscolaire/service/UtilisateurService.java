@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Role;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +32,12 @@ public interface UtilisateurService {
      * genererCompteSansEnvoi() - jamais de mot de passe en clair (étape 7).
      */
     void envoyerIdentifiants(Utilisateur utilisateur);
+    /** Nouveau lien ou nouveau code pour un compte jamais ouvert, ou pour un compte sans e-mail dont le titulaire a oublié son mot de passe. */
+    Utilisateur renvoyerIdentifiants(UUID id);
+    /** Vrai si un compte sans e-mail peut s'ouvrir avec ce téléphone : dans une école seulement. */
+    boolean telephoneSuffit(String telephone);
+    /** Refuse un dernier jour d'accès déjà passé. */
+    void verifierFinAcces(LocalDate finAcces);
     /**
      * Génère un identifiant de connexion unique à partir du nom/prénom (ex. "jdupont", "jdupont2"
      * si déjà pris) - évite de devoir en inventer et en vérifier l'unicité manuellement à chaque

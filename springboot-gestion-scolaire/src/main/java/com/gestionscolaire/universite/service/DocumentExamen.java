@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.EcriturePdf;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.universite.model.OrganisationExamen;
 import org.apache.pdfbox.pdmodel.PDDocument;

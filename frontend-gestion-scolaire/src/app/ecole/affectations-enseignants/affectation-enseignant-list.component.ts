@@ -4,23 +4,27 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
-  AnneeScolaireService,
-  EnseignantService,
-  EnseignantDto,
-  ClasseService,
-  ClasseDto,
-  MatiereService,
-  MatiereDto,
-  AffectationEnseignantService,
   AffectationEnseignantDto,
+  AffectationEnseignantService,
+  AnneeScolaireService,
+  ClasseDto,
+  ClasseService,
+  EnseignantDto,
+  EnseignantService,
   ExportService,
+  MatiereDto,
+  MatiereService,
+  SiDroitEcoleDirective,
+  VieClassesService,
+  executer,
 } from '@core';
+import { filter, from, map, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-affectation-enseignant-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, FormsModule, RouterLink, FeatherModule],
   templateUrl: './affectation-enseignant-list.component.html',
   styleUrls: ['./affectation-enseignant-list.component.scss'],
 })
@@ -40,6 +44,9 @@ export class AffectationEnseignantListComponent implements OnInit {
   affectationsEnseignant: AffectationEnseignantDto[] = [];
   chargementAffectations = false;
 
+  /** Affectations cochées, pour réunir des classes. */
+  choisies = new Set<string>();
+
   nouvelleClasseId = '';
   nouvelleMatiereId = '';
   nouveauVolumeHoraire = 1;
@@ -57,7 +64,8 @@ export class AffectationEnseignantListComponent implements OnInit {
     private classeService: ClasseService,
     private matiereService: MatiereService,
     private affectationEnseignantService: AffectationEnseignantService,
-    private exportService: ExportService
+    private exportService: ExportService,
+    private vieClasses: VieClassesService
   ) {}
 
   ngOnInit(): void {
@@ -85,7 +93,14 @@ export class AffectationEnseignantListComponent implements OnInit {
   }
 
   get totalVolumeHoraire(): number {
-    return this.affectationsEnseignant.reduce((somme, a) => somme + a.volumeHoraire, 0);
+    // Des classes réunies suivent un seul cours : il ne compte qu'une fois.
+    const vus = new Set<string>();
+    return this.affectationsEnseignant.reduce((somme, a) => {
+      const cours = a.codeRegroupement ? `${a.codeRegroupement}/${a.matiereId}` : a.id;
+      if (vus.has(cours)) return somme;
+      vus.add(cours);
+      return somme + a.volumeHoraire;
+    }, 0);
   }
 
   get depasseLaCharge(): boolean {
@@ -127,6 +142,7 @@ export class AffectationEnseignantListComponent implements OnInit {
   chargerAffectationsEnseignant(): void {
     if (!this.enseignantSelectionne || !this.anneeScolaireActiveId) return;
     this.chargementAffectations = true;
+    this.choisies.clear();
     this.affectationEnseignantService.findByEnseignant(this.enseignantSelectionne.id, this.anneeScolaireActiveId).subscribe({
       next: (affectations) => {
         this.affectationsEnseignant = affectations;
@@ -182,12 +198,85 @@ export class AffectationEnseignantListComponent implements OnInit {
       if (!result.isConfirmed) return;
       this.affectationEnseignantService.delete(affectation.id).subscribe({
         next: () => this.chargerAffectationsEnseignant(),
-        error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'La suppression a échoué.' }),
+        error: (e: Error) => Swal.fire({ icon: 'warning', title: 'Action impossible', text: e.message }),
       });
     });
   }
 
-  // ---------- Par classe (consultation) ----------
+  cocher(id: string): void {
+    if (!this.choisies.delete(id)) this.choisies.add(id);
+  }
+
+  classesReunies(a: AffectationEnseignantDto): string {
+    return this.affectationsEnseignant.filter((x) => x.id !== a.id && x.codeRegroupement === a.codeRegroupement && x.matiereId === a.matiereId).map((x) => this.nomClasse(x.classeId)).join(', ');
+  }
+
+  /** Maître unique : toutes les matières de la classe ; deux classes choisies forment une classe jumelée. */
+  confierUneClasse(): void {
+    const e = this.enseignantSelectionne;
+    if (!e) return;
+    const cases = document.createElement('div');
+    cases.className = 'text-start';
+    cases.style.columns = '2';
+    this.classes.forEach((c) => {
+      const ligne = document.createElement('label'), coche = document.createElement('input');
+      ligne.className = 'd-block';
+      coche.type = 'checkbox';
+      coche.value = c.id;
+      ligne.append(coche, ` ${c.nom}`);
+      cases.append(ligne);
+    });
+    const texte = document.createElement('p');
+    texte.textContent = "Toutes les matières libres lui sont données. Cochez deux classes s'il les fait ensemble, dans la même salle.";
+    const corps = document.createElement('div');
+    corps.append(texte, cases);
+    executer(
+      from(Swal.fire<string[]>({
+        title: `Confier une classe à ${e.prenom} ${e.nom}`, html: corps, showCancelButton: true, confirmButtonText: 'Confier', cancelButtonText: 'Annuler',
+        preConfirm: () => {
+          const ids = Array.from(cases.querySelectorAll<HTMLInputElement>('input:checked')).map((x) => x.value);
+          return ids.length ? ids : (Swal.showValidationMessage('Choisissez une classe.'), false);
+        },
+      })).pipe(filter((r) => r.isConfirmed), switchMap((r) => this.vieClasses.confier(e.id, r.value as string[]))),
+      (r) => {
+        this.chargerAffectationsEnseignant();
+        Swal.fire({ icon: 'success', title: `${r.affectations} matière(s) confiée(s)`, text: r.dejaPrises.length ? `Gardées par un autre enseignant : ${r.dejaPrises.join(' ; ')}.` : '' });
+      }
+    );
+  }
+
+  reunir(): void {
+    executer(this.vieClasses.reunir([...this.choisies]), () => {
+      this.chargerAffectationsEnseignant();
+      Swal.fire({ icon: 'success', title: 'Classes réunies', text: "Elles suivront ce cours ensemble dans le prochain emploi du temps." });
+    });
+  }
+
+  separer(a: AffectationEnseignantDto): void {
+    executer(this.vieClasses.separer(a.id), () => this.chargerAffectationsEnseignant());
+  }
+
+  remplacer(a: AffectationEnseignantDto): void {
+    executer(
+      this.enseignantService.findAll({ size: 200 }).pipe(
+        map((p) => p.content.filter((e) => e.statut === 'ACTIF' && e.id !== a.enseignantId).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'))),
+        switchMap((liste) => from(Swal.fire<string>({
+          title: `Qui prend ${this.libelleMatiere(a.matiereId)} en ${this.nomClasse(a.classeId)} ?`, input: 'select', inputOptions: new Map(liste.map((e) => [e.id, `${e.nom} ${e.prenom}`])), inputPlaceholder: 'Choisir un enseignant',
+          showCancelButton: true, confirmButtonText: 'Changer', cancelButtonText: 'Annuler', inputValidator: (v) => (v ? null : 'Choisissez un enseignant.'),
+        }))),
+        filter((r) => r.isConfirmed),
+        switchMap((r) => this.vieClasses.remplacer(a.id, r.value as string))
+      ),
+      (r) => {
+        this.chargerAffectationsEnseignant();
+        if (this.classeFiltre) this.changerClasseFiltre();
+        Swal.fire(r.publie ? { icon: 'success', title: 'Enseignant changé', text: "L'emploi du temps suit déjà." }
+          : { icon: 'info', title: 'Enseignant changé', text: "Le nouvel enseignant n'est pas libre à toutes ces heures. Un projet d'emploi du temps attend vos corrections." });
+      }
+    );
+  }
+
+  // ---------- Par classe ----------
 
   changerClasseFiltre(): void {
     if (!this.classeFiltre || !this.anneeScolaireActiveId) {

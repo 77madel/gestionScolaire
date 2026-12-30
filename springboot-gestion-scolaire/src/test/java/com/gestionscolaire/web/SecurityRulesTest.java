@@ -1,5 +1,6 @@
 package com.gestionscolaire.web;
 
+import com.gestionscolaire.acces.RolesCrees;
 import com.gestionscolaire.backup.BackupService;
 import com.gestionscolaire.controller.JournalAuditController;
 import com.gestionscolaire.controller.SauvegardeController;
@@ -8,7 +9,6 @@ import com.gestionscolaire.controller.UtilisateurController;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.StatistiquePlateformeService;
-import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,10 +47,10 @@ class SecurityRulesTest extends ControllerTestSupport {
     private JournalAuditService journalAuditService;
 
     @MockBean
-    private UtilisateurService utilisateurService;
+    private RolesCrees rolesCrees;
 
     @MockBean
-    private StatistiqueService statistiqueService;
+    private UtilisateurService utilisateurService;
 
     @MockBean
     private StatistiquePlateformeService statistiquePlateformeService;
@@ -315,8 +315,8 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/export/eleves/excel", "/api/tuteurs", "/api/tuteurs/eleve/" + ID, "/api/notes/" + ID, "/api/notes/moyenne-matiere", "/api/inscriptions/" + ID, "/api/inscriptions/classe/" + ID,
-            "/api/lettres-avertissement/eleve/" + ID, "/api/incidents-discipline/" + ID, "/api/sorties-eleves/eleve/" + ID, "/api/devoir-soumissions/devoir/" + ID, "/api/bulletin-matiere/bulletin/" + ID,
-            "/api/notifications/" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/eleves/doublons", "/api/absences/appel", "/api/adresse-ajoutee-demain"})
+            "/api/lettres-avertissement/eleve/" + ID, "/api/incidents-discipline/" + ID, "/api/sorties-eleves/eleve/" + ID, "/api/devoir-soumissions/devoir/" + ID, "/api/bulletins/eleve/" + ID, "/api/bulletins/" + ID + "/pdf", "/api/bulletins/envois",
+            "/api/messages-ecole", "/api/messages-ecole/annonces", "/api/rendez-vous?du=2026-10-01&au=2026-10-31", "/api/reglage-messages", "/api/pieces-justificatives/inscription/" + ID, "/api/eleves/doublons", "/api/appels", "/api/suivi-absences/a-traiter", "/api/adresse-ajoutee-demain"})
     void unEleveOuUnParentNeLitPasLesDonneesDesAutres(String adresse) throws Exception {
         for (Role role : List.of(Role.ELEVE, Role.PARENT)) {
             mockMvc.perform(get(adresse).header("Authorization", bearer("famille." + role, role))).andExpect(status().isForbidden());
@@ -325,7 +325,7 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/annees-scolaires/active", "/api/matieres", "/api/enseignants", "/api/classes/" + ID, "/api/creneaux-edt/classe/" + ID, "/api/tuteurs/moi", "/api/eleves/moi",
-            "/api/inscriptions/eleve/" + ID + "/historique", "/api/bulletins/eleve/" + ID, "/api/bulletins/" + ID + "/pdf", "/api/espace-eleve/cours", "/api/supports/" + ID + "/fichier"})
+            "/api/inscriptions/eleve/" + ID + "/historique", "/api/espace-eleve/bulletins/" + ID, "/api/espace-eleve/cours", "/api/supports/" + ID + "/fichier"})
     void unEleveOuUnParentGardeSesPages(String adresse) throws Exception {
         for (Role role : List.of(Role.ELEVE, Role.PARENT)) {
             mockMvc.perform(get(adresse).header("Authorization", bearer("famille." + role, role))).andExpect(status().isNotFound());
@@ -334,7 +334,7 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @Test
     void unEnseignantNeLitNiLesPaiementsNiLesPieces() throws Exception {
-        for (String adresse : List.of("/api/paiements-scolarite?eleveId=" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/grilles-tarifaires", "/api/echeances-scolarite")) {
+        for (String adresse : List.of("/api/paiements-scolarite?eleveId=" + ID, "/api/pieces-justificatives/inscription/" + ID, "/api/tarifs-scolarite?anneeScolaireId=" + ID, "/api/caisses/mienne")) {
             mockMvc.perform(get(adresse).header("Authorization", bearer("prof.test", Role.ENSEIGNANT))).andExpect(status().isForbidden());
         }
     }

@@ -15,12 +15,13 @@ import com.gestionscolaire.repository.NiveauRepository;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.service.ClasseService;
 import jakarta.validation.Valid;
+import com.gestionscolaire.model.enums.Vacation;
+import com.gestionscolaire.repository.SalleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -33,6 +34,7 @@ public class ClasseController {
     private final AnneeScolaireRepository anneeScolaireRepository;
     private final EnseignantRepository enseignantRepository;
     private final FiliereRepository filiereRepository;
+    private final SalleRepository salleRepository;
 
     @GetMapping
     public Page<ClasseDto> findByAnneeScolaire(@RequestParam UUID anneeScolaireId,
@@ -74,7 +76,6 @@ public class ClasseController {
 
     private Classe toEntity(ClasseDto dto) {
         Classe c = new Classe();
-        c.setId(dto.id());
         c.setNiveau(niveauRepository.findById(dto.niveauId())
                 .orElseThrow(() -> new ResourceNotFoundException("Niveau", dto.niveauId())));
         c.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
@@ -85,12 +86,14 @@ public class ClasseController {
             enseignantRepository.findById(dto.professeurPrincipalId()).ifPresent(c::setProfesseurPrincipal);
         }
         c.setFiliere(dto.filiereId() != null ? filiereRepository.findById(dto.filiereId()).orElse(null) : null);
+        c.setVacation(dto.vacation() == null ? Vacation.JOURNEE : dto.vacation());
+        c.setSalle(dto.salleId() == null ? null : salleRepository.findById(dto.salleId()).orElseThrow(() -> new ResourceNotFoundException("Salle", dto.salleId())));
         return c;
     }
 
     private ClasseDto toDto(Classe c) {
         return new ClasseDto(c.getId(), c.getNiveau().getId(), c.getAnneeScolaire().getId(), c.getNom(),
                 c.getEffectifMax(), c.getProfesseurPrincipal() != null ? c.getProfesseurPrincipal().getId() : null,
-                c.getFiliere() != null ? c.getFiliere().getId() : null);
+                c.getFiliere() != null ? c.getFiliere().getId() : null, c.getVacation(), c.getSalle() != null ? c.getSalle().getId() : null);
     }
 }

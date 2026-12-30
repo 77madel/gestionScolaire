@@ -1,7 +1,6 @@
 package com.gestionscolaire.model.enums;
 
-/** Statut du bulletin (Bulletin.statut). */
+/** Un bulletin publié ne change plus : une correction en publie un autre, qui le remplace (règle 13). */
 public enum StatutBulletin {
-    BROUILLON,
-    PUBLIE
+    BROUILLON, CONTROLE, PUBLIE, REMPLACE
 }

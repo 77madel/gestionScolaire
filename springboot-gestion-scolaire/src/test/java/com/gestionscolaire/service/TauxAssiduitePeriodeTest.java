@@ -1,5 +1,7 @@
 package com.gestionscolaire.service;
 
+import com.gestionscolaire.regles.CreneauxSurPlage;
+import com.gestionscolaire.absences.CoursPrevus;
 import com.gestionscolaire.model.CreneauEdt;
 import com.gestionscolaire.model.enums.JourSemaine;
 import com.gestionscolaire.model.enums.StatutJustification;
@@ -32,6 +34,9 @@ class TauxAssiduitePeriodeTest {
     @Mock
     private CreneauEdtRepository creneauEdtRepository;
 
+    @Mock
+    private CoursPrevus coursPrevus;
+
     @InjectMocks
     private AbsenceServiceImpl service;
 
@@ -46,6 +51,7 @@ class TauxAssiduitePeriodeTest {
         List<CreneauEdt> semaine = List.of(JourSemaine.LUNDI, JourSemaine.MARDI, JourSemaine.MERCREDI, JourSemaine.JEUDI, JourSemaine.VENDREDI)
                 .stream().map(j -> { CreneauEdt c = new CreneauEdt(); c.setJourSemaine(j); return c; }).toList();
         when(creneauEdtRepository.findByClasseIdAndAnneeScolaireIdAndEtablissementId(eq(classeId), eq(anneeId), any())).thenReturn(semaine);
+        when(coursPrevus.compter(semaine, debut, fin)).thenReturn(CreneauxSurPlage.compter(semaine, debut, fin));
         when(absenceRepository.countByEleveIdAndTypeAndStatutJustificationNotAndDateBetween(
                 eleveId, TypeAbsence.ABSENCE, StatutJustification.JUSTIFIE, debut, fin)).thenReturn(1L);
 

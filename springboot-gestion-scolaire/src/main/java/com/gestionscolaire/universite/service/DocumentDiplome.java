@@ -1,5 +1,7 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.EcriturePdf;
+import com.gestionscolaire.pdf.PagePdf;
 import com.gestionscolaire.pdf.QrCodeGenerator;
 import com.gestionscolaire.pdf.TextePdf;
 import com.gestionscolaire.universite.model.TypeDocument;

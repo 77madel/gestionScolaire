@@ -4,28 +4,23 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Absences</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/absences/recapitulatif" class="btn-pill btn-pill--contour me-2">
-        <i-feather name="bar-chart-2" class="icon-16"></i-feather> État d'assiduité
-      </a>
-      <a routerLink="/ecole/absences/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'ABSENCES_GERER'" routerLink="/ecole/absences/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Signaler une absence
       </a>
     </li>
   </ul>
 
   <div class="section-body">
+    <app-onglets-absences />
 
-    <div class="onglet-segmente mb-3">
+    <div><div class="onglet-segmente flex-wrap mb-3">
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">
         <i-feather name="calendar" class="icon-16"></i-feather> Absences
-      </button>
-      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'incidents'" (click)="verOnglet('incidents')">
-        <i-feather name="alert-triangle" class="icon-16"></i-feather> Incidents disciplinaires
       </button>
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'lettres'" (click)="verOnglet('lettres')">
         <i-feather name="mail" class="icon-16"></i-feather> Lettres d'avertissement
       </button>
-    </div>
+    </div></div>
 
     <div class="carte-arrondie">
 
@@ -142,7 +137,7 @@
                           <td class="text-end">
                             <div class="actions-ligne">
                               @if (absence.statutJustification !== 'JUSTIFIE') {
-                                <button type="button" class="btn-action btn-action--vert"
+                                <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-action btn-action--vert"
                                         [disabled]="justificationEnCours === absence.id" (click)="justifier(absence)">
                                   @if (justificationEnCours === absence.id) {
                                     <span class="spinner-border spinner-border-sm"></span>
@@ -153,10 +148,10 @@
                                   Justifier
                                 </button>
                               }
-                              <a class="btn-icone" [routerLink]="['/ecole/absences', absence.id, 'modifier']" title="Modifier">
+                              <a *siDroitEcole="'ABSENCES_GERER'" class="btn-icone" [routerLink]="['/ecole/absences', absence.id, 'modifier']" title="Modifier">
                                 <i-feather name="edit-2" class="icon-16"></i-feather>
                               </a>
-                              <button type="button" class="btn-icone" [disabled]="uploadJustificatifEnCours === absence.id"
+                              <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-icone" [disabled]="uploadJustificatifEnCours === absence.id"
                                       (click)="declencherChoixFichier(absence, fichierJustificatif)" [title]="absence.documentJustificatif ? 'Remplacer la pièce' : 'Joindre une pièce'">
                                 @if (uploadJustificatifEnCours === absence.id) {
                                   <span class="spinner-border spinner-border-sm"></span>
@@ -165,7 +160,7 @@
                                   <i-feather name="upload" class="icon-16"></i-feather>
                                 }
                               </button>
-                              <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(absence)" title="Supprimer">
+                              <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimer(absence)" title="Supprimer">
                                 <i-feather name="trash-2" class="icon-16"></i-feather>
                               </button>
                             </div>
@@ -185,72 +180,6 @@
             </div>
           }
 
-          <!-- Onglet Incidents -->
-          @if (ongletActif === 'incidents') {
-            <div>
-              <p class="text-muted small">Chaque incident, comme chaque absence non justifiée, diminue la note de conduite de l'élève sur sa période (cf. paramétrage des bulletins).</p>
-
-              <div class="row mb-3 align-items-end">
-                <div class="col-md-3">
-                  <label class="form-label">Période</label>
-                  <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="chargerIncidents()">
-                    @for (periode of periodes; track periode) {
-                      <option [value]="periode.id">{{ periode.libelle }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label">Date</label>
-                  <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDateIncident">
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label">Motif</label>
-                  <input type="text" class="form-control champ-arrondi" placeholder="Ex. Bagarre en récréation" [(ngModel)]="nouveauMotifIncident">
-                </div>
-                <div class="col-md-2">
-                  <button type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enregistrementIncidentEnCours || !nouveauMotifIncident.trim()" (click)="ajouterIncident()">
-                    @if (enregistrementIncidentEnCours) {
-                      <span class="spinner-border spinner-border-sm"></span>
-                    }
-                    Ajouter
-                  </button>
-                </div>
-              </div>
-
-              @if (chargementIncidents) {
-                <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
-              }
-
-              @if (!chargementIncidents) {
-                <div class="table-responsive">
-                  <table class="table table-generique align-middle mb-0">
-                    <thead>
-                      <tr><th>Date</th><th>Motif</th><th class="text-end">Actions</th></tr>
-                    </thead>
-                    <tbody>
-                      @for (incident of incidents; track incident) {
-                        <tr>
-                          <td>{{ incident.date | date: 'dd/MM/yyyy' }}</td>
-                          <td>{{ incident.motif }}</td>
-                          <td class="text-end">
-                            <button type="button" class="btn-icone btn-icone--rouge" (click)="supprimerIncident(incident)" title="Supprimer">
-                              <i-feather name="trash-2" class="icon-16"></i-feather>
-                            </button>
-                          </td>
-                        </tr>
-                      }
-                      @if (!incidents.length) {
-                        <tr>
-                          <td colspan="3" class="text-center text-muted py-4">Aucun incident enregistré pour cet élève.</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
-            </div>
-          }
-
           <!-- Onglet Lettres -->
           @if (ongletActif === 'lettres') {
             <div>
@@ -261,7 +190,7 @@
               </p>
 
               <div class="mb-3">
-                <button type="button" class="btn-pill btn-pill--plein" [disabled]="genererLettreEnCours" (click)="nouvelleLettre()">
+                <button *siDroitEcole="'ABSENCES_GERER'" type="button" class="btn-pill btn-pill--plein" [disabled]="genererLettreEnCours" (click)="nouvelleLettre()">
                   @if (genererLettreEnCours) {
                     <span class="spinner-border spinner-border-sm"></span>
                   }

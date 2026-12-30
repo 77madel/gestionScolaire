@@ -60,7 +60,6 @@ public class MatiereNiveauController {
 
     private MatiereNiveau toEntity(MatiereNiveauDto dto) {
         MatiereNiveau mn = new MatiereNiveau();
-        mn.setId(dto.id());
         mn.setMatiere(matiereRepository.findById(dto.matiereId())
                 .orElseThrow(() -> new ResourceNotFoundException("Matière", dto.matiereId())));
         mn.setNiveau(niveauRepository.findById(dto.niveauId())

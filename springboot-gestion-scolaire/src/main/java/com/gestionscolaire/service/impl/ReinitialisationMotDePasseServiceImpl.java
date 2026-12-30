@@ -111,6 +111,7 @@ public class ReinitialisationMotDePasseServiceImpl implements ReinitialisationMo
         }
         utilisateur.setMotDePasseHash(passwordEncoder.encode(nouveauMotDePasse));
         utilisateur.setMotDePasseAChanger(false);
+        utilisateur.setCodeProvisoireExpireLe(null);
         utilisateur.setTentativesEchoueesConnexion(0);
         utilisateur.setVerrouilleJusqua(null);
         // Ferme aussi la page déjà ouverte ailleurs, sans attendre la fin de son jeton.

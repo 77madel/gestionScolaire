@@ -127,7 +127,7 @@ export class SauvegardeListComponent implements OnInit {
           Swal.fire({
             icon: resultat.succes ? 'success' : 'error',
             title: resultat.succes ? 'Restauration effectuée' : 'Restauration échouée',
-            html: `<p>${resultat.message}</p><p>${suite}</p>`,
+            text: `${resultat.message} ${suite}`,
           });
         },
         error: (err) => {

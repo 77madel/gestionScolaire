@@ -16,6 +16,13 @@
       <div class="alert alert-danger">{{ erreur }}</div>
     }
 
+    @if (coupe) {
+      <div class="carte-arrondie">
+        <p>Pas de connexion. Vous pouvez quand même faire l'appel et saisir vos notes : tout partira quand elle reviendra.</p>
+        <a routerLink="/ecole/appel" class="btn-pill btn-pill--plein me-2">Faire l'appel</a><a routerLink="/ecole/notes" class="btn-pill btn-pill--contour">Saisir des notes</a>
+      </div>
+    }
+
     @if (chargement) {
       <div class="text-center py-5"><span class="spinner-border"></span></div>
     }

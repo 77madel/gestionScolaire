@@ -1,3 +1,5 @@
+import { TypePersonnel } from '../../personnel/personnel-ecole.model';
+
 export interface EnseignantDto {
   id: string;
   utilisateurId: string | null;
@@ -11,6 +13,9 @@ export interface EnseignantDto {
   statut: 'ACTIF' | 'INACTIF';
   /** Charge horaire hebdomadaire maximale contractuelle ; null = pas de limite contrôlée - cf. CLS-06. */
   volumeHoraireMax: number | null;
+  diplome: string | null;
+  typePersonnel: TypePersonnel;
+  sexe: 'M' | 'F' | null;
 }
 
 /**

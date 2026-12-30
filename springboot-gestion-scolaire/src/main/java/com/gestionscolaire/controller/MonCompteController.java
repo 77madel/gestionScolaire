@@ -112,6 +112,7 @@ public class MonCompteController {
         }
         utilisateur.setMotDePasseHash(passwordEncoder.encode(dto.nouveauMotDePasse()));
         utilisateur.setMotDePasseAChanger(false);
+        utilisateur.setCodeProvisoireExpireLe(null);
         utilisateurService.update(utilisateur.getId(), utilisateur);
         return ResponseEntity.noContent().build();
     }
@@ -125,6 +126,6 @@ public class MonCompteController {
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger(), u.getFinAcces(), u.getCodeProvisoireExpireLe(), null, null);
     }
 }

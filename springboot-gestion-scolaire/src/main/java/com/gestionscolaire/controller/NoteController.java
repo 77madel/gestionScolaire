@@ -55,14 +55,14 @@ public class NoteController {
     /** Liste complète d'une évaluation (tous élèves) : jamais pour ÉLÈVE/PARENT - cf. COM-03. */
     @GetMapping("/evaluation/{evaluationId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
     public List<NoteDto> findByEvaluation(@PathVariable UUID evaluationId) {
         return noteService.findByEvaluation(evaluationId).stream().map(this::toDto).toList();
     }
 
     @GetMapping("/eleve/{eleveId}")
     @org.springframework.security.access.prepost.PreAuthorize(
-            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
+            "@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE') "
                     + "or (hasRole('ENSEIGNANT') and @securityService.enseignantAffecteAEleve(#eleveId)) "
                     + "or @securityService.isSelfOrChild(#eleveId, authentication)")
     public Page<NoteDto> findByEleve(@PathVariable UUID eleveId, @PageableDefault(size = 20) Pageable pageable) {
@@ -71,7 +71,7 @@ public class NoteController {
 
     @GetMapping("/moyenne-matiere")
     public BigDecimal moyenneMatiere(@RequestParam UUID eleveId, @RequestParam UUID matiereId, @RequestParam UUID periodeId) {
-        return noteService.moyenneMatiere(eleveId, matiereId, periodeId);
+        return com.gestionscolaire.regles.Moyennes.affichee(noteService.moyenneMatiere(eleveId, matiereId, periodeId));
     }
 
     @PostMapping
@@ -119,19 +119,16 @@ public class NoteController {
 
     private Note toEntity(NoteDto dto) {
         Note n = new Note();
-        n.setId(dto.id());
         evaluationRepository.findById(dto.evaluationId()).ifPresent(n::setEvaluation);
         eleveRepository.findById(dto.eleveId()).ifPresent(n::setEleve);
         n.setValeur(dto.valeur());
-        if (dto.saisiParId() != null) {
-            utilisateurRepository.findById(dto.saisiParId()).ifPresent(n::setSaisiPar);
-        }
-        n.setDateSaisie(dto.dateSaisie() != null ? dto.dateSaisie() : LocalDateTime.now());
+        n.setSaisiPar(utilisateurConnecte());
+        n.setDateSaisie(LocalDateTime.now());
         return n;
     }
 
     private NoteDto toDto(Note n) {
         return new NoteDto(n.getId(), n.getEvaluation().getId(), n.getEleve().getId(), n.getValeur(),
-                n.getSaisiPar() != null ? n.getSaisiPar().getId() : null, n.getDateSaisie());
+                n.getSaisiPar() != null ? n.getSaisiPar().getId() : null, n.getDateSaisie(), n.getStatut());
     }
 }

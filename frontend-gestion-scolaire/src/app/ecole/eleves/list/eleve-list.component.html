@@ -6,10 +6,10 @@
     <li class="breadcrumb-item bcrumb-1"><a routerLink="/dashboard/main"><i class="fas fa-home font-17"></i></a></li>
     <li class="breadcrumb-item">Élèves</li>
     <li class="breadcrumb-item ms-auto">
-      <a routerLink="/ecole/eleves/import" class="btn-pill btn-pill--contour me-2">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/eleves/import" class="btn-pill btn-pill--contour me-2">
         <i-feather name="upload" class="icon-16"></i-feather> Importer Excel
       </a>
-      <a routerLink="/ecole/eleves/nouveau" class="btn-pill btn-pill--plein">
+      <a *siDroitEcole="'INSCRIRE'" routerLink="/ecole/eleves/nouveau" class="btn-pill btn-pill--plein">
         <i-feather name="plus" class="icon-16"></i-feather> Nouvel élève
       </a>
     </li>
@@ -18,7 +18,7 @@
   <div class="section-body">
 
     <!-- Export -->
-    <div class="carte-arrondie mb-3">
+    <div *siDroitEcole="'ELEVES_EXPORTER'" class="carte-arrondie mb-3">
       <div class="carte-arrondie__entete">
         <div class="d-flex align-items-center gap-2">
           <div class="formulaire-icone">
@@ -55,6 +55,21 @@
             <option [value]="StatutScolarite.EN_ATTENTE_PASSAGE">En attente de passage</option>
             <option [value]="StatutScolarite.REDOUBLANT">Redoublant</option>
             <option [value]="StatutScolarite.SORTI">Sorti</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Sexe</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportSexe">
+            <option value="">Filles et garçons</option>
+            <option value="F">Filles</option>
+            <option value="M">Garçons</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label class="form-label">Inscription</label>
+          <select class="form-select champ-arrondi" [(ngModel)]="exportDossier">
+            <option value="">Tous les dossiers</option>
+            @for (d of dossiers; track d) { <option [value]="d">{{ statutsDossier[d].libelle }}</option> }
           </select>
         </div>
         <div class="col-md-3 mb-2 d-flex align-items-end gap-2">
@@ -127,7 +142,7 @@
                     </div>
                   </td>
                   <td>{{ eleve.sexe }}</td>
-                  <td>{{ eleve.dateNaissance | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ naissance(eleve) }}</td>
                   <td>
                     @if (eleve.statutScolarite === 'ACTIF') {
                       <span class="badge-statut badge-statut--vert">Actif</span>
@@ -157,10 +172,10 @@
                     <a [routerLink]="['/ecole/eleves', eleve.id, 'fiche']" class="btn-icone" title="Voir la fiche complète">
                       <i-feather name="eye" class="icon-16"></i-feather>
                     </a>
-                    <a [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
+                    <a *siDroitEcole="'INSCRIRE'" [routerLink]="['/ecole/eleves', eleve.id]" class="btn-icone" title="Modifier">
                       <i-feather name="edit-2" class="icon-16"></i-feather>
                     </a>
-                    <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
+                    <button *siDroitEcole="'ELEVES_SUPPRIMER'" type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(eleve)">
                       <i-feather name="trash-2" class="icon-16"></i-feather>
                     </button>
                   </td>

@@ -48,6 +48,18 @@ public class DecisionFinAnnee extends EntiteEtablissement {
     @JoinColumn(name = "niveau_propose_id")
     private Niveau niveauPropose;
 
+    /** Moyenne des trimestres suivis par l'élève ; vide pour une classe d'examen, où la décision suit le DEF ou le BAC. */
+    @Column(name = "moyenne_annuelle", precision = 5, scale = 2)
+    private java.math.BigDecimal moyenneAnnuelle;
+
+    /** Moyenne juste sous le seuil : c'est le conseil qui choisit entre passage et redoublement. */
+    @Column(name = "a_examiner", nullable = false)
+    private boolean aExaminer;
+
+    /** Redoublement envisagé pour un élève qui a déjà redoublé deux fois. */
+    @Column(name = "alerte_redoublements", nullable = false)
+    private boolean alerteRedoublements;
+
     /** Niveau validé par l'administration (peut différer de la proposition). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "niveau_valide_id")
@@ -66,4 +78,25 @@ public class DecisionFinAnnee extends EntiteEtablissement {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutDecision statut;
+
+    /** Ce que l'application a proposé ; le type peut changer, pas cette ligne. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private com.gestionscolaire.model.enums.PropositionFinAnnee proposition;
+
+    /** Série validée, au lycée. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "filiere_validee_id")
+    private Filiere filiereValidee;
+
+    /** Obligatoire pour une exclusion. */
+    @Column(length = 255)
+    private String motif;
+
+    @Column(name = "famille_entendue_le")
+    private LocalDate familleEntendueLe;
+
+    /** L'élève non admis à l'examen demande à redoubler. */
+    @Column(name = "demande_redoublement", nullable = false)
+    private boolean demandeRedoublement;
 }

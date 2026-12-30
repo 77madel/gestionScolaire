@@ -23,6 +23,11 @@
               <label class="form-label">Code</label>
               <input type="text" class="form-control" formControlName="code" placeholder="Ex. MATH">
             </div>
+            <div class="col-md-8 mb-3">
+              <label class="form-label" for="typeSalle">Salle nécessaire</label>
+              <select id="typeSalle" class="form-select" formControlName="typeSalle"><option value="">Une salle ordinaire</option>@for (t of typesSalle; track t) { <option [value]="t">{{ t }}</option> }</select>
+              <small class="text-muted">La liste vient de l'équipement écrit dans « Salles » (laboratoire, terrain...).</small>
+            </div>
           </div>
           <hr>
 

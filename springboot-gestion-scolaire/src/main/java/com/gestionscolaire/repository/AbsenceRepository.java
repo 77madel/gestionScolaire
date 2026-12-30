@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,77 +50,55 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     List<Absence> findByCreneauId(UUID creneauId);
 
-    /** Absences (hors retards) non justifiées de toute l'année scolaire (toutes classes confondues) - cf. STA-01. */
-    @Query("""
-            SELECT COUNT(a) FROM Absence a
-            WHERE a.creneau.classe.anneeScolaire.id = :anneeScolaireId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE
-              AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE
-            """)
-    long countAbsencesNonJustifieesAnnee(@Param("anneeScolaireId") UUID anneeScolaireId);
-
     /** Appel déjà enregistré pour un créneau et une date donnés - cf. ABS-01. */
     List<Absence> findByCreneauIdAndDateAndTypeIn(UUID creneauId, LocalDate date, List<TypeAbsence> types);
 
     List<Absence> findByCreneauIdAndDateAndTypeInAndEtablissementId(UUID creneauId, LocalDate date, List<TypeAbsence> types, UUID etablissementId);
 
-    /** Modifications ponctuelles (absence enseignant / remplacement / déplacement) d'une classe - cf. EDT-06. */
+    /** Cours remplacés, déplacés ou qui n'ont pas lieu entre ces deux jours, y compris ceux qui arrivent d'un autre jour (EDT-06). */
+    @EntityGraph(attributePaths = {"creneau", "creneau.classe", "creneau.matiere", "creneau.enseignant", "creneau.salle", "enseignant", "enseignantRemplacant", "nouvelleSalle"})
     @Query("""
             SELECT a FROM Absence a
-            WHERE a.creneau.classe.id = :classeId
+            WHERE a.etablissementId = :etablissementId
               AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE_ENSEIGNANT,
                               com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT,
                               com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT)
-              AND a.date BETWEEN :debut AND :fin
-            ORDER BY a.date
+              AND (a.date BETWEEN :debut AND :fin OR a.nouvelleDate BETWEEN :debut AND :fin)
+            ORDER BY a.date, a.creneau.heureDebut
             """)
-    List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
-                                                        @Param("debut") LocalDate debut,
-                                                        @Param("fin") LocalDate fin);
+    List<Absence> findModifications(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
 
-    /** Variante filtrée par établissement de findModificationsPonctuellesClasse - cf. docs/MULTI_ETABLISSEMENT.md. */
-    @Query("""
-            SELECT a FROM Absence a
-            WHERE a.creneau.classe.id = :classeId
-              AND a.etablissementId = :etablissementId
-              AND a.type IN (com.gestionscolaire.model.enums.TypeAbsence.ABSENCE_ENSEIGNANT,
-                              com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT,
-                              com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT)
-              AND a.date BETWEEN :debut AND :fin
-            ORDER BY a.date
-            """)
-    List<Absence> findModificationsPonctuellesClasse(@Param("classeId") UUID classeId,
-                                                        @Param("debut") LocalDate debut,
-                                                        @Param("fin") LocalDate fin,
-                                                        @Param("etablissementId") UUID etablissementId);
+    @EntityGraph(attributePaths = {"creneau"})
+    @Query("SELECT a FROM Absence a WHERE a.etablissementId = :etablissementId AND a.creneau IS NOT NULL AND a.date >= :date")
+    List<Absence> findSurCoursDepuis(@Param("etablissementId") UUID etablissementId, @Param("date") LocalDate date);
 
-    /** Empêche d'affecter deux fois le même remplaçant sur le même jour/heure - cf. EDT-06. */
-    @Query("""
-            SELECT a FROM Absence a
-            WHERE a.enseignantRemplacant.id = :enseignantId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.REMPLACEMENT
-              AND a.date = :date
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-              AND a.creneau.heureDebut < :heureFin AND a.creneau.heureFin > :heureDebut
-            """)
-    List<Absence> findConflitsRemplacant(@Param("enseignantId") UUID enseignantId,
-                                          @Param("date") LocalDate date,
-                                          @Param("heureDebut") LocalTime heureDebut,
-                                          @Param("heureFin") LocalTime heureFin,
-                                          @Param("excludeId") UUID excludeId);
+    /** Absences et retards d'élèves, avec le cours. */
+    @EntityGraph(attributePaths = {"eleve", "creneau", "creneau.classe", "creneau.matiere", "appel", "appel.classe"})
+    @Query("SELECT a FROM Absence a WHERE a.etablissementId = :etablissementId AND a.eleve IS NOT NULL AND a.date BETWEEN :debut AND :fin")
+    List<Absence> findDesEleves(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
 
-    /** Empêche de déplacer deux cours vers la même salle au même jour/heure - cf. EDT-06. */
+    @EntityGraph(attributePaths = {"eleve", "creneau", "creneau.matiere"})
+    List<Absence> findByEtablissementIdAndEleveIsNotNullAndStatutJustificationOrderByDate(UUID etablissementId, StatutJustification statut);
+
+    List<Absence> findByEleveIdAndDate(UUID eleveId, LocalDate date);
+
+    /** Absences et retards de ces élèves, avec le cours. */
+    @EntityGraph(attributePaths = {"creneau"})
+    @Query("SELECT a FROM Absence a WHERE a.eleve.id IN :eleves AND a.date BETWEEN :debut AND :fin")
+    List<Absence> deCesEleves(@Param("eleves") List<UUID> eleves, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    List<Absence> findByAppelId(UUID appelId);
+
+    /** Élève, absences et retards non justifiés de la période. */
     @Query("""
-            SELECT a FROM Absence a
-            WHERE a.nouvelleSalle.id = :salleId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.DEPLACEMENT
-              AND a.nouvelleDate = :date
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-              AND a.nouvelHeureDebut < :heureFin AND a.nouvelHeureFin > :heureDebut
+            SELECT a.eleve.id, SUM(CASE WHEN a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE THEN 1 ELSE 0 END), SUM(CASE WHEN a.type = com.gestionscolaire.model.enums.TypeAbsence.RETARD THEN 1 ELSE 0 END)
+            FROM Absence a WHERE a.etablissementId = :etablissementId AND a.eleve IS NOT NULL AND a.date BETWEEN :debut AND :fin
+              AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE GROUP BY a.eleve.id
             """)
-    List<Absence> findConflitsDeplacementSalle(@Param("salleId") UUID salleId,
-                                                @Param("date") LocalDate date,
-                                                @Param("heureDebut") LocalTime heureDebut,
-                                                @Param("heureFin") LocalTime heureFin,
-                                                @Param("excludeId") UUID excludeId);
+    List<Object[]> compterNonJustifiees(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    /** (jour, classe, absences) aux appels faits, justifiées ou non. */
+    @Query("SELECT a.date, a.appel.classe.id, COUNT(a) FROM Absence a WHERE a.etablissementId = :ecole AND a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE "
+            + "AND a.appel.statut = com.gestionscolaire.model.enums.StatutAppelClasse.FAIT AND a.date BETWEEN :du AND :au GROUP BY a.date, a.appel.classe.id")
+    List<Object[]> auxAppels(@Param("ecole") UUID ecole, @Param("du") LocalDate du, @Param("au") LocalDate au);
 }

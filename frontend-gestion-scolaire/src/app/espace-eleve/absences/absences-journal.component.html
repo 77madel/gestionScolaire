@@ -80,7 +80,7 @@
                 <span class="badge-statut badge-statut--vert">Justifiée</span>
               }
               @if (estEnAttente(absence)) {
-                <span class="badge-statut badge-statut--orange">En attente</span>
+                <span class="badge-statut badge-statut--orange">Réponse de l'école attendue</span>
               }
               @if (!estJustifiee(absence) && !estEnAttente(absence)) {
                 <span class="badge-statut badge-statut--rouge">Non justifiée</span>
@@ -97,6 +97,10 @@
             </div>
             @if (absence.motif) {
               <div class="absence-carte__motif">{{ absence.motif }}</div>
+            }
+            @if (estParent && !estJustifiee(absence) && !estEnAttente(absence)) {
+              @if (aJustifier === absence.id) { <app-justifier-absence [absenceId]="absence.id" [eleveId]="eleveId" (envoye)="justifiee()" /> }
+              @else { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="aJustifier = absence.id">Expliquer cette absence</button> }
             }
           </div>
         }

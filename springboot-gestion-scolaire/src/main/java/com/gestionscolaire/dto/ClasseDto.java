@@ -12,5 +12,7 @@ public record ClasseDto(
         @NotBlank String nom,
         @NotNull @Positive Integer effectifMax,
         UUID professeurPrincipalId,
-        UUID filiereId
+        UUID filiereId,
+        com.gestionscolaire.model.enums.Vacation vacation,
+        UUID salleId
 ) {}

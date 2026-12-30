@@ -10,5 +10,6 @@ public record NiveauDto(
         UUID id,
         @NotBlank String libelle,
         @NotNull @Positive Integer ordre,
-        @NotNull Cycle cycle
+        @NotNull Cycle cycle,
+        Integer bareme
 ) {}

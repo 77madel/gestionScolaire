@@ -14,6 +14,7 @@ import {
   PeriodeDto,
   PeriodeService,
 } from '@core';
+import { OngletsAbsencesComponent } from '../onglets-absences.component';
 import Swal from 'sweetalert2';
 
 function formatDateISO(date: Date): string {
@@ -32,7 +33,7 @@ function dernierJourMois(date: Date): string {
 @Component({
   selector: 'app-recapitulatif-assiduite',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [OngletsAbsencesComponent, FormsModule, RouterLink],
   templateUrl: './recapitulatif-assiduite.component.html',
 })
 export class RecapitulatifAssiduiteComponent implements OnInit {

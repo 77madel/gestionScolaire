@@ -5,6 +5,7 @@ import { Page404Component } from "./page404/page404.component";
 import { Page500Component } from "./page500/page500.component";
 import { ForgotComponent } from "./forgot/forgot.component";
 import { ResetComponent } from "./reset/reset.component";
+import { ConnexionTelephoneComponent } from "./connexion-telephone/connexion-telephone.component";
 export const AUTH_ROUTE: Route[] = [
   {
     path: '',
@@ -14,6 +15,10 @@ export const AUTH_ROUTE: Route[] = [
   {
     path: 'signin',
     component: SigninComponent,
+  },
+  {
+    path: 'telephone',
+    component: ConnexionTelephoneComponent,
   },
   {
     path: 'signup',

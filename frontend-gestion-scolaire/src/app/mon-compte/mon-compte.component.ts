@@ -34,17 +34,6 @@ export class MonCompteComponent implements OnInit, OnDestroy {
   photoEnCours = false;
   photoErreur = '';
 
-  libellesRole: Record<Role, string> = {
-    [Role.ADMINISTRATEUR]: 'Administrateur',
-    [Role.SECRETARIAT]: 'Secrétariat',
-    [Role.RESPONSABLE_PEDAGOGIQUE]: 'Responsable pédagogique',
-    [Role.ENSEIGNANT]: 'Enseignant',
-    [Role.ELEVE]: 'Élève',
-    [Role.PARENT]: 'Parent',
-    [Role.BIBLIOTHECAIRE]: 'Bibliothécaire',
-    [Role.SUPER_ADMIN]: 'Super administrateur',
-  };
-
   formProfil!: UntypedFormGroup;
   enregistrementProfil = false;
   erreurProfil = '';
@@ -56,12 +45,13 @@ export class MonCompteComponent implements OnInit, OnDestroy {
   constructor(
     private fb: UntypedFormBuilder,
     private monCompteService: MonCompteService,
-    private profilService: ProfilService
+    readonly profilService: ProfilService
   ) {}
 
-  /** Établissement du compte, si c'est une université. */
-  get universite(): string | undefined {
-    return this.profilService.moduleActif('LMD') ? this.profilService.profil()?.etablissementId : undefined;
+  /** Page publique de l'établissement sur les données personnelles. */
+  get pageDonnees(): string[] | null {
+    const id = this.profilService.profil()?.etablissementId;
+    return id ? [this.profilService.moduleActif('LMD') ? '/donnees-personnelles' : '/donnees-ecole', id] : null;
   }
 
   ngOnInit(): void {

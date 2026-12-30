@@ -58,7 +58,11 @@ public class SupportServiceImpl implements SupportService {
             if (url == null || url.isBlank()) {
                 throw new RegleGestionException("L'URL est obligatoire pour un support de type LIEN.");
             }
-            urlOuFichier = url;
+            // « javascript: » et autres adresses piégées ne passent pas.
+            if (!url.strip().matches("(?i)https?://\\S+")) {
+                throw new RegleGestionException("Le lien commence par http:// ou https://.");
+            }
+            urlOuFichier = url.strip();
         } else {
             if (fichier == null || fichier.isEmpty()) {
                 throw new RegleGestionException("Aucun fichier reçu.");
@@ -78,7 +82,7 @@ public class SupportServiceImpl implements SupportService {
             String extension = extensionPour(typeContenu.toLowerCase());
             String nomFichierStocke = UUID.randomUUID() + extension;
             urlOuFichier = storageService.sauvegarder("supports-cours", nomFichierStocke, contenu);
-            nomFichierOriginal = fichier.getOriginalFilename();
+            nomFichierOriginal = com.gestionscolaire.fichier.DocumentRecu.nom(fichier);
         }
 
         Support support = Support.builder()

@@ -13,8 +13,7 @@ import java.util.UUID;
 
 /**
  * Fil d'actualité in-app (page "Mes notifications") : génère et expose les cartes de
- * notification affichées à l'élève et à ses tuteurs, indépendamment des envois SMS/e-mail
- * déjà gérés par {@link NotificationService}.
+ * notification affichées à l'élève et à ses tuteurs, indépendamment des envois par SMS, WhatsApp ou e-mail.
  */
 public interface NotificationInterneService {
 
@@ -28,14 +27,17 @@ public interface NotificationInterneService {
 
     void marquerToutLu(UUID utilisateurId);
 
-    /** Notifie l'élève et ses tuteurs ayant un compte d'une nouvelle absence/retard - cf. ABS-06. */
-    void notifierNouvelleAbsence(Absence absence);
-
     /** Notifie l'élève et ses tuteurs qu'une absence/retard vient d'être justifié. */
     void notifierAbsenceJustifiee(Absence absence);
 
     /** Supprime les notifications liées à une absence supprimée. */
     void supprimerNotificationsAbsence(UUID absenceId);
+
+    /** Un message du fil d'actualité, pour un membre du personnel. */
+    void signaler(com.gestionscolaire.model.Utilisateur destinataire, String titre, String message, String lien, UUID referenceId);
+
+    /** Comme signaler, pour toute la direction ; un message du même titre pas encore lu est mis à jour au lieu d'être répété. */
+    void signalerALaDirection(String titre, String message, String lien);
 
     /** Notifie chaque élève (avec compte) inscrit VALIDE dans la classe du devoir, qu'un nouveau devoir a été déposé. */
     void notifierNouveauDevoir(Devoir devoir);

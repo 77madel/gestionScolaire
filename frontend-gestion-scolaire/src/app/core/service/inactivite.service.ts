@@ -78,6 +78,7 @@ export class InactiviteService {
   }
 
   private avertir(): void {
+    if (!navigator.onLine) return;
     this.avertissementAffiche = true;
     Swal.fire({
       icon: 'warning',
@@ -103,8 +104,10 @@ export class InactiviteService {
   }
 
   private deconnecterPourInactivite(): void {
-    this.arreterSurveillance();
     this.avertissementAffiche = false;
+    // Sans réseau, il serait impossible de se reconnecter : l'appel de toute une journée serait bloqué.
+    if (!navigator.onLine) return this.demarrerSurveillance();
+    this.arreterSurveillance();
     if (!this.authService.estConnecte) return;
     const minutes = Math.round(this.delaiMs / 60000);
     this.authService.logout();

@@ -17,6 +17,8 @@ export interface EtablissementDto {
   carteAfficherQrCode: boolean;
   /** Moyenne générale minimale (/20) pour proposer un passage en fin d'année - cf. INS-09. */
   seuilPassage: number;
+  /** De ce seuil (/20) au seuil de passage, le cas est laissé au conseil. */
+  seuilExamenConseil: number;
 
   // --- Paramétrage du calcul des bulletins ---
   bulletinDecimalesMoyenne: number;
@@ -26,9 +28,12 @@ export interface EtablissementDto {
   bulletinSeuilEncouragements: number | null;
   bulletinSeuilAvertissement: number | null;
 
-  /** Poids des évaluations de type Devoir / Examen dans le calcul de la moyenne de matière. */
+  /** Poids de la note de classe et de la composition dans la moyenne d'une matière, 2nd cycle et lycée. */
   bulletinCoefDevoir: number;
   bulletinCoefExamen: number;
+  /** Les mêmes poids au 1er cycle du fondamental. */
+  bulletinCoefClasseCycle1: number;
+  bulletinCoefCompositionCycle1: number;
   /** Poids de la note de conduite dans la moyenne générale (0 = ne compte pas). */
   bulletinCoefConduite: number;
   /** Note de conduite de départ (/20) avant pénalités. */

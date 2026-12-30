@@ -54,7 +54,6 @@ public class ParametrageEvaluationController {
 
     private ParametrageEvaluation toEntity(ParametrageEvaluationDto dto) {
         ParametrageEvaluation p = new ParametrageEvaluation();
-        p.setId(dto.id());
         niveauRepository.findById(dto.niveauId()).ifPresent(p::setNiveau);
         matiereRepository.findById(dto.matiereId()).ifPresent(p::setMatiere);
         p.setTypeEvaluation(dto.typeEvaluation());

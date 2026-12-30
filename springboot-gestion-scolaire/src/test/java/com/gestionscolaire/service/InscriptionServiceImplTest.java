@@ -43,6 +43,9 @@ class InscriptionServiceImplTest {
     @Mock
     private SecurityService securityService;
 
+    @Mock
+    private AuteurCourant auteurCourant;
+
     @InjectMocks
     private InscriptionServiceImpl inscriptionService;
 

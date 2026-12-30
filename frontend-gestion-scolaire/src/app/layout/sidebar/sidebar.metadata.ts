@@ -1,4 +1,4 @@
-import type { Module } from '@core';
+import type { Exigence, Module } from '@core';
 
 // Sidebar route metadata
 export interface RouteInfo {
@@ -13,4 +13,6 @@ export interface RouteInfo {
   submenu: RouteInfo[];
   /** Entrée affichée seulement si l'un de ces modules est actif pour le profil (ex. examens). */
   modules?: Module[];
+  /** Entrée affichée seulement à qui a l'un de ces droits dans son école ; sans liste, à tout le personnel. */
+  droits?: Exigence[];
 }

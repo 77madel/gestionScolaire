@@ -47,10 +47,10 @@ public class MatiereController {
     }
 
     private Matiere toEntity(MatiereDto dto) {
-        return Matiere.builder().id(dto.id()).libelle(dto.libelle()).code(dto.code()).build();
+        return Matiere.builder().libelle(dto.libelle()).code(dto.code()).typeSalle(dto.typeSalle() == null || dto.typeSalle().isBlank() ? null : dto.typeSalle().trim()).build();
     }
 
     private MatiereDto toDto(Matiere m) {
-        return new MatiereDto(m.getId(), m.getLibelle(), m.getCode());
+        return new MatiereDto(m.getId(), m.getLibelle(), m.getCode(), m.getTypeSalle());
     }
 }

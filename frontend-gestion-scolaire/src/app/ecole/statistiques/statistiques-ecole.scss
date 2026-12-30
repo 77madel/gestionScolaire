@@ -1,0 +1,122 @@
+:host {
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --sous-moyenne: #b4bccb;
+}
+
+:host-context(body.dark) {
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --sous-moyenne: #566079;
+}
+
+/* ---------- Chiffres clés ---------- */
+.chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chiffre {
+  flex: 1 1 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  strong { font-size: 1.7rem; line-height: 1.2; }
+  small { color: var(--ui-text-muted); }
+}
+
+/* ---------- Colonnes ---------- */
+.colonnes {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+
+  &__colonne {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    font-size: 0.75rem;
+  }
+
+  &__barre {
+    width: 100%;
+    max-width: 34px;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--serie-1);
+  }
+}
+
+.pastille {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--serie-1);
+}
+
+.serie-2 { background: var(--serie-2); }
+.sous-moyenne { background: var(--sous-moyenne); }
+
+.semaines { height: 170px; gap: 0.5rem; border-bottom: 1px solid var(--ui-border-strong); }
+.repartition { width: 150px; height: 38px; border-bottom: 1px solid var(--ui-border-strong); }
+
+/* ---------- Barre dans une case de tableau ---------- */
+.jauge {
+  display: block;
+  width: 100%;
+  min-width: 70px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--ui-surface-muted);
+
+  span {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    border-radius: 3px;
+    background: var(--serie-1);
+  }
+
+  .serie-2 { background: var(--serie-2); }
+}
+
+/* ---------- À traiter ---------- */
+.point {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0;
+  color: var(--ui-text);
+  text-decoration: none;
+
+  &:hover { background: var(--ui-hover); }
+
+  &__nombre {
+    min-width: 38px;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    background: var(--ui-badge-orange-bg);
+    color: var(--ui-badge-orange-text);
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+/* ---------- À vérifier avant d'envoyer ---------- */
+.a-verifier {
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 12px;
+  background: var(--ui-badge-orange-bg);
+  color: var(--ui-text);
+}
+
+.table td, .table th { white-space: nowrap; }

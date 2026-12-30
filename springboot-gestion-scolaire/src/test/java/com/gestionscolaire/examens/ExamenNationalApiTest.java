@@ -1,5 +1,6 @@
 package com.gestionscolaire.examens;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gestionscolaire.dto.LoginRequestDto;
 import com.gestionscolaire.support.BaseIntegrationTest;
@@ -33,38 +34,32 @@ class ExamenNationalApiTest extends BaseIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void moduleDefAbsentDansUnLycee() throws Exception {
-        mockMvc.perform(get("/api/examens/def/candidats").param("anneeScolaireId", ANNEE_B)
-                        .header("Authorization", "Bearer " + jeton("admin.lyceeb")))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void moduleBacAbsentDansUneUniversite() throws Exception {
-        mockMvc.perform(get("/api/examens/bac/candidats").param("anneeScolaireId", ANNEE_B)
-                        .header("Authorization", "Bearer " + jeton("admin")))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void unLyceeSaisitLeResultatDuBacDeSesCandidats() throws Exception {
+    void unLyceeOuvreLeBacEtPasLeDef() throws Exception {
         String jeton = jeton("admin.lyceeb");
-        mockMvc.perform(put("/api/examens/bac/resultats").header("Authorization", "Bearer " + jeton)
-                        .contentType("application/json")
-                        .content("{\"eleveId\":\"" + ELEVE_B + "\",\"anneeScolaireId\":\"" + ANNEE_B + "\",\"resultat\":\"ADMIS\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.resultat").value("ADMIS"));
-        mockMvc.perform(get("/api/examens/bac/candidats").param("anneeScolaireId", ANNEE_B)
-                        .header("Authorization", "Bearer " + jeton))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.eleveId == '" + ELEVE_B + "')].resultat").value("ADMIS"))
+        JsonNode choix = objectMapper.readTree(mockMvc.perform(get("/api/examens/choix").param("anneeScolaireId", ANNEE_B).header("Authorization", "Bearer " + jeton))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.types[?(@ == 'DEF')]").isEmpty()).andExpect(jsonPath("$.types[?(@ == 'BAC')]").isNotEmpty()).andReturn().getResponse().getContentAsString());
+        String terminale = null;
+        for (JsonNode c : choix.get("classes")) {
+            terminale = "BAC".equals(c.get("examen").asText()) ? c.get("id").asText() : terminale;
+        }
+        mockMvc.perform(post("/api/examens").header("Authorization", "Bearer " + jeton).contentType("application/json").content(session("DEF", terminale))).andExpect(status().isConflict());
+
+        String session = objectMapper.readTree(mockMvc.perform(post("/api/examens").header("Authorization", "Bearer " + jeton).contentType("application/json").content(session("BAC", terminale)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+        JsonNode candidats = objectMapper.readTree(mockMvc.perform(get("/api/examens/" + session + "/candidats").header("Authorization", "Bearer " + jeton)).andExpect(status().isOk())
                 // La 10e A n'est pas une classe d'examen : son élève n'est pas candidat.
-                .andExpect(jsonPath("$[?(@.eleveId == 'bbbb0000-0000-0000-0000-00000000e1e0')]").isEmpty());
-        mockMvc.perform(put("/api/examens/bac/resultats").header("Authorization", "Bearer " + jeton)
-                        .contentType("application/json")
-                        .content("{\"eleveId\":\"bbbb0000-0000-0000-0000-00000000e1e0\",\"anneeScolaireId\":\"" + ANNEE_B
-                                + "\",\"resultat\":\"ADMIS\"}"))
-                .andExpect(status().isConflict());
+                .andExpect(jsonPath("$.candidats[?(@.eleveId == 'bbbb0000-0000-0000-0000-00000000e1e0')]").isEmpty()).andReturn().getResponse().getContentAsString()).get("candidats");
+        String candidat = null;
+        for (JsonNode c : candidats) {
+            candidat = ELEVE_B.equals(c.get("eleveId").asText()) ? c.get("id").asText() : candidat;
+        }
+        mockMvc.perform(put("/api/examens/" + session + "/resultats").header("Authorization", "Bearer " + jeton).contentType("application/json")
+                .content("{\"resultats\":[{\"candidatId\":\"" + candidat + "\",\"resultat\":\"ADMIS\",\"mention\":\"Bien\"}]}")).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/examens/" + session + "/candidats").header("Authorization", "Bearer " + jeton)).andExpect(jsonPath("$.candidats[?(@.eleveId == '" + ELEVE_B + "')].resultat").value("ADMIS"));
+    }
+
+    private static String session(String type, String classe) {
+        return "{\"anneeScolaireId\":\"" + ANNEE_B + "\",\"type\":\"" + type + "\",\"libelle\":\"" + type + "\",\"classes\":[\"" + classe + "\"]}";
     }
 
     private String jeton(String login) throws Exception {

@@ -1,17 +1,14 @@
 package com.gestionscolaire.security;
 
 import com.gestionscolaire.model.AnneeScolaire;
-import com.gestionscolaire.model.Bulletin;
 import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.model.PaiementScolarite;
 import com.gestionscolaire.model.Utilisateur;
-import com.gestionscolaire.model.enums.StatutBulletin;
 import com.gestionscolaire.repository.AbsenceRepository;
 import com.gestionscolaire.repository.AffectationEnseignantRepository;
-import com.gestionscolaire.repository.BulletinRepository;
 import com.gestionscolaire.repository.CarteEleveRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.EnseignantRepository;
@@ -69,9 +66,6 @@ class SecurityServiceTest {
 
     @Mock
     private AbsenceRepository absenceRepository;
-
-    @Mock
-    private BulletinRepository bulletinRepository;
 
     @Mock
     private PaiementScolariteRepository paiementScolariteRepository;
@@ -148,52 +142,6 @@ class SecurityServiceTest {
 
         assertThatCode(() -> securityService.verifierMemeEtablissementOuSuperAdmin(etablissementId))
                 .doesNotThrowAnyException();
-    }
-
-    @Test
-    void isSelfOrChildBulletin_devraitRefuser_siEleveEtBulletinEncoreBrouillon() {
-        UUID eleveId = UUID.randomUUID();
-        UUID bulletinId = UUID.randomUUID();
-        Eleve eleve = Eleve.builder().id(eleveId).build();
-        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.BROUILLON).build();
-        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
-
-        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentificationRole("ELEVE"));
-
-        assertThat(autorise).isFalse();
-    }
-
-    @Test
-    void isSelfOrChildBulletin_devraitAutoriser_siEleveEtBulletinPublie() {
-        UUID eleveId = UUID.randomUUID();
-        UUID bulletinId = UUID.randomUUID();
-        Eleve eleve = Eleve.builder().id(eleveId).utilisateur(null).build();
-        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.PUBLIE).build();
-        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
-
-        Authentication authentication = authentificationRole("ELEVE");
-        when(authentication.getName()).thenReturn("eleve.test");
-        com.gestionscolaire.model.Utilisateur compte = new com.gestionscolaire.model.Utilisateur();
-        compte.setId(UUID.randomUUID());
-        eleve.setUtilisateur(compte);
-        when(utilisateurRepository.findByLogin("eleve.test")).thenReturn(Optional.of(compte));
-        when(eleveRepository.findById(eleveId)).thenReturn(Optional.of(eleve));
-
-        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentication);
-
-        assertThat(autorise).isTrue();
-    }
-
-    @Test
-    void isSelfOrChildBulletin_devraitAutoriserLePersonnel_memeSiBulletinBrouillon() {
-        UUID bulletinId = UUID.randomUUID();
-        Eleve eleve = Eleve.builder().id(UUID.randomUUID()).build();
-        Bulletin bulletin = Bulletin.builder().id(bulletinId).eleve(eleve).statut(StatutBulletin.BROUILLON).build();
-        when(bulletinRepository.findById(bulletinId)).thenReturn(Optional.of(bulletin));
-
-        boolean autorise = securityService.isSelfOrChildBulletin(bulletinId, authentificationRole("ENSEIGNANT"));
-
-        assertThat(autorise).isTrue();
     }
 
     @Test

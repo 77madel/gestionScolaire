@@ -59,12 +59,12 @@ public class SecurityConfig {
     private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
     /** Adresses du personnel que les motifs des familles couvriraient aussi. */
-    private static final String[] LECTURES_DU_PERSONNEL = {"/api/absences/appel", "/api/eleves/doublons", "/api/bulletins/classement"};
+    private static final String[] LECTURES_DU_PERSONNEL = {"/api/eleves/doublons"};
     private static final String[] LECTURES_DES_FAMILLES = {
-            "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/*",
+            "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/**",
             "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
-            "/api/eleves/*", "/api/eleves/*/photo", "/api/bulletins/*", "/api/bulletins/*/pdf", "/api/bulletins/eleve/*", "/api/notes/eleve/*",
-            "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
+            "/api/eleves/*", "/api/eleves/*/photo", "/api/notes/eleve/*",
+            "/api/jours-non-travailles", "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**",
             "/api/cartes-eleves/*", "/api/cartes-eleves/*/pdf", "/api/cartes-eleves/eleve/**"};
 
     @Bean
@@ -95,7 +95,7 @@ public class SecurityConfig {
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler))
             .authorizeHttpRequests(auth -> auth
-                // Droits réglés par l'établissement (université) : ils passent avant toutes les règles ci-dessous, qui restent celles par défaut.
+                // Droits réglés par l'établissement (université ou école) : ils passent avant toutes les règles ci-dessous, qui restent celles par défaut.
                 .requestMatchers(requete -> Boolean.TRUE.equals(droitRegle(requete))).authenticated()
                 .requestMatchers(requete -> Boolean.FALSE.equals(droitRegle(requete))).denyAll()
                 // --- Public ---
@@ -114,12 +114,18 @@ public class SecurityConfig {
                 // Candidature en ligne : le candidat n'a pas de compte. Chaque dossier exige son numéro et son
                 // code d'accès, contrôlés par CandidatureEnLigneService. De même pour la réinscription d'un étudiant,
                 // avec son matricule (ReinscriptionEnLigneService).
-                .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**").permitAll()
+                .requestMatchers("/api/public/candidatures/**", "/api/public/reinscriptions/**", "/api/public/preinscriptions/**").permitAll()
+                // Lien personnel d'un bulletin : il n'ouvre rien sans le code envoyé au parent (LienBulletin).
+                .requestMatchers("/api/public/bulletins/**").permitAll()
                 // Contrôle d'une carte d'étudiant, d'un relevé de notes ou d'un diplôme : le QR code porte un code tiré au hasard, sans autre accès.
                 // Un diplôme se vérifie aussi avec son numéro et le nom de son titulaire (VerificationDocument).
-                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes-eleves/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/cartes-eleves/controle/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*", "/api/public/documents-scolaires/*").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
-                .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**", "/api/public/donnees-ecole/*").permitAll()
+                // Appelée par Meta : la signature de chaque envoi est vérifiée.
+                .requestMatchers("/api/public/whatsapp").permitAll()
 
                 // --- Rôle plateforme SUPER_ADMIN (cf. Role.SUPER_ADMIN) : uniquement les sauvegardes
                 // de la base partagée et son propre profil - jamais les données d'un établissement
@@ -179,6 +185,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/periodes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Inscription & scolarité : administration + secrétariat ---
+                // Un paiement ne s'efface pas : son annulation se demande, puis la direction l'accepte ou la refuse.
+                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/annulation/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/paiements-scolarite/*/remboursement", "/api/remises-scolarite/*/*", "/api/caisses/sans-internet/*/annuler").hasRole(ADMIN)
+                .requestMatchers("/api/paiements-scolarite/echeancier/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/paiements-scolarite/**").denyAll()
+                .requestMatchers("/api/tarifs-scolarite/**", "/api/remises-scolarite/**", "/api/caisses/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.POST, "/api/eleves/**", "/api/tuteurs/**", "/api/inscriptions/**",
                         "/api/cartes-eleves/**", "/api/paiements-scolarite/**", "/api/sorties-eleves/**",
                         "/api/pieces-justificatives/**", "/api/vitrine/**")
@@ -191,27 +203,41 @@ public class SecurityConfig {
                         .hasAnyRole(ADMIN, SECRETARIAT)
                 // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même -
                 // cf. plan "Soft-delete". Règle déclarée avant le catch-all GET générique plus bas.
-                .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes", "/api/paiements-scolarite/supprimes")
+                .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes")
                         .hasAnyRole(ADMIN, SECRETARIAT)
-                .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/decisions-fin-annee/*/rouvrir").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/decisions-fin-annee/reglages").hasRole(ADMIN)
+                .requestMatchers("/api/decisions-fin-annee/**", "/api/orientation/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/annees-scolaires/*/rentree").hasRole(ADMIN)
+                .requestMatchers("/api/anciens-eleves", "/api/anciens-eleves/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/mes-examens", "/api/mes-examens/**", "/api/mon-cahier", "/api/mon-cahier/**", "/api/mon-dossier", "/api/mon-dossier/**").hasRole(ENSEIGNANT)
                 // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
-                .requestMatchers("/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/examens", "/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
                 .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
-                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/salles/**", "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.PUT, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/salles/**",
-                        "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.DELETE, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",
                         "/api/matiere-niveau/**", "/api/parametrage-evaluation/**", "/api/affectations-enseignants/**",
-                        "/api/salles/**", "/api/creneaux-edt/**", "/api/enseignants/**")
+                        "/api/salles/**", "/api/enseignants/**")
                         .hasAnyRole(ADMIN, PEDAGOGIQUE)
 
+                .requestMatchers("/api/emplois-du-temps/**", "/api/grilles-horaires/**", "/api/disponibilites/**", "/api/remplacements/**", "/api/repartition-classes").hasAnyRole(ADMIN, PEDAGOGIQUE)
+
+                // Documents administratifs : la direction, et le personnel à qui elle en donne le droit.
+                .requestMatchers("/api/documents-scolaires/**").hasRole(ADMIN)
+
                 // --- Absences : administration, secrétariat, enseignants (appel) ---
+                // L'enseignant signale une absence ; seule la surveillance la justifie.
+                .requestMatchers(HttpMethod.POST, "/api/absences/*/*").hasAnyRole(ADMIN, SECRETARIAT)
+                .requestMatchers("/api/appels/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)
+                .requestMatchers("/api/suivi-absences/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT)
                 .requestMatchers(HttpMethod.PUT, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers(HttpMethod.DELETE, "/api/absences/**").hasAnyRole(ADMIN, SECRETARIAT)
@@ -220,7 +246,21 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/lettres-avertissement/**").hasAnyRole(ADMIN, SECRETARIAT)
 
                 // --- Incidents disciplinaires : administration, secrétariat, enseignants, pédagogie ---
-                .requestMatchers(HttpMethod.POST, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
+                // L'enseignant signale un fait et suit ceux qu'il a signalés ; la suite revient à la surveillance, et les mesures les plus lourdes à la direction.
+                .requestMatchers("/api/incidents-discipline/sanctions/*/repondre", "/api/reglage-vie-scolaire").hasRole(ADMIN)
+                .requestMatchers("/api/incidents-discipline").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
+                .requestMatchers("/api/incidents-discipline/conseil", "/api/incidents-discipline/conseil/**", "/api/cahier-de-textes", "/api/cahier-de-textes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/billets", "/api/billets/**", "/api/entrees", "/api/entrees/*", "/api/manuels", "/api/manuels/**").hasRole(ADMIN)
+                .requestMatchers("/api/donnees-ecole/**", "/api/automatismes", "/api/automatismes/*").hasRole(ADMIN)
+                // L'enseignant voit les résultats de ses classes ; la synthèse, avec l'argent reçu, et l'envoi des états sont à la direction.
+                .requestMatchers("/api/pilotage/synthese", "/api/pilotage/reglages").hasRole(ADMIN)
+                .requestMatchers("/api/pilotage/resultats", "/api/pilotage/resultats/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.GET, "/api/pilotage/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/pilotage/**").hasRole(ADMIN)
+                .requestMatchers("/api/personnel/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Tous les comptes peuvent signaler ; seule la personne désignée lit (Signalements).
+                .requestMatchers("/api/signalements", "/api/signalements/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.POST, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.DELETE, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
 
                 // --- Notes & bulletins : administration + enseignants ---
@@ -228,21 +268,28 @@ public class SecurityConfig {
                 // l'enseignant lui-même - cf. NOT-05. Règle plus spécifique, déclarée avant la règle générale
                 // ci-dessous (Spring Security retient la première règle qui correspond à la requête).
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/*/deroger").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // L'enseignant écrit ses appréciations, le professeur principal calcule ; seule la direction publie, corrige, retire et voit qui n'a pas payé.
+                .requestMatchers(HttpMethod.POST, "/api/bulletins/publier", "/api/bulletins/*/nouvelle-version", "/api/bulletins/*/liberer").hasRole(ADMIN)
+                .requestMatchers("/api/bulletins/envois", "/api/bulletins/envois/**", "/api/bulletins/retenus").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/bulletins/reglages").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/bulletins/controler", "/api/bulletins/calculer-niveau").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.DELETE, "/api/bulletins/**").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
-                .requestMatchers(HttpMethod.PUT, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**", "/api/bulletin-matiere/**",
+                .requestMatchers(HttpMethod.PUT, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
                 .requestMatchers(HttpMethod.DELETE, "/api/evaluations/**", "/api/notes/**", "/api/bulletins/**",
                         "/api/cours/**", "/api/chapitres/**", "/api/supports/**")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
                 // --- Corbeille (soft-delete) : même niveau de sensibilité que la suppression elle-même. ---
-                .requestMatchers(HttpMethod.GET, "/api/notes/supprimes", "/api/bulletins/supprimes")
+                .requestMatchers(HttpMethod.GET, "/api/notes/supprimes")
                         .hasAnyRole(ADMIN, ENSEIGNANT)
 
                 // --- Communication : administration + secrétariat + direction pédagogique déclenchent les envois ---
-                .requestMatchers(HttpMethod.POST, "/api/notifications/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/messages-ecole/**", "/api/rendez-vous/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/reglage-messages/**").hasRole(ADMIN)
 
                 // --- Espace université (404 hors profil Université, cf. ModuleRequis) : personnel uniquement.
                 // La direction valide les maquettes, le responsable pédagogique les compose, la scolarité
@@ -322,7 +369,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/universite/messages/**").hasAnyRole(ADMIN, SECRETARIAT)
                 .requestMatchers("/api/universite/annonces/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 // Sécurité : comptes, sessions et journal ne sont ouverts qu'à la direction.
-                .requestMatchers("/api/universite/securite/**").hasRole(ADMIN)
+                .requestMatchers("/api/universite/securite/**", "/api/securite/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/droits/moi", "/api/ma-journee").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers("/api/droits/**").hasRole(ADMIN)
                 // Statistiques : StatistiqueService réserve en plus les finances à la direction et à la scolarité.
                 .requestMatchers(HttpMethod.PUT, "/api/universite/statistiques/reglage").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/universite/statistiques/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
@@ -386,9 +435,7 @@ public class SecurityConfig {
                 // --- Élèves et parents : seulement ce que montrent leurs pages. Les dossiers sont en plus limités au leur par SecurityService.
                 .requestMatchers("/api/espace-eleve/**").hasAnyRole("ELEVE", "PARENT")
                 .requestMatchers(HttpMethod.GET, LECTURES_DU_PERSONNEL).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
-                // Tarifs et échéances : mêmes personnes que l'écran des paiements.
-                .requestMatchers("/api/grilles-tarifaires/**", "/api/echeances-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
-                .requestMatchers(HttpMethod.GET, "/api/paiements-scolarite", "/api/paiements-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, "ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.GET, "/api/paiements-scolarite", "/api/paiements-scolarite/**").hasAnyRole(ADMIN, SECRETARIAT, "PARENT")
                 .requestMatchers(HttpMethod.GET, "/api/pieces-justificatives/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.GET, LECTURES_DES_FAMILLES).hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")
 
@@ -400,6 +447,10 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    static boolean ouverteParUnDroit(HttpServletRequest requete) {
+        return requete.getAttribute(DROIT_REGLE) instanceof Optional<?> droit && droit.isPresent() && Boolean.TRUE.equals(droit.get());
     }
 
     /** Null quand aucun droit réglé ne concerne la requête. Lu une fois par requête. */

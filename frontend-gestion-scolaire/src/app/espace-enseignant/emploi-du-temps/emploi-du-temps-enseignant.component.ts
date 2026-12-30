@@ -18,6 +18,8 @@ import {
   JourSemaine,
 } from '@core';
 
+import { ChangementsCoursComponent } from '../../ecole/partage/changements-cours.component';
+
 const JOURS_ORDONNES: JourSemaine[] = [
   JourSemaine.LUNDI,
   JourSemaine.MARDI,
@@ -31,7 +33,7 @@ const JOURS_ORDONNES: JourSemaine[] = [
 @Component({
   selector: 'app-emploi-du-temps-enseignant',
   standalone: true,
-  imports: [RouterLink, FeatherModule],
+  imports: [RouterLink, FeatherModule, ChangementsCoursComponent],
   templateUrl: './emploi-du-temps-enseignant.component.html',
   styleUrls: ['./emploi-du-temps-enseignant.component.scss'],
 })

@@ -8,7 +8,6 @@ import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,14 +35,13 @@ public interface EleveService {
     /** "Ses élèves" : ceux inscrits (année active) dans une classe affectée à l'enseignant connecté. */
     Page<Eleve> findByEnseignantConnecte(Pageable pageable);
 
-    /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
-    List<Eleve> detecterDoublons(String nom, String prenom, LocalDate dateNaissance);
 
     /** Génère un matricule unique et permanent (ex. AAAA-NNNNN) - cf. INS-03. */
     String genererMatricule();
 
     /** Valide, stocke et rattache la photo d'identité de l'élève (remplace l'ancienne le cas échéant). */
-    Eleve uploaderPhoto(UUID id, MultipartFile fichier);
+    /** forcer : garder la photo telle quelle, même refusée par le contrôle du visage. */
+    Eleve uploaderPhoto(UUID id, MultipartFile fichier, boolean forcer);
 
     void deleteById(UUID id);
 

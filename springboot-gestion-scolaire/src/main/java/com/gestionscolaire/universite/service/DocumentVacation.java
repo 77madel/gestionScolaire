@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.pdf.PagePdf;
 import com.gestionscolaire.model.Enseignant;
 import com.gestionscolaire.model.Etablissement;
 import com.gestionscolaire.universite.model.Contrat;

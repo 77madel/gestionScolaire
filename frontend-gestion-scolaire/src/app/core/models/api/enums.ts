@@ -4,6 +4,10 @@ export enum Role {
   ADMINISTRATEUR = 'ADMINISTRATEUR',
   SECRETARIAT = 'SECRETARIAT',
   RESPONSABLE_PEDAGOGIQUE = 'RESPONSABLE_PEDAGOGIQUE',
+  /** Écoles : absences, retards et discipline. */
+  SURVEILLANCE = 'SURVEILLANCE',
+  /** Écoles : frais, encaissements et dépenses. */
+  ECONOME = 'ECONOME',
   ENSEIGNANT = 'ENSEIGNANT',
   PARENT = 'PARENT',
   ELEVE = 'ELEVE',
@@ -25,14 +29,21 @@ export enum StatutScolarite {
 export enum StatutDossier {
   EN_ATTENTE = 'EN_ATTENTE',
   INCOMPLET = 'INCOMPLET',
+  PROVISOIRE = 'PROVISOIRE',
+  A_CORRIGER = 'A_CORRIGER',
   VALIDE = 'VALIDE',
   REJETE = 'REJETE',
+  /** Sur la fiche de l'élève seulement, après sa sortie. */
+  TRANSFERE = 'TRANSFERE',
+  ABANDON = 'ABANDON',
 }
 
 export enum TypeDecision {
   PASSAGE = 'PASSAGE',
   REDOUBLEMENT = 'REDOUBLEMENT',
   SORTIE = 'SORTIE',
+  REORIENTATION = 'REORIENTATION',
+  EXCLUSION = 'EXCLUSION',
 }
 
 export enum StatutDecision {
@@ -65,19 +76,6 @@ export enum TypeAbsence {
   DEPLACEMENT = 'DEPLACEMENT',
 }
 
-export enum TypeNotification {
-  ABSENCE = 'ABSENCE',
-  RETARD = 'RETARD',
-  BULLETIN_PUBLIE = 'BULLETIN_PUBLIE',
-  ANNONCE_GENERALE = 'ANNONCE_GENERALE',
-  MODIFICATION_EDT = 'MODIFICATION_EDT',
-}
-
-export enum CanalNotification {
-  SMS = 'SMS',
-  EMAIL = 'EMAIL',
-}
-
 export enum StatutJustification {
   NON_JUSTIFIE = 'NON_JUSTIFIE',
   JUSTIFIE = 'JUSTIFIE',
@@ -88,24 +86,24 @@ export enum StatutJustification {
 export enum TypeMotifAbsence {
   MALADIE = 'MALADIE',
   AUTORISATION = 'AUTORISATION',
+  FAMILIAL = 'FAMILIAL',
   SANS_MOTIF = 'SANS_MOTIF',
 }
 
 export enum TypeEvaluation {
   DEVOIR = 'DEVOIR',
+  INTERROGATION = 'INTERROGATION',
   COMPOSITION = 'COMPOSITION',
   EXAMEN = 'EXAMEN',
 }
 
-export enum StatutBulletin {
-  BROUILLON = 'BROUILLON',
-  PUBLIE = 'PUBLIE',
-}
-
 export enum TypePieceJustificative {
   EXTRAIT_NAISSANCE = 'EXTRAIT_NAISSANCE',
+  JUGEMENT_SUPPLETIF = 'JUGEMENT_SUPPLETIF',
   BULLETIN_ANTERIEUR = 'BULLETIN_ANTERIEUR',
   CERTIFICAT_SCOLARITE = 'CERTIFICAT_SCOLARITE',
+  CERTIFICAT_TRANSFERT = 'CERTIFICAT_TRANSFERT',
+  ATTESTATION_DEF = 'ATTESTATION_DEF',
   AUTRE = 'AUTRE',
 }
 
@@ -114,17 +112,6 @@ export enum StatutDemandeTransfert {
   ACCEPTEE = 'ACCEPTEE',
   REFUSEE = 'REFUSEE',
   ANNULEE = 'ANNULEE',
-}
-
-export enum TypePaiement {
-  FRAIS_INSCRIPTION = 'FRAIS_INSCRIPTION',
-  TRANCHE_SCOLARITE = 'TRANCHE_SCOLARITE',
-}
-
-export enum StatutPaiement {
-  PAYE = 'PAYE',
-  IMPAYE = 'IMPAYE',
-  PARTIEL = 'PARTIEL',
 }
 
 export enum JourSemaine {

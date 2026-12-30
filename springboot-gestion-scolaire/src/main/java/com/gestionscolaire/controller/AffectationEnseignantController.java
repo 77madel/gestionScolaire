@@ -62,7 +62,6 @@ public class AffectationEnseignantController {
 
     private AffectationEnseignant toEntity(AffectationEnseignantDto dto) {
         AffectationEnseignant a = new AffectationEnseignant();
-        a.setId(dto.id());
         a.setEnseignant(enseignantRepository.findById(dto.enseignantId())
                 .orElseThrow(() -> new ResourceNotFoundException("Enseignant", dto.enseignantId())));
         a.setClasse(classeRepository.findById(dto.classeId())
@@ -77,6 +76,6 @@ public class AffectationEnseignantController {
 
     private AffectationEnseignantDto toDto(AffectationEnseignant a) {
         return new AffectationEnseignantDto(a.getId(), a.getEnseignant().getId(), a.getClasse().getId(),
-                a.getMatiere().getId(), a.getAnneeScolaire().getId(), a.getVolumeHoraire());
+                a.getMatiere().getId(), a.getAnneeScolaire().getId(), a.getVolumeHoraire(), a.getCodeRegroupement());
     }
 }

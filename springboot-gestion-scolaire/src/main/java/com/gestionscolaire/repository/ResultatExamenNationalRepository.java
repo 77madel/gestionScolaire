@@ -16,4 +16,6 @@ public interface ResultatExamenNationalRepository extends JpaRepository<Resultat
 
     List<ResultatExamenNational> findByAnneeScolaireIdAndExamenAndEtablissementId(UUID anneeScolaireId, ExamenNational examen,
                                                                                   UUID etablissementId);
+
+    List<ResultatExamenNational> findByEtablissementId(UUID etablissementId);
 }

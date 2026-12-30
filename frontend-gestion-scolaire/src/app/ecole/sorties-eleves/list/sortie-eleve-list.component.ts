@@ -182,6 +182,7 @@ export class SortieEleveListComponent {
       case 'TRANSFERT': return 'Transfert vers un autre établissement';
       case 'EXCLUSION': return 'Exclusion';
       case 'ORIENTE_LYCEE': return 'Admis au DEF, orienté vers le lycée';
+      case 'NON_ADMIS': return "Non admis à l'examen";
     }
   }
 }

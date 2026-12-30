@@ -69,7 +69,7 @@ public class CoursServiceImpl implements CoursService {
         AnneeScolaire annee = resoudreAnneeActive();
         Inscription inscription = inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve.getId(), annee.getId())
                 .orElseThrow(() -> new AccessDeniedException("Aucune inscription pour l'année scolaire active."));
-        if (inscription.getStatut() != StatutDossier.VALIDE) {
+        if (!inscription.getStatut().estAdmis()) {
             throw new AccessDeniedException("Votre inscription n'est pas validée pour l'année scolaire active.");
         }
         return new ClasseInscrite(inscription.getClasse().getId());

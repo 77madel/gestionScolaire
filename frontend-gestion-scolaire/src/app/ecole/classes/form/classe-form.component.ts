@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto, ProfilService } from '@core';
+import { AnneeScolaireService, ClasseService, NiveauService, NiveauDto, EnseignantService, EnseignantDto, FiliereService, FiliereDto, ProfilService, SalleDto, SalleService, VACATIONS } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -21,6 +21,8 @@ export class ClasseFormComponent implements OnInit {
   niveauxCharges = false;
   enseignants: EnseignantDto[] = [];
   filieres: FiliereDto[] = [];
+  salles: SalleDto[] = [];
+  readonly vacations = VACATIONS;
   private anneeScolaireId = '';
   /**
    * Une classe appartient à l'année scolaire active : sans année active, l'enregistrement partait
@@ -40,6 +42,7 @@ export class ClasseFormComponent implements OnInit {
     private enseignantService: EnseignantService,
     private filiereService: FiliereService,
     private anneeScolaireService: AnneeScolaireService,
+    private salleService: SalleService,
     private route: ActivatedRoute,
     private router: Router,
     readonly profilService: ProfilService
@@ -53,6 +56,8 @@ export class ClasseFormComponent implements OnInit {
       effectifMax: [40, [Validators.required, Validators.min(1)]],
       professeurPrincipalId: [''],
       filiereId: [''],
+      vacation: ['JOURNEE'],
+      salleId: [''],
     });
 
     this.niveauService.findAll().subscribe({
@@ -63,6 +68,7 @@ export class ClasseFormComponent implements OnInit {
       error: () => (this.erreur = 'Impossible de charger les niveaux.'),
     });
     this.enseignantService.findAll({ size: 200 }).subscribe({ next: (p) => (this.enseignants = p.content) });
+    this.salleService.findAll().subscribe({ next: (s) => (this.salles = s), error: () => undefined });
     this.filiereService.findAll().subscribe({ next: (f) => (this.filieres = f) });
     this.anneeScolaireService.findActive().subscribe({
       next: (a) => {
@@ -85,6 +91,8 @@ export class ClasseFormComponent implements OnInit {
             effectifMax: classe.effectifMax,
             professeurPrincipalId: classe.professeurPrincipalId ?? '',
             filiereId: classe.filiereId ?? '',
+            vacation: classe.vacation,
+            salleId: classe.salleId ?? '',
           });
         },
         error: () => (this.erreur = 'Impossible de charger la classe.'),
@@ -111,6 +119,7 @@ export class ClasseFormComponent implements OnInit {
       ...this.form.value,
       professeurPrincipalId: this.form.value.professeurPrincipalId || null,
       filiereId: this.afficherFiliere ? this.form.value.filiereId || null : null,
+      salleId: this.form.value.salleId || null,
       anneeScolaireId: this.anneeScolaireId,
     };
 

@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.service;
 
+import com.gestionscolaire.service.ClasseurSimple;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.repository.SalleRepository;
 import com.gestionscolaire.security.TenantContext;

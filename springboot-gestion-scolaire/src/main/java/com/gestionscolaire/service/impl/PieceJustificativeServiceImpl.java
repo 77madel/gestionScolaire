@@ -72,7 +72,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         PieceJustificative piece = PieceJustificative.builder()
                 .inscription(inscription)
                 .type(type)
-                .nomFichierOriginal(fichier.getOriginalFilename())
+                .nomFichierOriginal(com.gestionscolaire.fichier.DocumentRecu.nom(fichier))
                 .cheminFichier(chemin)
                 .dateAjout(LocalDateTime.now())
                 .build();
@@ -96,6 +96,18 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
                 .orElseThrow(() -> new ResourceNotFoundException("Pièce justificative", id));
         securityService.verifierMemeEtablissement(piece.getEtablissementId());
         return piece;
+    }
+
+    @Override
+    public PieceJustificative controler(UUID id, com.gestionscolaire.model.enums.StatutPiece statut, String motif) {
+        PieceJustificative piece = findById(id);
+        boolean refus = statut == com.gestionscolaire.model.enums.StatutPiece.REFUSEE;
+        if (refus && (motif == null || motif.isBlank() || motif.trim().length() > 255)) {
+            throw new RegleGestionException("Indiquez pourquoi la pièce est refusée, en 255 caractères au plus.");
+        }
+        piece.setStatut(statut);
+        piece.setMotifRefus(refus ? motif.trim() : null);
+        return pieceJustificativeRepository.save(piece);
     }
 
     @Override

@@ -2,13 +2,13 @@ import { Component, OnInit } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { SalleService, SalleDto } from '@core';
+import { SalleDto, SalleService, SiDroitEcoleDirective } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-salle-list',
   standalone: true,
-  imports: [RouterLink, FeatherModule],
+  imports: [SiDroitEcoleDirective, RouterLink, FeatherModule],
   templateUrl: './salle-list.component.html',
   styleUrls: ['./salle-list.component.scss'],
 })

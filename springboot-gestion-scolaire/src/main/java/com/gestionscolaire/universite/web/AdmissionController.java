@@ -1,5 +1,6 @@
 package com.gestionscolaire.universite.web;
 
+import com.gestionscolaire.web.Telechargement;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.regles.ModuleRequis;
 import com.gestionscolaire.universite.service.AccesPublic;

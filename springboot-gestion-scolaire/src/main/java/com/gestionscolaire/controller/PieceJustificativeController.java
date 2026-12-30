@@ -46,6 +46,11 @@ public class PieceJustificativeController {
                 .body(contenu);
     }
 
+    @PostMapping("/{id}/controle")
+    public PieceJustificativeDto controler(@PathVariable UUID id, @RequestParam com.gestionscolaire.model.enums.StatutPiece statut, @RequestParam(required = false) String motif) {
+        return toDto(pieceJustificativeService.controler(id, statut, motif));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         pieceJustificativeService.deleteById(id);
@@ -61,6 +66,6 @@ public class PieceJustificativeController {
 
     private PieceJustificativeDto toDto(PieceJustificative p) {
         return new PieceJustificativeDto(p.getId(), p.getInscription().getId(), p.getType(),
-                p.getNomFichierOriginal(), p.getDateAjout());
+                p.getNomFichierOriginal(), p.getDateAjout(), p.getStatut(), p.getMotifRefus());
     }
 }

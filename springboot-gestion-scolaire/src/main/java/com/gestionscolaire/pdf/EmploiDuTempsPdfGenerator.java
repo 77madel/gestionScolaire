@@ -11,130 +11,91 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-/**
- * Génère l'emploi du temps hebdomadaire (classe, enseignant ou salle) en PDF pour affichage
- * et impression - cf. EDT-07. Un jour par section, triée Lundi -> Samedi, chaque créneau du
- * jour affiché sur une ligne (heure, matière, et l'information complémentaire pertinente selon
- * le point de vue - enseignant/classe - plus la salle).
- */
+/** Semaine en grille, sur une page en largeur, prête à afficher (EDT-07). */
 public final class EmploiDuTempsPdfGenerator {
 
-    private static final float MARGE = 40f;
-    private static final float LARGEUR_PAGE = PDRectangle.A4.getWidth();
-    private static final float HAUTEUR_PAGE = PDRectangle.A4.getHeight();
-
-    private static final JourSemaine[] JOURS_ORDONNES = {
-            JourSemaine.LUNDI, JourSemaine.MARDI, JourSemaine.MERCREDI,
-            JourSemaine.JEUDI, JourSemaine.VENDREDI, JourSemaine.SAMEDI
-    };
+    private static final PDRectangle PAGE = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
+    private static final float MARGE = 30, HEURES = 70, TETE = 20;
 
     public enum PointDeVue { CLASSE, ENSEIGNANT, SALLE }
+
+    private record Heure(LocalTime debut, LocalTime fin) {
+    }
 
     private EmploiDuTempsPdfGenerator() {
     }
 
-    public static byte[] generer(String titre, String sousTitre, List<CreneauEdt> creneaux, PointDeVue vue) {
+    public static byte[] generer(String ecole, String titre, String sousTitre, List<CreneauEdt> cours, PointDeVue vue) {
         try (PDDocument document = new PDDocument()) {
-            Etat etat = nouvellePage(document);
-
-            texte(etat.cs, titre, MARGE, etat.y, PDType1Font.HELVETICA_BOLD, 16);
-            etat.y -= 20;
-            texte(etat.cs, sousTitre, MARGE, etat.y, PDType1Font.HELVETICA, 10);
-            etat.y -= 24;
-
-            for (JourSemaine jour : JOURS_ORDONNES) {
-                List<CreneauEdt> duJour = creneaux.stream()
-                        .filter(c -> c.getJourSemaine() == jour)
-                        .sorted(Comparator.comparing(CreneauEdt::getHeureDebut))
-                        .toList();
-
-                garantirEspace(document, etat, 32);
-                texte(etat.cs, libelleJour(jour), MARGE, etat.y, PDType1Font.HELVETICA_BOLD, 12);
-                etat.y -= 8;
-                etat.cs.setLineWidth(0.6f);
-                etat.cs.moveTo(MARGE, etat.y);
-                etat.cs.lineTo(LARGEUR_PAGE - MARGE, etat.y);
-                etat.cs.stroke();
-                etat.y -= 16;
-
-                if (duJour.isEmpty()) {
-                    texte(etat.cs, "Aucun cours.", MARGE, etat.y, PDType1Font.HELVETICA_OBLIQUE, 9);
-                    etat.y -= 18;
-                } else {
-                    for (CreneauEdt c : duJour) {
-                        garantirEspace(document, etat, 18);
-                        String horaire = c.getHeureDebut().toString().substring(0, 5) + " - " + c.getHeureFin().toString().substring(0, 5);
-                        String complement = switch (vue) {
-                            case CLASSE -> c.getEnseignant().getPrenom() + " " + c.getEnseignant().getNom();
-                            case ENSEIGNANT -> c.getClasse().getNom();
-                            case SALLE -> c.getClasse().getNom() + " — " + c.getEnseignant().getPrenom() + " " + c.getEnseignant().getNom();
-                        };
-                        String ligne = horaire + "   " + c.getMatiere().getLibelle() + "   —   " + complement
-                                + (vue != PointDeVue.SALLE ? "   (Salle " + c.getSalle().getNom() + ")" : "");
-                        texte(etat.cs, ligne, MARGE + 10, etat.y, PDType1Font.HELVETICA, 10);
-                        etat.y -= 16;
-                    }
-                }
-                etat.y -= 8;
+            PDPage page = new PDPage(PAGE);
+            document.addPage(page);
+            try (PDPageContentStream flux = new PDPageContentStream(document, page)) {
+                float large = PAGE.getWidth() - 2 * MARGE, y = PAGE.getHeight() - MARGE - 12;
+                EcriturePdf.ecrire(flux, ecole, MARGE, y, PDType1Font.HELVETICA, 10, large);
+                EcriturePdf.ecrire(flux, titre, MARGE, y - 20, PDType1Font.HELVETICA_BOLD, 16, large);
+                EcriturePdf.ecrire(flux, sousTitre, MARGE, y - 35, PDType1Font.HELVETICA, 9, large);
+                grille(flux, cours, vue, y - 48, large);
             }
-
-            garantirEspace(document, etat, 12);
-            texte(etat.cs, "Document généré le " + java.time.LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    MARGE, MARGE, PDType1Font.HELVETICA_OBLIQUE, 8);
-
-            etat.cs.close();
-
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            document.save(baos);
-            return baos.toByteArray();
+            ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+            document.save(sortie);
+            return sortie.toByteArray();
         } catch (IOException e) {
-            throw new UncheckedIOException("Erreur lors de la génération de l'emploi du temps", e);
+            throw new UncheckedIOException("Emploi du temps impossible à écrire", e);
         }
     }
 
-    private static final class Etat {
-        PDPageContentStream cs;
-        float y;
-    }
-
-    private static Etat nouvellePage(PDDocument document) throws IOException {
-        PDPage page = new PDPage(PDRectangle.A4);
-        document.addPage(page);
-        Etat etat = new Etat();
-        etat.cs = new PDPageContentStream(document, page);
-        etat.y = HAUTEUR_PAGE - MARGE;
-        return etat;
-    }
-
-    private static void garantirEspace(PDDocument document, Etat etat, float hauteurNecessaire) throws IOException {
-        if (etat.y - hauteurNecessaire < MARGE) {
-            etat.cs.close();
-            Etat nouvel = nouvellePage(document);
-            etat.cs = nouvel.cs;
-            etat.y = nouvel.y;
+    private static void grille(PDPageContentStream flux, List<CreneauEdt> cours, PointDeVue vue, float haut, float large) throws IOException {
+        List<JourSemaine> jours = Stream.of(JourSemaine.values()).filter(j -> j != JourSemaine.SAMEDI || cours.stream().anyMatch(c -> c.getJourSemaine() == j)).toList();
+        List<Heure> heures = cours.stream().map(c -> new Heure(c.getHeureDebut(), c.getHeureFin())).distinct()
+                .sorted(java.util.Comparator.comparing(Heure::debut).thenComparing(Heure::fin)).toList();
+        float colonne = (large - HEURES) / jours.size(), ligne = heures.isEmpty() ? 40 : Math.min(52, (haut - MARGE - TETE) / heures.size());
+        flux.setStrokingColor(0.7f, 0.72f, 0.76f);
+        cadre(flux, MARGE, haut - TETE, HEURES, TETE, true);
+        for (int j = 0; j < jours.size(); j++) {
+            cadre(flux, MARGE + HEURES + j * colonne, haut - TETE, colonne, TETE, true);
+            String jour = jours.get(j).name();
+            EcriturePdf.ecrire(flux, jour.charAt(0) + jour.substring(1).toLowerCase(), MARGE + HEURES + j * colonne + 5, haut - TETE + 6, PDType1Font.HELVETICA_BOLD, 10, colonne - 10);
+        }
+        if (heures.isEmpty()) {
+            EcriturePdf.ecrire(flux, "Aucun cours.", MARGE, haut - TETE - 20, PDType1Font.HELVETICA, 10, large);
+        }
+        for (int h = 0; h < heures.size(); h++) {
+            Heure heure = heures.get(h);
+            float bas = haut - TETE - (h + 1) * ligne;
+            cadre(flux, MARGE, bas, HEURES, ligne, true);
+            EcriturePdf.ecrire(flux, heure.debut() + " - " + heure.fin(), MARGE + 4, bas + ligne / 2 - 3, PDType1Font.HELVETICA_BOLD, 9, HEURES - 8);
+            for (int j = 0; j < jours.size(); j++) {
+                float x = MARGE + HEURES + j * colonne;
+                cadre(flux, x, bas, colonne, ligne, false);
+                JourSemaine jour = jours.get(j);
+                List<CreneauEdt> ici = cours.stream().filter(c -> c.getJourSemaine() == jour && c.getHeureDebut().equals(heure.debut()) && c.getHeureFin().equals(heure.fin())).toList();
+                if (!ici.isEmpty()) {
+                    // Des classes réunies tiennent dans une seule case.
+                    CreneauEdt c = ici.get(0);
+                    String classes = ici.stream().map(k -> k.getClasse().getNom()).distinct().sorted().collect(Collectors.joining(" + "));
+                    String enseignant = c.getEnseignant().getPrenom() + " " + c.getEnseignant().getNom();
+                    float pas = Math.min(12, (ligne - 6) / 3);
+                    EcriturePdf.ecrire(flux, c.getMatiere().getLibelle(), x + 5, bas + ligne - pas, PDType1Font.HELVETICA_BOLD, Math.min(9.5f, pas), colonne - 10);
+                    EcriturePdf.ecrire(flux, vue == PointDeVue.CLASSE ? enseignant : classes, x + 5, bas + ligne - 2 * pas, PDType1Font.HELVETICA, Math.min(8.5f, pas), colonne - 10);
+                    EcriturePdf.ecrire(flux, vue == PointDeVue.SALLE ? enseignant : "Salle " + c.getSalle().getNom(), x + 5, bas + ligne - 3 * pas, PDType1Font.HELVETICA, Math.min(8.5f, pas), colonne - 10);
+                }
+            }
         }
     }
 
-    private static String libelleJour(JourSemaine jour) {
-        return switch (jour) {
-            case LUNDI -> "Lundi";
-            case MARDI -> "Mardi";
-            case MERCREDI -> "Mercredi";
-            case JEUDI -> "Jeudi";
-            case VENDREDI -> "Vendredi";
-            case SAMEDI -> "Samedi";
-        };
-    }
-
-    private static void texte(PDPageContentStream cs, String contenu, float x, float y, PDType1Font police, float taille) throws IOException {
-        cs.beginText();
-        cs.setFont(police, taille);
-        cs.newLineAtOffset(x, y);
-        cs.showText(contenu != null ? contenu : "");
-        cs.endText();
+    private static void cadre(PDPageContentStream flux, float x, float y, float largeur, float hauteur, boolean fond) throws IOException {
+        if (fond) {
+            flux.setNonStrokingColor(0.94f, 0.95f, 0.97f);
+            flux.addRect(x, y, largeur, hauteur);
+            flux.fill();
+            flux.setNonStrokingColor(0f, 0f, 0f);
+        }
+        flux.addRect(x, y, largeur, hauteur);
+        flux.stroke();
     }
 }

@@ -26,7 +26,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/depenses")
 @RequiredArgsConstructor
-@org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
+@org.springframework.security.access.prepost.PreAuthorize("@roles.un('ADMINISTRATEUR','SECRETARIAT','RESPONSABLE_PEDAGOGIQUE')")
 public class DepenseController {
 
     private final DepenseService depenseService;
@@ -92,7 +92,6 @@ public class DepenseController {
 
     private Depense toEntity(DepenseDto dto) {
         Depense d = new Depense();
-        d.setId(dto.id());
         d.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", dto.anneeScolaireId())));
         d.setCategorie(dto.categorie());

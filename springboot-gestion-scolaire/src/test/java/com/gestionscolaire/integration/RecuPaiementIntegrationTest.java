@@ -46,7 +46,7 @@ class RecuPaiementIntegrationTest extends BaseIntegrationTest {
             texte = new PDFTextStripper().getText(document);
         }
         assertThat(texte).contains("Oumou Keita").contains("2025-2026").contains("25 000 FCFA")
-                .contains("Situation de paiement");
+                .contains("Situation au");
     }
 
     private String jeton(String login) throws Exception {

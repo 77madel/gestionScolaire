@@ -1,0 +1,84 @@
+<main class="page-publique">
+  @if (chargement) {
+    <div class="text-center py-5"><span class="spinner-border" role="status"></span></div>
+  } @else if (!accueil) {
+    <div class="carte-arrondie text-center"><h1 class="h4">Préinscription</h1><p class="mb-0">{{ erreur || "Cette page n'est pas disponible." }}</p></div>
+  } @else {
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div><h1 class="h4 mb-0">{{ accueil.ecole }}</h1><div class="text-muted">Préinscription en ligne</div></div>
+      @if (suivi) { <button type="button" class="btn-pill btn-pill--contour" (click)="quitter()"><i-feather name="log-out" class="icon-16"></i-feather> Fermer</button> }
+    </header>
+
+    @if (nouvelAcces; as a) {
+      <div class="carte-arrondie">
+        <h2 class="h5">Votre demande est déposée</h2>
+        <p>Notez ce numéro et ce code, ou prenez-les en photo : ils servent à envoyer les pièces et à connaître la réponse. Le code ne sera plus affiché.</p>
+        <p class="mb-1">Numéro : <span class="code-acces">{{ a.numero }}</span></p>
+        <p>Code : <span class="code-acces">{{ a.code }}</span></p>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <button type="button" class="btn btn-primary" (click)="ouvrir()" [disabled]="enCours">C'est noté, envoyer les pièces</button>
+      </div>
+    } @else if (suivi) {
+      @let s = suivi;
+      <div class="carte-arrondie mb-3">
+        <h2 class="h5">{{ s.prenom }} {{ s.nom }}, {{ s.niveau }}</h2>
+        <p class="text-muted">Demande {{ s.numero }} du {{ s.deposeeLe | date: 'dd/MM/yyyy' }}</p>
+        @switch (s.statut) {
+          @case ('DEPOSEE') { <div class="alert alert-info mb-0">L'école vérifie votre demande. Revenez ici pour connaître la réponse.</div> }
+          @case ('ACCEPTEE') { <div class="alert alert-success mb-0">Votre demande est acceptée par le secrétariat. Passez à l'école pour terminer l'inscription.</div> }
+          @case ('REFUSEE') { <div class="alert alert-danger mb-0">Votre demande n'est pas retenue. Motif : {{ s.motif }}</div> }
+        }
+      </div>
+      @if (s.statut === 'DEPOSEE') {
+        <div class="carte-arrondie">
+          <h2 class="h6">Pièces à envoyer</h2>
+          <p class="text-muted">Une photo nette prise avec le téléphone convient. Vous pouvez aussi les apporter à l'école.</p>
+          @for (p of piecesProposees; track p) {
+            <div class="piece">
+              <span>{{ pieces[p] }} @if (s.piecesDeposees.includes(p)) { <span class="badge-statut badge-statut--vert ms-1">Reçue</span> }</span>
+              <app-choix-fichier [nom]="pieces[p]" [occupe]="enCours" (fichier)="joindre(p, $event)"></app-choix-fichier>
+            </div>
+          }
+        </div>
+      }
+    } @else if (demande) {
+      @let d = demande;
+      <form (ngSubmit)="deposer()">
+        <div class="carte-arrondie mb-3">
+          <h2 class="h5">L'enfant</h2>
+          <app-champs-enfant [d]="d" [niveaux]="accueil.niveaux"></app-champs-enfant>
+        </div>
+        <div class="carte-arrondie mb-3">
+          <h2 class="h5">Le responsable</h2>
+          <app-champs-responsable [d]="d"></app-champs-responsable>
+          <div class="form-check mb-2"><input id="accord" name="accord" type="checkbox" class="form-check-input" [(ngModel)]="d.accordDonnees" required>
+            <label class="form-check-label" for="accord">J'accepte que {{ accueil.ecole }} garde ces informations pour étudier la demande et suivre la scolarité. Je peux demander à les corriger ou à les effacer. *</label></div>
+          <div class="form-check"><input id="photo" name="photo" type="checkbox" class="form-check-input" [(ngModel)]="d.accordPhoto">
+            <label class="form-check-label" for="photo">J'accepte que l'école utilise la photo de l'enfant pour sa carte et son dossier.</label></div>
+          <p class="font-13 mt-2 mb-0"><a [routerLink]="['/donnees-ecole', ecole]" target="_blank">Ce que l'école garde, combien de temps, et vos droits</a></p>
+        </div>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <button type="submit" class="btn btn-primary me-2" [disabled]="enCours">Déposer la demande</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="demande = null; erreur = ''">Retour</button>
+      </form>
+    } @else {
+      <div class="carte-arrondie mb-3">
+        <h2 class="h5">Inscrire un enfant</h2>
+        @if (accueil.ouverte) {
+          @if (accueil.message) { <p class="message">{{ accueil.message }}</p> }
+          <p>Remplissez la demande, puis envoyez les pièces en photo. L'école vérifie et vous répond ici.</p>
+          <button type="button" class="btn btn-primary" (click)="commencer()">Commencer une demande</button>
+        } @else { <p class="mb-0">Les préinscriptions en ligne sont fermées. Adressez-vous au secrétariat de l'école.</p> }
+      </div>
+      <div class="carte-arrondie">
+        <h2 class="h5">Suivre ma demande</h2>
+        @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+        <form class="row align-items-end" (ngSubmit)="ouvrir()">
+          <div class="col-md-5 mb-3"><label class="form-label" for="numero">Numéro</label><input id="numero" name="numero" class="form-control" [(ngModel)]="acces.numero" required maxlength="20" autocomplete="off" [placeholder]="'Ex. P' + anneeEnCours + '-00012'"></div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="code">Code</label><input id="code" name="code" class="form-control" [(ngModel)]="acces.code" required maxlength="20" autocomplete="off"></div>
+          <div class="col-md-3 mb-3"><button type="submit" class="btn btn-primary w-100" [disabled]="enCours">Ouvrir</button></div>
+        </form>
+      </div>
+    }
+  }
+</main>

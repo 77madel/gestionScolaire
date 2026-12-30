@@ -13,8 +13,7 @@ import java.util.UUID;
 public record StatistiqueFinanciereDto(
         UUID anneeScolaireId,
         String anneeLibelle,
-        BigDecimal totalRecetteInscription,
-        BigDecimal totalRecetteScolarite,
+        List<SommeParTypeDto> recettesParType,
         /** Chiffre d'affaires global de l'année (tous types de paiement confondus). */
         BigDecimal totalRecette,
         /** Montant total attendu sur l'année, pour tous les élèves actuellement inscrits. */

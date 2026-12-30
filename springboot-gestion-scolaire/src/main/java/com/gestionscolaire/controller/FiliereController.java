@@ -47,7 +47,7 @@ public class FiliereController {
     }
 
     private Filiere toEntity(FiliereDto dto) {
-        return Filiere.builder().id(dto.id()).libelle(dto.libelle()).code(dto.code()).build();
+        return Filiere.builder().libelle(dto.libelle()).code(dto.code()).build();
     }
 
     private FiliereDto toDto(Filiere f) {

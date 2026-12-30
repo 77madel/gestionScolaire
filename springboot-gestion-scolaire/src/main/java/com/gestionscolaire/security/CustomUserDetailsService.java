@@ -39,7 +39,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                         .map(Etablissement::isStatutActif)
                         .orElse(false);
 
-        boolean active = Boolean.TRUE.equals(utilisateur.getStatutActif()) && etablissementActif;
+        boolean active = utilisateur.accesOuvert() && etablissementActif;
         boolean nonVerrouille = utilisateur.getVerrouilleJusqua() == null
                 || utilisateur.getVerrouilleJusqua().isBefore(LocalDateTime.now());
         return new CustomUserDetails(

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EnseignantService } from '@core';
+import { EnseignantService, TYPES_PERSONNEL, TypePersonnel } from '@core';
 import Swal from 'sweetalert2';
 
 /** Accepte un numéro vide ou composé de chiffres (espaces/points/tirets tolérés, "+" initial autorisé) - rejette "abc". */
@@ -24,6 +24,8 @@ function dateEmbaucheNonFuture(control: AbstractControl): ValidationErrors | nul
   templateUrl: './enseignant-form.component.html',
 })
 export class EnseignantFormComponent implements OnInit {
+  readonly libelles = TYPES_PERSONNEL;
+  readonly types = Object.keys(TYPES_PERSONNEL) as TypePersonnel[];
   form!: UntypedFormGroup;
   modeEdition = false;
   enseignantId: string | null = null;
@@ -48,6 +50,9 @@ export class EnseignantFormComponent implements OnInit {
       dateEmbauche: ['', dateEmbaucheNonFuture],
       statut: ['ACTIF', Validators.required],
       volumeHoraireMax: [''],
+      diplome: [''],
+      typePersonnel: ['PERMANENT'],
+      sexe: [null],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -66,6 +71,9 @@ export class EnseignantFormComponent implements OnInit {
             dateEmbauche: enseignant.dateEmbauche,
             statut: enseignant.statut,
             volumeHoraireMax: enseignant.volumeHoraireMax ?? '',
+            diplome: enseignant.diplome,
+            typePersonnel: enseignant.typePersonnel,
+            sexe: enseignant.sexe,
           });
         },
         error: () => (this.erreur = "Impossible de charger le dossier de l'enseignant."),

@@ -1,15 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
+import { ProfilService, UtilisateurService, UtilisateurDto, Role, SiModuleDirective, executer } from '@core';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-utilisateur-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, FeatherModule, SiModuleDirective],
+  imports: [DatePipe, FormsModule, RouterLink, FeatherModule, SiModuleDirective],
   templateUrl: './utilisateur-list.component.html',
   styleUrls: ['./utilisateur-list.component.scss'],
 })
@@ -25,7 +26,7 @@ export class UtilisateurListComponent implements OnInit {
   totalPages = 0;
   totalElements = 0;
 
-  constructor(private utilisateurService: UtilisateurService) {}
+  constructor(private utilisateurService: UtilisateurService, readonly profilService: ProfilService) {}
 
   ngOnInit(): void {
     this.charger();
@@ -70,6 +71,18 @@ export class UtilisateurListComponent implements OnInit {
 
   initiales(utilisateur: UtilisateurDto): string {
     return `${utilisateur.prenom?.[0] ?? ''}${utilisateur.nom?.[0] ?? ''}`.toUpperCase();
+  }
+
+  /** N'a jamais choisi son mot de passe : le lien ou le code a pu se perdre ou expirer. */
+  enAttente(utilisateur: UtilisateurDto): boolean {
+    return utilisateur.statutActif && utilisateur.motDePasseAChanger;
+  }
+
+  renvoyer(utilisateur: UtilisateurDto): void {
+    executer(this.utilisateurService.renvoyerIdentifiants(utilisateur.id), () => {
+      Swal.fire({ icon: 'success', title: 'Envoyé', text: utilisateur.email ? `Un nouveau lien est parti à ${utilisateur.email}.` : `Un nouveau code est parti au ${utilisateur.telephone}.` });
+      this.charger();
+    });
   }
 
   basculerActivation(utilisateur: UtilisateurDto): void {

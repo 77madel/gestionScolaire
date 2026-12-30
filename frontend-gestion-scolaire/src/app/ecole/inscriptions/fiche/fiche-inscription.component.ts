@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
-import { catchError, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import {
   AnneeScolaireDto,
   AnneeScolaireService,
@@ -20,18 +20,28 @@ import {
   PieceJustificativeService,
   TuteurDto,
   TuteurService,
-  TypeInscription,
+  DossierInscriptionDto,
+  ORIGINES_INSCRIPTION,
+  PIECES,
+  STATUTS_DOSSIER,
+  STATUTS_PIECE,
+  TYPES_INSCRIPTION,
   TypePieceJustificative,
+  confirmer,
+  demanderTexte,
+  executer,
+  montrerDocument,
+  naissance,
 } from '@core';
-import Swal from 'sweetalert2';
+import { ChoixFichierComponent } from '../../partage/choix-fichier.component';
+import { DossierInscriptionComponent } from '../dossier-inscription.component';
 
 /** Fiche d'inscription complète d'un élève (identité, scolarité, tuteurs, pièces) - imprimable. */
 @Component({
   selector: 'app-fiche-inscription',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ChoixFichierComponent, DossierInscriptionComponent],
   templateUrl: './fiche-inscription.component.html',
-  styleUrls: ['./fiche-inscription.component.scss'],
+  styleUrls: ['../../_ui-ecole.scss', './fiche-inscription.component.scss'],
 })
 export class FicheInscriptionComponent implements OnInit, OnDestroy {
   ongletActif: 'fiche' | 'pieces' = 'fiche';
@@ -51,12 +61,17 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
   dateEdition = new Date();
 
   // --- Pièces justificatives ---
-  readonly TypePieceJustificative = TypePieceJustificative;
+  dossier: DossierInscriptionDto | null = null;
   pieces: PieceJustificativeDto[] = [];
-  typeSelectionne: TypePieceJustificative = TypePieceJustificative.EXTRAIT_NAISSANCE;
-  fichierSelectionne: File | null = null;
-  uploadEnCours = false;
-  uploadErreur = '';
+  autreType = TypePieceJustificative.AUTRE;
+  envoi = false;
+  readonly types = TYPES_INSCRIPTION;
+  readonly origines = ORIGINES_INSCRIPTION;
+  readonly statuts = STATUTS_DOSSIER;
+  readonly libelles = PIECES;
+  readonly statutsPiece = STATUTS_PIECE;
+  readonly toutesPieces = Object.values(TypePieceJustificative);
+  readonly naissance = naissance;
 
   constructor(
     private route: ActivatedRoute,
@@ -84,6 +99,7 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
         switchMap((inscription) => {
           this.inscription = inscription;
           this.chargerPieces();
+          this.chargerDossier();
           return forkJoin({
             eleve: this.eleveService.findById(inscription.eleveId),
             classe: this.classeService.findById(inscription.classeId),
@@ -140,25 +156,19 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
     setTimeout(() => window.print(), 0);
   }
 
-  libelleType(type: TypeInscription): string {
-    switch (type) {
-      case TypeInscription.NOUVELLE: return 'Nouvelle inscription';
-      case TypeInscription.REINSCRIPTION: return 'Réinscription';
-      case TypeInscription.REDOUBLEMENT: return 'Redoublement';
-      default: return type;
-    }
+  chargerDossier(): void {
+    if (!this.inscription) return;
+    // Un enseignant voit la fiche, pas la file de la direction : sans dossier, le bandeau n'apparaît pas.
+    this.inscriptionService.dossier(this.inscription.id).subscribe({
+      next: (d) => {
+        this.dossier = d;
+        if (this.inscription) this.inscription = { ...this.inscription, statut: d.statut, motifStatut: d.motif };
+      },
+      error: () => (this.dossier = null),
+    });
   }
 
   // ---------- Pièces justificatives ----------
-
-  libelleTypePiece(type: TypePieceJustificative): string {
-    switch (type) {
-      case TypePieceJustificative.EXTRAIT_NAISSANCE: return 'Extrait de naissance';
-      case TypePieceJustificative.BULLETIN_ANTERIEUR: return 'Bulletin antérieur';
-      case TypePieceJustificative.CERTIFICAT_SCOLARITE: return 'Certificat de scolarité';
-      default: return 'Autre';
-    }
-  }
 
   chargerPieces(): void {
     if (!this.inscription) return;
@@ -168,79 +178,30 @@ export class FicheInscriptionComponent implements OnInit, OnDestroy {
     });
   }
 
-  onFichierSelectionne(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const fichier = input.files?.[0] ?? null;
-    this.uploadErreur = '';
-    // Même limite que PieceJustificativeServiceImpl.TAILLE_MAX : feedback immédiat sans aller-retour serveur.
-    if (fichier && fichier.size > 5 * 1024 * 1024) {
-      this.uploadErreur = 'Le fichier dépasse la taille maximale autorisée (5 Mo).';
-      this.fichierSelectionne = null;
-      input.value = '';
-      return;
-    }
-    this.fichierSelectionne = fichier;
+  joindre(type: TypePieceJustificative, fichier: File): void {
+    if (!this.inscription) return;
+    this.envoi = true;
+    executer(this.pieceService.uploader(this.inscription.id, type, fichier).pipe(finalize(() => (this.envoi = false))), () => this.actualiser());
   }
 
-  uploaderPiece(): void {
-    if (!this.inscription || !this.fichierSelectionne) return;
-    this.uploadEnCours = true;
-    this.uploadErreur = '';
-    this.pieceService.uploader(this.inscription.id, this.typeSelectionne, this.fichierSelectionne).subscribe({
-      next: () => {
-        this.uploadEnCours = false;
-        this.fichierSelectionne = null;
-        this.chargerPieces();
-        Swal.fire({ icon: 'success', title: 'Document ajouté', timer: 1500, showConfirmButton: false });
-      },
-      error: (err) => {
-        this.uploadEnCours = false;
-        this.uploadErreur = err?.message || "Échec de l'envoi du document.";
-      },
-    });
+  accepterPiece(p: PieceJustificativeDto): void {
+    executer(this.pieceService.controler(p.id, 'ACCEPTEE'), () => this.actualiser());
   }
 
-  voirPiece(piece: PieceJustificativeDto): void {
-    this.pieceService.previsualiser(piece.id).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        Swal.fire({
-          title: piece.nomFichierOriginal,
-          html: `<iframe src="${url}" style="width:100%;height:65vh;border:0"></iframe>`,
-          width: 640,
-          showCancelButton: true,
-          confirmButtonText: 'Télécharger',
-          cancelButtonText: 'Fermer',
-          didClose: () => window.URL.revokeObjectURL(url),
-        }).then((result) => {
-          if (!result.isConfirmed) return;
-          const lien = document.createElement('a');
-          lien.href = url;
-          lien.download = piece.nomFichierOriginal;
-          lien.click();
-        });
-      },
-      error: () => {
-        Swal.fire({ icon: 'error', title: 'Erreur', text: 'Impossible de charger le document.' });
-      },
-    });
+  refuserPiece(p: PieceJustificativeDto): void {
+    executer(demanderTexte('Pourquoi refuser cette pièce ?', 'Refuser', 255, 'Ex. Illisible').pipe(switchMap((m) => this.pieceService.controler(p.id, 'REFUSEE', m))), () => this.actualiser());
   }
 
-  supprimerPiece(piece: PieceJustificativeDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Supprimer ce document ?',
-      text: piece.nomFichierOriginal,
-      showCancelButton: true,
-      confirmButtonText: 'Supprimer',
-      cancelButtonText: 'Annuler',
-      confirmButtonColor: '#d9534f',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.pieceService.delete(piece.id).subscribe({
-        next: () => this.chargerPieces(),
-        error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'La suppression a échoué.' }),
-      });
-    });
+  voirPiece(p: PieceJustificativeDto): void {
+    executer(this.pieceService.previsualiser(p.id), (contenu) => montrerDocument(contenu, p.nomFichierOriginal));
+  }
+
+  supprimerPiece(p: PieceJustificativeDto): void {
+    executer(confirmer('Supprimer ce document ?', 'Supprimer', p.nomFichierOriginal).pipe(switchMap(() => this.pieceService.delete(p.id))), () => this.actualiser());
+  }
+
+  private actualiser(): void {
+    this.chargerPieces();
+    this.chargerDossier();
   }
 }
