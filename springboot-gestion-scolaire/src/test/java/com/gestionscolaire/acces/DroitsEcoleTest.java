@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,7 +63,7 @@ class DroitsEcoleTest extends BaseIntegrationTest {
 
     @BeforeEach
     void preparer() {
-        for (String table : List.of("ecole_droits_role", "ecole_role_compte", "ecole_droit_compte", "univ_reglage_securite")) {
+        for (String table : List.of("ecole_role_cree_compte", "ecole_role", "ecole_droits_role", "ecole_role_compte", "ecole_droit_compte", "univ_reglage_securite")) {
             jdbc.update("DELETE FROM " + table + " WHERE etablissement_id = ?::uuid", ECOLE);
         }
         jdbc.update("DELETE FROM code_connexion");
@@ -185,6 +186,87 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         appel(403, HttpMethod.GET, DEPENSES, MAITRE, null);
         appel(200, HttpMethod.PUT, "/api/droits/personnes/" + maitre + "/roles", DIRECTION, Map.of("roles", List.of()));
         appel(403, HttpMethod.GET, "/api/tuteurs/eleve/" + eleve, MAITRE, null);
+    }
+
+    // --- Rôles créés par la direction ---
+
+    @Test
+    void laDirectionCreeUnRoleEtLeDonneALaCreationDUnCompte() throws Exception {
+        appel(403, HttpMethod.POST, "/api/droits/roles-crees", SECRETAIRE, roleCree("Caissier", "DEPENSES"));
+        appel(400, HttpMethod.POST, "/api/droits/roles-crees", DIRECTION, roleCree(" ", "DEPENSES"));
+        for (String pris : List.of("économe", "Direction")) {
+            appel(409, HttpMethod.POST, "/api/droits/roles-crees", DIRECTION, roleCree(pris, "DEPENSES"));
+        }
+        JsonNode caissier = roleCree(corps(200, HttpMethod.POST, "/api/droits/roles-crees", DIRECTION, roleCree(" Caissier ", "PAIEMENTS_ENCAISSER")), "Caissier");
+        // Encaisser demande de voir la liste des élèves : elle vient avec.
+        assertThat(caissier.get("droits").toString()).contains("PAIEMENTS_ENCAISSER", "ELEVES_LISTE").doesNotContain("INSCRIRE");
+        String role = caissier.get("id").asText();
+        appel(409, HttpMethod.POST, "/api/droits/roles-crees", DIRECTION, roleCree("CAISSIER", "DEPENSES"));
+        assertThat(texte(200, HttpMethod.GET, "/api/utilisateurs/roles-crees", DIRECTION, null)).contains(role, "Caissier", "SECRETARIAT");
+        appel(403, HttpMethod.GET, "/api/utilisateurs/roles-crees", SECRETAIRE, null);
+
+        String login = "caisse." + marque();
+        Map<String, Object> compte = compte(login, "ECONOME");
+        compte.put("email", login + "@exemple.ml");
+        compte.put("roleCreeId", role);
+        // Le type de compte doit être celui dont le rôle est parti ; sinon rien n'est créé ni envoyé.
+        appel(409, HttpMethod.POST, "/api/utilisateurs", DIRECTION, compte);
+        verify(emailGateway, never()).envoyer(any(), any(), any());
+        compte.put("role", "SECRETARIAT");
+        JsonNode cree = corps(201, HttpMethod.POST, "/api/utilisateurs", DIRECTION, compte);
+        String id = cree.get("id").asText();
+        assertThat(List.of(cree.get("roleCreeId").asText(), cree.get("nomRole").asText())).containsExactly(role, "Caissier");
+        jdbc.update("UPDATE utilisateur SET mot_de_passe_a_changer = FALSE, mot_de_passe_hash = (SELECT mot_de_passe_hash FROM utilisateur WHERE login = ?) WHERE login = ?", DIRECTION, login);
+        assertThat(connecter(200, login, "Password123!").get("nomRole").asText()).isEqualTo("Caissier");
+
+        // Ses droits, et rien de ceux du secrétariat.
+        assertThat(texte(200, HttpMethod.GET, "/api/droits/moi", login, null)).contains("PAIEMENTS_ENCAISSER").doesNotContain("INSCRIRE");
+        appel(200, HttpMethod.GET, "/api/eleves", login, null);
+        appel(403, HttpMethod.POST, "/api/eleves", login, Map.of());
+        appel(403, HttpMethod.GET, DEPENSES, login, null);
+        JsonNode vue = corps(200, HttpMethod.PUT, "/api/droits/roles-crees/" + role, DIRECTION, roleCree("Caisse", "DEPENSES"));
+        assertThat(roleCree(vue, "Caisse").get("personnes").asLong()).isEqualTo(1);
+        appel(200, HttpMethod.GET, DEPENSES, login, null);
+        appel(403, HttpMethod.GET, "/api/eleves", login, null);
+
+        assertThat(texte(409, HttpMethod.DELETE, "/api/droits/roles-crees/" + role, DIRECTION, null)).contains("Oumou Dembélé");
+        // Revenir au secrétariat rend les droits du secrétariat.
+        compte.put("roleCreeId", null);
+        assertThat(corps(200, HttpMethod.PUT, "/api/utilisateurs/" + id, DIRECTION, compte).get("roleCreeId").isNull()).isTrue();
+        appel(200, HttpMethod.GET, "/api/eleves", login, null);
+        appel(403, HttpMethod.GET, DEPENSES, login, null);
+        appel(200, HttpMethod.DELETE, "/api/droits/roles-crees/" + role, DIRECTION, null);
+        assertThat(jdbc.queryForList("SELECT action FROM journal_audit WHERE id_entite = ?::uuid ORDER BY date_action", String.class, role))
+                .containsExactly("CREATION_ROLE", "MODIFICATION_ROLE", "SUPPRESSION_ROLE");
+    }
+
+    @Test
+    void unRoleCreeSAjouteAuRoleDUnePersonne() throws Exception {
+        String role = roleCree(corps(200, HttpMethod.POST, "/api/droits/roles-crees", DIRECTION, roleCree("Magasinier", "DEPENSES")), "Magasinier").get("id").asText();
+        String adresse = "/api/droits/personnes/" + id(MAITRE) + "/roles";
+        appel(404, HttpMethod.PUT, adresse, DIRECTION, Map.of("roles", List.of(), "crees", List.of(UUID.randomUUID())));
+        appel(200, HttpMethod.PUT, adresse, DIRECTION, Map.of("roles", List.of(), "crees", List.of(role)));
+        appel(200, HttpMethod.GET, DEPENSES, MAITRE, null);
+        appel(403, HttpMethod.GET, "/api/tuteurs/eleve/" + eleve(), MAITRE, null);
+        appel(409, HttpMethod.DELETE, "/api/droits/roles-crees/" + role, DIRECTION, null);
+        appel(200, HttpMethod.PUT, adresse, DIRECTION, Map.of("roles", List.of(), "crees", List.of()));
+        appel(403, HttpMethod.GET, DEPENSES, MAITRE, null);
+    }
+
+    @Test
+    void leRoleDUneAutreEcoleNExistePas() throws Exception {
+        UUID ailleurs = UUID.randomUUID();
+        jdbc.update("INSERT INTO ecole_role (id, etablissement_id, base, nom, droits) SELECT ?, etablissement_id, 'SECRETARIAT', ?, 'DEPENSES' FROM utilisateur WHERE login = 'admin.lyceeb'", ailleurs, "Ailleurs " + marque());
+        assertThat(texte(200, HttpMethod.GET, "/api/droits", DIRECTION, null)).doesNotContain(ailleurs.toString());
+        for (int code : List.of(appelCode(HttpMethod.PUT, "/api/droits/roles-crees/" + ailleurs, roleCree("Pris", "DEPENSES")), appelCode(HttpMethod.DELETE, "/api/droits/roles-crees/" + ailleurs, null),
+                appelCode(HttpMethod.PUT, "/api/droits/personnes/" + id(MAITRE) + "/roles", Map.of("roles", List.of(), "crees", List.of(ailleurs))))) {
+            assertThat(code).isIn(403, 404);
+        }
+        Map<String, Object> compte = compte("ailleurs." + marque(), "SECRETARIAT");
+        compte.put("email", marque() + "@exemple.ml");
+        compte.put("roleCreeId", ailleurs);
+        appel(409, HttpMethod.POST, "/api/utilisateurs", DIRECTION, compte);
+        jdbc.update("DELETE FROM ecole_role WHERE id = ?", ailleurs);
     }
 
     // --- Comptes ---
@@ -351,6 +433,24 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         Map<String, Object> e = new HashMap<>(Map.of("droit", droit, "ouvert", ouvert, "motif", "Remplacement"));
         e.put("jusquAu", jusquAu == null ? null : jusquAu.toString());
         return e;
+    }
+
+    private static Map<String, Object> roleCree(String nom, String... droits) {
+        return Map.of("nom", nom, "base", "SECRETARIAT", "droits", List.of(droits));
+    }
+
+    private static JsonNode roleCree(JsonNode vue, String nom) {
+        for (JsonNode r : vue.get("roles")) {
+            if (r.get("nom").asText().equals(nom)) {
+                return r;
+            }
+        }
+        throw new AssertionError(nom);
+    }
+
+    private int appelCode(HttpMethod methode, String adresse, Object corps) throws Exception {
+        var requete = request(methode, adresse).header("Authorization", "Bearer " + jeton(DIRECTION));
+        return mvc.perform(corps == null ? requete : requete.contentType("application/json").content(json.writeValueAsString(corps))).andReturn().getResponse().getStatus();
     }
 
     private static JsonNode role(JsonNode vue, String role) {

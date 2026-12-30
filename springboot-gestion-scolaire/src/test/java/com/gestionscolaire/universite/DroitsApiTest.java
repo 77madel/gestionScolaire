@@ -121,6 +121,23 @@ class DroitsApiTest extends UniversiteTestBase {
     }
 
     @Test
+    void unCompteSeCreeAvecUnRoleCompose() throws Exception {
+        String caissier = enregistrer(null, "Caissier", Droit.PAIEMENTS_ENCAISSER).at("/roles/2/id").asText();
+        appeler(direction, get("/api/utilisateurs/roles-crees"), null).andExpect(jsonPath("$[0].nom").value("Caissier")).andExpect(jsonPath("$.length()").value(1));
+        String login = "caisse." + UUID.randomUUID().toString().substring(0, 8);
+        Map<String, Object> compte = new HashMap<>(Map.of("nom", "Touré", "prenom", "Awa", "login", login, "email", login + "@exemple.ml", "role", "RESPONSABLE_PEDAGOGIQUE", "roleCreeId", caissier));
+        appeler(direction, post("/api/utilisateurs"), compte).andExpect(status().isConflict());
+        compte.put("role", "SECRETARIAT");
+        String id = objectMapper.readTree(appeler(direction, post("/api/utilisateurs"), compte).andExpect(status().isCreated()).andExpect(jsonPath("$.nomRole").value("Caissier"))
+                .andReturn().getResponse().getContentAsByteArray()).get("id").asText();
+        appeler(direction, get(DROITS), null).andExpect(jsonPath("$.roles[2].comptes").value(1));
+        appeler(direction, delete(DROITS + "/roles/" + caissier), null).andExpect(status().isConflict());
+        compte.put("roleCreeId", null);
+        appeler(direction, put("/api/utilisateurs/" + id), compte).andExpect(status().isOk()).andExpect(jsonPath("$.roleCreeId").isEmpty());
+        appeler(direction, delete(DROITS + "/roles/" + caissier), null).andExpect(status().isOk());
+    }
+
+    @Test
     void unRoleDeBaseSeRegleEtRevientAuxDefauts() throws Exception {
         List<Droit> sansBibliotheque = Droit.parDefaut(Role.SECRETARIAT).stream().filter(d -> d != Droit.BIBLIOTHEQUE_GERER).toList();
         JsonNode vue = enregistrer(null, null, sansBibliotheque.toArray(Droit[]::new));

@@ -126,6 +126,6 @@ public class MonCompteController {
     private UtilisateurDto toDto(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getLogin(),
                 u.getEmail(), u.getTelephone(), u.getPhoto(), u.getRole(), u.getStatutActif(),
-                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger(), u.getFinAcces(), u.getCodeProvisoireExpireLe());
+                u.getDateCreation(), u.getDerniereConnexion(), u.isMotDePasseAChanger(), u.getFinAcces(), u.getCodeProvisoireExpireLe(), null, null);
     }
 }

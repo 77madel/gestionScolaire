@@ -115,6 +115,7 @@ export class AuthService {
       userId: reponse.userId,
       login: reponse.login,
       role: reponse.role,
+      nomRole: reponse.nomRole,
     };
     localStorage.setItem(CLE_STOCKAGE, JSON.stringify(session));
     this.sessionSubject.next(session);

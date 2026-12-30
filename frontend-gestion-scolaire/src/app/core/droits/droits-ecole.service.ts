@@ -7,7 +7,7 @@ import { Role } from '../models/api/enums';
 import { AuthService } from '../service/auth.service';
 import { ProfilService } from '../service/profil.service';
 import { estCoupure } from '../utils/coupure.util';
-import { DroitEcole, DroitPersonneSaisieDto, DroitsEcoleDto, Exigence } from './droits-ecole.model';
+import { DroitEcole, DroitPersonneSaisieDto, DroitsEcoleDto, Exigence, RoleCreeSaisieDto } from './droits-ecole.model';
 
 const FRAICHEUR_MS = 60_000;
 
@@ -95,8 +95,17 @@ export class DroitsEcoleService {
     return this.http.delete<DroitsEcoleDto>(`${this.base}/roles/${role}`);
   }
 
-  ajouterRoles(id: string, roles: Role[]): Observable<DroitsEcoleDto> {
-    return this.http.put<DroitsEcoleDto>(`${this.base}/personnes/${id}/roles`, { roles });
+  /** id null : crée un rôle propre à l'école. */
+  enregistrerRole(id: string | null, saisie: RoleCreeSaisieDto): Observable<DroitsEcoleDto> {
+    return id ? this.http.put<DroitsEcoleDto>(`${this.base}/roles-crees/${id}`, saisie) : this.http.post<DroitsEcoleDto>(`${this.base}/roles-crees`, saisie);
+  }
+
+  supprimerRole(id: string): Observable<DroitsEcoleDto> {
+    return this.http.delete<DroitsEcoleDto>(`${this.base}/roles-crees/${id}`);
+  }
+
+  ajouterRoles(id: string, roles: Role[], crees: string[]): Observable<DroitsEcoleDto> {
+    return this.http.put<DroitsEcoleDto>(`${this.base}/personnes/${id}/roles`, { roles, crees });
   }
 
   excepter(id: string, saisie: DroitPersonneSaisieDto): Observable<DroitsEcoleDto> {

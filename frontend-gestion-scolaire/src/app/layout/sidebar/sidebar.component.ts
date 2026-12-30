@@ -488,7 +488,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
   /** Suit le chargement du profil : le nom du rôle dépend de l’établissement. */
   get userType(): string {
-    return this.role ? this.profilService.nomRole(this.role) : '';
+    return this.profilService.nomDeMonRole();
   }
   ngOnInit() {
     const role = this.authService.sessionValue?.role;

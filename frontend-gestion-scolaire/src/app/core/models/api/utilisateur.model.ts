@@ -18,6 +18,16 @@ export interface UtilisateurDto {
   finAcces: string | null;
   /** Fin de validité du code provisoire envoyé par SMS ; null s'il n'y en a pas. */
   codeProvisoireExpireLe: string | null;
+  /** Rôle créé par la direction, à la place des droits de `role` ; null sinon. */
+  roleCreeId: string | null;
+  nomRole: string | null;
+}
+
+/** Rôle créé par la direction. base : type de compte de ceux qui l'ont. */
+export interface RoleCree {
+  id: string;
+  nom: string;
+  base: Role;
 }
 
 export interface UtilisateurCreateDto {
@@ -29,4 +39,5 @@ export interface UtilisateurCreateDto {
   telephone: string | null;
   role: Role;
   finAcces: string | null;
+  roleCreeId: string | null;
 }

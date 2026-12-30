@@ -5,6 +5,8 @@ import { Observable, firstValueFrom, isObservable, of } from 'rxjs';
 import { providersDeTest } from '../../../testing/providers-de-test';
 import { RoleGuard } from '../guard/role.guard';
 import { Role } from '../models/api/enums';
+import { AuthService } from '../service/auth.service';
+import { ProfilService } from '../service/profil.service';
 import { DroitEcole, DroitEcoleDto, basculerDroit } from './droits-ecole.model';
 import { DroitsEcoleService } from './droits-ecole.service';
 
@@ -60,5 +62,13 @@ describe("Droits d'une école", () => {
     await connecter(Role.SECRETARIAT, null);
     expect(await entre([Role.SECRETARIAT], ['DEPENSES'])).toBeTrue();
     expect(await entre([Role.ADMINISTRATEUR], ['DEPENSES'])).toBeFalse();
+  });
+
+  it('montre le nom du rôle que la direction a créé', async () => {
+    await connecter(Role.SECRETARIAT, ['DEPENSES']);
+    const profil = TestBed.inject(ProfilService);
+    expect(profil.nomDeMonRole()).toBe('Secrétariat');
+    TestBed.inject(AuthService).sessionValue!.nomRole = 'Caissier';
+    expect(profil.nomDeMonRole()).toBe('Caissier');
   });
 });

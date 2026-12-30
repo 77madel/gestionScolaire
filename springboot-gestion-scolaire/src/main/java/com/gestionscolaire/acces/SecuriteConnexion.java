@@ -253,6 +253,12 @@ public class SecuriteConnexion implements ExtensionSecurite {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> nomRole(Utilisateur utilisateur) {
+        return regles(utilisateur.getEtablissementId()).map(r -> r.rolesPrincipaux(utilisateur.getEtablissementId()).get(utilisateur.getId())).map(RoleCree::nom);
+    }
+
     private Optional<ReglesAcces> regles(UUID etablissementId) {
         return Optional.ofNullable(etablissementId).flatMap(etablissementRepository::findById).flatMap(e -> regles.stream().filter(r -> r.concerne(e)).findFirst());
     }

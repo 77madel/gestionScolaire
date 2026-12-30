@@ -39,4 +39,7 @@ public interface ExtensionSecurite {
 
     /** Vrai si ce compte ne doit voir d'un élève que son nom, sa photo et sa classe. */
     boolean identiteSeule(Utilisateur utilisateur);
+
+    /** Nom du rôle créé par la direction pour ce compte ; vide s'il a un rôle connu de l'application. */
+    Optional<String> nomRole(Utilisateur utilisateur);
 }

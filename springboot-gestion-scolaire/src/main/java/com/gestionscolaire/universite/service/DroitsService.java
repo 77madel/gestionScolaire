@@ -137,9 +137,14 @@ public class DroitsService {
     public DroitsDto supprimer(UUID id) {
         contexte.verrouiller("ROLES");
         RoleUniversite role = role(id);
-        if (roleCompteRepository.existsByRoleId(id)) {
-            throw new RegleGestionException("Des comptes ont encore ce rôle : donnez-leur en un autre d'abord.");
+        List<RoleCompte> attributions = roleCompteRepository.findByRoleId(id);
+        // Un compte supprimé ne se retrouve plus ici : il ne retient pas le rôle.
+        List<Utilisateur> titulaires = utilisateurRepository.findAllById(attributions.stream().map(RoleCompte::getUtilisateurId).toList());
+        if (!titulaires.isEmpty()) {
+            throw new RegleGestionException("« " + role.getNom() + " » est encore le rôle de : " + titulaires.stream().map(DroitsService::nom).sorted().collect(Collectors.joining(", "))
+                    + ". Donnez-leur un autre rôle d'abord.");
         }
+        roleCompteRepository.deleteAllInBatch(attributions);
         roleRepository.delete(role);
         roleRepository.flush();
         contexte.tracer(role.getNom() == null ? "RETOUR_DROITS_DEFAUT" : "SUPPRESSION_ROLE", "RoleUniversite", id, nommer(role), null);
@@ -153,22 +158,25 @@ public class DroitsService {
         Utilisateur u = compte(utilisateurId);
         RoleCompte actuel = roleCompteRepository.findById(utilisateurId).orElse(null);
         String avant = actuel == null ? NOMS_BASES.get(u.getRole()) : nommer(role(actuel.getRoleId()));
-        if (roleId == null) {
-            if (actuel != null) {
-                roleCompteRepository.delete(actuel);
-            }
-        } else {
-            RoleUniversite role = role(roleId);
-            if (role.getNom() == null || role.getBase() != u.getRole()) {
-                throw new RegleGestionException("Ce rôle ne convient pas à ce compte : il part d'un autre rôle de base.");
-            }
+        if (roleId != null && (role(roleId).getNom() == null || role(roleId).getBase() != u.getRole())) {
+            throw new RegleGestionException("Ce rôle ne convient pas à ce compte : il part d'un autre rôle de base.");
+        }
+        donnerRole(utilisateurId, roleId);
+        contexte.tracer("ATTRIBUTION_ROLE", "Utilisateur", utilisateurId, u.getLogin() + " : " + avant, u.getLogin() + " : " + (roleId == null ? NOMS_BASES.get(u.getRole()) : nommer(role(roleId))));
+        return vue();
+    }
+
+    /** Sans contrôle ni trace : l'appelant s'en charge. */
+    void donnerRole(UUID utilisateurId, UUID roleId) {
+        RoleCompte actuel = roleCompteRepository.findById(utilisateurId).orElse(null);
+        if (roleId != null) {
             RoleCompte attribution = actuel == null ? RoleCompte.builder().utilisateurId(utilisateurId).build() : actuel;
             attribution.setRoleId(roleId);
             roleCompteRepository.save(attribution);
+        } else if (actuel != null) {
+            roleCompteRepository.delete(actuel);
         }
         roleCompteRepository.flush();
-        contexte.tracer("ATTRIBUTION_ROLE", "Utilisateur", utilisateurId, u.getLogin() + " : " + avant, u.getLogin() + " : " + (roleId == null ? NOMS_BASES.get(u.getRole()) : nommer(role(roleId))));
-        return vue();
     }
 
     /** Remplace le périmètre du compte. Une unité comprend ses départements et leurs formations. */

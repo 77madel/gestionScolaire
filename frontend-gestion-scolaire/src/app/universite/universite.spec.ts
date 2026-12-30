@@ -106,7 +106,7 @@ describe('Espace université', () => {
 
   describe('menu', () => {
     function liens(lmd: boolean): string[] {
-      const profil = { charger: () => of(null), moduleActif: (m: string) => lmd && m === 'LMD' };
+      const profil = { charger: () => of(null), moduleActif: (m: string) => lmd && m === 'LMD', nomDeMonRole: () => '' };
       const ecole = [{ path: '/ecole/bulletins', title: 'Bulletins', icon: 'file', class: '', groupTitle: false, badge: '', badgeClass: '', iconType: '', submenu: [] }];
       TestBed.configureTestingModule({
         imports: [SidebarComponent],

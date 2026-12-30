@@ -18,6 +18,7 @@ import {
 export class DroitsEcoleComponent implements OnInit {
   readonly nomRole = LIBELLES_ROLE;
   readonly Role = Role;
+  readonly bases = ROLES_REGLABLES;
   readonly min = new Date().toLocaleDateString('en-CA');
   onglet: 'roles' | 'personnes' = 'roles';
   vue: DroitsEcoleDto | null = null;
@@ -42,39 +43,93 @@ export class DroitsEcoleComponent implements OnInit {
   // --- Par rôle ---
 
   get modifie(): boolean {
-    return !!this.role && (this.choix.size !== this.role.droits.length || this.role.droits.some((d) => !this.choix.has(d)));
+    const r = this.role;
+    return !!r && (!r.id && r.nom !== null || this.choix.size !== r.droits.length || r.droits.some((d) => !this.choix.has(d)) || r.nom !== this.origine?.nom);
+  }
+
+  get nouveau(): boolean {
+    return !!this.role && !this.role.id && this.role.nom !== null;
+  }
+
+  /** Le rôle tel qu'il est enregistré. */
+  private get origine(): RoleDroitsDto | undefined {
+    return this.vue?.roles.find((r) => (this.role!.id ? r.id === this.role!.id : r.id === null && r.role === this.role!.role));
+  }
+
+  titre(role: RoleDroitsDto): string {
+    return role.nom ?? this.nomRole[role.role];
+  }
+
+  choisi(role: RoleDroitsDto): boolean {
+    return !this.nouveau && role === this.origine;
   }
 
   choisirRole(role: RoleDroitsDto): void {
-    this.role = role;
+    this.role = { ...role };
     this.choix = new Set(role.droits);
+  }
+
+  creerRole(): void {
+    this.choisirRole({ id: null, nom: '', role: Role.SECRETARIAT, droits: [], modifie: false, personnes: 0 });
+    this.partirDe(Role.SECRETARIAT);
+  }
+
+  /** Un nouveau rôle part des droits d'un rôle connu, que l'on ajuste ensuite. */
+  partirDe(base: Role): void {
+    this.role!.role = base;
+    this.choix = new Set(this.vue!.roles.find((r) => r.id === null && r.role === base)!.droits);
   }
 
   basculer(droit: DroitEcole): void {
     this.choix = basculerDroit(this.choix, droit, this.tous);
   }
 
+  toutDecocher(): void {
+    this.choix = new Set();
+  }
+
   enregistrer(): void {
-    this.executer(this.service.regler(this.role!.role, [...this.choix]));
+    const { id, nom, role } = this.role!;
+    if (nom === null) {
+      this.executer(this.service.regler(role, [...this.choix]));
+      return;
+    }
+    this.executer(this.service.enregistrerRole(id, { nom: nom.trim(), base: role, droits: [...this.choix] }), (v) => this.choisirRole(v.roles.find((r) => r.nom === nom.trim())!));
   }
 
   retablir(): void {
     confirmer(`Rendre à « ${this.nomRole[this.role!.role]} » ses droits de départ ?`, 'Rendre').subscribe(() => this.executer(this.service.retablir(this.role!.role)));
   }
 
+  supprimer(): void {
+    confirmer(`Supprimer le rôle « ${this.origine!.nom} » ?`, 'Supprimer').subscribe(() => this.executer(this.service.supprimerRole(this.role!.id!)));
+  }
+
   // --- Par personne ---
 
   get personnes(): PersonneDroitsDto[] {
     const mots = this.recherche.trim().toLowerCase();
-    return this.vue!.personnes.filter((p) => !mots || `${p.nom} ${p.login}`.toLowerCase().includes(mots));
+    return this.vue!.personnes.filter((p) => !mots || `${p.nom} ${p.login} ${this.rolesDe(p)}`.toLowerCase().includes(mots));
   }
 
   rolesDe(personne: PersonneDroitsDto): string {
-    return [personne.role, ...personne.rolesAjoutes].map((r) => this.nomRole[r]).join(' + ');
+    return [this.rolePrincipal(personne), ...personne.rolesAjoutes.map((r) => this.nomRole[r]), ...personne.rolesCreesAjoutes.map((id) => this.nomCree(id))].join(' + ');
   }
 
   rolesPossibles(personne: PersonneDroitsDto): Role[] {
-    return ROLES_REGLABLES.filter((r) => r !== personne.role);
+    return ROLES_REGLABLES.filter((r) => r !== personne.role || !!personne.roleCreeId);
+  }
+
+  rolePrincipal(personne: PersonneDroitsDto): string {
+    return personne.roleCreeId ? this.nomCree(personne.roleCreeId) : this.nomRole[personne.role];
+  }
+
+  creesPossibles(personne: PersonneDroitsDto): RoleDroitsDto[] {
+    return this.vue!.roles.filter((r) => r.id && r.id !== personne.roleCreeId);
+  }
+
+  private nomCree(id: string): string {
+    return this.vue!.roles.find((r) => r.id === id)?.nom ?? '';
   }
 
   libelles(personne: PersonneDroitsDto): string[] {
@@ -87,10 +142,20 @@ export class DroitsEcoleComponent implements OnInit {
   }
 
   basculerRole(role: Role): void {
-    const roles = this.personne!.rolesAjoutes;
-    const nouveaux = roles.includes(role) ? roles.filter((r) => r !== role) : [...roles, role];
+    this.ajouter(this.inverser(this.personne!.rolesAjoutes, role), this.personne!.rolesCreesAjoutes);
+  }
+
+  basculerCree(id: string): void {
+    this.ajouter(this.personne!.rolesAjoutes, this.inverser(this.personne!.rolesCreesAjoutes, id));
+  }
+
+  private inverser<T>(liste: T[], valeur: T): T[] {
+    return liste.includes(valeur) ? liste.filter((x) => x !== valeur) : [...liste, valeur];
+  }
+
+  private ajouter(roles: Role[], crees: string[]): void {
     // En cas de refus, la case revient à ce qui est enregistré.
-    executer(this.service.ajouterRoles(this.personne!.id, nouveaux), (v) => this.montrer(v), () => (this.personne = { ...this.personne! }));
+    executer(this.service.ajouterRoles(this.personne!.id, roles, crees), (v) => this.montrer(v), () => (this.personne = { ...this.personne! }));
   }
 
   excepter(): void {
@@ -107,11 +172,11 @@ export class DroitsEcoleComponent implements OnInit {
     return { droit: '', ouvert: true, jusquAu: null, motif: '' };
   }
 
-  private executer(action: Observable<DroitsEcoleDto>, ensuite: () => void = () => undefined): void {
+  private executer(action: Observable<DroitsEcoleDto>, ensuite: (vue: DroitsEcoleDto) => void = () => undefined): void {
     this.envoi = true;
     executer(action.pipe(finalize(() => (this.envoi = false))), (v) => {
       this.montrer(v);
-      ensuite();
+      ensuite(v);
       Swal.fire({ icon: 'success', title: 'Enregistré', timer: 1500, showConfirmButton: false });
     });
   }
@@ -119,7 +184,7 @@ export class DroitsEcoleComponent implements OnInit {
   /** Garde le rôle et la personne ouverts. */
   private montrer(vue: DroitsEcoleDto): void {
     this.vue = vue;
-    this.choisirRole(vue.roles.find((r) => r.role === this.role?.role) ?? vue.roles[0]);
+    this.choisirRole(vue.roles.find((r) => r.id === (this.role?.id ?? null) && r.role === this.role?.role) ?? vue.roles[0]);
     this.personne = vue.personnes.find((p) => p.id === this.personne?.id) ?? null;
   }
 }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { UtilisateurCreateDto, UtilisateurDto } from '../models/api/utilisateur.model';
+import { RoleCree, UtilisateurCreateDto, UtilisateurDto } from '../models/api/utilisateur.model';
 import { Page } from '../models/api/page.model';
 import { Role } from '../models/api/enums';
 
@@ -20,6 +20,10 @@ export class UtilisateurService {
     return this.http.get<Page<UtilisateurDto>>(this.base, { params });
   }
 
+  rolesCrees(): Observable<RoleCree[]> {
+    return this.http.get<RoleCree[]>(`${this.base}/roles-crees`);
+  }
+
   findById(id: string): Observable<UtilisateurDto> {
     return this.http.get<UtilisateurDto>(`${this.base}/${id}`);
   }
@@ -28,7 +32,7 @@ export class UtilisateurService {
     return this.http.post<UtilisateurDto>(this.base, utilisateur);
   }
 
-  update(id: string, utilisateur: Omit<UtilisateurDto, 'id' | 'statutActif' | 'dateCreation' | 'derniereConnexion' | 'codeProvisoireExpireLe'>): Observable<UtilisateurDto> {
+  update(id: string, utilisateur: Omit<UtilisateurDto, 'id' | 'statutActif' | 'dateCreation' | 'derniereConnexion' | 'codeProvisoireExpireLe' | 'nomRole'>): Observable<UtilisateurDto> {
     return this.http.put<UtilisateurDto>(`${this.base}/${id}`, utilisateur);
   }
 

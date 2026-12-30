@@ -107,7 +107,7 @@ public class AuthController {
         tentativeConnexionListener.tracerReussite(utilisateur);
 
         return LoginResponseDto.bearer(accessToken, refreshToken,
-                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole(), extension == null ? null : extension.nomRole(utilisateur).orElse(null));
     }
 
     /**
@@ -130,7 +130,7 @@ public class AuthController {
         String accessToken = jwtService.genererToken(utilisateur);
 
         return LoginResponseDto.bearer(accessToken, nouveauRefreshToken,
-                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole());
+                utilisateur.getId(), utilisateur.getLogin(), utilisateur.getRole(), extension == null ? null : extension.nomRole(utilisateur).orElse(null));
     }
 
     /** Déconnexion explicite : révoque le refresh token pour qu'il ne soit plus utilisable. */

@@ -61,10 +61,12 @@ class SecuriteApiTest extends UniversiteTestBase {
         JsonNode refus = etape(connecter("scol.univc", secours.get(0)));
         assertThat(refus.get("etape").asText()).isEqualTo("ENROLEMENT");
         assertThat(refus.get("cle").isNull()).isTrue();
-        connecter("scol.univc", OutilsSecurite.code(cle, 0)).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
+        // Calculé une seule fois : trente secondes plus tard, ce serait déjà le code suivant.
+        String code = OutilsSecurite.code(cle, 0);
+        connecter("scol.univc", code).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
 
         // Le même code ne ressert pas ; le suivant ouvre la session.
-        assertThat(etape(connecter("scol.univc", OutilsSecurite.code(cle, 0))).get("etape").asText()).isEqualTo("CODE");
+        assertThat(etape(connecter("scol.univc", code)).get("etape").asText()).isEqualTo("CODE");
         assertThat(etape(connecter("scol.univc", null)).get("qr").isNull()).isTrue();
         connecter("scol.univc", OutilsSecurite.code(cle, 1)).andExpect(status().isOk());
 

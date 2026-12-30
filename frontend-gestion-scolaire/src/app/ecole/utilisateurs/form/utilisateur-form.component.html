@@ -97,7 +97,11 @@
                   <option [value]="Role.PARENT">{{ profilService.nomRole(Role.PARENT) }}</option>
                 }
                 <option [value]="Role.ELEVE">{{ profilService.nomRole(Role.ELEVE) }}</option>
+                @if (rolesCrees.length) {
+                  <optgroup label="Rôles que vous avez créés">@for (r of rolesCrees; track r.id) { <option [value]="r.id">{{ r.nom }}</option> }</optgroup>
+                }
               </select>
+              <small class="text-muted d-block">Il manque un rôle ? Créez-le dans <a [routerLink]="profilService.moduleActif('LMD') ? '/universite/droits' : '/ecole/droits'">Rôles et droits</a>.</small>
               @if (!estModification) {
                 <small class="text-muted">
                   @if (profilService.moduleActif('LMD')) {

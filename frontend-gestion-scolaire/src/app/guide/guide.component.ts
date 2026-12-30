@@ -32,7 +32,7 @@ export class GuideComponent implements OnInit {
       return;
     }
     this.profilService.charger().subscribe(() => {
-      this.libelleRole = this.profilService.nomRole(role);
+      this.libelleRole = this.profilService.nomDeMonRole();
       const guide = role === Role.ELEVE && this.profilService.moduleActif('LMD') ? GUIDE_ETUDIANT : GUIDE_PAR_ROLE[role];
       this.intro = guide.intro;
       if (this.profilService.moduleActif('LMD')) {

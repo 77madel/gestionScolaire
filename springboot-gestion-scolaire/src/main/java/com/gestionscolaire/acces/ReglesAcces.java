@@ -7,6 +7,8 @@ import com.gestionscolaire.model.enums.StatutScolarite;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,6 +29,15 @@ public interface ReglesAcces {
 
     /** Droit du compte connecté sur une adresse ; vide si les règles habituelles de SecurityConfig décident. */
     Optional<Boolean> autorise(String login, String methode, String chemin);
+
+    /** Rôles créés par la direction, dans l'ordre de leur nom. */
+    List<RoleCree> rolesCrees(UUID etablissementId);
+
+    /** Par compte, le rôle créé qui remplace les droits de son type de compte. */
+    Map<UUID, RoleCree> rolesPrincipaux(UUID etablissementId);
+
+    /** Donne ce rôle au compte à la place du précédent ; null pour revenir aux droits de son type de compte. */
+    void donnerRole(Utilisateur utilisateur, UUID roleId);
 
     /** Élèves que voit un compte limité à une partie de l'établissement ; vide s'il les voit tous. */
     default Optional<Page<Eleve>> elevesVisibles(StatutScolarite statut, String motCle, Pageable pageable) {

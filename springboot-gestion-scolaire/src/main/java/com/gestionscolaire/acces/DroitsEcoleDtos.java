@@ -22,16 +22,16 @@ public final class DroitsEcoleDtos {
     public record ModuleDto(String nom, List<DroitDto> droits) {
     }
 
-    /** modifie : la direction a changé les droits par défaut de ce rôle. */
-    public record RoleDroitsDto(Role role, List<DroitEcole> droits, boolean modifie, long personnes) {
+    /** id et nom null : rôle de base ; sinon rôle créé par la direction à partir de celui-là. modifie : elle a changé les droits par défaut du rôle de base. */
+    public record RoleDroitsDto(UUID id, String nom, Role role, List<DroitEcole> droits, boolean modifie, long personnes) {
     }
 
     /** jusquAu null : sans fin. enCours : false quand ce jour est passé. */
     public record DroitPersonneDto(DroitEcole droit, String libelle, boolean ouvert, LocalDate jusquAu, String motif, String par, boolean enCours) {
     }
 
-    /** droits : ce que la personne peut faire aujourd'hui, une fois tout compté. */
-    public record PersonneDto(UUID id, String nom, String login, Role role, List<Role> rolesAjoutes, List<DroitPersonneDto> exceptions, List<DroitEcole> droits) {
+    /** roleCreeId : rôle créé qui remplace les droits de son type de compte ; rolesCreesAjoutes : ceux qui s'y ajoutent. droits : ce que la personne peut faire aujourd'hui, une fois tout compté. */
+    public record PersonneDto(UUID id, String nom, String login, Role role, UUID roleCreeId, List<Role> rolesAjoutes, List<UUID> rolesCreesAjoutes, List<DroitPersonneDto> exceptions, List<DroitEcole> droits) {
     }
 
     public record DroitsEcoleDto(List<ModuleDto> modules, List<RoleDroitsDto> roles, List<PersonneDto> personnes) {
@@ -40,7 +40,12 @@ public final class DroitsEcoleDtos {
     public record RoleSaisieDto(@NotNull List<@NotNull DroitEcole> droits) {
     }
 
-    public record RolesAjoutesDto(@NotNull List<@NotNull Role> roles) {
+    /** base : type de compte dont le rôle part ; il ne change plus ensuite. */
+    public record RoleCreeSaisieDto(@NotBlank(message = "Donnez un nom à ce rôle.") @Size(max = 60, message = "Le nom du rôle a au plus 60 caractères.") String nom, @NotNull Role base,
+                                    @NotNull List<@NotNull DroitEcole> droits) {
+    }
+
+    public record RolesAjoutesDto(@NotNull List<@NotNull Role> roles, List<@NotNull UUID> crees) {
     }
 
     public record DroitPersonneSaisieDto(@NotNull DroitEcole droit, boolean ouvert, LocalDate jusquAu, @NotBlank @Size(max = 300) String motif) {

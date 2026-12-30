@@ -31,5 +31,9 @@ public record UtilisateurDto(
         /** Dernier jour d'accès ; null : pas de fin. */
         LocalDate finAcces,
         /** Fin de validité du code provisoire envoyé par SMS ; null s'il n'y en a pas. */
-        LocalDateTime codeProvisoireExpireLe
+        LocalDateTime codeProvisoireExpireLe,
+        /** Rôle créé par la direction, à la place des droits du rôle ; null sinon. */
+        UUID roleCreeId,
+        /** Nom de ce rôle, en lecture seulement. */
+        String nomRole
 ) {}

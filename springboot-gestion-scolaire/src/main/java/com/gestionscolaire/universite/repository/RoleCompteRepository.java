@@ -10,5 +10,5 @@ public interface RoleCompteRepository extends JpaRepository<RoleCompte, UUID> {
 
     List<RoleCompte> findByEtablissementId(UUID etablissementId);
 
-    boolean existsByRoleId(UUID roleId);
+    List<RoleCompte> findByRoleId(UUID roleId);
 }

@@ -86,6 +86,12 @@ export class ProfilService {
     return role === Role.PARENT && this.moduleActif('LMD') ? 'Garant' : LIBELLES_ROLE[role] ?? role;
   }
 
+  /** Rôle du compte connecté, avec le nom que la direction lui a donné s'il en a un. */
+  nomDeMonRole(): string {
+    const session = this.authService.sessionValue;
+    return session?.nomRole ?? (session ? this.nomRole(session.role) : '');
+  }
+
   reinitialiser(): void {
     this.chargement$ = null;
     this.profilCourant.set(null);

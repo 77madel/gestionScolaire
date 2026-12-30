@@ -21,7 +21,10 @@ export interface DroitEcoleDto {
   suppose: DroitEcole[];
 }
 
+/** id et nom null : rôle de base ; sinon rôle créé par la direction à partir de `role`. */
 export interface RoleDroitsDto {
+  id: string | null;
+  nom: string | null;
   role: Role;
   droits: DroitEcole[];
   modifie: boolean;
@@ -43,7 +46,10 @@ export interface PersonneDroitsDto {
   nom: string;
   login: string;
   role: Role;
+  /** Rôle créé qui remplace les droits de `role`. */
+  roleCreeId: string | null;
   rolesAjoutes: Role[];
+  rolesCreesAjoutes: string[];
   exceptions: DroitPersonneDto[];
   droits: DroitEcole[];
 }
@@ -52,6 +58,12 @@ export interface DroitsEcoleDto {
   modules: { nom: string; droits: DroitEcoleDto[] }[];
   roles: RoleDroitsDto[];
   personnes: PersonneDroitsDto[];
+}
+
+export interface RoleCreeSaisieDto {
+  nom: string;
+  base: Role;
+  droits: DroitEcole[];
 }
 
 export interface DroitPersonneSaisieDto {

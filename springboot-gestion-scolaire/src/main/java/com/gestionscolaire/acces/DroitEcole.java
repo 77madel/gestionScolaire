@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.gestionscolaire.model.enums.Role.ECONOME;
 import static com.gestionscolaire.model.enums.Role.RESPONSABLE_PEDAGOGIQUE;
@@ -159,5 +160,17 @@ public enum DroitEcole {
     /** Retire ces droits, et ceux qui ne servent à rien sans eux. */
     static void retirer(Set<DroitEcole> droits, Collection<DroitEcole> fermes) {
         droits.removeIf(d -> completer(List.of(d)).stream().anyMatch(fermes::contains));
+    }
+
+    /** Un droit retiré de l'application depuis est ignoré. */
+    static Set<DroitEcole> lire(String droits) {
+        Set<String> noms = Set.of(droits.split(","));
+        Set<DroitEcole> connus = EnumSet.noneOf(DroitEcole.class);
+        Arrays.stream(values()).filter(d -> noms.contains(d.name())).forEach(connus::add);
+        return connus;
+    }
+
+    static String ecrire(Collection<DroitEcole> choisis) {
+        return completer(choisis).stream().map(DroitEcole::name).collect(Collectors.joining(","));
     }
 }

@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ProfilService, UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
+import { ProfilService, RoleCree, UtilisateurService, UtilisateurDto, Role, SiModuleDirective } from '@core';
+import { forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -17,6 +18,7 @@ export class UtilisateurFormComponent implements OnInit {
   chargement = false;
   erreur = '';
   readonly Role = Role;
+  rolesCrees: RoleCree[] = [];
   readonly aujourdHui = new Date().toLocaleDateString('en-CA');
 
   /** Mode édition - active quand la route contient un :id (cf. route "editer/:id"). */
@@ -58,8 +60,9 @@ export class UtilisateurFormComponent implements OnInit {
       this.form.get('login')?.clearValidators();
       this.form.get('login')?.updateValueAndValidity();
       this.chargement = true;
-      this.utilisateurService.findById(id).subscribe({
-        next: (utilisateur) => {
+      forkJoin([this.utilisateurService.findById(id), this.utilisateurService.rolesCrees()]).subscribe({
+        next: ([utilisateur, roles]) => {
+          this.rolesCrees = roles;
           this.utilisateurOriginal = utilisateur;
           this.form.patchValue({
             nom: utilisateur.nom,
@@ -67,7 +70,7 @@ export class UtilisateurFormComponent implements OnInit {
             login: utilisateur.login,
             email: utilisateur.email ?? '',
             telephone: utilisateur.telephone ?? '',
-            role: utilisateur.role,
+            role: utilisateur.roleCreeId ?? utilisateur.role,
             finAcces: utilisateur.finAcces ?? '',
           });
           this.chargement = false;
@@ -77,6 +80,8 @@ export class UtilisateurFormComponent implements OnInit {
           this.chargement = false;
         },
       });
+    } else {
+      this.utilisateurService.rolesCrees().subscribe({ next: (roles) => (this.rolesCrees = roles), error: (e: Error) => (this.erreur = e.message) });
     }
   }
 
@@ -95,7 +100,7 @@ export class UtilisateurFormComponent implements OnInit {
     this.enregistrement = true;
     this.erreur = '';
     const email = this.form.value.email;
-    this.utilisateurService.create({ ...this.form.value, email: email || null, finAcces: this.form.value.finAcces || null }).subscribe({
+    this.utilisateurService.create({ ...this.form.value, email: email || null, finAcces: this.form.value.finAcces || null, ...this.roleChoisi() }).subscribe({
       next: () => {
         Swal.fire({
           icon: 'success',
@@ -110,6 +115,12 @@ export class UtilisateurFormComponent implements OnInit {
         this.erreur = err?.message || "Échec de la création du compte.";
       },
     });
+  }
+
+  /** La liste mêle les rôles connus et ceux que la direction a créés : un rôle créé se reconnaît à son identifiant. */
+  private roleChoisi(): { role: Role; roleCreeId: string | null } {
+    const cree = this.rolesCrees.find((r) => r.id === this.form.value.role);
+    return cree ? { role: cree.base, roleCreeId: cree.id } : { role: this.form.value.role, roleCreeId: null };
   }
 
   private modifier(): void {
@@ -128,7 +139,7 @@ export class UtilisateurFormComponent implements OnInit {
         finAcces: valeurs.finAcces || null,
         telephone: valeurs.telephone,
         photo: this.utilisateurOriginal.photo,
-        role: valeurs.role,
+        ...this.roleChoisi(),
         motDePasseAChanger: this.utilisateurOriginal.motDePasseAChanger,
       })
       .subscribe({

@@ -15,9 +15,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -44,6 +47,8 @@ public class DroitsEcole implements ReglesAcces {
     private final DroitsRoleRepository droitsRoleRepository;
     private final RoleAjouteRepository roleAjouteRepository;
     private final DroitCompteRepository droitCompteRepository;
+    private final RoleEcoleRepository roleEcoleRepository;
+    private final RoleEcoleCompteRepository roleEcoleCompteRepository;
 
     @Override
     public boolean concerne(Etablissement etablissement) {
@@ -108,12 +113,40 @@ public class DroitsEcole implements ReglesAcces {
         if (!REGLABLES.contains(utilisateur.getRole())) {
             return droits;
         }
-        Stream.concat(Stream.of(utilisateur.getRole()), roleAjouteRepository.findByUtilisateurId(utilisateur.getId()).stream().map(RoleAjoute::getRole))
-                .forEach(role -> droits.addAll(duRole(utilisateur.getEtablissementId(), role)));
+        List<RoleEcoleCompte> attribues = roleEcoleCompteRepository.findByUtilisateurId(utilisateur.getId());
+        Optional<RoleEcole> principal = roles(attribues, true).filter(r -> r.getBase() == utilisateur.getRole()).findFirst();
+        droits.addAll(principal.map(RoleEcole::droits).orElseGet(() -> duRole(utilisateur.getEtablissementId(), utilisateur.getRole())));
+        roles(attribues, false).forEach(r -> droits.addAll(r.droits()));
+        roleAjouteRepository.findByUtilisateurId(utilisateur.getId()).forEach(r -> droits.addAll(duRole(utilisateur.getEtablissementId(), r.getRole())));
         List<DroitCompte> siens = droitCompteRepository.findByUtilisateurId(utilisateur.getId()).stream().filter(DroitCompte::enCours).toList();
         droits.addAll(DroitEcole.completer(droits(siens, true)));
         DroitEcole.retirer(droits, droits(siens, false));
         return droits;
+    }
+
+    private Stream<RoleEcole> roles(List<RoleEcoleCompte> attribues, boolean principal) {
+        return attribues.stream().filter(a -> a.isPrincipal() == principal).flatMap(a -> roleEcoleRepository.findById(a.getRoleId()).stream());
+    }
+
+    @Override
+    public List<RoleCree> rolesCrees(UUID etablissementId) {
+        return roleEcoleRepository.findByEtablissementIdOrderByNom(etablissementId).stream().map(r -> new RoleCree(r.getId(), r.getNom(), r.getBase())).toList();
+    }
+
+    @Override
+    public Map<UUID, RoleCree> rolesPrincipaux(UUID etablissementId) {
+        Map<UUID, RoleCree> roles = rolesCrees(etablissementId).stream().collect(Collectors.toMap(RoleCree::id, Function.identity()));
+        return roleEcoleCompteRepository.findByEtablissementId(etablissementId).stream().filter(RoleEcoleCompte::isPrincipal)
+                .collect(Collectors.toMap(RoleEcoleCompte::getUtilisateurId, a -> roles.get(a.getRoleId())));
+    }
+
+    @Override
+    public void donnerRole(Utilisateur utilisateur, UUID roleId) {
+        List<RoleEcoleCompte> siens = roleEcoleCompteRepository.findByUtilisateurId(utilisateur.getId());
+        roleEcoleCompteRepository.deleteAllInBatch(siens.stream().filter(a -> a.isPrincipal() || a.getRoleId().equals(roleId)).toList());
+        if (roleId != null) {
+            roleEcoleCompteRepository.saveAndFlush(RoleEcoleCompte.builder().utilisateurId(utilisateur.getId()).roleId(roleId).principal(true).build());
+        }
     }
 
     private static List<DroitEcole> droits(List<DroitCompte> siens, boolean ouvert) {

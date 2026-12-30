@@ -1,6 +1,7 @@
 package com.gestionscolaire.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gestionscolaire.acces.RolesCrees;
 import com.gestionscolaire.dto.UtilisateurCreateDto;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.model.Utilisateur;
@@ -36,6 +37,9 @@ class UtilisateurControllerTest extends ControllerTestSupport {
     private UtilisateurService utilisateurService;
 
     @MockBean
+    private RolesCrees rolesCrees;
+
+    @MockBean
     private JournalAuditService journalAuditService;
 
     @MockBean
@@ -65,9 +69,9 @@ class UtilisateurControllerTest extends ControllerTestSupport {
 
     @Test
     void create_succes_renvoie201_etMarqueMotDePasseAChanger() throws Exception {
-        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null);
+        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null, null);
         UUID id = UUID.randomUUID();
-        when(utilisateurService.creerAvecMotDePasseGenere(any())).thenAnswer(invocation -> {
+        when(rolesCrees.creer(any(), any())).thenAnswer(invocation -> {
             Utilisateur u = invocation.getArgument(0);
             u.setId(id);
             u.setStatutActif(true);
@@ -88,8 +92,8 @@ class UtilisateurControllerTest extends ControllerTestSupport {
 
     @Test
     void create_loginDejaUtilise_renvoie409() throws Exception {
-        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null);
-        when(utilisateurService.creerAvecMotDePasseGenere(any()))
+        UtilisateurCreateDto dto = new UtilisateurCreateDto("Diallo", "Awa", "a.diallo", "a.diallo@test.fr", null, Role.SECRETARIAT, null, null);
+        when(rolesCrees.creer(any(), any()))
                 .thenThrow(new RegleGestionException("Ce login est déjà utilisé."));
 
         mockMvc.perform(post("/api/utilisateurs")

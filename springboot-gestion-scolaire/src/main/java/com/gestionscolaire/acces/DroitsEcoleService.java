@@ -22,9 +22,11 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** La direction règle les droits de chaque rôle, puis ouvre ou ferme un droit à une personne, avec une date de fin si elle le veut. */
 @Service
@@ -35,10 +37,14 @@ public class DroitsEcoleService {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Map<Role, String> NOMS = Map.of(Role.SECRETARIAT, "Secrétariat", Role.RESPONSABLE_PEDAGOGIQUE, "Responsable pédagogique",
             Role.SURVEILLANCE, "Surveillance générale", Role.ECONOME, "Économe", Role.ENSEIGNANT, "Enseignant");
+    /** Un rôle créé ne prend pas le nom d'un rôle que l'application connaît déjà. */
+    private static final List<String> NOMS_PRIS = Stream.concat(NOMS.values().stream(), Stream.of("Surveillance", "Administrateur", "Direction", "Parent", "Élève", "Super administrateur")).toList();
 
     private final DroitsRoleRepository droitsRoleRepository;
     private final RoleAjouteRepository roleAjouteRepository;
     private final DroitCompteRepository droitCompteRepository;
+    private final RoleEcoleRepository roleEcoleRepository;
+    private final RoleEcoleCompteRepository roleEcoleCompteRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final EtablissementRepository etablissementRepository;
     private final SecurityService securityService;
@@ -61,13 +67,20 @@ public class DroitsEcoleService {
                 .sorted(Comparator.comparing(Utilisateur::getNom, String.CASE_INSENSITIVE_ORDER).thenComparing(Utilisateur::getPrenom)).toList();
         Map<UUID, List<RoleAjoute>> ajoutes = roleAjouteRepository.findByEtablissementId(ecole).stream().collect(Collectors.groupingBy(RoleAjoute::getUtilisateurId));
         Map<UUID, List<DroitCompte>> exceptions = droitCompteRepository.findByEtablissementId(ecole).stream().collect(Collectors.groupingBy(DroitCompte::getUtilisateurId));
+        List<RoleEcole> crees = roleEcoleRepository.findByEtablissementIdOrderByNom(ecole);
+        Map<UUID, List<RoleEcoleCompte>> attribues = roleEcoleCompteRepository.findByEtablissementId(ecole).stream().collect(Collectors.groupingBy(RoleEcoleCompte::getUtilisateurId));
         List<PersonneDto> personnes = personnel.stream().map(u -> new PersonneDto(u.getId(), nom(u), u.getLogin(), u.getRole(),
+                attribues.getOrDefault(u.getId(), List.of()).stream().filter(RoleEcoleCompte::isPrincipal).map(RoleEcoleCompte::getRoleId).findFirst().orElse(null),
                 ajoutes.getOrDefault(u.getId(), List.of()).stream().map(RoleAjoute::getRole).sorted().toList(),
+                attribues.getOrDefault(u.getId(), List.of()).stream().filter(a -> !a.isPrincipal()).map(RoleEcoleCompte::getRoleId).toList(),
                 exceptions.getOrDefault(u.getId(), List.of()).stream().sorted(Comparator.comparing(DroitCompte::getDroit)).map(d -> new DroitPersonneDto(d.getDroit(), d.getDroit().getLibelle(),
                         d.isOuvert(), d.getJusquAu(), d.getMotif(), noms.get(d.getAccordeParId()), d.enCours())).toList(),
                 List.copyOf(droitsEcole.de(u)))).toList();
-        return new DroitsEcoleDto(modules(), DroitEcole.BASES.stream().map(r -> new RoleDroitsDto(r, List.copyOf(droitsEcole.duRole(ecole, r)),
-                droitsRoleRepository.findByEtablissementIdAndRole(ecole, r).isPresent(), personnes.stream().filter(p -> p.role() == r || p.rolesAjoutes().contains(r)).count())).toList(), personnes);
+        Stream<RoleDroitsDto> bases = DroitEcole.BASES.stream().map(r -> new RoleDroitsDto(null, null, r, List.copyOf(droitsEcole.duRole(ecole, r)),
+                droitsRoleRepository.findByEtablissementIdAndRole(ecole, r).isPresent(), personnes.stream().filter(p -> p.role() == r && p.roleCreeId() == null || p.rolesAjoutes().contains(r)).count()));
+        Stream<RoleDroitsDto> propres = crees.stream().map(r -> new RoleDroitsDto(r.getId(), r.getNom(), r.getBase(), List.copyOf(r.droits()), false,
+                personnes.stream().filter(p -> r.getId().equals(p.roleCreeId()) || p.rolesCreesAjoutes().contains(r.getId())).count()));
+        return new DroitsEcoleDto(modules(), Stream.concat(bases, propres).toList(), personnes);
     }
 
     private static List<ModuleDto> modules() {
@@ -98,17 +111,67 @@ public class DroitsEcoleService {
         return vue();
     }
 
+    /** id null : crée un rôle propre à l'école. */
+    public DroitsEcoleDto enregistrerRole(UUID id, RoleCreeSaisieDto dto) {
+        exigerEcole();
+        exigerBase(dto.base());
+        String nom = dto.nom().trim();
+        List<RoleEcole> crees = roleEcoleRepository.findByEtablissementIdOrderByNom(TenantContext.get());
+        if (NOMS_PRIS.stream().anyMatch(nom::equalsIgnoreCase) || crees.stream().anyMatch(r -> nom.equalsIgnoreCase(r.getNom()) && !r.getId().equals(id))) {
+            throw new RegleGestionException("Un rôle porte déjà ce nom.");
+        }
+        RoleEcole role = id == null ? RoleEcole.builder().base(dto.base()).build() : roleCree(id);
+        String ancien = role.getNom();
+        Set<DroitEcole> avant = id == null ? Set.of() : role.droits();
+        role.setNom(nom);
+        role.donner(dto.droits());
+        roleEcoleRepository.saveAndFlush(role);
+        auteur.tracer(id == null ? "CREATION_ROLE" : "MODIFICATION_ROLE", "RoleEcole", role.getId(), ancien, nom + changements(avant, role.droits()));
+        return vue();
+    }
+
+    public DroitsEcoleDto supprimerRole(UUID id) {
+        exigerEcole();
+        RoleEcole role = roleCree(id);
+        List<RoleEcoleCompte> attributions = roleEcoleCompteRepository.findByRoleId(id);
+        // Un compte supprimé ne se retrouve plus ici : il ne retient pas le rôle.
+        List<Utilisateur> titulaires = utilisateurRepository.findAllById(attributions.stream().map(RoleEcoleCompte::getUtilisateurId).toList());
+        if (!titulaires.isEmpty()) {
+            throw new RegleGestionException("« " + role.getNom() + " » est encore le rôle de : " + titulaires.stream().map(DroitsEcoleService::nom).sorted().collect(Collectors.joining(", "))
+                    + ". Donnez-leur un autre rôle d'abord.");
+        }
+        roleEcoleCompteRepository.deleteAllInBatch(attributions);
+        roleEcoleRepository.delete(role);
+        roleEcoleRepository.flush();
+        auteur.tracer("SUPPRESSION_ROLE", "RoleEcole", id, role.getNom(), null);
+        return vue();
+    }
+
+    private RoleEcole roleCree(UUID id) {
+        RoleEcole role = roleEcoleRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rôle", id));
+        securityService.verifierMemeEtablissement(role.getEtablissementId());
+        return role;
+    }
+
     // --- Personnes ---
 
-    public DroitsEcoleDto ajouterRoles(UUID utilisateurId, List<Role> roles) {
+    /** Remplace les rôles qui s'ajoutent à celui du compte. */
+    public DroitsEcoleDto ajouterRoles(UUID utilisateurId, List<Role> roles, List<UUID> crees) {
         Utilisateur u = compte(utilisateurId);
         roles.forEach(DroitsEcoleService::exigerBase);
         List<RoleAjoute> actuels = roleAjouteRepository.findByUtilisateurId(utilisateurId);
-        String avant = decrire(actuels.stream().map(RoleAjoute::getRole).toList());
+        List<RoleEcoleCompte> attribues = roleEcoleCompteRepository.findByUtilisateurId(utilisateurId);
+        Optional<UUID> principal = attribues.stream().filter(RoleEcoleCompte::isPrincipal).map(RoleEcoleCompte::getRoleId).findFirst();
+        List<RoleEcoleCompte> creesActuels = attribues.stream().filter(a -> !a.isPrincipal()).toList();
+        String avant = decrire(actuels.stream().map(RoleAjoute::getRole).toList(), creesActuels.stream().map(a -> roleCree(a.getRoleId())).toList());
+        // Avec un rôle créé, le compte n'a pas les droits de son type de compte : on peut les lui ajouter.
+        List<Role> voulus = roles.stream().distinct().filter(r -> r != u.getRole() || principal.isPresent()).sorted().toList();
+        List<RoleEcole> creesVoulus = crees.stream().distinct().filter(id -> !principal.equals(Optional.of(id))).map(this::roleCree).toList();
         roleAjouteRepository.deleteAllInBatch(actuels);
-        List<Role> voulus = roles.stream().distinct().filter(r -> r != u.getRole()).sorted().toList();
+        roleEcoleCompteRepository.deleteAllInBatch(creesActuels);
         roleAjouteRepository.saveAllAndFlush(voulus.stream().map(r -> RoleAjoute.builder().utilisateurId(utilisateurId).role(r).build()).toList());
-        auteur.tracer("ROLES_AJOUTES", "Utilisateur", utilisateurId, u.getLogin() + " : " + avant, u.getLogin() + " : " + decrire(voulus));
+        roleEcoleCompteRepository.saveAllAndFlush(creesVoulus.stream().map(r -> RoleEcoleCompte.builder().utilisateurId(utilisateurId).roleId(r.getId()).build()).toList());
+        auteur.tracer("ROLES_AJOUTES", "Utilisateur", utilisateurId, u.getLogin() + " : " + avant, u.getLogin() + " : " + decrire(voulus, creesVoulus));
         return vue();
     }
 
@@ -118,7 +181,8 @@ public class DroitsEcoleService {
         if (dto.jusquAu() != null && dto.jusquAu().isBefore(LocalDate.now())) {
             throw new RegleGestionException("Le dernier jour ne peut pas être déjà passé.");
         }
-        if (!dto.ouvert() && u.getRole() == Role.ENSEIGNANT && roleAjouteRepository.findByUtilisateurId(utilisateurId).isEmpty()) {
+        if (!dto.ouvert() && u.getRole() == Role.ENSEIGNANT && roleAjouteRepository.findByUtilisateurId(utilisateurId).isEmpty()
+                && roleEcoleCompteRepository.findByUtilisateurId(utilisateurId).isEmpty()) {
             throw new RegleGestionException("Ce droit n'est pas ouvert à cet enseignant : il n'y a rien à fermer.");
         }
         DroitCompte d = droitCompteRepository.findByUtilisateurIdAndDroit(utilisateurId, dto.droit()).orElse(null);
@@ -177,8 +241,9 @@ public class DroitsEcoleService {
         return u.getPrenom() + " " + u.getNom();
     }
 
-    private static String decrire(List<Role> roles) {
-        return roles.isEmpty() ? "aucun autre rôle" : "aussi " + roles.stream().map(NOMS::get).collect(Collectors.joining(", "));
+    private static String decrire(List<Role> roles, List<RoleEcole> crees) {
+        String noms = Stream.concat(roles.stream().map(NOMS::get), crees.stream().map(RoleEcole::getNom)).collect(Collectors.joining(", "));
+        return noms.isEmpty() ? "aucun autre rôle" : "aussi " + noms;
     }
 
     private static String decrire(Utilisateur u, DroitCompte d) {

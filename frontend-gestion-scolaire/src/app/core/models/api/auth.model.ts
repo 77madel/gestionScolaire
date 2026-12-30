@@ -23,6 +23,8 @@ export interface LoginResponse {
   userId: string;
   login: string;
   role: Role;
+  /** Nom du rôle créé par la direction ; null ou absent quand le compte a un rôle connu de l'application. */
+  nomRole?: string | null;
 }
 
 export interface RefreshRequest {
@@ -45,6 +47,8 @@ export interface SessionUtilisateur {
   userId: string;
   login: string;
   role: Role;
+  /** Nom du rôle créé par la direction ; null ou absent quand le compte a un rôle connu de l'application. */
+  nomRole?: string | null;
 }
 
 /** Réponse à un code reçu par SMS : une session, ou les comptes parmi lesquels choisir. */

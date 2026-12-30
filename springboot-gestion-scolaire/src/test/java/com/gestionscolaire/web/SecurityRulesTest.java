@@ -1,5 +1,6 @@
 package com.gestionscolaire.web;
 
+import com.gestionscolaire.acces.RolesCrees;
 import com.gestionscolaire.backup.BackupService;
 import com.gestionscolaire.controller.JournalAuditController;
 import com.gestionscolaire.controller.SauvegardeController;
@@ -44,6 +45,9 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @MockBean
     private JournalAuditService journalAuditService;
+
+    @MockBean
+    private RolesCrees rolesCrees;
 
     @MockBean
     private UtilisateurService utilisateurService;

@@ -1,12 +1,17 @@
 package com.gestionscolaire.universite.service;
 
 import com.gestionscolaire.acces.ReglesAcces;
+import com.gestionscolaire.acces.RoleCree;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Etablissement;
+import com.gestionscolaire.model.Utilisateur;
 import com.gestionscolaire.model.enums.Module;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.universite.model.RoleCompte;
 import com.gestionscolaire.universite.repository.JuryRepository;
+import com.gestionscolaire.universite.repository.RoleCompteRepository;
+import com.gestionscolaire.universite.repository.RoleUniversiteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,10 +20,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Sécurité propre à une université (EF-SEC-01 à 08). */
 @Component
@@ -34,6 +42,9 @@ class ReglesAccesUniversite implements ReglesAcces {
     private final DroitsCompte droitsCompte;
     private final PerimetreCompte perimetreCompte;
     private final JuryRepository juryRepository;
+    private final RoleUniversiteRepository roleRepository;
+    private final RoleCompteRepository roleCompteRepository;
+    private final DroitsService droitsService;
 
     @Override
     public boolean concerne(Etablissement etablissement) {
@@ -70,5 +81,22 @@ class ReglesAccesUniversite implements ReglesAcces {
     @Override
     public Optional<Page<Eleve>> elevesVisibles(StatutScolarite statut, String motCle, Pageable pageable) {
         return perimetreCompte.etudiants(statut, motCle, pageable);
+    }
+
+    @Override
+    public List<RoleCree> rolesCrees(UUID etablissementId) {
+        return roleRepository.findByEtablissementIdOrderByNom(etablissementId).stream().filter(r -> r.getNom() != null).map(r -> new RoleCree(r.getId(), r.getNom(), r.getBase())).toList();
+    }
+
+    @Override
+    public Map<UUID, RoleCree> rolesPrincipaux(UUID etablissementId) {
+        Map<UUID, RoleCree> roles = rolesCrees(etablissementId).stream().collect(Collectors.toMap(RoleCree::id, Function.identity()));
+        return roleCompteRepository.findByEtablissementId(etablissementId).stream().filter(a -> roles.containsKey(a.getRoleId()))
+                .collect(Collectors.toMap(RoleCompte::getUtilisateurId, a -> roles.get(a.getRoleId())));
+    }
+
+    @Override
+    public void donnerRole(Utilisateur utilisateur, UUID roleId) {
+        droitsService.donnerRole(utilisateur.getId(), roleId);
     }
 }

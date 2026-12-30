@@ -90,6 +90,10 @@ export class DroitsComponent implements OnInit {
     this.choix = basculer(this.choix, droit, this.tous);
   }
 
+  toutDecocher(): void {
+    this.choix = new Set();
+  }
+
   enregistrer(): void {
     const { id, base, nom } = this.role!;
     this.executer(this.service.enregistrer({ id, base, nom: nom?.trim() ?? null, droits: [...this.choix] }), (v) => {
