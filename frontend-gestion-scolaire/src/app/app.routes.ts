@@ -361,6 +361,53 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/absences/absences.routes').then((m) => m.ABSENCES_ROUTE),
             },
             {
+                path: 'ecole/vie-scolaire',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT, droits: ['DISCIPLINE_VOIR', 'BILLETS', 'MANUELS'] },
+                loadChildren: () => import('./ecole/vie-scolaire/vie-scolaire.routes').then((m) => m.VIE_SCOLAIRE_ROUTE),
+            },
+            {
+                path: 'ecole/comportement',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT], enseignant: true },
+                loadComponent: () => import('./ecole/vie-scolaire/faits.component').then((m) => m.FaitsComponent),
+            },
+            {
+                path: 'ecole/cahier-de-textes',
+                canActivate: [RoleGuard],
+                data: { roles: DIRECTION, droits: ['CAHIER'] },
+                loadComponent: () => import('./ecole/cahier-de-textes/cahier-de-textes.component').then((m) => m.CahierDeTextesComponent),
+            },
+            {
+                path: 'ecole/mon-cahier',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadComponent: () => import('./ecole/cahier-de-textes/mon-cahier.component').then((m) => m.MonCahierComponent),
+            },
+            {
+                path: 'ecole/personnel',
+                canActivate: [RoleGuard],
+                data: { roles: DIRECTION, droits: ['HEURES_VOIR', 'ENSEIGNANTS_ABSENCES', 'ENSEIGNANTS_GERER'] },
+                loadChildren: () => import('./ecole/personnel/personnel.routes').then((m) => m.PERSONNEL_ECOLE_ROUTE),
+            },
+            {
+                path: 'ecole/mon-dossier',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadComponent: () => import('./ecole/personnel/mon-dossier.component').then((m) => m.MonDossierComponent),
+            },
+            {
+                // Ouvert à tous les comptes d'une école.
+                path: 'signalements',
+                loadComponent: () => import('./signalements/signalements.component').then((m) => m.SignalementsComponent),
+            },
+            {
+                path: 'espace-eleve/vie-scolaire',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/vie-scolaire/vie-scolaire-famille.component').then((m) => m.VieScolaireFamilleComponent),
+            },
+            {
                 path: 'ecole/messages',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF, droits: ['ANNONCES'] },

@@ -24,7 +24,6 @@ export { EtablissementService } from './service/etablissement.service';
 export { PreinscriptionService } from './service/preinscription.service';
 export { TuteurService } from './service/tuteur.service';
 export { PieceJustificativeService } from './service/piece-justificative.service';
-export { IncidentDisciplineService } from './service/incident-discipline.service';
 export { MatiereNiveauService } from './service/matiere-niveau.service';
 export { SortieEleveService } from './service/sortie-eleve.service';
 export { JournalAuditService } from './service/journal-audit.service';
@@ -53,6 +52,11 @@ export * from './examens/examens-ecole.model';
 export { ExamensEcoleService } from './examens/examens-ecole.service';
 export * from './passage/passage-ecole.model';
 export { PassageEcoleService } from './passage/passage-ecole.service';
+export * from './personnel/personnel-ecole.model';
+export { PersonnelEcoleService } from './personnel/personnel-ecole.service';
+export * from './vie-scolaire/vie-scolaire.model';
+export { VieScolaireService } from './vie-scolaire/vie-scolaire.service';
+export { decalerJour } from './utils/jours.util';
 
 // profil d'établissement (étape 2 du plan profils)
 export { moduleGuard } from './guard/module.guard';
@@ -130,7 +134,6 @@ export * from './models/api/creneau-edt.model';
 export * from './models/api/etablissement.model';
 export * from './models/api/tuteur.model';
 export * from './models/api/piece-justificative.model';
-export * from './models/api/incident-discipline.model';
 export * from './models/api/matiere-niveau.model';
 export * from './models/api/sortie-eleve.model';
 export * from './models/api/journal-audit.model';

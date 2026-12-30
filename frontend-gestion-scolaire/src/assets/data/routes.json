@@ -160,6 +160,22 @@
       ]
     },
     {
+      "path": "/ecole/vie-scolaire",
+      "title": "Vie scolaire",
+      "iconType": "feather",
+      "icon": "shield",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DISCIPLINE_VOIR",
+        "BILLETS",
+        "MANUELS"
+      ]
+    },
+    {
       "path": "/ecole/messages",
       "title": "Messages",
       "iconType": "feather",
@@ -172,6 +188,17 @@
       "droits": [
         "ANNONCES"
       ]
+    },
+    {
+      "path": "/signalements",
+      "title": "Signalements",
+      "iconType": "feather",
+      "icon": "alert-circle",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
     },
     {
       "path": "/ecole/decisions-fin-annee",
@@ -399,6 +426,22 @@
       ]
     },
     {
+      "path": "/ecole/personnel",
+      "title": "Heures et absences",
+      "iconType": "feather",
+      "icon": "clock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "HEURES_VOIR",
+        "ENSEIGNANTS_ABSENCES",
+        "ENSEIGNANTS_GERER"
+      ]
+    },
+    {
       "path": "/ecole/salles",
       "title": "Salles",
       "iconType": "feather",
@@ -424,6 +467,20 @@
       "submenu": [],
       "droits": [
         "EDT_VOIR"
+      ]
+    },
+    {
+      "path": "/ecole/cahier-de-textes",
+      "title": "Cahier de textes",
+      "iconType": "feather",
+      "icon": "book",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "CAHIER"
       ]
     },
     {

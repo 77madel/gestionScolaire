@@ -7,17 +7,12 @@ import {
   AbsenceDto,
   AbsenceService,
   AlerteAssiduiteDto,
-  AnneeScolaireService,
   AuthService,
   EleveDto,
   EleveService,
-  IncidentDisciplineDto,
-  IncidentDisciplineService,
   LettreAvertissementDto,
   LettreAvertissementService,
   MOTIFS_ABSENCE,
-  PeriodeDto,
-  PeriodeService,
   SiDroitEcoleDirective,
   TypeMotifAbsence,
 } from '@core';
@@ -36,7 +31,7 @@ function formatDateISO(date: Date): string {
   styleUrls: ['./absence-list.component.scss'],
 })
 export class AbsenceListComponent implements OnInit {
-  ongletActif: 'absences' | 'incidents' | 'lettres' = 'absences';
+  ongletActif: 'absences' | 'lettres' = 'absences';
 
   rechercheEleve = '';
   resultatsEleves: EleveDto[] = [];
@@ -55,15 +50,6 @@ export class AbsenceListComponent implements OnInit {
   alerte: AlerteAssiduiteDto | null = null;
   readonly TypeMotifAbsence = TypeMotifAbsence;
 
-  // --- Incidents disciplinaires ---
-  periodes: PeriodeDto[] = [];
-  periodeId = '';
-  incidents: IncidentDisciplineDto[] = [];
-  chargementIncidents = false;
-  nouveauMotifIncident = '';
-  nouvelleDateIncident = formatDateISO(new Date());
-  enregistrementIncidentEnCours = false;
-
   // --- Lettres d'avertissement ---
   lettres: LettreAvertissementDto[] = [];
   chargementLettres = false;
@@ -73,9 +59,6 @@ export class AbsenceListComponent implements OnInit {
   constructor(
     private eleveService: EleveService,
     private absenceService: AbsenceService,
-    private incidentDisciplineService: IncidentDisciplineService,
-    private anneeScolaireService: AnneeScolaireService,
-    private periodeService: PeriodeService,
     private lettreAvertissementService: LettreAvertissementService,
     private authService: AuthService,
     private route: ActivatedRoute
@@ -87,80 +70,13 @@ export class AbsenceListComponent implements OnInit {
     this.debut = p.get('debut') ?? this.debut;
     if (p.get('onglet') === 'lettres') this.ongletActif = 'lettres';
     if (eleve) this.eleveService.findById(eleve).subscribe({ next: (e) => this.selectionnerEleve(e) });
-    this.anneeScolaireService.findActive().subscribe({
-      next: (annee) => {
-        this.periodeService.findByAnneeScolaire(annee.id).subscribe({
-          next: (p) => {
-            this.periodes = p;
-            if (p.length) this.periodeId = p[0].id;
-          },
-        });
-      },
-    });
   }
 
-  verOnglet(onglet: 'absences' | 'incidents' | 'lettres'): void {
+  verOnglet(onglet: 'absences' | 'lettres'): void {
     this.ongletActif = onglet;
-    if (onglet === 'incidents' && this.eleveSelectionne) {
-      this.chargerIncidents();
-    }
     if (onglet === 'lettres' && this.eleveSelectionne) {
       this.chargerLettres();
     }
-  }
-
-  chargerIncidents(): void {
-    if (!this.eleveSelectionne) return;
-    this.chargementIncidents = true;
-    this.incidentDisciplineService.findByEleve(this.eleveSelectionne.id).subscribe({
-      next: (incidents) => {
-        this.incidents = incidents;
-        this.chargementIncidents = false;
-      },
-      error: () => {
-        this.chargementIncidents = false;
-      },
-    });
-  }
-
-  ajouterIncident(): void {
-    if (!this.eleveSelectionne || !this.periodeId || !this.nouveauMotifIncident.trim()) return;
-    this.enregistrementIncidentEnCours = true;
-    this.incidentDisciplineService
-      .enregistrer({
-        eleveId: this.eleveSelectionne.id,
-        periodeId: this.periodeId,
-        date: this.nouvelleDateIncident,
-        motif: this.nouveauMotifIncident.trim(),
-      })
-      .subscribe({
-        next: () => {
-          this.enregistrementIncidentEnCours = false;
-          this.nouveauMotifIncident = '';
-          this.chargerIncidents();
-        },
-        error: (err) => {
-          this.enregistrementIncidentEnCours = false;
-          Swal.fire({ icon: 'error', title: 'Erreur', text: err?.message || "L'enregistrement de l'incident a échoué." });
-        },
-      });
-  }
-
-  supprimerIncident(incident: IncidentDisciplineDto): void {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Supprimer cet incident ?',
-      showCancelButton: true,
-      confirmButtonText: 'Supprimer',
-      cancelButtonText: 'Annuler',
-      confirmButtonColor: '#d9534f',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.incidentDisciplineService.delete(incident.id).subscribe({
-        next: () => this.chargerIncidents(),
-        error: () => Swal.fire({ icon: 'error', title: 'Erreur', text: 'La suppression a échoué.' }),
-      });
-    });
   }
 
   initiales(eleve: EleveDto): string {
@@ -187,9 +103,6 @@ export class AbsenceListComponent implements OnInit {
     this.resultatsEleves = [];
     this.rechercheEleve = '';
     this.charger();
-    if (this.ongletActif === 'incidents') {
-      this.chargerIncidents();
-    }
     if (this.ongletActif === 'lettres') {
       this.chargerLettres();
     }
@@ -198,7 +111,6 @@ export class AbsenceListComponent implements OnInit {
   changerEleve(): void {
     this.eleveSelectionne = null;
     this.absences = [];
-    this.incidents = [];
     this.alerte = null;
     this.lettres = [];
   }

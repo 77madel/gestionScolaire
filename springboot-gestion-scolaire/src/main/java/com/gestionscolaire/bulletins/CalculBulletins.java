@@ -10,7 +10,6 @@ import com.gestionscolaire.regles.ReglesCycleResolver;
 import com.gestionscolaire.repository.*;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.AbsenceService;
-import com.gestionscolaire.service.IncidentDisciplineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +29,7 @@ class CalculBulletins {
     private final EtablissementRepository etablissementRepository;
     private final ReglageBulletinRepository reglageRepository;
     private final AbsenceService absences;
-    private final IncidentDisciplineService incidents;
+    private final IncidentDisciplineRepository incidents;
     private final ReglesCycleResolver reglesCycle;
 
     List<ResultatEleve> calculer(Classe classe, Periode periode) {
@@ -100,7 +99,7 @@ class CalculBulletins {
 
     /** Note de départ de l'école, moins une pénalité par absence non justifiée ou incident de la période ; jamais sous zéro. */
     private BigDecimal conduite(UUID eleve, Periode p, Etablissement ecole) {
-        long fautes = absences.compterNonJustifiees(eleve, p.getDateDebut(), p.getDateFin()) + incidents.compterSurPeriode(eleve, p.getId());
+        long fautes = absences.compterNonJustifiees(eleve, p.getDateDebut(), p.getDateFin()) + incidents.compter(List.of(eleve), p.getDateDebut(), p.getDateFin()).stream().mapToLong(l -> (Long) l[1]).sum();
         return ecole.getBulletinConduiteNoteBase().subtract(ecole.getBulletinConduitePenalite().multiply(BigDecimal.valueOf(fautes))).max(BigDecimal.ZERO);
     }
 

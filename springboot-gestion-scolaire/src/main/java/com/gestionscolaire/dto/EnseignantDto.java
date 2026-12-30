@@ -1,9 +1,11 @@
 package com.gestionscolaire.dto;
 
 import com.gestionscolaire.model.enums.StatutCompte;
+import com.gestionscolaire.model.enums.TypePersonnel;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,5 +22,7 @@ public record EnseignantDto(
         String email,
         @PastOrPresent(message = "La date d'embauche ne peut pas être dans le futur.") LocalDate dateEmbauche,
         StatutCompte statut,
-        BigDecimal volumeHoraireMax
+        BigDecimal volumeHoraireMax,
+        @Size(max = 100) String diplome,
+        TypePersonnel typePersonnel
 ) {}

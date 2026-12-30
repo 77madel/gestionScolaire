@@ -23,6 +23,9 @@ public enum TypeMessageFamille {
     RENDEZ_VOUS("Rendez-vous", "rendez-vous au sujet de {enfant} le {jour} à {heure}. Objet : {objet}. Merci de confirmer au {telephone}.", "enfant", "jour", "heure", "objet", "telephone"),
     REUNION("Réunion de parents", "réunion de parents le {jour} à {heure}. Objet : {objet}. Merci de confirmer au {telephone}.", "enfant", "jour", "heure", "objet", "telephone"),
     REINSCRIPTION("Réinscription", "{enfant} est attendu(e) en {classe} pour l'année {annee}. Merci de venir confirmer son inscription à l'école. Info : {telephone}.", "enfant", "classe", "annee", "telephone"),
+    FELICITATION("Félicitations", "{enfant} est félicité(e) le {jour} : {motif}. Bravo !", "enfant", "jour", "motif"),
+    INCIDENT("Incident", "un incident concerne {enfant} le {jour} : {motif}. Info : {telephone}.", "enfant", "jour", "motif", "telephone"),
+    SANCTION("Sanction", "décision au sujet de {enfant} : {sanction}. Motif : {motif}. Info : {telephone}.", "enfant", "sanction", "motif", "telephone"),
     ANNONCE("Annonce", "{texte}", "texte"),
     ACCORD("Accord pour WhatsApp", "répondez OUI pour recevoir ici les messages de l'école. Vous pourrez répondre STOP à tout moment."),
     /** Réponse automatique à une question posée sur WhatsApp. */

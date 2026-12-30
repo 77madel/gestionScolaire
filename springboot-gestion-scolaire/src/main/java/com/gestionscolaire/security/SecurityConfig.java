@@ -64,7 +64,7 @@ public class SecurityConfig {
             "/api/annees-scolaires", "/api/annees-scolaires/*", "/api/periodes", "/api/matieres", "/api/salles", "/api/enseignants", "/api/classes/*", "/api/creneaux-edt/classe/**",
             "/api/etablissement", "/api/etablissement/*/logo", "/api/supports/*/fichier", "/api/tuteurs/moi", "/api/inscriptions/eleve/*/historique",
             "/api/eleves/*", "/api/eleves/*/photo", "/api/notes/eleve/*",
-            "/api/jours-non-travailles", "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**", "/api/incidents-discipline/eleve/*",
+            "/api/jours-non-travailles", "/api/absences/*", "/api/absences/*/justificatif", "/api/absences/eleve/**",
             "/api/cartes-eleves/*", "/api/cartes-eleves/*/pdf", "/api/cartes-eleves/eleve/**"};
 
     @Bean
@@ -210,7 +210,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/decisions-fin-annee/**", "/api/orientation/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/annees-scolaires/*/rentree").hasRole(ADMIN)
                 .requestMatchers("/api/anciens-eleves", "/api/anciens-eleves/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
-                .requestMatchers("/api/mes-examens", "/api/mes-examens/**").hasRole(ENSEIGNANT)
+                .requestMatchers("/api/mes-examens", "/api/mes-examens/**", "/api/mon-cahier", "/api/mon-cahier/**", "/api/mon-dossier", "/api/mon-dossier/**").hasRole(ENSEIGNANT)
                 // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
                 .requestMatchers("/api/examens", "/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
@@ -246,7 +246,15 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/lettres-avertissement/**").hasAnyRole(ADMIN, SECRETARIAT)
 
                 // --- Incidents disciplinaires : administration, secrétariat, enseignants, pédagogie ---
-                .requestMatchers(HttpMethod.POST, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
+                // L'enseignant signale un fait et suit ceux qu'il a signalés ; la suite revient à la surveillance, et les mesures les plus lourdes à la direction.
+                .requestMatchers("/api/incidents-discipline/sanctions/*/repondre", "/api/reglage-vie-scolaire").hasRole(ADMIN)
+                .requestMatchers("/api/incidents-discipline").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
+                .requestMatchers("/api/incidents-discipline/conseil", "/api/incidents-discipline/conseil/**", "/api/cahier-de-textes", "/api/cahier-de-textes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/billets", "/api/billets/**", "/api/manuels", "/api/manuels/**").hasRole(ADMIN)
+                .requestMatchers("/api/personnel/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                // Tous les comptes peuvent signaler ; seule la personne désignée lit (Signalements).
+                .requestMatchers("/api/signalements", "/api/signalements/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")
+                .requestMatchers(HttpMethod.POST, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
                 .requestMatchers(HttpMethod.DELETE, "/api/incidents-discipline/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
 
                 // --- Notes & bulletins : administration + enseignants ---

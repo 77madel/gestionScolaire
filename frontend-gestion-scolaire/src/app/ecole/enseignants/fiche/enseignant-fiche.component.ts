@@ -19,7 +19,10 @@ import {
   MatiereService,
   SalleDto,
   SalleService,
+  SiDroitEcoleDirective,
+  TYPES_PERSONNEL,
 } from '@core';
+import { DossierPersonnelComponent } from '../../personnel/dossier-personnel.component';
 
 const JOURS_ORDONNES: JourSemaine[] = [
   JourSemaine.LUNDI,
@@ -34,14 +37,15 @@ const JOURS_ORDONNES: JourSemaine[] = [
 @Component({
   selector: 'app-enseignant-fiche',
   standalone: true,
-  imports: [CommonModule, RouterLink, FeatherModule],
+  imports: [CommonModule, RouterLink, FeatherModule, SiDroitEcoleDirective, DossierPersonnelComponent],
   templateUrl: './enseignant-fiche.component.html',
   styleUrls: ['./enseignant-fiche.component.scss'],
 })
 export class EnseignantFicheComponent implements OnInit {
   readonly jours = JOURS_ORDONNES;
+  readonly situations = TYPES_PERSONNEL;
 
-  ongletActif: 'identite' | 'affectations' | 'emploi' = 'identite';
+  ongletActif: 'identite' | 'affectations' | 'emploi' | 'dossier' = 'identite';
 
   enseignant: EnseignantDto | null = null;
   chargement = true;
@@ -67,6 +71,7 @@ export class EnseignantFicheComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') as string;
+    if (this.route.snapshot.queryParamMap.get('onglet') === 'dossier') this.ongletActif = 'dossier';
 
     this.matiereService.findAll().subscribe({ next: (m) => (this.matieres = m) });
     this.salleService.findAll().subscribe({ next: (s) => (this.salles = s) });
@@ -100,7 +105,7 @@ export class EnseignantFicheComponent implements OnInit {
     });
   }
 
-  verOnglet(onglet: 'identite' | 'affectations' | 'emploi'): void {
+  verOnglet(onglet: 'identite' | 'affectations' | 'emploi' | 'dossier'): void {
     this.ongletActif = onglet;
   }
 

@@ -1,15 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
-import { CoursTouchesDto, EdtService, EnseignantDto, EnseignantService, FORMULAIRE, ModificationDto, SalleDto, SalleService, aujourdhui, confirmer, executer, heure } from '@core';
-
-/** Jour ISO décalé de quelques jours. */
-const plus = (jour: string, jours: number): string => {
-  const d = new Date(`${jour}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + jours);
-  return d.toISOString().slice(0, 10);
-};
+import { CoursTouchesDto, EdtService, EnseignantDto, EnseignantService, FORMULAIRE, ModificationDto, SalleDto, SalleService, aujourdhui, confirmer, decalerJour as plus, executer, heure } from '@core';
 
 /** Ce qui change un jour précis, sans toucher à l'emploi du temps de l'année. */
 @Component({
@@ -39,12 +33,20 @@ export class RemplacementsComponent implements OnInit {
   occupe = false;
   erreur = '';
 
-  constructor(private service: EdtService, private enseignantsService: EnseignantService, private sallesService: SalleService) {}
+  constructor(private service: EdtService, private enseignantsService: EnseignantService, private sallesService: SalleService, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
     this.enseignantsService.findAll({ size: 200 }).subscribe({ next: (p) => (this.enseignants = p.content.filter((e) => e.statut === 'ACTIF')), error: (e: Error) => (this.erreur = e.message) });
     this.sallesService.findAll().subscribe({ next: (s) => (this.salles = s), error: () => undefined });
     this.lister();
+    // Depuis une absence déjà notée dans « Heures et absences » : il reste à choisir les remplaçants.
+    const p = this.route.snapshot.queryParamMap, absent = p.get('absent');
+    if (absent) {
+      this.enseignantId = absent;
+      this.debut = p.get('du') ?? this.debut;
+      this.fin = p.get('au') ?? this.debut;
+      this.chercher();
+    }
   }
 
   changer(mode: 'absence' | 'deplacement'): void {

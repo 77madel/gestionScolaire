@@ -111,7 +111,15 @@
             <div class="col-md-6 mb-3">
               <label class="form-label">Charge horaire hebdo. maximale</label>
               <input type="number" class="form-control" min="0" step="0.5" formControlName="volumeHoraireMax" placeholder="Ex. 18">
-              <small class="text-muted">Optionnel. Si renseigné, une alerte bloque toute affectation qui dépasserait cette charge - cf. CLS-06.</small>
+              <small class="text-muted">Facultatif. Une affectation qui dépasse cette charge est refusée.</small>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="typePersonnel">Situation</label>
+              <select id="typePersonnel" class="form-select" formControlName="typePersonnel">@for (t of types; track t) { <option [value]="t">{{ libelles[t] }}</option> }</select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="diplome">Diplôme</label>
+              <input id="diplome" type="text" class="form-control" maxlength="100" formControlName="diplome" placeholder="Ex. DEUG de mathématiques">
             </div>
           </div>
 

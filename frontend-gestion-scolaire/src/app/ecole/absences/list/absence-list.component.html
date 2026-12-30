@@ -13,17 +13,14 @@
   <div class="section-body">
     <app-onglets-absences />
 
-    <div class="onglet-segmente flex-wrap mb-3">
+    <div><div class="onglet-segmente flex-wrap mb-3">
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'absences'" (click)="verOnglet('absences')">
         <i-feather name="calendar" class="icon-16"></i-feather> Absences
-      </button>
-      <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'incidents'" (click)="verOnglet('incidents')">
-        <i-feather name="alert-triangle" class="icon-16"></i-feather> Incidents disciplinaires
       </button>
       <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="ongletActif === 'lettres'" (click)="verOnglet('lettres')">
         <i-feather name="mail" class="icon-16"></i-feather> Lettres d'avertissement
       </button>
-    </div>
+    </div></div>
 
     <div class="carte-arrondie">
 
@@ -180,72 +177,6 @@
                 </div>
               }
               <input type="file" #fichierJustificatif class="d-none" accept=".pdf,image/jpeg,image/png" (change)="onFichierJustificatifSelectionne($event)">
-            </div>
-          }
-
-          <!-- Onglet Incidents -->
-          @if (ongletActif === 'incidents') {
-            <div>
-              <p class="text-muted small">Chaque incident, comme chaque absence non justifiée, diminue la note de conduite de l'élève sur sa période (cf. paramétrage des bulletins).</p>
-
-              <div class="row mb-3 align-items-end">
-                <div class="col-md-3">
-                  <label class="form-label">Période</label>
-                  <select class="form-select champ-arrondi" [(ngModel)]="periodeId" (change)="chargerIncidents()">
-                    @for (periode of periodes; track periode) {
-                      <option [value]="periode.id">{{ periode.libelle }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label class="form-label">Date</label>
-                  <input type="date" class="form-control champ-arrondi" [(ngModel)]="nouvelleDateIncident">
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label">Motif</label>
-                  <input type="text" class="form-control champ-arrondi" placeholder="Ex. Bagarre en récréation" [(ngModel)]="nouveauMotifIncident">
-                </div>
-                <div class="col-md-2">
-                  <button *siDroitEcole="'DISCIPLINE_GERER'" type="button" class="btn-pill btn-pill--plein w-100 justify-content-center" [disabled]="enregistrementIncidentEnCours || !nouveauMotifIncident.trim()" (click)="ajouterIncident()">
-                    @if (enregistrementIncidentEnCours) {
-                      <span class="spinner-border spinner-border-sm"></span>
-                    }
-                    Ajouter
-                  </button>
-                </div>
-              </div>
-
-              @if (chargementIncidents) {
-                <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span></div>
-              }
-
-              @if (!chargementIncidents) {
-                <div class="table-responsive">
-                  <table class="table table-generique align-middle mb-0">
-                    <thead>
-                      <tr><th>Date</th><th>Motif</th><th class="text-end">Actions</th></tr>
-                    </thead>
-                    <tbody>
-                      @for (incident of incidents; track incident) {
-                        <tr>
-                          <td>{{ incident.date | date: 'dd/MM/yyyy' }}</td>
-                          <td>{{ incident.motif }}</td>
-                          <td class="text-end">
-                            <button *siDroitEcole="'DISCIPLINE_GERER'" type="button" class="btn-icone btn-icone--rouge" (click)="supprimerIncident(incident)" title="Supprimer">
-                              <i-feather name="trash-2" class="icon-16"></i-feather>
-                            </button>
-                          </td>
-                        </tr>
-                      }
-                      @if (!incidents.length) {
-                        <tr>
-                          <td colspan="3" class="text-center text-muted py-4">Aucun incident enregistré pour cet élève.</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
             </div>
           }
 

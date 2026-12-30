@@ -58,8 +58,10 @@ public enum DroitEcole {
             "GET /api/absences/**", "GET /api/appels/**", "GET /api/suivi-absences/**", "GET /api/lettres-avertissement/**"),
     ABSENCES_GERER("Absences et discipline", "Faire l'appel, justifier une absence, envoyer une lettre", Set.of(SURVEILLANCE), Set.of(ABSENCES_VOIR),
             "POST|PUT|DELETE /api/absences/**", "PUT /api/appels", "POST /api/suivi-absences/**", "POST /api/lettres-avertissement"),
-    DISCIPLINE_VOIR("Absences et discipline", "Voir la discipline", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/incidents-discipline/**"),
-    DISCIPLINE_GERER("Absences et discipline", "Noter et retirer un incident ou une sanction", Set.of(SURVEILLANCE), Set.of(DISCIPLINE_VOIR), "POST|DELETE /api/incidents-discipline/**"),
+    DISCIPLINE_VOIR("Absences et discipline", "Voir la discipline", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/incidents-discipline/**", "GET /api/incidents-discipline"),
+    DISCIPLINE_GERER("Absences et discipline", "Examiner les incidents et les félicitations, et sanctionner", Set.of(SURVEILLANCE), Set.of(DISCIPLINE_VOIR), "POST|DELETE /api/incidents-discipline/**", "POST /api/incidents-discipline"),
+    BILLETS("Absences et discipline", "Remettre les billets d'entrée, de sortie et de retard", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET|POST /api/billets", "GET /api/billets/**"),
+    MANUELS("Absences et discipline", "Prêter les manuels et noter leur retour", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET|POST /api/manuels", "GET|POST|DELETE /api/manuels/**"),
 
     CLASSES_GERER("Classes et emploi du temps", "Créer et modifier classes, niveaux, filières et matières", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
             "POST|PUT|DELETE /api/classes/**", "POST|PUT|DELETE /api/niveaux/**", "POST|PUT|DELETE /api/filieres/**", "POST|PUT|DELETE /api/matieres/**", "POST|PUT|DELETE /api/matiere-niveau/**"),
@@ -73,10 +75,12 @@ public enum DroitEcole {
 
     ENSEIGNANTS_VOIR("Personnel", "Voir les enseignants et leur charge", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME), Set.of(),
             "GET /api/enseignants", "GET /api/enseignants/**", "GET /api/affectations-enseignants/**", "GET /api/export/enseignants/**"),
-    ENSEIGNANTS_GERER("Personnel", "Modifier les fiches des enseignants et leurs classes", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ENSEIGNANTS_VOIR),
-            "POST|PUT|DELETE /api/enseignants/**", "POST|DELETE /api/affectations-enseignants/**"),
+    ENSEIGNANTS_GERER("Personnel", "Modifier les fiches des enseignants, leurs contrats et leurs classes", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ENSEIGNANTS_VOIR),
+            "GET|POST|PUT|DELETE /api/personnel/dossiers/**", "POST|PUT|DELETE /api/enseignants/**", "POST|DELETE /api/affectations-enseignants/**"),
     ENSEIGNANTS_ABSENCES("Personnel", "Noter les absences des enseignants, les remplacer et déplacer un cours", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ABSENCES_VOIR, ENSEIGNANTS_VOIR),
-            "GET|POST|DELETE /api/remplacements/**"),
+            "GET|POST|DELETE /api/remplacements/**", "GET|POST /api/personnel/absences", "PUT|DELETE /api/personnel/absences/*"),
+    HEURES_VOIR("Personnel", "Voir les heures faites et imprimer l'état du mois", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE, ECONOME), Set.of(ENSEIGNANTS_VOIR), "GET /api/personnel/heures/**", "GET /api/personnel/heures"),
+    HEURES_GERER("Personnel", "Valider, corriger et ajouter des heures", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(HEURES_VOIR), "POST|PUT /api/personnel/heures/**", "POST /api/personnel/heures"),
 
     NOTES_VOIR("Notes et bulletins", "Voir les notes et les bulletins", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE),
             "GET /api/notes/**", "GET /api/evaluations/**", "GET /api/bulletins/**", "GET /api/parametrage-evaluation/**"),
@@ -84,6 +88,7 @@ public enum DroitEcole {
             "POST|PUT|DELETE /api/notes/**", "GET /api/notes/supprimes", "POST|PUT|DELETE /api/evaluations/**", "POST|PUT /api/bulletins/**", "POST|PUT|DELETE /api/parametrage-evaluation/**"),
     COURS_VOIR("Notes et bulletins", "Voir les cours et les devoirs mis en ligne", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
             "GET /api/cours/**", "GET /api/chapitres/**", "GET /api/supports/**", "GET /api/devoirs/**", "GET /api/devoir-soumissions/**"),
+    CAHIER("Notes et bulletins", "Suivre le cahier de textes et fixer la progression des programmes", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(), "GET|PUT /api/cahier-de-textes/**", "GET /api/cahier-de-textes"),
     EXAMENS("Examens et passage", "Préparer les examens : candidats, dossiers, salles, copies et résultats", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST|PUT|DELETE /api/examens/**", "GET|POST|PUT|DELETE /api/examens"),
     PASSAGE("Examens et passage", "Préparer et décider les passages en fin d'année, et l'orientation", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**", "GET|PUT /api/orientation/**"),
     ANCIENS("Examens et passage", "Suivre ce que deviennent les anciens élèves, avec leur accord", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT|DELETE /api/anciens-eleves/**", "GET /api/anciens-eleves"),
@@ -98,7 +103,7 @@ public enum DroitEcole {
 
     /** Ouvertes à tout le personnel : son compte, et ce qui sert à remplir les listes de choix. */
     static final List<String> COMMUNES = List.of(
-            "GET|POST|PUT /api/mon-compte/**", "GET|POST /api/auth/**", "GET|POST|PUT|DELETE /api/public/**", "GET|POST /api/espace-eleve/notifications/**", "GET /api/droits/moi", "GET /api/ma-journee",
+            "GET|POST|PUT /api/mon-compte/**", "GET|POST /api/auth/**", "GET|POST|PUT|DELETE /api/public/**", "GET|POST /api/espace-eleve/notifications/**", "GET /api/droits/moi", "GET /api/ma-journee", "GET|POST /api/signalements", "GET|PUT /api/signalements/*",
             "GET /api/etablissement", "GET /api/etablissement/profil", "GET /api/etablissement/*/logo", "GET /api/annees-scolaires/**", "GET /api/periodes/**", "GET /api/jours-non-travailles", "GET /api/classes/**", "GET /api/niveaux/**",
             "GET /api/filieres/**", "GET /api/matieres/**", "GET /api/matiere-niveau/**", "GET /api/salles/**", "GET /api/cartes-eleves/controle/*", "GET /actuator/**");
 
@@ -115,6 +120,7 @@ public enum DroitEcole {
             "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",
             "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",
             "POST /api/decisions-fin-annee/*/rouvrir", "PUT /api/decisions-fin-annee/reglages", "GET /api/annees-scolaires/*/rentree", "GET|PUT|POST /api/mes-examens/**", "GET /api/mes-examens",
+            "GET|PUT|DELETE /api/mon-cahier/**", "GET|PUT /api/mon-cahier", "GET|POST|DELETE /api/mon-dossier/**", "GET /api/mon-dossier", "POST /api/incidents-discipline/sanctions/*/repondre", "GET|PUT /api/reglage-vie-scolaire",
             "GET|POST|PUT /api/espace-eleve/**");
 
     private final String module;

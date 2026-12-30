@@ -23,8 +23,7 @@ import {
   EleveService,
   executer,
   FORMULAIRE,
-  IncidentDisciplineDto,
-  IncidentDisciplineService,
+  FaitDto,
   InscriptionDto,
   InscriptionService,
   LettreAvertissementDto,
@@ -48,6 +47,10 @@ import {
   TuteurService,
   TYPES_INSCRIPTION,
   VieClassesService,
+  VieScolaireService,
+  STATUTS_FAIT,
+  TYPES_FAIT,
+  TYPES_SANCTION,
   estAdmis,
 } from '@core';
 import Swal from 'sweetalert2';
@@ -87,7 +90,10 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
   cartes: CarteEleveDto[] = [];
   pieces: PieceJustificativeDto[] = [];
   sortie: SortieEleveDto | null = null;
-  incidents: IncidentDisciplineDto[] = [];
+  incidents: FaitDto[] = [];
+  readonly typesFait = TYPES_FAIT;
+  readonly statutsFait = STATUTS_FAIT;
+  readonly sanctionsFait = TYPES_SANCTION;
   lettres: LettreAvertissementDto[] = [];
   /** Santé : lue seulement quand la direction ouvre l'onglet. */
   sante: SanteEleveDto | null = null;
@@ -112,7 +118,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
     private carteService: CarteEleveService,
     private pieceService: PieceJustificativeService,
     private sortieService: SortieEleveService,
-    private incidentService: IncidentDisciplineService,
+    private incidentService: VieScolaireService,
     private lettreService: LettreAvertissementService,
     private droitsEcole: DroitsEcoleService,
     private vieClasses: VieClassesService,
@@ -157,7 +163,7 @@ export class EleveFicheComponent implements OnInit, OnDestroy {
           paiements: this.siOuvert('PAIEMENTS_ENCAISSER', this.fraisService.recus(id, annee.id), [] as RecuDto[]),
           cartes: this.siOuvert('CARTES_VOIR', this.carteService.historique(id), [] as CarteEleveDto[]),
           sortie: this.siOuvert('ELEVES_DOSSIER', this.sortieService.findByEleve(id), null as SortieEleveDto | null),
-          incidents: this.siOuvert('DISCIPLINE_VOIR', this.incidentService.findByEleve(id), [] as IncidentDisciplineDto[]),
+          incidents: this.siOuvert('DISCIPLINE_VOIR', this.incidentService.faitsDeLEleve(id), [] as FaitDto[]),
           changements: this.siOuvert('ELEVES_DOSSIER', this.vieClasses.changements(id), [] as ChangementClasseDto[]),
           lettres: this.siOuvert('ABSENCES_VOIR', this.lettreService.findByEleve(id), [] as LettreAvertissementDto[]),
         }).subscribe((resultats) => {

@@ -11,6 +11,10 @@ import com.gestionscolaire.edt.DisponibiliteService.Disponibilites;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.frais.Francs;
+import com.gestionscolaire.model.AbsencePersonnel;
+import com.gestionscolaire.model.enums.MotifAbsencePersonnel;
+import com.gestionscolaire.model.enums.StatutAbsencePersonnel;
+import com.gestionscolaire.repository.AbsencePersonnelRepository;
 import com.gestionscolaire.model.Absence;
 import com.gestionscolaire.model.AffectationEnseignant;
 import com.gestionscolaire.model.AnneeScolaire;
@@ -63,6 +67,7 @@ public class RemplacementService {
     private final SalleRepository salleRepository;
     private final DisponibiliteService disponibilites;
     private final JoursNonTravaillesService calendrier;
+    private final AbsencePersonnelRepository congesRepository;
     private final AnnonceEdt annonces;
     private final AuteurCourant auteur;
 
@@ -125,6 +130,7 @@ public class RemplacementService {
             List<Occupation> occupations = occupations(jour);
             Map<UUID, Absence> deja = modifications(jour).stream().filter(a -> a.getEnseignant() != null).collect(Collectors.toMap(a -> a.getCreneau().getId(), a -> a, (a, b) -> a));
             Set<UUID> absents = deja.values().stream().map(a -> a.getEnseignant().getId()).collect(Collectors.toSet());
+            absents.addAll(enConge(jour));
             for (List<CreneauEdt> cours : coursDe(enseignantId, annee, jour, deja)) {
                 CreneauEdt c = cours.get(0);
                 List<CandidatDto> candidats = new ArrayList<>();
@@ -187,6 +193,11 @@ public class RemplacementService {
                     remplacements.computeIfAbsent(remplacant.getId(), k -> new ArrayList<>()).add(classes(cours) + ", " + c.getMatiere().getLibelle() + ", " + occurrence(choix.date(), c.plage()));
                 }
             }
+        }
+        // Notée ici sans avoir été déclarée : elle rejoint quand même les absences du personnel.
+        if (congesRepository.entre(TenantContext.get(), dto.debut(), dto.fin()).stream().noneMatch(a -> a.getEnseignant().getId().equals(absent.getId()) && a.getStatut() != StatutAbsencePersonnel.REFUSEE)) {
+            congesRepository.save(AbsencePersonnel.builder().enseignant(absent).dateDebut(dto.debut()).dateFin(dto.fin()).motif(MotifAbsencePersonnel.AUTRE).detail(dto.motif() == null || dto.motif().isBlank() ? null : dto.motif().trim())
+                    .statut(StatutAbsencePersonnel.ACCEPTEE).declareeLe(LocalDateTime.now()).decideePar(auteur.utilisateur()).build());
         }
         String quand = dto.debut().equals(dto.fin()) ? "le " + Francs.DATE.format(dto.debut()) : "du " + Francs.DATE.format(dto.debut()) + " au " + Francs.DATE.format(dto.fin());
         avecRemplacant.removeAll(classes);
@@ -301,7 +312,7 @@ public class RemplacementService {
         if (enseignant.getStatut() != StatutCompte.ACTIF) {
             throw new RegleGestionException(ControleEdt.nom(enseignant) + " n'est plus en activité.");
         }
-        if (modifications(date).stream().anyMatch(a -> a.getEnseignant() != null && a.getEnseignant().getId().equals(enseignant.getId()))) {
+        if (enConge(date).contains(enseignant.getId()) || modifications(date).stream().anyMatch(a -> a.getEnseignant() != null && a.getEnseignant().getId().equals(enseignant.getId()))) {
             throw new RegleGestionException(ControleEdt.nom(enseignant) + " est noté absent ce jour-là.");
         }
         if (!disponibilites.pour(cours.get(0).getAnneeScolaire().getId()).peut(enseignant.getId(), heure)) {
@@ -316,6 +327,11 @@ public class RemplacementService {
     private List<Occupation> autres(LocalDate date, PlageHoraire heure, List<CreneauEdt> cours, boolean sansLui) {
         Set<UUID> lui = sansLui ? cours.stream().map(CreneauEdt::getId).collect(Collectors.toSet()) : Set.of();
         return occupations(date).stream().filter(o -> !lui.contains(o.creneau().getId()) && o.heure().chevauche(heure)).toList();
+    }
+
+    /** Enseignants dont l'absence est acceptée ce jour-là. */
+    private Set<UUID> enConge(LocalDate jour) {
+        return congesRepository.entre(TenantContext.get(), jour, jour).stream().filter(a -> a.getStatut() == StatutAbsencePersonnel.ACCEPTEE).map(a -> a.getEnseignant().getId()).collect(Collectors.toSet());
     }
 
     private void retirerModifications(List<CreneauEdt> cours, LocalDate date) {
