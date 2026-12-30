@@ -14,6 +14,7 @@ import { SiDroitEcoleDirective } from '@core';
     <div class="onglet-segmente flex-wrap mb-3">
       <a *siDroitEcole="'DISCIPLINE_VOIR'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire" routerLinkActive="onglet-segmente__bouton--actif" [routerLinkActiveOptions]="{ exact: true }">Incidents et félicitations</a>
       <a *siDroitEcole="'DISCIPLINE_VOIR'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire/conseil" routerLinkActive="onglet-segmente__bouton--actif">Conseil de discipline</a>
+      <a *siDroitEcole="'BILLETS'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire/entrees" routerLinkActive="onglet-segmente__bouton--actif">Entrées</a>
       <a *siDroitEcole="'BILLETS'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire/billets" routerLinkActive="onglet-segmente__bouton--actif">Billets</a>
       <a *siDroitEcole="'MANUELS'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire/manuels" routerLinkActive="onglet-segmente__bouton--actif">Manuels</a>
       <a *siDroitEcole="'DIRECTION'" class="onglet-segmente__bouton" routerLink="/ecole/vie-scolaire/reglages" routerLinkActive="onglet-segmente__bouton--actif">Réglages</a>

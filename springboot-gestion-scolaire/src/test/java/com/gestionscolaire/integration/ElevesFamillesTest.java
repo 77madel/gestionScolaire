@@ -294,11 +294,11 @@ class ElevesFamillesTest extends BaseIntegrationTest {
     void uneDemandeAncienneSEfface() throws Exception {
         reglages(Map.of("preinscriptionOuverte", true));
         String numero = corps(201, HttpMethod.POST, "/api/public/preinscriptions/" + ECOLE, null, demande()).get("numero").asText();
-        auNomDeLEcole(preinscriptions::effacerAnciennes);
+        auNomDeLEcole(() -> preinscriptions.effacerAnciennes(6));
         String compte = "SELECT COUNT(*) FROM preinscription WHERE numero = ? AND etablissement_id = ?::uuid";
         assertThat(jdbc.queryForObject(compte, Long.class, numero, ECOLE)).isEqualTo(1);
         jdbc.update("UPDATE preinscription SET deposee_le = now() - interval '7 months' WHERE numero = ? AND etablissement_id = ?::uuid", numero, ECOLE);
-        auNomDeLEcole(preinscriptions::effacerAnciennes);
+        auNomDeLEcole(() -> preinscriptions.effacerAnciennes(6));
         assertThat(jdbc.queryForObject(compte, Long.class, numero, ECOLE)).isZero();
     }
 

@@ -10,6 +10,7 @@ import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,6 +74,27 @@ public final class VieScolaireDtos {
     }
 
     public record BilletSaisiDto(@NotNull UUID eleveId, @NotNull TypeBillet type, @Size(max = 255) String motif) {
+    }
+
+    // --- Entrées ---
+
+    /** Le code lu sur la carte, ou toute l'adresse que porte le QR code. */
+    public record CarteLueDto(@NotBlank @Size(max = 500) String code) {
+    }
+
+    /** refus : la carte n'est plus valable et rien n'est noté. deja : l'élève était déjà entré à cette heure. */
+    public record EntreeLueDto(UUID eleveId, String nom, String prenom, boolean photo, String classe, String refus, boolean deja, LocalTime heure, LocalTime premierCours, int retard) {
+    }
+
+    /** retard en minutes après le premier cours de sa classe. */
+    public record EntreeDto(UUID eleveId, String eleve, String classe, LocalTime heure, int retard) {
+    }
+
+    /** Entré, puis marqué absent à un cours qui commençait après. */
+    public record AbsentEntreDto(UUID eleveId, String eleve, String classe, LocalTime heure, String cours) {
+    }
+
+    public record EntreesDto(List<EntreeDto> entrees, List<AbsentEntreDto> absents, long attendus) {
     }
 
     // --- Signalements ---

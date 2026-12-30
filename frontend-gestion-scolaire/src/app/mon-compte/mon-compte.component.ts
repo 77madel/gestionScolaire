@@ -48,9 +48,10 @@ export class MonCompteComponent implements OnInit, OnDestroy {
     readonly profilService: ProfilService
   ) {}
 
-  /** Établissement du compte, si c'est une université. */
-  get universite(): string | undefined {
-    return this.profilService.moduleActif('LMD') ? this.profilService.profil()?.etablissementId : undefined;
+  /** Page publique de l'établissement sur les données personnelles. */
+  get pageDonnees(): string[] | null {
+    const id = this.profilService.profil()?.etablissementId;
+    return id ? [this.profilService.moduleActif('LMD') ? '/donnees-personnelles' : '/donnees-ecole', id] : null;
   }
 
   ngOnInit(): void {

@@ -72,6 +72,13 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of(409, "Règle de gestion non respectée", ex.getMessage()));
     }
 
+    /** 422 : seul refus que la personne peut passer, en renvoyant la photo avec « forcer ». */
+    @ExceptionHandler(com.gestionscolaire.exception.PhotoRefuseeException.class)
+    public ResponseEntity<ApiError> handlePhotoRefusee(com.gestionscolaire.exception.PhotoRefuseeException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiError.of(422, "Photo refusée", ex.getMessage()));
+    }
+
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleMaxUploadSize(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)

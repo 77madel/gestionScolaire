@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AccueilSignalementDto, BilletDto, ConseilDisciplineDto, CoursCahierDto, FaitDto, FaitSaisiDto, LeconDto, LeconSaisieDto, PretManuelDto, PretManuelSaisiDto, ProgressionDto, ReglageVieScolaireDto, SanctionSaisieDto,
-  SignalementDto, StatutFait, StatutSignalement, SuiviCahierDto, TypeBillet, VieScolaireFamilleDto,
+  SignalementDto, StatutFait, StatutSignalement, SuiviCahierDto, TypeBillet, VieScolaireFamilleDto, EntreeLueDto, EntreesDto,
 } from './vie-scolaire.model';
 
 /** Cahier de textes, discipline, billets, manuels et signalements d'une école. */
@@ -121,6 +121,24 @@ export class VieScolaireService {
 
   effacerPret(id: string): Observable<void> {
     return this.http.delete<void>(`${this.api}/manuels/${id}`);
+  }
+
+  // --- Entrées ---
+
+  entrees(jour: string): Observable<EntreesDto> {
+    return this.http.get<EntreesDto>(`${this.api}/entrees`, { params: { jour } });
+  }
+
+  lireCarte(code: string): Observable<EntreeLueDto> {
+    return this.http.post<EntreeLueDto>(`${this.api}/entrees`, { code });
+  }
+
+  entrerSansCarte(eleveId: string): Observable<EntreeLueDto> {
+    return this.http.post<EntreeLueDto>(`${this.api}/entrees/${eleveId}`, null);
+  }
+
+  annulerEntree(eleveId: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/entrees/${eleveId}`);
   }
 
   // --- Signalements ---

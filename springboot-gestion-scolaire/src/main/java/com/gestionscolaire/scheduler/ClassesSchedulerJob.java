@@ -2,6 +2,7 @@ package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.classes.EffectifsService;
 import com.gestionscolaire.edt.PropositionEdtService;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,11 +18,11 @@ public class ClassesSchedulerJob {
 
     @Scheduled(cron = "0 20 7 * * *")
     public void signalerLesClassesPleines() {
-        parEcole.executer("classes presque pleines", effectifs::alerter);
+        parEcole.executer(TacheAuto.CLASSES_PLEINES, effectifs::alerter);
     }
 
     @Scheduled(cron = "0 45 2 * * *")
     public void proposerLesEmploisDuTemps() {
-        parEcole.executer("premier emploi du temps", propositions::proposer);
+        parEcole.executer(TacheAuto.PREMIER_EMPLOI_DU_TEMPS, propositions::proposer);
     }
 }

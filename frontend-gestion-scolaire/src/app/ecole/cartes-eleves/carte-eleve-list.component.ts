@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { catchError, forkJoin, of, switchMap, tap, throwError } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import * as QRCode from 'qrcode';
 import Swal from 'sweetalert2';
 import {
@@ -467,16 +467,14 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
   private enregistrerPhotoPour(l: CarteAffichee, fichier: File) {
     this.photoEnCours = l.eleve.id;
     return this.eleveService.uploaderPhoto(l.eleve.id, fichier).pipe(
-      tap((eleve) => {
+      // Le serveur a recadré la photo : c'est la sienne qui s'affiche.
+      switchMap((eleve) => this.eleveService.obtenirPhoto(l.eleve.id).pipe(map((photo) => ({ eleve, photo })))),
+      tap(({ eleve, photo }) => {
         if (l.photoDataUrl) URL.revokeObjectURL(l.photoDataUrl);
         l.eleve = eleve;
-        l.photoDataUrl = URL.createObjectURL(fichier);
-        this.photoEnCours = null;
+        l.photoDataUrl = URL.createObjectURL(photo);
       }),
-      catchError((err) => {
-        this.photoEnCours = null;
-        return throwError(() => err);
-      }),
+      finalize(() => (this.photoEnCours = null)),
     );
   }
 
@@ -515,8 +513,8 @@ export class CarteEleveListComponent implements OnInit, OnDestroy {
     if (!eleveCourant || !this.fichierPhotoCourant) return;
     this.enregistrementPhotoEnCours = true;
     this.enregistrerPhotoPour(eleveCourant, this.fichierPhotoCourant).subscribe({
+      complete: () => (this.enregistrementPhotoEnCours = false),
       next: () => {
-        this.enregistrementPhotoEnCours = false;
         // L'aperçu et la photo affichée sur la carte sont deux URL de blob distinctes (créées
         // séparément à partir du même fichier) : l'aperçu doit être révoqué explicitement ici.
         if (this.previewPhotoCourante) URL.revokeObjectURL(this.previewPhotoCourante);

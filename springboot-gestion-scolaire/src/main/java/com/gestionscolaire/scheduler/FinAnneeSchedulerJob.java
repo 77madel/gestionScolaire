@@ -2,6 +2,7 @@ package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.examens.SessionsExamen;
 import com.gestionscolaire.passage.CampagnePassage;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,11 +18,11 @@ public class FinAnneeSchedulerJob {
 
     @Scheduled(cron = "0 10 7 * * *")
     public void suivreLesExamens() {
-        parEcole.executer("suivi des dossiers d'examen", examens::suivre);
+        parEcole.executer(TacheAuto.DOSSIERS_EXAMEN, examens::suivre);
     }
 
     @Scheduled(cron = "0 30 3 * * *")
     public void proposerLesPassages() {
-        parEcole.executer("propositions de fin d'année", passage::proposer);
+        parEcole.executer(TacheAuto.FIN_ANNEE, passage::proposer);
     }
 }

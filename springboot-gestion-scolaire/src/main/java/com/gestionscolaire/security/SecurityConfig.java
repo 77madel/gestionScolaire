@@ -123,7 +123,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/cartes-eleves/controle/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT)
                 .requestMatchers(HttpMethod.GET, "/api/public/cartes/**", "/api/public/releves/**", "/api/public/documents/**", "/api/public/recus/**", "/api/public/recus-scolarite/*", "/api/public/documents-scolaires/*").permitAll()
                 // Ce que l'université fait des données personnelles : lu avant d'ouvrir un dossier.
-                .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/confidentialite/**", "/api/public/donnees-ecole/*").permitAll()
                 // Appelée par Meta : la signature de chaque envoi est vérifiée.
                 .requestMatchers("/api/public/whatsapp").permitAll()
 
@@ -250,7 +250,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/incidents-discipline/sanctions/*/repondre", "/api/reglage-vie-scolaire").hasRole(ADMIN)
                 .requestMatchers("/api/incidents-discipline").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
                 .requestMatchers("/api/incidents-discipline/conseil", "/api/incidents-discipline/conseil/**", "/api/cahier-de-textes", "/api/cahier-de-textes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
-                .requestMatchers("/api/billets", "/api/billets/**", "/api/manuels", "/api/manuels/**").hasRole(ADMIN)
+                .requestMatchers("/api/billets", "/api/billets/**", "/api/entrees", "/api/entrees/*", "/api/manuels", "/api/manuels/**").hasRole(ADMIN)
+                .requestMatchers("/api/donnees-ecole/**", "/api/automatismes", "/api/automatismes/*").hasRole(ADMIN)
                 // L'enseignant voit les résultats de ses classes ; la synthèse, avec l'argent reçu, et l'envoi des états sont à la direction.
                 .requestMatchers("/api/pilotage/synthese", "/api/pilotage/reglages").hasRole(ADMIN)
                 .requestMatchers("/api/pilotage/resultats", "/api/pilotage/resultats/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)

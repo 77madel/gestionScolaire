@@ -24,6 +24,7 @@ import com.gestionscolaire.security.ExtensionSecurite;
 import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.service.EleveService;
+import com.gestionscolaire.photo.ControlePhoto;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,7 +32,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +48,7 @@ public class EleveServiceImpl implements EleveService {
 
     private final EleveRepository eleveRepository;
     private final StorageService storageService;
+    private final ControlePhoto controlePhoto;
     private final SecurityService securityService;
     private final EnseignantRepository enseignantRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -226,7 +227,7 @@ public class EleveServiceImpl implements EleveService {
     }
 
     @Override
-    public Eleve uploaderPhoto(UUID id, MultipartFile fichier) {
+    public Eleve uploaderPhoto(UUID id, MultipartFile fichier, boolean forcer) {
         Eleve eleve = findById(id);
 
         if (fichier == null || fichier.isEmpty()) {
@@ -249,9 +250,17 @@ public class EleveServiceImpl implements EleveService {
             throw new java.io.UncheckedIOException("Impossible de lire la photo envoyée", e);
         }
 
-        String chemin = storageService.sauvegarder("photos", id + extension, contenu);
+        if (!forcer) {
+            contenu = controlePhoto.preparer(contenu);
+            extension = ".jpg";
+        }
+        String ancienne = eleve.getPhoto(), chemin = storageService.sauvegarder("photos", id + extension, contenu);
         eleve.setPhoto(chemin);
-        return eleveRepository.save(eleve);
+        eleve = eleveRepository.save(eleve);
+        if (ancienne != null && !ancienne.isBlank() && !ancienne.equals(chemin)) {
+            storageService.effacer(ancienne);
+        }
+        return eleve;
     }
 
     @Override

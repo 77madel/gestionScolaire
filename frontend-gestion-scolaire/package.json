@@ -31,6 +31,7 @@
     "bootstrap": "^5.3.3",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
+    "jsqr": "^1.4.0",
     "ng-apexcharts": "^1.15.0",
     "ngx-scrollbar": "^19.1.5",
     "ngx-toastr": "^20.0.5",

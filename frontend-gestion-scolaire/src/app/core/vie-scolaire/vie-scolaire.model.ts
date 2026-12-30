@@ -14,6 +14,23 @@ export const STATUTS_SIGNALEMENT: Record<StatutSignalement, { libelle: string; c
   RECU: { libelle: 'Nouveau', couleur: 'rouge' }, EN_COURS: { libelle: 'Suivi en cours', couleur: 'orange' }, CLOS: { libelle: 'Terminé', couleur: 'vert' },
 };
 
+/** refus : la carte n'est plus valable, rien n'est noté. */
+export interface EntreeLueDto {
+  eleveId: string;
+  nom: string;
+  prenom: string;
+  photo: boolean;
+  classe: string | null;
+  refus: string | null;
+  deja: boolean;
+  heure: string | null;
+  premierCours: string | null;
+  retard: number;
+}
+export interface EntreeDto { eleveId: string; eleve: string; classe: string | null; heure: string; retard: number }
+export interface AbsentEntreDto { eleveId: string; eleve: string; classe: string | null; heure: string; cours: string }
+export interface EntreesDto { entrees: EntreeDto[]; absents: AbsentEntreDto[]; attendus: number }
+
 export interface LeconDto {
   id: string;
   classe: string;

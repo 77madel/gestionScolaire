@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { EMPTY, Observable, catchError, finalize } from 'rxjs';
 import {
@@ -13,7 +13,7 @@ import { ChoixFichierComponent } from '../partage/choix-fichier.component';
 /** Page publique : une famille dépose sa demande depuis son téléphone, envoie les pièces et suit la réponse (INS-09). */
 @Component({
   selector: 'app-preinscription-publique',
-  imports: [DatePipe, FORMULAIRE, FeatherModule, ChampsEnfantComponent, ChampsResponsableComponent, ChoixFichierComponent],
+  imports: [DatePipe, RouterLink, FORMULAIRE, FeatherModule, ChampsEnfantComponent, ChampsResponsableComponent, ChoixFichierComponent],
   templateUrl: './preinscription-publique.component.html',
   styleUrls: ['../_ui-ecole.scss', './preinscription-publique.component.scss'],
 })

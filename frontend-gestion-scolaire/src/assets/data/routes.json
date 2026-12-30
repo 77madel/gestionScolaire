@@ -602,6 +602,34 @@
       ]
     },
     {
+      "path": "/ecole/donnees",
+      "title": "Protection des données",
+      "iconType": "feather",
+      "icon": "lock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
+    },
+    {
+      "path": "/ecole/automatismes",
+      "title": "Tâches automatiques",
+      "iconType": "feather",
+      "icon": "zap",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "DIRECTION"
+      ]
+    },
+    {
       "path": "/ecole/journal",
       "title": "Journal des actions",
       "iconType": "feather",

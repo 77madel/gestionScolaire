@@ -86,6 +86,12 @@ public class AppelsEcoleService {
         return presenter(attendus(jour), jour, jour);
     }
 
+    /** Heure du premier cours de chaque classe, ce jour-là. */
+    @Transactional(readOnly = true)
+    public Map<UUID, LocalTime> premiersCours(LocalDate jour) {
+        return attendus(jour).stream().filter(a -> a.debut() != null).collect(Collectors.toMap(a -> a.classe().getId(), Attendu::debut, (a, b) -> a.isBefore(b) ? a : b));
+    }
+
     List<Attendu> attendus(LocalDate jour) {
         boolean demiJournee = reglages.courant().isDemiJourneeCycle1();
         List<Attendu> attendus = new ArrayList<>();

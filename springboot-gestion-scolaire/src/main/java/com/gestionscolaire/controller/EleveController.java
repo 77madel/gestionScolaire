@@ -167,8 +167,8 @@ public class EleveController {
     }
 
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public EleveDto uploaderPhoto(@PathVariable UUID id, @RequestParam("fichier") MultipartFile fichier) {
-        return toDto(eleveService.uploaderPhoto(id, fichier));
+    public EleveDto uploaderPhoto(@PathVariable UUID id, @RequestParam("fichier") MultipartFile fichier, @RequestParam(defaultValue = "false") boolean forcer) {
+        return toDto(eleveService.uploaderPhoto(id, fichier, forcer));
     }
 
     @GetMapping("/{id}/photo")

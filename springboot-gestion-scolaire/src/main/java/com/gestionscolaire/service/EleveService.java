@@ -8,7 +8,6 @@ import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,7 +40,8 @@ public interface EleveService {
     String genererMatricule();
 
     /** Valide, stocke et rattache la photo d'identité de l'élève (remplace l'ancienne le cas échéant). */
-    Eleve uploaderPhoto(UUID id, MultipartFile fichier);
+    /** forcer : garder la photo telle quelle, même refusée par le contrôle du visage. */
+    Eleve uploaderPhoto(UUID id, MultipartFile fichier, boolean forcer);
 
     void deleteById(UUID id);
 

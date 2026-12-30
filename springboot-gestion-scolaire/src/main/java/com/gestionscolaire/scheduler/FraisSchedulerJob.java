@@ -2,6 +2,7 @@ package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.frais.CaisseJourneeService;
 import com.gestionscolaire.frais.RappelEcheanceService;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,11 +18,11 @@ public class FraisSchedulerJob {
 
     @Scheduled(cron = "0 10 9 * * *")
     public void rappelerLesEcheances() {
-        parEcole.executer("rappel des échéances", rappels::rappeler);
+        parEcole.executer(TacheAuto.RAPPEL_ECHEANCES, rappels::rappeler);
     }
 
     @Scheduled(cron = "0 30 17 * * *")
     public void rappelerLesCaisses() {
-        parEcole.executer("rappel des caisses à compter", caisses::rappelerLeComptage);
+        parEcole.executer(TacheAuto.CAISSES_A_COMPTER, caisses::rappelerLeComptage);
     }
 }

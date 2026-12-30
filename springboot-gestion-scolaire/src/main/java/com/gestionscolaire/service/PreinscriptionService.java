@@ -28,7 +28,6 @@ import com.gestionscolaire.security.SecurityService;
 import com.gestionscolaire.security.TenantContext;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -50,14 +48,12 @@ import java.util.function.Supplier;
 @Service
 @RequiredArgsConstructor
 @Transactional
-@Slf4j
 public class PreinscriptionService {
 
     private static final Map<String, String> EXTENSIONS = Map.of("application/pdf", ".pdf", "image/jpeg", ".jpg", "image/png", ".png");
     private static final long TAILLE_MAX = 5L * 1024 * 1024;
     /** Une rentrée remplit vite cette page ; au-delà, c'est un robot. */
     private static final int DEPOTS_PAR_HEURE = 200;
-    private static final int MOIS_GARDES = 6;
     private static final int AGE_MAX = 40;
     private static final int PAR_PAGE = 20;
 
@@ -158,7 +154,7 @@ public class PreinscriptionService {
         piece.setNomFichier(nom.length() > 200 ? nom.substring(nom.length() - 200) : nom);
         pieceRepository.saveAndFlush(piece);
         if (ancien != null) {
-            effacer(ancien);
+            storageService.effacer(ancien);
         }
         return suivre(numero, code);
     }
@@ -278,22 +274,16 @@ public class PreinscriptionService {
         return piece;
     }
 
-    /** Une demande refusée ou laissée sans suite s'efface après six mois, avec ses fichiers. */
-    public void effacerAnciennes() {
-        for (Preinscription p : repository.findByEtablissementIdAndStatutNotAndDeposeeLeBefore(TenantContext.get(), StatutPreinscription.ACCEPTEE, LocalDateTime.now().minusMonths(MOIS_GARDES))) {
+    /** Une demande refusée ou laissée sans suite s'efface après la durée choisie par l'école, avec ses fichiers. */
+    public int effacerAnciennes(int mois) {
+        List<Preinscription> anciennes = repository.findByEtablissementIdAndStatutNotAndDeposeeLeBefore(TenantContext.get(), StatutPreinscription.ACCEPTEE, LocalDateTime.now().minusMonths(mois));
+        for (Preinscription p : anciennes) {
             List<String> fichiers = pieceRepository.findByPreinscriptionIdOrderByType(p.getId()).stream().map(PreinscriptionPiece::getCheminFichier).toList();
             repository.delete(p);
             repository.flush();
-            fichiers.forEach(this::effacer);
+            fichiers.forEach(storageService::effacer);
         }
-    }
-
-    private void effacer(String chemin) {
-        try {
-            Files.deleteIfExists(storageService.resoudre(chemin));
-        } catch (IOException e) {
-            log.warn("Fichier non effacé : {}", chemin, e);
-        }
+        return anciennes.size();
     }
 
     private static String vide(String texte) {

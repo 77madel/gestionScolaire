@@ -27,6 +27,7 @@
             ],
             "tsConfig": "tsconfig.app.json",
             "allowedCommonJsDependencies": [
+              "jsqr",
               "svg-gauge",
               "echarts",
               "chart.js",

@@ -184,7 +184,7 @@ class CarteEtudiantApiTest extends UniversiteTestBase {
         }
         ByteArrayOutputStream contenu = new ByteArrayOutputStream();
         ImageIO.write(image, "jpg", contenu);
-        mockMvc.perform(multipart("/api/eleves/" + eleve + "/photo").file(new MockMultipartFile("fichier", "photo.jpg", "image/jpeg", contenu.toByteArray()))
+        mockMvc.perform(multipart("/api/eleves/" + eleve + "/photo?forcer=true").file(new MockMultipartFile("fichier", "photo.jpg", "image/jpeg", contenu.toByteArray()))
                 .header("Authorization", scolarite)).andExpect(status().isOk());
     }
 

@@ -55,7 +55,7 @@
             <label class="form-check-label" for="accord">J'accepte que {{ accueil.ecole }} garde ces informations pour étudier la demande et suivre la scolarité. Je peux demander à les corriger ou à les effacer. *</label></div>
           <div class="form-check"><input id="photo" name="photo" type="checkbox" class="form-check-input" [(ngModel)]="d.accordPhoto">
             <label class="form-check-label" for="photo">J'accepte que l'école utilise la photo de l'enfant pour sa carte et son dossier.</label></div>
-          <p class="text-muted font-13 mt-2 mb-0">Une demande sans suite est effacée après six mois.</p>
+          <p class="font-13 mt-2 mb-0"><a [routerLink]="['/donnees-ecole', ecole]" target="_blank">Ce que l'école garde, combien de temps, et vos droits</a></p>
         </div>
         @if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
         <button type="submit" class="btn btn-primary me-2" [disabled]="enCours">Déposer la demande</button>

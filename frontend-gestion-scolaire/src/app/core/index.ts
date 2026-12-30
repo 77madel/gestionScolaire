@@ -96,6 +96,10 @@ export * from './messages/messages-ecole.model';
 export { MessagesEcoleService } from './messages/messages-ecole.service';
 export { nombreDeSms } from './utils/sms.util';
 
+export * from './donnees/donnees-ecole.model';
+export { DonneesEcoleService } from './donnees/donnees-ecole.service';
+export { TacheDto, TachesService } from './taches/taches.service';
+
 // travail sans internet
 export * from './sans-internet/sans-internet.model';
 export { NotesGardees, NotesHorsLigneService } from './sans-internet/notes-hors-ligne.service';

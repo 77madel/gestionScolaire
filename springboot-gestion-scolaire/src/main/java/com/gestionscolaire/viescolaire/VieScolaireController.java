@@ -25,6 +25,7 @@ public class VieScolaireController {
     private final CahierDeTextes cahier;
     private final Discipline discipline;
     private final Billets billets;
+    private final Entrees entrees;
     private final Manuels manuels;
     private final Signalements signalements;
     private final ReglagesVieScolaire reglages;
@@ -151,6 +152,30 @@ public class VieScolaireController {
     @GetMapping("/billets/{id}/pdf")
     public ResponseEntity<byte[]> billet(@PathVariable UUID id) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(billets.pdf(id));
+    }
+
+    // --- Entrées ---
+
+    @GetMapping("/entrees")
+    public EntreesDto entrees(@RequestParam LocalDate jour) {
+        return entrees.duJour(jour);
+    }
+
+    @PostMapping("/entrees")
+    public EntreeLueDto entrer(@Valid @RequestBody CarteLueDto dto) {
+        return entrees.lireCarte(dto.code());
+    }
+
+    /** Carte oubliée. */
+    @PostMapping("/entrees/{eleveId}")
+    public EntreeLueDto entrerSansCarte(@PathVariable UUID eleveId) {
+        return entrees.sansCarte(eleveId);
+    }
+
+    @DeleteMapping("/entrees/{eleveId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void annulerEntree(@PathVariable UUID eleveId) {
+        entrees.annuler(eleveId);
     }
 
     // --- Manuels ---

@@ -32,6 +32,11 @@ class ElevesPresents {
         return annee().map(a -> inscriptionRepository.findComptes(a.getId(), TenantContext.get()).stream().collect(Collectors.toMap(i -> i.getEleve().getId(), Function.identity(), (a1, b) -> a1))).orElse(Map.of());
     }
 
+    /** Seulement si l'élève est inscrit cette année. */
+    Optional<Inscription> inscription(UUID eleve) {
+        return annee().flatMap(a -> inscriptionRepository.findByEleveIdAndAnneeScolaireId(eleve, a.getId()));
+    }
+
     static String classe(Map<UUID, Inscription> eleves, UUID eleve) {
         Inscription i = eleves.get(eleve);
         return i == null ? null : i.getClasse().getNom();

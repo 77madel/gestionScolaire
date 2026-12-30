@@ -1,6 +1,7 @@
 package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.messages.RendezVousService;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,6 @@ public class RendezVousSchedulerJob {
 
     @Scheduled(cron = "0 0 17 * * *")
     public void rappeler() {
-        parEcole.executer("rappel des rendez-vous", rendezVous::rappeler);
+        parEcole.executer(TacheAuto.RAPPEL_RENDEZ_VOUS, rendezVous::rappeler);
     }
 }

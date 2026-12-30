@@ -60,7 +60,7 @@ public enum DroitEcole {
             "POST|PUT|DELETE /api/absences/**", "PUT /api/appels", "POST /api/suivi-absences/**", "POST /api/lettres-avertissement"),
     DISCIPLINE_VOIR("Absences et discipline", "Voir la discipline", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE), "GET /api/incidents-discipline/**", "GET /api/incidents-discipline"),
     DISCIPLINE_GERER("Absences et discipline", "Examiner les incidents et les félicitations, et sanctionner", Set.of(SURVEILLANCE), Set.of(DISCIPLINE_VOIR), "POST|DELETE /api/incidents-discipline/**", "POST /api/incidents-discipline"),
-    BILLETS("Absences et discipline", "Remettre les billets d'entrée, de sortie et de retard", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET|POST /api/billets", "GET /api/billets/**"),
+    BILLETS("Absences et discipline", "Noter les entrées et remettre les billets d'entrée, de sortie et de retard", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET|POST /api/billets", "GET /api/billets/**", "GET|POST /api/entrees", "POST|DELETE /api/entrees/*"),
     MANUELS("Absences et discipline", "Prêter les manuels et noter leur retour", Set.of(SURVEILLANCE), Set.of(ELEVES_LISTE), "GET|POST /api/manuels", "GET|POST|DELETE /api/manuels/**"),
 
     CLASSES_GERER("Classes et emploi du temps", "Créer et modifier classes, niveaux, filières et matières", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
@@ -122,6 +122,7 @@ public enum DroitEcole {
             "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",
             "POST /api/decisions-fin-annee/*/rouvrir", "PUT /api/decisions-fin-annee/reglages", "GET /api/annees-scolaires/*/rentree", "GET|PUT|POST /api/mes-examens/**", "GET /api/mes-examens",
             "GET|PUT|DELETE /api/mon-cahier/**", "GET|PUT /api/mon-cahier", "GET|POST|DELETE /api/mon-dossier/**", "GET /api/mon-dossier", "POST /api/incidents-discipline/sanctions/*/repondre", "GET|PUT /api/reglage-vie-scolaire",
+            "GET|POST|PUT /api/donnees-ecole/**", "GET /api/automatismes", "PUT /api/automatismes/*",
             "GET|POST|PUT /api/espace-eleve/**");
 
     private final String module;

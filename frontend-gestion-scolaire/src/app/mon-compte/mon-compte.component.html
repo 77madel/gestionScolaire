@@ -108,8 +108,8 @@
                   La modification du profil sera possible une fois votre mot de passe changé.
                 </p>
               }
-              @if (universite; as id) {
-                <a class="d-inline-block mt-3" [routerLink]="['/donnees-personnelles', id]">Vos données personnelles et vos droits</a>
+              @if (pageDonnees; as page) {
+                <a class="d-inline-block mt-3" [routerLink]="page">Vos données personnelles et vos droits</a>
               }
             </div>
           </div>

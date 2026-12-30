@@ -2,6 +2,7 @@ package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.personnel.ContratsPersonnel;
 import com.gestionscolaire.personnel.HeuresPersonnel;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -22,16 +23,16 @@ public class PersonnelSchedulerJob {
 
     @Scheduled(cron = "0 40 1 * * *")
     public void releverLesHeures() {
-        parEcole.executer("relevé des heures", () -> heures.relever(LocalDate.now().minusDays(JOURS_RELEVES), LocalDate.now().minusDays(1)));
+        parEcole.executer(TacheAuto.RELEVE_HEURES, () -> heures.relever(LocalDate.now().minusDays(JOURS_RELEVES), LocalDate.now().minusDays(1)));
     }
 
     @Scheduled(cron = "0 20 7 * * *")
     public void rappelerLesContrats() {
-        parEcole.executer("contrats à renouveler", contrats::rappeler);
+        parEcole.executer(TacheAuto.CONTRATS, contrats::rappeler);
     }
 
     @Scheduled(cron = "0 30 7 1 * *")
     public void annoncerLesHeures() {
-        parEcole.executer("heures du mois", heures::annoncerLeMois);
+        parEcole.executer(TacheAuto.HEURES_DU_MOIS, heures::annoncerLeMois);
     }
 }

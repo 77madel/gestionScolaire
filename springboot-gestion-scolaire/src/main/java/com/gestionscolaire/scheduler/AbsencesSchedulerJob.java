@@ -1,6 +1,7 @@
 package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.absences.*;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,16 +18,16 @@ public class AbsencesSchedulerJob {
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void envoyerLesMessages() {
-        parEcole.executer("messages d'absence", messages::envoyerLesMessagesDus);
+        parEcole.executer(TacheAuto.MESSAGES_ABSENCE, messages::envoyerLesMessagesDus);
     }
 
     @Scheduled(cron = "0 */5 6-19 * * MON-SAT")
     public void rappelerLesAppels() {
-        parEcole.executer("rappel des appels", rappels::rappeler);
+        parEcole.executer(TacheAuto.RAPPEL_APPELS, rappels::rappeler);
     }
 
     @Scheduled(cron = "0 0 8 * * MON")
     public void signalerLesRisques() {
-        parEcole.executer("risques de décrochage", seuils::signalerLesRisques);
+        parEcole.executer(TacheAuto.DECROCHAGE, seuils::signalerLesRisques);
     }
 }

@@ -134,16 +134,19 @@ export class EleveFormComponent implements OnInit, OnDestroy {
   }
 
   choisirPhoto(fichier: File): void {
-    this.montrer(fichier);
     if (!this.eleveId) {
+      this.montrer(fichier);
       this.photo = fichier;
       return;
     }
     this.photoEnCours = true;
     this.eleveService
       .uploaderPhoto(this.eleveId, fichier)
-      .pipe(finalize(() => (this.photoEnCours = false)))
-      .subscribe({ error: (e: Error) => Swal.fire({ icon: 'warning', title: 'Photo non enregistrée', text: e.message }) });
+      .pipe(
+        switchMap((e) => this.eleveService.obtenirPhoto(e.id)),
+        finalize(() => (this.photoEnCours = false))
+      )
+      .subscribe({ next: (recadree) => this.montrer(recadree), error: (e: Error) => Swal.fire({ icon: 'warning', title: 'Photo non enregistrée', text: e.message }) });
   }
 
   private montrer(image: Blob): void {

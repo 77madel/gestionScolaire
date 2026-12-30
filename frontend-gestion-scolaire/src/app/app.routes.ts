@@ -420,6 +420,12 @@ export const APP_ROUTE: Route[] = [
                 loadComponent: () => import('./espace-eleve/vie-scolaire/vie-scolaire-famille.component').then((m) => m.VieScolaireFamilleComponent),
             },
             {
+                path: 'espace-eleve/donnees',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/donnees/donnees-famille.component').then((m) => m.DonneesFamilleComponent),
+            },
+            {
                 path: 'ecole/messages',
                 canActivate: [RoleGuard],
                 data: { roles: STAFF, droits: ['ANNONCES'] },
@@ -621,6 +627,18 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: [Role.ADMINISTRATEUR] },
                 loadComponent: () => import('./ecole/droits/droits-ecole.component').then((m) => m.DroitsEcoleComponent),
             },
+            {
+                path: 'ecole/donnees',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR] },
+                loadChildren: () => import('./ecole/donnees/donnees.routes').then((m) => m.DONNEES_ECOLE_ROUTE),
+            },
+            {
+                path: 'ecole/automatismes',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR] },
+                loadComponent: () => import('./ecole/automatismes/automatismes.component').then((m) => m.AutomatismesComponent),
+            },
             // Mêmes écrans que l'université, sur les comptes de l'école.
             {
                 path: 'ecole/securite',
@@ -763,6 +781,11 @@ export const APP_ROUTE: Route[] = [
         path: 'donnees-personnelles/:universite',
         loadComponent: () =>
             import('./universite/confidentialite/confidentialite.component').then((m) => m.ConfidentialiteComponent),
+    },
+    {
+        // Même information pour une école.
+        path: 'donnees-ecole/:ecole',
+        loadComponent: () => import('./donnees-ecole/donnees-ecole.component').then((m) => m.DonneesEcoleComponent),
     },
     { path: '**', component: Page404Component },
 ];

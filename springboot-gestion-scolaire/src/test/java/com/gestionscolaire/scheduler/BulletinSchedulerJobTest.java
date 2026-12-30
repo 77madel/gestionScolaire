@@ -10,6 +10,8 @@ import com.gestionscolaire.notes.RelancesNotesService;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.EtablissementRepository;
 import com.gestionscolaire.repository.PeriodeRepository;
+import com.gestionscolaire.taches.SuiviTaches;
+import com.gestionscolaire.taches.TacheAuto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +35,7 @@ class BulletinSchedulerJobTest {
     @Mock private EtablissementRepository etablissements;
     @Mock private BulletinsService bulletins;
     @Mock private RelancesNotesService relances;
+    @Mock private SuiviTaches suivi;
 
     private final LocalDate jour = LocalDate.now();
     private final Etablissement ecole = new Etablissement();
@@ -48,7 +51,7 @@ class BulletinSchedulerJobTest {
         ecole.setAnneeScolaireActive(annee);
         when(etablissements.findAll()).thenReturn(List.of(ecole));
         lenient().when(etablissements.findById(ecole.getId())).thenReturn(Optional.of(ecole));
-        job = new BulletinSchedulerJob(new ParEcole(etablissements), etablissements, periodes, classes, bulletins, relances);
+        job = new BulletinSchedulerJob(new ParEcole(etablissements, suivi), etablissements, periodes, classes, bulletins, relances);
     }
 
     @Test
@@ -85,6 +88,8 @@ class BulletinSchedulerJobTest {
         job.calculerLesBulletins();
 
         verify(bulletins).completer(bonne.getId(), finie.getId(), true);
+        verify(suivi).echec(eq(TacheAuto.CALCUL_BULLETINS), any(RegleGestionException.class), eq(1));
+        verify(suivi, never()).reussite(any());
     }
 
     private Periode periode(int debut, int fin) {

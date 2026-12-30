@@ -2,6 +2,7 @@ package com.gestionscolaire.scheduler;
 
 import com.gestionscolaire.pilotage.DemandesEtat;
 import com.gestionscolaire.pilotage.SyntheseSemaine;
+import com.gestionscolaire.taches.TacheAuto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,11 +18,11 @@ public class PilotageSchedulerJob {
 
     @Scheduled(cron = "0 10 7 * * *")
     public void annoncerLaSynthese() {
-        parEcole.executer("synthèse de la semaine", synthese::annoncer);
+        parEcole.executer(TacheAuto.SYNTHESE, synthese::annoncer);
     }
 
     @Scheduled(cron = "0 25 7 * * *")
     public void rappelerLesEtats() {
-        parEcole.executer("états à rendre", etats::rappeler);
+        parEcole.executer(TacheAuto.ETATS_A_RENDRE, etats::rappeler);
     }
 }
