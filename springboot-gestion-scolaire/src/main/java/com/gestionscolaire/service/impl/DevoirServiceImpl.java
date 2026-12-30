@@ -1,6 +1,7 @@
 package com.gestionscolaire.service.impl;
 
 import com.gestionscolaire.exception.ResourceNotFoundException;
+import com.gestionscolaire.fichier.DocumentRecu;
 import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.Eleve;
@@ -21,8 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -70,6 +69,12 @@ public class DevoirServiceImpl implements DevoirService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Devoir findPourEleve(UUID id, UUID utilisateurId) {
+        return findPourEleveConnecte(utilisateurId).stream().filter(d -> d.getId().equals(id)).findFirst().orElseThrow(() -> new ResourceNotFoundException("Devoir", id));
+    }
+
+    @Override
     public Devoir create(Devoir devoir, MultipartFile fichierConsigne) {
         securityService.verifierProprietaireDevoir(devoir.getEnseignant().getId());
         appliquerFichierConsigne(devoir, fichierConsigne);
@@ -100,18 +105,7 @@ public class DevoirServiceImpl implements DevoirService {
         if (fichierConsigne == null || fichierConsigne.isEmpty()) {
             return;
         }
-        byte[] contenu;
-        try {
-            contenu = fichierConsigne.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Impossible de lire le fichier de consignes", e);
-        }
-        String nomOriginal = fichierConsigne.getOriginalFilename();
-        String extension = nomOriginal != null && nomOriginal.contains(".")
-                ? nomOriginal.substring(nomOriginal.lastIndexOf('.'))
-                : "";
-        String nomFichierStocke = UUID.randomUUID() + extension;
-        devoir.setFichierConsigne(storageService.sauvegarder("devoirs-consignes", nomFichierStocke, contenu));
-        devoir.setNomFichierConsigne(nomOriginal);
+        devoir.setFichierConsigne(DocumentRecu.garderTravail(storageService, "devoirs-consignes", fichierConsigne));
+        devoir.setNomFichierConsigne(DocumentRecu.nom(fichierConsigne));
     }
 }

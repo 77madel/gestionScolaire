@@ -117,7 +117,7 @@ public class SortieEleveServiceImpl implements SortieEleveService {
 
         String chemin = storageService.sauvegarder("sorties-eleves", UUID.randomUUID() + extension, contenu);
         sortie.setDocumentJustificatif(chemin);
-        sortie.setNomFichierOriginal(fichier.getOriginalFilename());
+        sortie.setNomFichierOriginal(com.gestionscolaire.fichier.DocumentRecu.nom(fichier));
         return sortieEleveRepository.save(sortie);
     }
 

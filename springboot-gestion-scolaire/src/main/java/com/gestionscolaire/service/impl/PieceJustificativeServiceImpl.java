@@ -72,7 +72,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         PieceJustificative piece = PieceJustificative.builder()
                 .inscription(inscription)
                 .type(type)
-                .nomFichierOriginal(fichier.getOriginalFilename())
+                .nomFichierOriginal(com.gestionscolaire.fichier.DocumentRecu.nom(fichier))
                 .cheminFichier(chemin)
                 .dateAjout(LocalDateTime.now())
                 .build();

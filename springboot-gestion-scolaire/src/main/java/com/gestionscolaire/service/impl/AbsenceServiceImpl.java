@@ -180,7 +180,7 @@ public class AbsenceServiceImpl implements AbsenceService {
         String chemin = storageService.sauvegarder("absences-justificatifs", nomFichierStocke, contenu);
 
         absence.setDocumentJustificatif(chemin);
-        absence.setNomFichierJustificatif(fichier.getOriginalFilename());
+        absence.setNomFichierJustificatif(com.gestionscolaire.fichier.DocumentRecu.nom(fichier));
         if (absence.getStatutJustification() == StatutJustification.NON_JUSTIFIE) {
             absence.setStatutJustification(StatutJustification.EN_ATTENTE);
         }

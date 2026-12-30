@@ -18,6 +18,9 @@ public interface DevoirService {
      */
     List<Devoir> findPourEleveConnecte(UUID utilisateurId);
 
+    /** Un devoir de la classe de cet élève ; celui d'une autre classe est introuvable pour lui. */
+    Devoir findPourEleve(UUID id, UUID utilisateurId);
+
     Devoir create(Devoir devoir, MultipartFile fichierConsigne);
 
     Devoir update(UUID id, Devoir devoir, MultipartFile fichierConsigne);

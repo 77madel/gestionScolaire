@@ -109,6 +109,14 @@ public class GlobalExceptionHandler {
                         "Le paramètre \"" + ex.getParameterName() + "\" est obligatoire."));
     }
 
+    /** En-tête absent, ou liste demandée dans un ordre qui n'existe pas. */
+    @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class, org.springframework.data.mapping.PropertyReferenceException.class,
+            org.springframework.dao.InvalidDataAccessApiUsageException.class})
+    public ResponseEntity<ApiError> handleDemandeIncorrecte(Exception ex) {
+        log.warn("Demande incorrecte", ex);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiError.of(400, "Requête invalide", "Cette demande est incomplète ou incorrecte."));
+    }
+
     /** Même principe pour un paramètre/variable de chemin dont le type ne correspond pas (ex. UUID mal formé). */
     @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
