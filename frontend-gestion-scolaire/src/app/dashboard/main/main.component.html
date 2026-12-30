@@ -24,6 +24,9 @@
       <div class="alert alert-danger">{{ erreur }}</div>
     }
 
+    @if (estDirection) {
+    <app-tableau-direction></app-tableau-direction>
+    } @else {
     <!-- Indicateurs clés -->
     <div class="row">
       @for (carte of cartes; track carte) {
@@ -47,124 +50,7 @@
         </div>
       }
     </div>
-
-    <!-- Tableau de bord de direction - cf. STA-01 (effectifs, taux d'absentéisme, taux de réussite), STA-03 (export) -->
-    @if (estDirection) {
-
-
-      <div class="direction-entete">
-        <div>
-          <h4 class="mb-0">Tableau de bord de direction</h4>
-          <p class="text-muted mb-0 font-13">Effectifs, taux d'absentéisme et taux de réussite de l'établissement</p>
-        </div>
-        <div class="direction-entete__actions">
-          <button type="button" class="btn-export btn-export--pdf" (click)="exporterPdf()">
-            <i-feather name="file-text" class="icon-16"></i-feather> PDF
-          </button>
-          <button type="button" class="btn-export btn-export--excel" (click)="exporterExcel()">
-            <i-feather name="grid" class="icon-16"></i-feather> Excel
-          </button>
-        </div>
-      </div>
-
-      @if (erreurStats) {
-        <div class="alert alert-danger">{{ erreurStats }}</div>
-      }
-
-      @if (chargementStats) {
-        <div class="text-center py-5">
-          <span class="spinner-border" role="status"></span>
-        </div>
-      }
-
-      @if (!chargementStats && tableauBord) {
-        <div class="row">
-          <div class="col-lg-6 col-xl-5 mb-3">
-            <div class="carte-arrondie h-100">
-              <div class="carte-arrondie__entete">
-                <h6 class="mb-0">Effectifs par niveau</h6>
-                <span class="pastille-effectif">{{ tableauBord.effectifTotal }} élève(s)</span>
-              </div>
-              @if (!tableauBord.effectifsParNiveau.length) {
-                <p class="text-muted text-center py-4 mb-0">
-                  Aucune classe pour cette année scolaire.
-                </p>
-              }
-              @if (tableauBord.effectifsParNiveau.length) {
-                <apx-chart
-                           [series]="effectifsChartOptions.series"
-                           [chart]="effectifsChartOptions.chart"
-                           [plotOptions]="effectifsChartOptions.plotOptions"
-                           [dataLabels]="effectifsChartOptions.dataLabels"
-                           [colors]="effectifsChartOptions.colors"
-                           [grid]="effectifsChartOptions.grid"
-                           [xaxis]="effectifsChartOptions.xaxis"
-                           [yaxis]="effectifsChartOptions.yaxis">
-                </apx-chart>
-              }
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-xl-3 col-md-6 mb-3">
-            <div class="carte-arrondie h-100 text-center">
-              <h6 class="mb-0">Taux d'absentéisme</h6>
-              <p class="text-muted font-12 mb-0">{{ tableauBord.totalAbsencesNonJustifiees }} absences non justifiées</p>
-              <apx-chart [series]="tauxAbsenteismeGauge.series"
-                         [chart]="tauxAbsenteismeGauge.chart"
-                         [plotOptions]="tauxAbsenteismeGauge.plotOptions"
-                         [labels]="tauxAbsenteismeGauge.labels"
-                         [colors]="tauxAbsenteismeGauge.colors"
-                         [states]="tauxAbsenteismeGauge.states">
-              </apx-chart>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-xl-4 col-md-6 mb-3">
-            <div class="carte-arrondie h-100 text-center">
-              <h6 class="mb-0">Taux de réussite</h6>
-              <p class="text-muted font-12 mb-0">{{ tableauBord.totalDecisionsValidees }} décisions validées</p>
-              <apx-chart [series]="tauxReussiteGauge.series"
-                         [chart]="tauxReussiteGauge.chart"
-                         [plotOptions]="tauxReussiteGauge.plotOptions"
-                         [labels]="tauxReussiteGauge.labels"
-                         [colors]="tauxReussiteGauge.colors"
-                         [states]="tauxReussiteGauge.states">
-              </apx-chart>
-            </div>
-          </div>
-        </div>
-      }
-
-      @if (!chargementStats && tableauBord && tableauBord.effectifsParClasse.length) {
-        <div class="row">
-          <div class="col-12 mb-3">
-            <div class="carte-arrondie">
-              <h6 class="mb-3">Effectifs par classe</h6>
-              <div class="row">
-                @for (ligne of tableauBord.effectifsParClasse; track ligne) {
-                  <div class="col-lg-4 col-md-6 mb-3">
-                    <div class="classe-carte">
-                      <div class="classe-carte__entete">
-                        <span class="classe-carte__nom">{{ ligne.classeNom }}</span>
-                        <span class="classe-carte__niveau">{{ ligne.niveauLibelle }}</span>
-                      </div>
-                      <div class="classe-carte__barre">
-                        <div class="classe-carte__barre-remplie" [style.width.%]="tauxOccupation(ligne)"></div>
-                      </div>
-                      <div class="classe-carte__stats">
-                        {{ ligne.effectif }} / {{ ligne.effectifMax ?? '—' }} élève(s)
-                      </div>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-
-    
-}
+    }
 
     <div class="row">
       <!-- Décisions de fin d'année en attente -->
@@ -238,7 +124,7 @@
                             <span class="badge-statut badge-statut--vert">Actif</span>
                           }
                           @if (eleve.statutScolarite !== 'ACTIF') {
-                            <span class="badge-statut badge-statut--gris">{{ eleve.statutScolarite }}</span>
+                            <span class="badge-statut badge-statut--gris">{{ statuts[eleve.statutScolarite] }}</span>
                           }
                         </td>
                       </tr>

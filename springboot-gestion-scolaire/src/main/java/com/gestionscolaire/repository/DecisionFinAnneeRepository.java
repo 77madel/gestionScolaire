@@ -20,9 +20,6 @@ public interface DecisionFinAnneeRepository extends JpaRepository<DecisionFinAnn
 
     Optional<DecisionFinAnnee> findByEleveIdAndAnneeScolaireId(UUID eleveId, UUID anneeScolaireId);
 
-    /** Décompte par type pour le calcul du taux de réussite - cf. STA-01. */
-    long countByAnneeScolaireIdAndStatutAndTypeDecision(UUID anneeScolaireId, StatutDecision statut, TypeDecision typeDecision);
-
     @EntityGraph(attributePaths = {"eleve", "niveauPropose"})
     List<DecisionFinAnnee> findByIdInAndEtablissementId(java.util.Collection<UUID> ids, UUID etablissementId);
 
@@ -45,4 +42,8 @@ public interface DecisionFinAnneeRepository extends JpaRepository<DecisionFinAnn
     List<DecisionFinAnnee> findAReinscrire(@Param("etablissementId") UUID etablissementId, @Param("statut") StatutDecision statut,
                                              @Param("types") List<TypeDecision> types,
                                              @Param("anneeScolaireId") UUID anneeScolaireId);
+
+    /** (année, décision, nombre) des décisions validées. */
+    @Query("SELECT d.anneeScolaire.id, d.typeDecision, COUNT(d) FROM DecisionFinAnnee d WHERE d.etablissementId = :ecole AND d.statut = com.gestionscolaire.model.enums.StatutDecision.VALIDEE GROUP BY d.anneeScolaire.id, d.typeDecision")
+    List<Object[]> compterParAnnee(@Param("ecole") UUID ecole);
 }

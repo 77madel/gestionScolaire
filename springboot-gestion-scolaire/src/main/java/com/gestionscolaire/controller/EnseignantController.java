@@ -98,6 +98,7 @@ public class EnseignantController {
         e.setStatut(dto.statut());
         e.setVolumeHoraireMax(dto.volumeHoraireMax());
         e.setDiplome(dto.diplome() == null || dto.diplome().isBlank() ? null : dto.diplome().trim());
+        e.setSexe(dto.sexe());
         if (dto.typePersonnel() != null) {
             e.setTypePersonnel(dto.typePersonnel());
         }
@@ -107,10 +108,10 @@ public class EnseignantController {
     private EnseignantDto toDto(Enseignant e) {
         // Un élève ou un parent n'a besoin que du nom, dans son emploi du temps.
         if (securityService.estEleveOuParent(SecurityContextHolder.getContext().getAuthentication())) {
-            return new EnseignantDto(e.getId(), null, null, e.getNom(), e.getPrenom(), e.getSpecialite(), null, null, null, null, null, null, null);
+            return new EnseignantDto(e.getId(), null, null, e.getNom(), e.getPrenom(), e.getSpecialite(), null, null, null, null, null, null, null, null);
         }
         return new EnseignantDto(e.getId(), e.getUtilisateur() != null ? e.getUtilisateur().getId() : null,
                 e.getMatriculeEnseignant(), e.getNom(), e.getPrenom(), e.getSpecialite(), e.getTelephone(),
-                e.getEmail(), e.getDateEmbauche(), e.getStatut(), e.getVolumeHoraireMax(), e.getDiplome(), e.getTypePersonnel());
+                e.getEmail(), e.getDateEmbauche(), e.getStatut(), e.getVolumeHoraireMax(), e.getDiplome(), e.getTypePersonnel(), e.getSexe());
     }
 }

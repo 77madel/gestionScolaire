@@ -92,7 +92,7 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         appel(200, HttpMethod.GET, "/api/paiements-scolarite/situation?eleveId=" + eleve + "&anneeScolaireId=" + ANNEE, SECRETAIRE, null);
         appel(200, HttpMethod.GET, "/api/ma-journee", SECRETAIRE, null);
         for (String fermee : List.of("/api/paiements-scolarite/statistiques?anneeScolaireId=" + ANNEE, "/api/paiements-scolarite/comptes?anneeScolaireId=" + ANNEE, DEPENSES,
-                "/api/absences/eleve/" + eleve + JOURS, "/api/incidents-discipline/eleve/" + eleve, "/api/notes/eleve/" + eleve, "/api/statistiques/tableau-bord", "/api/cartes-eleves/eleve/" + eleve + "/historique",
+                "/api/absences/eleve/" + eleve + JOURS, "/api/incidents-discipline/eleve/" + eleve, "/api/notes/eleve/" + eleve, "/api/pilotage/tableau", "/api/cartes-eleves/eleve/" + eleve + "/historique",
                 "/api/droits", "/api/securite", "/api/utilisateurs", "/api/eleves/" + eleve + "/sante", "/api/eleves/supprimes")) {
             appel(403, HttpMethod.GET, fermee, SECRETAIRE, null);
         }
@@ -106,7 +106,7 @@ class DroitsEcoleTest extends BaseIntegrationTest {
         String eleve = eleve();
         appel(200, HttpMethod.GET, "/api/absences/eleve/" + eleve + JOURS, SURVEILLANTE, null);
         appel(200, HttpMethod.GET, "/api/incidents-discipline/eleve/" + eleve, SURVEILLANTE, null);
-        appel(200, HttpMethod.GET, "/api/statistiques/tableau-bord", SURVEILLANTE, null);
+        appel(200, HttpMethod.GET, "/api/pilotage/tableau", SURVEILLANTE, null);
         appel(200, HttpMethod.GET, "/api/tuteurs/eleve/" + eleve, SURVEILLANTE, null);
         appel(403, HttpMethod.GET, "/api/paiements-scolarite/situation?eleveId=" + eleve + "&anneeScolaireId=" + ANNEE, SURVEILLANTE, null);
         appel(403, HttpMethod.PUT, "/api/eleves/" + eleve, SURVEILLANTE, Map.of());

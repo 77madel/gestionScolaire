@@ -118,6 +118,11 @@
               <select id="typePersonnel" class="form-select" formControlName="typePersonnel">@for (t of types; track t) { <option [value]="t">{{ libelles[t] }}</option> }</select>
             </div>
             <div class="col-md-6 mb-3">
+              <label class="form-label" for="sexe">Homme ou femme</label>
+              <select id="sexe" class="form-select" formControlName="sexe"><option [ngValue]="null">Non précisé</option><option value="M">Homme</option><option value="F">Femme</option></select>
+              <small class="text-muted">Demandé dans les états du CAP et de l'académie.</small>
+            </div>
+            <div class="col-md-6 mb-3">
               <label class="form-label" for="diplome">Diplôme</label>
               <input id="diplome" type="text" class="form-control" maxlength="100" formControlName="diplome" placeholder="Ex. DEUG de mathématiques">
             </div>

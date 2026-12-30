@@ -8,7 +8,6 @@ import com.gestionscolaire.controller.UtilisateurController;
 import com.gestionscolaire.model.enums.Role;
 import com.gestionscolaire.service.JournalAuditService;
 import com.gestionscolaire.service.StatistiquePlateformeService;
-import com.gestionscolaire.service.StatistiqueService;
 import com.gestionscolaire.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,9 +47,6 @@ class SecurityRulesTest extends ControllerTestSupport {
 
     @MockBean
     private UtilisateurService utilisateurService;
-
-    @MockBean
-    private StatistiqueService statistiqueService;
 
     @MockBean
     private StatistiquePlateformeService statistiquePlateformeService;

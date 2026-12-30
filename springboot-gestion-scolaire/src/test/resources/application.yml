@@ -1,4 +1,8 @@
 spring:
+  # Comme en production : une colonne qui ne correspond pas à sa classe empêche le démarrage.
+  jpa:
+    hibernate:
+      ddl-auto: validate
   # Chaque groupe de tests garde son application ouverte : sans cela, elles prennent ensemble toutes les connexions de PostgreSQL.
   datasource:
     hikari:

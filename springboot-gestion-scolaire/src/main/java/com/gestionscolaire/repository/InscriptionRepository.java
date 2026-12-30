@@ -170,4 +170,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, UUID> 
     long countByEtablissementIdAndStatutAndProvisoireJusquAuBefore(UUID etablissementId, StatutDossier statut, java.time.LocalDate jour);
 
     List<Inscription> findByEtablissementIdAndStatutAndRappelValidationLeIsNullAndSoumisLeBefore(UUID etablissementId, StatutDossier statut, java.time.LocalDateTime limite);
+
+    /** (année, élèves admis, dont filles), avec ceux partis depuis. */
+    @Query("SELECT i.anneeScolaire.id, COUNT(i), SUM(CASE WHEN i.eleve.sexe = com.gestionscolaire.model.enums.Sexe.F THEN 1 ELSE 0 END) FROM Inscription i WHERE i.etablissementId = :ecole "
+            + "AND i.statut IN (com.gestionscolaire.model.enums.StatutDossier.VALIDE, com.gestionscolaire.model.enums.StatutDossier.PROVISOIRE) GROUP BY i.anneeScolaire.id")
+    List<Object[]> compterParAnnee(@Param("ecole") UUID ecole);
 }

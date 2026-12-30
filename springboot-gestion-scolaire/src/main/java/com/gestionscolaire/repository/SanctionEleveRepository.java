@@ -17,4 +17,6 @@ public interface SanctionEleveRepository extends JpaRepository<SanctionEleve, UU
     @Override
     @EntityGraph(attributePaths = {"incident.eleve", "proposeePar"})
     Optional<SanctionEleve> findById(UUID id);
+
+    long countByEtablissementIdAndDecideeLeIsNull(java.util.UUID etablissementId);
 }

@@ -46,4 +46,8 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, UUID> {
     List<Evaluation> findByEnseignantIdAndPeriodeId(UUID enseignantId, UUID periodeId);
 
     List<Evaluation> findByMatiereIdAndClasseIdAndPeriodeId(UUID matiereId, UUID classeId, UUID periodeId);
+
+    /** (classe, matière, évaluations, notes saisies) */
+    @Query("SELECT e.classe.id, e.matiere.id, COUNT(DISTINCT e.id), COUNT(n.id) FROM Evaluation e LEFT JOIN Note n ON n.evaluation.id = e.id WHERE e.periode.id = :periode AND e.etablissementId = :ecole GROUP BY e.classe.id, e.matiere.id")
+    List<Object[]> remplissageParMatiere(@Param("periode") UUID periode, @Param("ecole") UUID ecole);
 }

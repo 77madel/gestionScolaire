@@ -93,7 +93,7 @@ public enum DroitEcole {
     PASSAGE("Examens et passage", "Préparer et décider les passages en fin d'année, et l'orientation", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**", "GET|PUT /api/orientation/**"),
     ANCIENS("Examens et passage", "Suivre ce que deviennent les anciens élèves, avec leur accord", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT|DELETE /api/anciens-eleves/**", "GET /api/anciens-eleves"),
 
-    STATISTIQUES("Pilotage", "Voir et exporter les statistiques", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET /api/statistiques/tableau-bord/**"),
+    STATISTIQUES("Pilotage", "Voir et exporter les statistiques", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET /api/pilotage/**"),
     ANNONCES("Pilotage", "Écrire aux familles : annonces, rendez-vous, et suivi des messages", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
             "GET|POST /api/messages-ecole/**", "GET|POST /api/rendez-vous/**"),
     VITRINE("Pilotage", "Modifier le site de l'école", Set.of(), Set.of(), "GET|POST|PUT|DELETE /api/vitrine/**", "PUT /api/etablissement/*/vitrine");
@@ -116,6 +116,7 @@ public enum DroitEcole {
             "POST /api/remises-scolarite/*/*", "POST /api/caisses/sans-internet/*/annuler",
             "GET|POST|PUT|DELETE /api/documents-scolaires/reglages/**", "GET|PUT /api/documents-scolaires/reglages", "POST /api/documents-scolaires/*/annuler",
             "POST /api/bulletins/publier", "POST /api/bulletins/*/nouvelle-version", "POST /api/bulletins/*/liberer", "DELETE /api/bulletins/*", "PUT /api/bulletins/reglages",
+            "POST /api/pilotage/etats", "POST|DELETE /api/pilotage/etats/**", "GET /api/pilotage/synthese", "GET|PUT /api/pilotage/reglages",
             "GET|POST /api/bulletins/envois/**", "GET /api/bulletins/envois", "GET /api/bulletins/retenus",
             "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",
             "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",

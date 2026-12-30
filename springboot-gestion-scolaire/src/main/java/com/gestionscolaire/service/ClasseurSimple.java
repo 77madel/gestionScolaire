@@ -11,26 +11,36 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** Classeur Excel d'une feuille : une ligne d'en-têtes, puis du texte ou des nombres. */
+/** Classeur Excel : dans chaque feuille, une ligne d'en-têtes, puis du texte ou des nombres. */
 public final class ClasseurSimple {
 
     private ClasseurSimple() {
     }
 
+    /** nom : 31 caractères au plus, sans / ni ?. */
+    public record Feuille(String nom, List<String> entetes, List<? extends List<?>> lignes) {
+    }
+
     public static byte[] generer(String feuille, List<String> entetes, List<? extends List<?>> lignes) {
+        return generer(List.of(new Feuille(feuille, entetes, lignes)));
+    }
+
+    public static byte[] generer(List<Feuille> feuilles) {
         try (XSSFWorkbook classeur = new XSSFWorkbook(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
-            Sheet sheet = classeur.createSheet(feuille);
             Font gras = classeur.createFont();
             gras.setBold(true);
             CellStyle style = classeur.createCellStyle();
             style.setFont(gras);
-            ecrire(sheet.createRow(0), entetes);
-            sheet.getRow(0).forEach(cellule -> cellule.setCellStyle(style));
-            for (int i = 0; i < lignes.size(); i++) {
-                ecrire(sheet.createRow(i + 1), lignes.get(i));
-            }
-            for (int i = 0; i < entetes.size(); i++) {
-                sheet.autoSizeColumn(i);
+            for (Feuille feuille : feuilles) {
+                Sheet sheet = classeur.createSheet(feuille.nom());
+                ecrire(sheet.createRow(0), feuille.entetes());
+                sheet.getRow(0).forEach(cellule -> cellule.setCellStyle(style));
+                for (int i = 0; i < feuille.lignes().size(); i++) {
+                    ecrire(sheet.createRow(i + 1), feuille.lignes().get(i));
+                }
+                for (int i = 0; i < feuille.entetes().size(); i++) {
+                    sheet.autoSizeColumn(i);
+                }
             }
             classeur.write(sortie);
             return sortie.toByteArray();

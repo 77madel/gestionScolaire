@@ -52,6 +52,7 @@ export class EnseignantFormComponent implements OnInit {
       volumeHoraireMax: [''],
       diplome: [''],
       typePersonnel: ['PERMANENT'],
+      sexe: [null],
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -72,6 +73,7 @@ export class EnseignantFormComponent implements OnInit {
             volumeHoraireMax: enseignant.volumeHoraireMax ?? '',
             diplome: enseignant.diplome,
             typePersonnel: enseignant.typePersonnel,
+            sexe: enseignant.sexe,
           });
         },
         error: () => (this.erreur = "Impossible de charger le dossier de l'enseignant."),

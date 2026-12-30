@@ -373,6 +373,18 @@ export const APP_ROUTE: Route[] = [
                 loadComponent: () => import('./ecole/vie-scolaire/faits.component').then((m) => m.FaitsComponent),
             },
             {
+                path: 'ecole/statistiques',
+                canActivate: [RoleGuard],
+                data: { roles: DIRECTION, droits: ['STATISTIQUES'] },
+                loadChildren: () => import('./ecole/statistiques/statistiques.routes').then((m) => m.STATISTIQUES_ECOLE_ROUTE),
+            },
+            {
+                path: 'ecole/mes-resultats',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadComponent: () => import('./ecole/statistiques/resultats.component').then((m) => m.ResultatsComponent),
+            },
+            {
                 path: 'ecole/cahier-de-textes',
                 canActivate: [RoleGuard],
                 data: { roles: DIRECTION, droits: ['CAHIER'] },

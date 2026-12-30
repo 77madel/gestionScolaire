@@ -86,4 +86,14 @@ public interface BulletinRepository extends JpaRepository<Bulletin, UUID> {
             + "FROM bulletin b JOIN periode p ON p.id = b.periode_id WHERE p.annee_scolaire_id = :anneeId AND b.statut = 'PUBLIE' AND b.moyenne_generale IS NOT NULL AND b.supprime = false "
             + "WINDOW w AS (PARTITION BY b.eleve_id ORDER BY p.date_debut)) x WHERE rang = 1 AND avant - moyenne_generale >= :baisse", nativeQuery = true)
     List<Object[]> baisses(@Param("anneeId") UUID anneeId, @Param("baisse") java.math.BigDecimal baisse);
+
+    /** (classe, moyenne générale, état) d'une période : la dernière version de chaque élève. */
+    @Query("SELECT b.classe.id, b.moyenneGenerale, b.statut FROM Bulletin b WHERE b.periode.id = :periode AND b.etablissementId = :ecole AND b.moyenneGenerale IS NOT NULL "
+            + "AND b.version = (SELECT MAX(x.version) FROM Bulletin x WHERE x.eleve.id = b.eleve.id AND x.periode.id = b.periode.id)")
+    List<Object[]> moyennesDeLaPeriode(@Param("periode") UUID periode, @Param("ecole") UUID ecole);
+
+    /** (année, élève, classe, moyenne générale) de tous les bulletins publiés de l'école. */
+    @Query("SELECT b.periode.anneeScolaire.id, b.eleve.id, b.classe.id, b.moyenneGenerale FROM Bulletin b WHERE b.etablissementId = :ecole AND b.moyenneGenerale IS NOT NULL "
+            + "AND b.statut = com.gestionscolaire.model.enums.StatutBulletin.PUBLIE")
+    List<Object[]> moyennesPubliees(@Param("ecole") UUID ecole);
 }

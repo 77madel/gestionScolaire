@@ -23,4 +23,7 @@ public interface SortieEleveRepository extends JpaRepository<SortieEleve, UUID> 
     @Query("SELECT s FROM SortieEleve s WHERE s.etablissementId = :etablissementId AND (:motif IS NULL OR s.motif = :motif) "
             + "AND (s.eleve.nomRecherche LIKE CONCAT('%', :mot, '%') OR UPPER(s.eleve.matricule) LIKE CONCAT('%', :mot, '%')) ORDER BY s.dateSortie DESC, s.id")
     Page<SortieEleve> chercher(@Param("etablissementId") UUID etablissementId, @Param("mot") String mot, @Param("motif") MotifSortie motif, Pageable page);
+
+    @EntityGraph(attributePaths = "eleve")
+    java.util.List<SortieEleve> findByEtablissementId(UUID etablissementId);
 }

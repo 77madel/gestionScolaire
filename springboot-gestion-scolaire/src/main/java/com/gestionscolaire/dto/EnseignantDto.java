@@ -1,5 +1,6 @@
 package com.gestionscolaire.dto;
 
+import com.gestionscolaire.model.enums.Sexe;
 import com.gestionscolaire.model.enums.StatutCompte;
 import com.gestionscolaire.model.enums.TypePersonnel;
 import jakarta.validation.constraints.NotBlank;
@@ -24,5 +25,6 @@ public record EnseignantDto(
         StatutCompte statut,
         BigDecimal volumeHoraireMax,
         @Size(max = 100) String diplome,
-        TypePersonnel typePersonnel
+        TypePersonnel typePersonnel,
+        Sexe sexe
 ) {}

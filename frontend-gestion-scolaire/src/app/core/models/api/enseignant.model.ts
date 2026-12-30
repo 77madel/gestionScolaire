@@ -15,6 +15,7 @@ export interface EnseignantDto {
   volumeHoraireMax: number | null;
   diplome: string | null;
   typePersonnel: TypePersonnel;
+  sexe: 'M' | 'F' | null;
 }
 
 /**

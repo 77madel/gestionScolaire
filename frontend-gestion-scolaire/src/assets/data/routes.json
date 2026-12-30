@@ -23,6 +23,18 @@
       "submenu": []
     },
     {
+      "path": "/ecole/statistiques",
+      "title": "Statistiques",
+      "iconType": "feather",
+      "icon": "bar-chart-2",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": ["STATISTIQUES"]
+    },
+    {
       "path": "",
       "title": "SCOLARITÉ",
       "iconType": "",

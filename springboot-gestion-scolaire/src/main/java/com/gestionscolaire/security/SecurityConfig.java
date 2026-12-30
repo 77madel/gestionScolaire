@@ -251,6 +251,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/incidents-discipline").hasAnyRole(ADMIN, SECRETARIAT, ENSEIGNANT, PEDAGOGIQUE)
                 .requestMatchers("/api/incidents-discipline/conseil", "/api/incidents-discipline/conseil/**", "/api/cahier-de-textes", "/api/cahier-de-textes/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 .requestMatchers("/api/billets", "/api/billets/**", "/api/manuels", "/api/manuels/**").hasRole(ADMIN)
+                // L'enseignant voit les résultats de ses classes ; la synthèse, avec l'argent reçu, et l'envoi des états sont à la direction.
+                .requestMatchers("/api/pilotage/synthese", "/api/pilotage/reglages").hasRole(ADMIN)
+                .requestMatchers("/api/pilotage/resultats", "/api/pilotage/resultats/**").hasAnyRole(ADMIN, PEDAGOGIQUE, ENSEIGNANT)
+                .requestMatchers(HttpMethod.GET, "/api/pilotage/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/pilotage/**").hasRole(ADMIN)
                 .requestMatchers("/api/personnel/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
                 // Tous les comptes peuvent signaler ; seule la personne désignée lit (Signalements).
                 .requestMatchers("/api/signalements", "/api/signalements/*").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE, ENSEIGNANT, "ELEVE", "PARENT")

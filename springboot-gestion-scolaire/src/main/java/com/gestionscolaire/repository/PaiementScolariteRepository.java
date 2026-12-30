@@ -89,4 +89,9 @@ public interface PaiementScolariteRepository extends JpaRepository<PaiementScola
             + "FROM PaiementScolarite p WHERE p.etablissementId = :etablissementId AND p.annuleLe IS NULL "
             + "AND (p.remboursement IS NULL OR p.remboursement <> com.gestionscolaire.model.enums.Remboursement.RENDU) GROUP BY p.anneeScolaire.id")
     List<SommeParAnneeDto> sommerParAnnee(@Param("etablissementId") UUID etablissementId);
+
+    /** Argent reçu entre ces dates, sans ce qui a été annulé ou rendu. */
+    @Query("SELECT COALESCE(SUM(p.montant), 0) FROM PaiementScolarite p WHERE p.etablissementId = :ecole AND p.datePaiement BETWEEN :du AND :au AND p.annuleLe IS NULL "
+            + "AND (p.remboursement IS NULL OR p.remboursement <> com.gestionscolaire.model.enums.Remboursement.RENDU)")
+    java.math.BigDecimal recu(@Param("ecole") UUID ecole, @Param("du") java.time.LocalDate du, @Param("au") java.time.LocalDate au);
 }

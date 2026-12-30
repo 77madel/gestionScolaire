@@ -1,0 +1,75 @@
+@if (erreur) { <div class="alert alert-danger">{{ erreur }}</div> }
+@if (t; as t) {
+  <div class="chiffres">
+    <div class="carte-arrondie chiffre"><span class="text-muted">Élèves</span><strong>{{ t.eleves }}</strong><small>{{ t.filles }} {{ t.filles > 1 ? 'filles' : 'fille' }}, {{ t.classes.length }} {{ t.classes.length > 1 ? 'classes' : 'classe' }}</small></div>
+    @if (t.semaines.length) {
+      <div class="carte-arrondie chiffre"><span class="text-muted">Absences cette semaine</span><strong>{{ semaine(0)?.taux === null ? '—' : (semaine(0)?.taux | number: '1.0-1') + ' %' }}</strong><small>{{ semaine(1)?.taux === null || !semaine(1) ? 'Pas d’appel la semaine passée' : (semaine(1)!.taux | number: '1.0-1') + ' % la semaine passée' }}</small></div>
+      <div class="carte-arrondie chiffre"><span class="text-muted">Appels non faits</span><strong>{{ t.appelsManquants.length }}</strong><small>sur {{ t.appelsPrevus }} cours, en 7 jours</small></div>
+    }
+    @if (t.periodeNotes) { <div class="carte-arrondie chiffre"><span class="text-muted">Matières à compléter</span><strong>{{ t.notesManquantes.length }}</strong><small>{{ t.periodeNotes }}@if (t.limiteNotes) {, saisie jusqu'au {{ t.limiteNotes | date: 'dd/MM' }}}</small></div> }
+    <div class="carte-arrondie chiffre"><span class="text-muted">Ont la moyenne</span>@if (t.reussite; as r) { <strong>{{ r.reussite }} %</strong><small>{{ r.periode }}, {{ r.publies }} {{ r.publies > 1 ? 'bulletins publiés' : 'bulletin publié' }} sur {{ r.bulletins }}</small> } @else { <strong>—</strong><small>Pas encore de bulletin</small> }</div>
+    @if (t.recouvrement; as r) { <div class="carte-arrondie chiffre"><span class="text-muted">Frais déjà payés</span><strong>{{ r.pourcentage }} %</strong><small>Reste {{ r.reste | number }} FCFA</small></div> }
+  </div>
+
+  <div class="row">
+    <div class="col-lg-6 mb-3">
+      <div class="carte-arrondie h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><h6 class="mb-0 me-auto">À traiter</h6><button *siDroitEcole="'DIRECTION'" type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="synthese()">Synthèse de la semaine</button></div>
+        @for (p of t.points; track $index) {
+          <a class="point" [class.border-top]="!$first" [routerLink]="p.lien"><span class="point__nombre">{{ p.nombre }}</span><span><strong>{{ p.titre }}</strong><small class="d-block text-muted">{{ p.detail }}</small></span></a>
+        } @empty { <p class="text-muted mb-0">Rien n'attend votre réponse.</p> }
+      </div>
+    </div>
+    @if (t.semaines.length) {
+      <div class="col-lg-6 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6>Absences par semaine</h6>
+          <div class="colonnes semaines mt-3">@for (s of t.semaines; track s.lundi) {
+            <div class="colonnes__colonne" [title]="'Semaine du ' + (s.lundi | date: 'dd/MM') + ' : ' + (s.taux === null ? 'aucun appel' : s.absences + (s.absences > 1 ? ' absences' : ' absence') + ' sur ' + s.attendues + ' présences attendues')">
+              @if (s.taux !== null) { <span>{{ s.taux | number: '1.0-1' }} %</span><div class="colonnes__barre" [style.height.%]="hauteur(s)"></div> }
+            </div>
+          }</div>
+          <div class="colonnes text-muted">@for (s of t.semaines; track s.lundi) { <div class="colonnes__colonne">{{ s.lundi | date: 'dd/MM' }}</div> }</div>
+          <p class="text-muted small mt-2 mb-0">Absences justifiées ou non, sur les appels faits. La date est celle du lundi.</p>
+        </div>
+      </div>
+    }
+    @if (t.appelsManquants.length) {
+      <div class="col-lg-6 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6>Appels non faits depuis 7 jours</h6>
+          @for (a of tousLesAppels ? t.appelsManquants : t.appelsManquants.slice(0, lignes); track $index) {
+            <div class="d-flex gap-2 py-2" [class.border-top]="!$first"><div class="me-auto"><strong>{{ a.enseignant }}</strong><small class="d-block text-muted">{{ a.matiere }}, {{ a.classe }}</small></div><small class="text-muted text-nowrap">{{ a.date | date: 'dd/MM' }} à {{ a.debut.slice(0, 5) }}</small></div>
+          }
+          @if (t.appelsManquants.length > lignes) { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="tousLesAppels = !tousLesAppels">{{ tousLesAppels ? 'Voir moins' : 'Voir les ' + t.appelsManquants.length }}</button> }
+        </div>
+      </div>
+    }
+    @if (notes.length) {
+      <div class="col-lg-6 mb-3">
+        <div class="carte-arrondie h-100">
+          <h6>Notes qui manquent, {{ t.periodeNotes }}</h6>
+          @for (n of toutesLesNotes ? notes : notes.slice(0, lignes); track n.enseignant) {
+            <div class="py-2" [class.border-top]="!$first"><strong>{{ n.enseignant }}</strong><small class="d-block text-muted">{{ n.matieres }}</small></div>
+          }
+          @if (notes.length > lignes) { <button type="button" class="btn-pill btn-pill--contour mt-2" (click)="toutesLesNotes = !toutesLesNotes">{{ toutesLesNotes ? 'Voir moins' : 'Voir les ' + notes.length + ' enseignants' }}</button> }
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="carte-arrondie mb-3">
+    <div class="d-flex align-items-center mb-2"><h6 class="mb-0">Classes</h6><a class="btn-pill btn-pill--contour ms-auto" routerLink="/ecole/statistiques">Voir les résultats</a></div>
+    <div class="table-responsive"><table class="table table-generique align-middle mb-0">
+      <thead><tr><th>Classe</th><th>Élèves</th><th>Filles</th><th>Places</th>@if (t.semaines.length) { <th>Absences sur 30 jours</th> }<th>Ont la moyenne</th></tr></thead>
+      <tbody>@for (c of t.classes; track c.classeId) {
+        <tr>
+          <td><strong>{{ c.classe }}</strong><small class="d-block text-muted">{{ c.niveau }}</small></td><td>{{ c.eleves }}</td><td>{{ c.filles }}</td>
+          <td>@if (c.places) { {{ c.places }}@if (c.eleves > c.places) { <span class="badge-statut badge-statut--rouge ms-2">{{ c.eleves - c.places }} de trop</span> } }</td>
+          @if (t.semaines.length) { <td>{{ c.absences === null ? '' : (c.absences | number: '1.0-1') + ' %' }}</td> }
+          <td>@if (c.reussite !== null) { {{ c.reussite }} %<span class="jauge"><span [style.width.%]="c.reussite"></span></span> }</td>
+        </tr>
+      } @empty { <tr><td colspan="6" class="text-muted">Aucune classe cette année.</td></tr> }</tbody>
+    </table></div>
+  </div>
+} @else if (!erreur) { <div class="text-center py-5"><span class="spinner-border" role="status"></span></div> }

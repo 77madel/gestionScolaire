@@ -1,5 +1,6 @@
 package com.gestionscolaire.model;
 
+import com.gestionscolaire.model.enums.Sexe;
 import com.gestionscolaire.model.enums.StatutCompte;
 import com.gestionscolaire.model.enums.TypePersonnel;
 import jakarta.persistence.*;
@@ -67,4 +68,9 @@ public class Enseignant extends EntiteEtablissement {
     @Column(name = "type_personnel", nullable = false, length = 12)
     @Builder.Default
     private TypePersonnel typePersonnel = TypePersonnel.PERMANENT;
+
+    /** Demandé par les états du CAP et de l'académie ; vide tant qu'il n'est pas renseigné. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 5)
+    private Sexe sexe;
 }

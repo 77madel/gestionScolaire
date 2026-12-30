@@ -28,4 +28,8 @@ public interface IncidentDisciplineRepository extends JpaRepository<IncidentDisc
     @Query("SELECT i.eleve.id, COUNT(i) FROM IncidentDiscipline i WHERE i.eleve.id IN :eleves AND i.date BETWEEN :debut AND :fin AND i.type = com.gestionscolaire.model.enums.TypeFait.INCIDENT "
             + "AND i.statut = com.gestionscolaire.model.enums.StatutFait.TRAITE GROUP BY i.eleve.id")
     List<Object[]> compter(@Param("eleves") Collection<UUID> eleves, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    long countByEtablissementIdAndTypeAndStatut(UUID etablissementId, com.gestionscolaire.model.enums.TypeFait type, com.gestionscolaire.model.enums.StatutFait statut);
+
+    long countByEtablissementIdAndTypeAndDateBetween(UUID etablissementId, com.gestionscolaire.model.enums.TypeFait type, LocalDate du, LocalDate au);
 }

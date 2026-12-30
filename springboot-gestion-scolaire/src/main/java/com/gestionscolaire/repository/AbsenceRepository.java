@@ -50,15 +50,6 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     List<Absence> findByCreneauId(UUID creneauId);
 
-    /** Absences (hors retards) non justifiées de toute l'année scolaire (toutes classes confondues) - cf. STA-01. */
-    @Query("""
-            SELECT COUNT(a) FROM Absence a
-            WHERE a.creneau.classe.anneeScolaire.id = :anneeScolaireId
-              AND a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE
-              AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE
-            """)
-    long countAbsencesNonJustifieesAnnee(@Param("anneeScolaireId") UUID anneeScolaireId);
-
     /** Appel déjà enregistré pour un créneau et une date donnés - cf. ABS-01. */
     List<Absence> findByCreneauIdAndDateAndTypeIn(UUID creneauId, LocalDate date, List<TypeAbsence> types);
 
@@ -105,4 +96,9 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
               AND a.statutJustification <> com.gestionscolaire.model.enums.StatutJustification.JUSTIFIE GROUP BY a.eleve.id
             """)
     List<Object[]> compterNonJustifiees(@Param("etablissementId") UUID etablissementId, @Param("debut") LocalDate debut, @Param("fin") LocalDate fin);
+
+    /** (jour, classe, absences) aux appels faits, justifiées ou non. */
+    @Query("SELECT a.date, a.appel.classe.id, COUNT(a) FROM Absence a WHERE a.etablissementId = :ecole AND a.type = com.gestionscolaire.model.enums.TypeAbsence.ABSENCE "
+            + "AND a.appel.statut = com.gestionscolaire.model.enums.StatutAppelClasse.FAIT AND a.date BETWEEN :du AND :au GROUP BY a.date, a.appel.classe.id")
+    List<Object[]> auxAppels(@Param("ecole") UUID ecole, @Param("du") LocalDate du, @Param("au") LocalDate au);
 }

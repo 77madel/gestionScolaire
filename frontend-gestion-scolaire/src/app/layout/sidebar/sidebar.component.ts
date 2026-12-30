@@ -357,6 +357,17 @@ const MENU_ENSEIGNANT: RouteInfo[] = [
     submenu: [],
   },
   {
+    path: '/ecole/mes-resultats',
+    title: 'Résultats de mes classes',
+    iconType: 'feather',
+    icon: 'bar-chart-2',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
     path: '/ecole/mon-cahier',
     title: 'Cahier de textes',
     iconType: 'feather',

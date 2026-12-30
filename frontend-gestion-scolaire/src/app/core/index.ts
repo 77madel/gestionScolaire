@@ -56,6 +56,8 @@ export * from './personnel/personnel-ecole.model';
 export { PersonnelEcoleService } from './personnel/personnel-ecole.service';
 export * from './vie-scolaire/vie-scolaire.model';
 export { VieScolaireService } from './vie-scolaire/vie-scolaire.service';
+export * from './pilotage/pilotage-ecole.model';
+export { PilotageEcoleService } from './pilotage/pilotage-ecole.service';
 export { decalerJour } from './utils/jours.util';
 
 // profil d'établissement (étape 2 du plan profils)
@@ -145,7 +147,6 @@ export * from './models/api/cours.model';
 export * from './models/api/notification-interne.model';
 export * from './models/api/devoir.model';
 export * from './models/api/absence-eleve.model';
-export * from './models/api/tableau-bord.model';
 export * from './models/api/depense.model';
 export * from './models/api/demande-transfert-eleve.model';
 export * from './models/api/statistiques-plateforme.model';
