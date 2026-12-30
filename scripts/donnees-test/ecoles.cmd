@@ -26,7 +26,7 @@ set /p "BASE=Nom de la base [%BASE%] : "
 set /p "PORT=Port [%PORT%] : "
 echo.
 echo Mot de passe de l'utilisateur postgres de cet ordinateur :
-"%PSQL%" -X -q -v ON_ERROR_STOP=1 -h localhost -p "%PORT%" -U postgres -d "%BASE%" -f "%~dp0ecoles.sql"
+"%PSQL%" -X -q -v ON_ERROR_STOP=1 -h localhost -p "%PORT%" -U postgres -d "%BASE%" -f "%~dp0ecoles.sql" -f "%~dp0notes-lycee.sql"
 if errorlevel 1 (
     echo.
     echo Rien n'a ete cree. Lisez le message ci-dessus.
