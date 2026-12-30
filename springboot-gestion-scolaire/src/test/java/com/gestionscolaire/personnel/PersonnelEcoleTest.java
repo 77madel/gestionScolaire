@@ -44,6 +44,7 @@ class PersonnelEcoleTest extends EcoleNeuveTest {
         moussa = enseignant("Moussa", "Diarra");
         sira = enseignant("Sira", "Coulibaly");
         jdbc.update("UPDATE enseignant SET type_personnel = 'VACATAIRE' WHERE id = ?::uuid", moussa);
+        jdbc.update("UPDATE enseignant SET type_personnel = 'FONCTIONNAIRE' WHERE id = ?::uuid", sira);
         affecter(moussa, a, maths, 4);
         affecter(moussa, b, maths, 4);
         responsable = compte("RESPONSABLE_PEDAGOGIQUE", "Ali", "Keïta");

@@ -65,7 +65,7 @@ public class Enseignant extends EntiteEtablissement {
     private String diplome;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "type_personnel", nullable = false, length = 12)
+    @Column(name = "type_personnel", nullable = false, length = 20)
     @Builder.Default
     private TypePersonnel typePersonnel = TypePersonnel.PERMANENT;
 
