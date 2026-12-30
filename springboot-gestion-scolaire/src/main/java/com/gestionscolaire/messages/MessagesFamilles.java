@@ -92,6 +92,13 @@ public class MessagesFamilles {
         return envoyer(ecole(), m);
     }
 
+    /** Ce que coûterait l'envoi de ces messages. */
+    @Transactional(readOnly = true)
+    public BigDecimal cout(List<Message> messages) {
+        Ecole ecole = ecole();
+        return messages.stream().map(m -> chemin(ecole, m.tuteur(), m.type(), texte(ecole, m.type(), m.valeurs()), m.valeurs()).cout()).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     boolean envoyer(Ecole ecole, Message m) {
         Tuteur t = m.tuteur();
         Map<String, String> valeurs = avecTelephone(ecole, m.valeurs());

@@ -100,9 +100,9 @@ class ReglesEcoleV2Test extends BaseIntegrationTest {
 
         JsonNode cas = proposer(0, "9.00", "9.50", "9.40");
         assertThat(cas.get("aExaminer").asBoolean()).isTrue();
-        String valider = "/api/decisions-fin-annee/" + cas.get("id").asText() + "/valider?utilisateurValidateurId=" + C + "f0001";
-        appel(409, HttpMethod.POST, valider + "&niveauValideId=" + C + "b0007", DIRECTION, null);
-        JsonNode valide = corps(200, HttpMethod.POST, valider + "&typeDecision=PASSAGE&niveauValideId=" + C + "b0008", DIRECTION, null);
+        String valider = "/api/decisions-fin-annee/" + cas.get("id").asText() + "/valider";
+        appel(409, HttpMethod.POST, valider, DIRECTION, Map.of("niveauId", C + "b0007"));
+        JsonNode valide = corps(200, HttpMethod.POST, valider, DIRECTION, Map.of("type", "PASSAGE", "niveauId", C + "b0008"));
         assertThat(valide.get("typeDecision").asText()).isEqualTo("PASSAGE");
         assertThat(valide.get("niveauValideId").asText()).isEqualTo(C + "b0008");
     }

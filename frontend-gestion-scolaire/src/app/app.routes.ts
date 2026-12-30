@@ -3,7 +3,6 @@ import { Route, Router } from '@angular/router';
 import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guard/auth.guard';
 import { RoleGuard } from './core/guard/role.guard';
-import { moduleGuard } from './core/guard/module.guard';
 import { Role } from './core/models/api/enums';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
@@ -22,7 +21,7 @@ const PERSONNEL: Role[] = [...STAFF, Role.SURVEILLANCE, Role.ECONOME];
  */
 const STAFF_SANS_ENSEIGNANT: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
 
-/** Décisions de fin d'année et examens nationaux : comme côté serveur (SecurityConfig). */
+/** Décisions de fin d'année et examens : comme côté serveur (SecurityConfig). */
 const DIRECTION: Role[] = [Role.ADMINISTRATEUR, Role.RESPONSABLE_PEDAGOGIQUE];
 
 export const APP_ROUTE: Route[] = [
@@ -376,13 +375,23 @@ export const APP_ROUTE: Route[] = [
                     import('./ecole/decisions-fin-annee/decisions-fin-annee.routes').then((m) => m.DECISIONS_FIN_ANNEE_ROUTE),
             },
             {
-                // Examens nationaux : la route n'existe que si le profil active le DEF ou le BAC.
                 path: 'ecole/examens',
                 canActivate: [RoleGuard],
-                canMatch: [moduleGuard],
-                data: { roles: DIRECTION, modules: ['EXAMEN_DEF', 'EXAMEN_BAC'], droits: ['EXAMENS'] },
+                data: { roles: DIRECTION, droits: ['EXAMENS'] },
                 loadChildren: () =>
                     import('./ecole/examens/examens.routes').then((m) => m.EXAMENS_ROUTE),
+            },
+            {
+                path: 'ecole/mes-examens',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadComponent: () => import('./ecole/examens/mes-examens.component').then((m) => m.MesExamensComponent),
+            },
+            {
+                path: 'ecole/anciens-eleves',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT, droits: ['ANCIENS'] },
+                loadComponent: () => import('./ecole/anciens-eleves/anciens-eleves.component').then((m) => m.AnciensElevesComponent),
             },
             {
                 path: 'ecole/sorties-eleves',
@@ -397,6 +406,12 @@ export const APP_ROUTE: Route[] = [
                 data: { roles: [Role.ADMINISTRATEUR], droits: ['DOCUMENTS_DELIVRER'] },
                 loadChildren: () =>
                     import('./ecole/documents/documents.routes').then((m) => m.DOCUMENTS_ECOLE_ROUTE),
+            },
+            {
+                path: 'espace-eleve/examens',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadComponent: () => import('./espace-eleve/examens/examens-famille.component').then((m) => m.ExamensFamilleComponent),
             },
             {
                 path: 'espace-eleve/documents',

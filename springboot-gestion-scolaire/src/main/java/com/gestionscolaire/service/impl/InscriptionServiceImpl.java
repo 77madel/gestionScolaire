@@ -116,9 +116,9 @@ public class InscriptionServiceImpl implements InscriptionService {
         }
         DecisionFinAnnee decision = decisionOpt.get();
 
-        if (decision.getTypeDecision() == TypeDecision.SORTIE) {
+        if (decision.getTypeDecision() == TypeDecision.SORTIE || decision.getTypeDecision() == TypeDecision.EXCLUSION) {
             throw new RegleGestionException(
-                    "L'élève " + eleve.getMatricule() + " a une décision de sortie validée : il ne peut pas être réinscrit.");
+                    "L'élève " + eleve.getMatricule() + " a une décision de sortie ou d'exclusion validée : il ne peut pas être réinscrit.");
         }
         if (decision.getNiveauValide() != null && !decision.getNiveauValide().getId().equals(classe.getNiveau().getId())) {
             throw new RegleGestionException(

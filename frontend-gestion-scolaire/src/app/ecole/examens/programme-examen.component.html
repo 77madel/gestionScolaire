@@ -1,0 +1,115 @@
+@if (programme; as p) {
+  @if (p.conflits.length) {
+    <div class="alert alert-danger"><strong>À régler avant d'annoncer</strong><ul class="mb-0 ps-3">@for (c of p.conflits; track c) { <li>{{ c }}</li> }</ul></div>
+  }
+  @if (p.epreuves.length && p.manques.length) {
+    <div class="alert alert-info"><strong>Il reste à faire</strong><ul class="mb-0 ps-3">@for (m of p.manques.slice(0, 6); track m) { <li>{{ m }}</li> }@if (p.manques.length > 6) { <li>et {{ p.manques.length - 6 }} autre(s).</li> }</ul></div>
+  }
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    @if (ouvert) {
+      <button type="button" class="btn-pill" [class.btn-pill--plein]="!p.epreuves.length" [class.btn-pill--contour]="p.epreuves.length" (click)="panneau = 'auto'">Proposer les épreuves</button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="ecrire(null)">Ajouter une épreuve</button>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!p.candidats" (click)="panneau = 'salles'">Placer les élèves</button>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!p.epreuves.length || !p.places" (click)="panneau = 'surveillants'">Proposer les surveillants</button>
+      @if (p.epreuves.length) { <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe || p.conflits.length > 0" (click)="annoncer()">{{ session.publieeLe ? 'Annoncer les changements' : 'Annoncer le programme' }}</button> }
+    }
+  </div>
+  @if (p.epreuves.length) {
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn-pill btn-pill--contour" (click)="document(session.id + '/programme/pdf', 'Programme')">Imprimer le programme</button>
+      @if (p.places) { <button type="button" class="btn-pill btn-pill--contour" (click)="document(session.id + '/salles/pdf', 'Salles')">Listes à afficher aux portes</button> }
+      @if (p.places && session.type === 'BLANC') { <button type="button" class="btn-pill btn-pill--contour" (click)="document(session.id + '/codes/pdf', 'Codes')">Codes des copies (secret)</button> }
+    </div>
+  }
+
+  @switch (panneau) {
+    @case ('auto') {
+      <form class="carte-arrondie mb-3" (ngSubmit)="proposer()">
+        <h6>Proposer les épreuves</h6>
+        <p class="text-muted">Une épreuve par matière du programme de ces classes, à la suite. Les dimanches et les jours fériés sont sautés, et vous pourrez tout changer.</p>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label" for="premierJour">Premier jour *</label><input id="premierJour" name="premierJour" type="date" class="form-control champ-arrondi" required [min]="session.dateDebut ?? ''" [max]="session.dateFin ?? ''" [(ngModel)]="premierJour"></div>
+          @for (x of plages; track x; let i = $index) {
+            <div class="col-md-6"><span class="form-label d-block">Épreuve {{ i + 1 }} de la journée</span><div class="d-flex gap-2 align-items-center">
+              <input type="time" class="form-control champ-arrondi" required [name]="'d' + i" [attr.aria-label]="'Début, épreuve ' + (i + 1)" [(ngModel)]="x.debut"> à <input type="time" class="form-control champ-arrondi" required [name]="'f' + i" [attr.aria-label]="'Fin, épreuve ' + (i + 1)" [(ngModel)]="x.fin">
+              @if (plages.length > 1) { <button type="button" class="btn-icone btn-icone--rouge" title="Retirer" (click)="plages.splice(i, 1)"><i-feather name="x" class="icon-16"></i-feather></button> }</div></div>
+          }
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Proposer</button>
+          @if (plages.length < 4) { <button type="button" class="btn-pill btn-pill--contour" (click)="plages.push({ debut: '', fin: '' })">Ajouter une heure</button> }
+          <button type="button" class="btn-pill btn-pill--contour" (click)="panneau = ''">Annuler</button>
+        </div>
+      </form>
+    }
+    @case ('epreuve') {
+      <form class="carte-arrondie mb-3" (ngSubmit)="enregistrer()">
+        <h6>{{ epreuveId ? "Modifier l'épreuve" : 'Nouvelle épreuve' }}</h6>
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="matiere">Matière *</label><select id="matiere" name="matiere" class="form-select champ-arrondi" required [(ngModel)]="e.matiereId"><option value="" disabled>Choisir</option>@for (m of matieres; track m.id) { <option [value]="m.id">{{ m.libelle }}</option> }</select></div>
+          <div class="col-md-4"><label class="form-label" for="pour">Pour</label><select id="pour" name="pour" class="form-select champ-arrondi" [(ngModel)]="pour"><option value="">Toutes les classes de l'examen</option>@for (g of groupes; track g.cle) { <option [value]="g.cle">{{ g.libelle }}</option> }</select></div>
+          <div class="col-md-4"><label class="form-label" for="jour">Jour *</label><input id="jour" name="jour" type="date" class="form-control champ-arrondi" required [min]="session.dateDebut ?? ''" [max]="session.dateFin ?? ''" [(ngModel)]="e.jour"></div>
+          <div class="col-md-2"><label class="form-label" for="de">De *</label><input id="de" name="de" type="time" class="form-control champ-arrondi" required [(ngModel)]="e.heureDebut"></div>
+          <div class="col-md-2"><label class="form-label" for="a">À *</label><input id="a" name="a" type="time" class="form-control champ-arrondi" required [(ngModel)]="e.heureFin"></div>
+          <div class="col-md-2"><label class="form-label" for="coef">Coefficient *</label><input id="coef" name="coef" type="number" class="form-control champ-arrondi" required min="0.5" max="99" step="0.5" [(ngModel)]="e.coefficient"></div>
+          <div class="col-md-2"><label class="form-label" for="bareme">Note sur *</label><input id="bareme" name="bareme" type="number" class="form-control champ-arrondi" required min="1" max="100" [(ngModel)]="e.bareme"></div>
+          <div class="col-md-4"><label class="form-label" for="correcteur">Correcteur</label><select id="correcteur" name="correcteur" class="form-select champ-arrondi" [(ngModel)]="e.correcteurId"><option [ngValue]="null">Pas encore choisi</option>@for (x of choix.enseignants; track x.id) { <option [value]="x.id">{{ x.nom }}</option> }</select></div>
+        </div>
+        <button type="submit" class="btn-pill btn-pill--plein mt-3 me-2" [disabled]="occupe">Enregistrer</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="panneau = ''">Annuler</button>
+      </form>
+    }
+    @case ('salles') {
+      <form class="carte-arrondie mb-3" (ngSubmit)="placer()" [manque]="placesChoisies < p.candidats && 'Il faut ' + p.candidats + ' places, vous en avez ' + placesChoisies + '.'">
+        <h6>Placer les élèves</h6>
+        <p class="text-muted">Chaque élève garde la même place pendant tout l'examen. {{ p.candidats }} élève(s) à placer, <strong>{{ placesChoisies }} place(s)</strong> choisie(s).</p>
+        <div class="d-flex flex-wrap gap-3">
+          @for (s of salles; track s.id) { <div class="form-check"><input type="checkbox" class="form-check-input" [id]="'s' + s.id" [name]="'s' + s.id" [ngModel]="sallesChoisies.includes(s.id)" (ngModelChange)="cocher(s.id, $event)"><label class="form-check-label" [for]="'s' + s.id">{{ s.nom }} ({{ s.capacite }} places)</label></div> }
+          @empty { <span class="text-muted">Aucune salle. Ajoutez-les d'abord dans « Salles ».</span> }
+        </div>
+        <div class="form-check form-switch my-3"><input id="melanger" name="melanger" type="checkbox" class="form-check-input" [(ngModel)]="melanger"><label class="form-check-label" for="melanger">Mélanger les classes : deux voisins ne sont pas de la même classe</label></div>
+        <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="occupe">Placer</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="panneau = ''">Annuler</button>
+      </form>
+    }
+    @case ('surveillants') {
+      <form class="carte-arrondie mb-3" (ngSubmit)="surveiller()">
+        <h6>Proposer les surveillants</h6>
+        <p class="text-muted">Les enseignants libres à ces heures, à tour de rôle. Les surveillants déjà choisis restent.</p>
+        <label class="form-label" for="parSalle">Surveillants par salle *</label><input id="parSalle" name="parSalle" type="number" class="form-control champ-arrondi w-auto mb-3" required min="1" max="4" [(ngModel)]="parSalle">
+        <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="occupe">Proposer</button>
+        <button type="button" class="btn-pill btn-pill--contour" (click)="panneau = ''">Annuler</button>
+      </form>
+    }
+  }
+
+  @for (j of jours; track j.jour) {
+    <div class="carte-arrondie mb-3">
+      <h6 class="text-capitalize">{{ j.jour | date: 'EEEE d MMMM' }}</h6>
+      @for (e of j.epreuves; track e.id) {
+        <div class="border-top py-3">
+          <div class="d-flex flex-wrap gap-2 align-items-start">
+            <div class="me-auto"><strong>{{ e.heureDebut.slice(0, 5) }} à {{ e.heureFin.slice(0, 5) }}, {{ e.matiere }}</strong>
+              <small class="d-block text-muted">{{ e.pour }}. Coefficient {{ e.coefficient }}, sur {{ e.bareme }}. {{ e.correcteur ? 'Correcteur : ' + e.correcteur : 'Pas de correcteur' }}</small></div>
+            @if (e.salles.length) { <button type="button" class="btn-icone" title="Imprimer les feuilles de présence" (click)="document('epreuves/' + e.id + '/presences/pdf', 'Présences ' + e.matiere)"><i-feather name="printer" class="icon-16"></i-feather></button> }
+            @if (ouvert) {
+              <button type="button" class="btn-icone" title="Modifier" (click)="ecrire(e)"><i-feather name="edit-2" class="icon-16"></i-feather></button>
+              @if (!e.notes) { <button type="button" class="btn-icone btn-icone--rouge" title="Supprimer" (click)="supprimer(e)"><i-feather name="trash-2" class="icon-16"></i-feather></button> }
+            }
+          </div>
+          @for (s of e.salles; track s.salleId) {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+              <span>{{ s.salle }} ({{ s.candidats }})</span>
+              @for (v of s.surveillants; track v.enseignantId) {
+                <span class="badge-statut badge-statut--gris">{{ v.nom }}@if (ouvert) { <button type="button" class="btn-close ms-1" style="font-size: .55rem" [attr.aria-label]="'Retirer ' + v.nom" [disabled]="occupe" (click)="changerSurveillant(e, s.salleId, v.enseignantId, false)"></button> }</span>
+              }
+              @if (ouvert) {
+                <select class="form-select form-select-sm champ-arrondi w-auto" [attr.aria-label]="'Ajouter un surveillant, ' + s.salle + ', ' + e.matiere" [disabled]="occupe" [ngModel]="''" (ngModelChange)="changerSurveillant(e, s.salleId, $event, true)"><option value="">Ajouter un surveillant</option>@for (x of libres(e); track x.id) { <option [value]="x.id">{{ x.nom }}</option> }</select>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @empty { <div class="carte-arrondie"><p class="text-muted mb-0">Aucune épreuve. Commencez par « Proposer les épreuves ».</p></div> }
+} @else { <div class="text-center py-4"><span class="spinner-border spinner-border-sm" role="status"></span></div> }

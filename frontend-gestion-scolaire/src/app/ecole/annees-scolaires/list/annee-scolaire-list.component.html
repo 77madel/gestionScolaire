@@ -40,6 +40,7 @@
                 <div class="annee-ligne__actions">
                   @if (annees.length > 1) {
                     <button type="button" class="btn-icone" title="Copier les classes d'une autre année" (click)="ouvrirCopie(a)"><i-feather name="copy" class="icon-16"></i-feather></button>
+                    <button type="button" class="btn-icone" title="Préparer la rentrée" (click)="ouvrirRentree(a)"><i-feather name="flag" class="icon-16"></i-feather></button>
                   }
                   <button type="button" class="btn-icone" title="Modifier" (click)="modifier(a)">
                     <i-feather name="edit-2" class="icon-16"></i-feather>
@@ -75,7 +76,10 @@
       <!-- Formulaire de creation/edition -->
       <div class="col-lg-5 mb-3">
         @if (cible) {
-          <app-copie-annee class="d-block mb-3" [cible]="cible" [annees]="annees" (ferme)="cible = null"></app-copie-annee>
+          <app-copie-annee class="d-block mb-3" [cible]="cible" [annees]="annees" (ferme)="fermerCopie(cible)"></app-copie-annee>
+        }
+        @if (rentree; as r) {
+          <app-rentree class="d-block mb-3" [annee]="r" (ferme)="rentree = null" (copier)="ouvrirCopie(r); depuisRentree = true"></app-rentree>
         }
         <div class="carte-arrondie">
           <div class="carte-arrondie__entete">

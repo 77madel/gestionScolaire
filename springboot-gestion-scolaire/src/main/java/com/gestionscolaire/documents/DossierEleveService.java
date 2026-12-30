@@ -219,6 +219,7 @@ public class DossierEleveService {
                 case TRANSFERT -> "transfert";
                 case EXCLUSION -> "exclusion";
                 case ORIENTE_LYCEE -> "orientation vers un lycée";
+                case NON_ADMIS -> "non admis à l'examen, sans redoublement";
             } + ".", NORMAL, 10.5f);
         } catch (IOException x) {
             throw new UncheckedIOException(x);

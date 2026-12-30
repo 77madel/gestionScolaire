@@ -16,6 +16,7 @@ export const MOTIFS_SORTIE: Record<MotifSortie, string> = {
   TRANSFERT: 'Transfert',
   EXCLUSION: 'Exclusion',
   ORIENTE_LYCEE: 'Orienté vers un lycée',
+  NON_ADMIS: "Non admis à l'examen",
 };
 
 export interface DocumentEcoleDto {

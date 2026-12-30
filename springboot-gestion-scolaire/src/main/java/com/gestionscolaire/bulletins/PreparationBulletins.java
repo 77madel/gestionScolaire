@@ -148,6 +148,8 @@ class PreparationBulletins {
             return switch (d.getTypeDecision()) {
                 case PASSAGE -> "Passage en classe supérieure" + niveau;
                 case REDOUBLEMENT -> "Redoublement" + niveau;
+                case REORIENTATION -> "Réorientation" + (d.getFiliereValidee() == null ? niveau : " (" + d.getFiliereValidee().getLibelle() + ")");
+                case EXCLUSION -> "Exclusion";
                 case SORTIE -> "Sortie de l'établissement";
             };
         }).orElse(null);

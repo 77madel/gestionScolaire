@@ -1,5 +1,6 @@
 package com.gestionscolaire.examens;
 
+import com.gestionscolaire.dto.PassageDtos.ChoixConseilDto;
 import com.gestionscolaire.exception.RegleGestionException;
 import com.gestionscolaire.exception.ResultatExamenManquantException;
 import com.gestionscolaire.model.AnneeScolaire;
@@ -21,6 +22,11 @@ import com.gestionscolaire.regles.ExamensFinDeCycle;
 import com.gestionscolaire.regles.ReglesCycleResolver;
 import com.gestionscolaire.repository.AnneeScolaireRepository;
 import com.gestionscolaire.repository.BulletinRepository;
+import com.gestionscolaire.repository.CandidatureExamenRepository;
+import com.gestionscolaire.repository.FiliereRepository;
+import com.gestionscolaire.repository.ReglagePassageRepository;
+import com.gestionscolaire.repository.SortieEleveRepository;
+import com.gestionscolaire.service.SortieEleveService;
 import com.gestionscolaire.repository.ClasseRepository;
 import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.EleveRepository;
@@ -71,7 +77,8 @@ class FinAnneeExamenTest {
             mock(EleveRepository.class), anneeScolaireRepository, utilisateurRepository, inscriptionRepository,
             mock(PeriodeRepository.class), mock(BulletinRepository.class), mock(EtablissementRepository.class),
             mock(ClasseRepository.class), mock(InscriptionService.class), mock(SecurityService.class), resolver,
-            new ExamensFinDeCycle(resolver, niveauRepository), resultatRepository);
+            new ExamensFinDeCycle(resolver, niveauRepository), resultatRepository,
+            mock(CandidatureExamenRepository.class), mock(ReglagePassageRepository.class), mock(FiliereRepository.class), mock(SortieEleveService.class), mock(SortieEleveRepository.class));
 
     private final AnneeScolaire annee = AnneeScolaire.builder().id(UUID.randomUUID()).build();
     private final Niveau neuvieme = Niveau.builder().id(UUID.randomUUID()).libelle("9e année").ordre(9).cycle(Cycle.FONDAMENTAL_2).build();
@@ -166,11 +173,11 @@ class FinAnneeExamenTest {
         UUID admin = UUID.randomUUID();
         when(utilisateurRepository.findById(admin)).thenReturn(Optional.of(new Utilisateur()));
 
-        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId(), null))
+        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, new ChoixConseilDto(dixieme.getId(), null, null, null, null, false)))
                 .isInstanceOf(ResultatExamenManquantException.class);
 
         resultat(ExamenNational.DEF, ResultatExamen.AJOURNE);
-        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, dixieme.getId(), null))
+        assertThatThrownBy(() -> service.valider(forcee.getId(), admin, new ChoixConseilDto(dixieme.getId(), null, null, null, null, false)))
                 .isInstanceOf(RegleGestionException.class)
                 .hasMessageContaining("ajourné au DEF");
     }

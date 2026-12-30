@@ -84,8 +84,9 @@ public enum DroitEcole {
             "POST|PUT|DELETE /api/notes/**", "GET /api/notes/supprimes", "POST|PUT|DELETE /api/evaluations/**", "POST|PUT /api/bulletins/**", "POST|PUT|DELETE /api/parametrage-evaluation/**"),
     COURS_VOIR("Notes et bulletins", "Voir les cours et les devoirs mis en ligne", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(),
             "GET /api/cours/**", "GET /api/chapitres/**", "GET /api/supports/**", "GET /api/devoirs/**", "GET /api/devoir-soumissions/**"),
-    EXAMENS("Notes et bulletins", "Saisir les résultats du DEF et du BAC", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT /api/examens/**"),
-    PASSAGE("Notes et bulletins", "Préparer et décider les passages en fin d'année", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**"),
+    EXAMENS("Examens et passage", "Préparer les examens : candidats, dossiers, salles, copies et résultats", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST|PUT|DELETE /api/examens/**", "GET|POST|PUT|DELETE /api/examens"),
+    PASSAGE("Examens et passage", "Préparer et décider les passages en fin d'année, et l'orientation", Set.of(RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|POST /api/decisions-fin-annee/**", "GET|PUT /api/orientation/**"),
+    ANCIENS("Examens et passage", "Suivre ce que deviennent les anciens élèves, avec leur accord", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE), Set.of(ELEVES_LISTE), "GET|PUT|DELETE /api/anciens-eleves/**", "GET /api/anciens-eleves"),
 
     STATISTIQUES("Pilotage", "Voir et exporter les statistiques", Set.of(RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(), "GET /api/statistiques/tableau-bord/**"),
     ANNONCES("Pilotage", "Écrire aux familles : annonces, rendez-vous, et suivi des messages", Set.of(SECRETARIAT, RESPONSABLE_PEDAGOGIQUE, SURVEILLANCE), Set.of(ELEVES_LISTE),
@@ -113,7 +114,8 @@ public enum DroitEcole {
             "GET|POST /api/bulletins/envois/**", "GET /api/bulletins/envois", "GET /api/bulletins/retenus",
             "POST|PUT|DELETE /api/annees-scolaires/**", "GET|POST|PUT|DELETE /api/etablissement/**", "GET /api/statistiques/plateforme/**", "POST /api/enseignants/creer-avec-compte",
             "POST|PUT|DELETE /api/cours/**", "POST|PUT|DELETE /api/chapitres/**", "POST|PUT|DELETE /api/supports/**", "POST|PUT|DELETE /api/devoirs/**", "POST /api/devoir-soumissions/**",
-            "GET|POST /api/espace-eleve/**");
+            "POST /api/decisions-fin-annee/*/rouvrir", "PUT /api/decisions-fin-annee/reglages", "GET /api/annees-scolaires/*/rentree", "GET|PUT|POST /api/mes-examens/**", "GET /api/mes-examens",
+            "GET|POST|PUT /api/espace-eleve/**");
 
     private final String module;
     private final String libelle;

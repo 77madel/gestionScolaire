@@ -1,0 +1,87 @@
+<div class="carte-arrondie">
+  @if (donnees.nouveaux) {
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">{{ donnees.nouveaux }} élève(s) de ces classes ne sont pas encore sur la liste.<button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe" (click)="actualiser()">Les ajouter</button></div>
+  }
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    @if (!saisie) {
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!donnees.candidats.length" (click)="document('pdf')">Imprimer la liste</button>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!donnees.candidats.length" (click)="document('excel')">Télécharger en Excel</button>
+      <button type="button" class="btn-pill btn-pill--contour" [disabled]="!donnees.candidats.length" (click)="saisir()">Saisir les résultats officiels</button>
+    }
+  </div>
+
+  @if (saisie; as s) {
+    <form (ngSubmit)="enregistrerResultats()">
+      <p class="text-muted">Écrivez le résultat publié par le centre des examens. C'est lui qui décide du passage ou de la sortie de ces élèves.</p>
+      <div class="table-responsive">
+        <table class="table table-generique align-middle">
+          <thead><tr><th>Candidat</th><th>Classe</th><th>Résultat</th><th>Mention</th></tr></thead>
+          <tbody>
+            @for (c of donnees.candidats; track c.id) {
+              <tr>
+                <td>{{ c.prenom }} {{ c.nom }}@if (c.numeroPlace) { <small class="d-block text-muted">Place {{ c.numeroPlace }}</small> }</td>
+                <td>{{ c.classe }}</td>
+                <td><select class="form-select form-select-sm champ-arrondi" [name]="'r' + c.id" [attr.aria-label]="'Résultat de ' + c.prenom + ' ' + c.nom" [(ngModel)]="s[c.id].resultat"><option value="">Pas encore connu</option>@for (r of resultats; track r) { <option [value]="r">{{ libellesResultat[r].libelle }}</option> }</select></td>
+                <td><input class="form-control form-control-sm champ-arrondi" maxlength="30" [name]="'m' + c.id" [attr.aria-label]="'Mention de ' + c.prenom + ' ' + c.nom" [disabled]="s[c.id].resultat !== 'ADMIS'" [(ngModel)]="s[c.id].mention"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" class="btn-pill btn-pill--plein me-2" [disabled]="occupe">Enregistrer les résultats</button>
+      <button type="button" class="btn-pill btn-pill--contour" (click)="saisie = null">Annuler</button>
+    </form>
+  } @else {
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <div class="onglet-segmente flex-wrap">
+        @for (v of vues; track v.cle) { <button type="button" class="onglet-segmente__bouton" [class.onglet-segmente__bouton--actif]="vue === v.cle" (click)="vue = v.cle">{{ v.libelle }} ({{ v.nombre }})</button> }
+      </div>
+      <input class="form-control champ-arrondi w-auto" type="search" placeholder="Nom ou matricule" aria-label="Chercher un candidat" [(ngModel)]="recherche">
+    </div>
+    @if (coches.size) {
+      <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">{{ coches.size }} candidat(s) choisi(s)</span>
+        @if (aComparer) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="identites()">Identité comparée à l'acte ({{ aComparer }})</button> }
+        @if (envoi) {
+          <label for="envoiLe">Envoyés le</label><input id="envoiLe" type="date" class="form-control form-control-sm w-auto" [max]="jour" [(ngModel)]="envoiLe">
+          <button type="button" class="btn-pill btn-pill--plein" [disabled]="occupe || !envoiLe" (click)="transmettre()">Enregistrer</button>
+        } @else { <button type="button" class="btn-pill btn-pill--plein" (click)="envoi = true">Dossiers envoyés au centre</button> }
+      </div>
+    }
+    <div class="table-responsive">
+      <table class="table table-generique align-middle mb-0">
+        <thead><tr><th><input type="checkbox" class="form-check-input" aria-label="Tout choisir" [ngModel]="tousCoches" (ngModelChange)="cocherTout($event)"></th><th>Candidat</th><th>Naissance</th><th>Série</th><th>Dossier</th><th>Résultat</th><th></th></tr></thead>
+        <tbody>
+          @for (c of visibles; track c.id) {
+            <tr>
+              <td><input type="checkbox" class="form-check-input" [attr.aria-label]="'Choisir ' + c.prenom + ' ' + c.nom" [ngModel]="coches.has(c.id)" (ngModelChange)="cocher(c.id, $event)"></td>
+              <td><span class="eleve-cellule__nom">{{ c.prenom }} {{ c.nom }}</span><small class="d-block text-muted">{{ c.classe }}, {{ c.matricule }}</small></td>
+              <td>{{ c.dateNaissance | date: 'dd/MM/yyyy' }}<small class="d-block text-muted">{{ c.lieuNaissance }}</small></td>
+              <td>{{ c.filiere }}</td>
+              <td><span class="badge-statut badge-statut--{{ statuts[c.statut].couleur }}">{{ statuts[c.statut].libelle }}@if (c.transmisLe) { le {{ c.transmisLe | date: 'dd/MM' }}}</span>
+                @for (a of c.anomalies; track a) { <small class="d-block text-danger">{{ a }}</small> }
+                @if (c.remarque) { <small class="d-block text-muted">{{ c.remarque }}</small> }</td>
+              <td>@if (c.resultat; as r) { <span class="badge-statut badge-statut--{{ libellesResultat[r].couleur }}">{{ libellesResultat[r].libelle }}</span>@if (c.mention) { <small class="d-block text-muted">{{ c.mention }}</small> } }</td>
+              <td class="text-end"><button type="button" class="btn-icone" title="Compléter le dossier" (click)="voir(c)"><i-feather name="edit-2" class="icon-16"></i-feather></button></td>
+            </tr>
+            @if (ouvert === c.id) {
+              <tr><td colspan="7">
+                <form class="row g-3" (ngSubmit)="enregistrer(c)">
+                  @if (filieres.length) { <div class="col-md-3"><label class="form-label" for="serie">Série</label><select id="serie" name="serie" class="form-select champ-arrondi" [disabled]="!!c.transmisLe" [(ngModel)]="fiche.filiereId"><option value="">Aucune</option>@for (f of filieres; track f.id) { <option [value]="f.id">{{ f.libelle }}</option> }</select></div> }
+                  <div class="col-md-3"><label class="form-label" for="ficheCentre">Centre</label><input id="ficheCentre" name="ficheCentre" class="form-control champ-arrondi" maxlength="150" [placeholder]="donnees.session.centre ?? ''" [(ngModel)]="fiche.centre"></div>
+                  <div class="col-md-2"><label class="form-label" for="place">Numéro de place</label><input id="place" name="place" class="form-control champ-arrondi" maxlength="20" [(ngModel)]="fiche.numeroPlace"></div>
+                  <div class="col-md-4"><label class="form-label" for="remarque">Remarque</label><input id="remarque" name="remarque" class="form-control champ-arrondi" maxlength="255" [(ngModel)]="fiche.remarque"></div>
+                  <div class="col-12 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn-pill btn-pill--plein" [disabled]="occupe">Enregistrer</button>
+                    <a class="btn-pill btn-pill--contour" [routerLink]="['/ecole/eleves', c.eleveId]">Corriger la fiche de l'élève</a>
+                    @if (c.transmisLe) { <button type="button" class="btn-pill btn-pill--contour" [disabled]="occupe" (click)="annulerEnvoi(c)">Annuler l'envoi</button> }
+                  </div>
+                </form>
+              </td></tr>
+            }
+          } @empty { <tr><td colspan="7" class="text-center text-muted py-4">Aucun candidat ici.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

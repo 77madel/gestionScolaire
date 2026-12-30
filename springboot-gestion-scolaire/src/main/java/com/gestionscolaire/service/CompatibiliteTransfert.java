@@ -7,7 +7,6 @@ import com.gestionscolaire.model.Inscription;
 import com.gestionscolaire.model.Niveau;
 import com.gestionscolaire.model.enums.Cycle;
 import com.gestionscolaire.model.enums.StatutDecision;
-import com.gestionscolaire.model.enums.TypeDecision;
 import com.gestionscolaire.repository.DecisionFinAnneeRepository;
 import com.gestionscolaire.repository.InscriptionRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +41,7 @@ public class CompatibiliteTransfert {
                 .ifPresent(cycles::add);
         // Dernière décision validée : le niveau de l'année suivante (ex. 10e après le DEF).
         decisionFinAnneeRepository.findTopByEleveIdAndStatutOrderByDateValidationDesc(eleve.getId(), StatutDecision.VALIDEE)
-                .filter(d -> d.getTypeDecision() == TypeDecision.PASSAGE || d.getTypeDecision() == TypeDecision.REDOUBLEMENT)
+                .filter(d -> d.getNiveauValide() != null)
                 .map(DecisionFinAnnee::getNiveauValide)
                 .map(Niveau::getCycle)
                 .ifPresent(cycles::add);

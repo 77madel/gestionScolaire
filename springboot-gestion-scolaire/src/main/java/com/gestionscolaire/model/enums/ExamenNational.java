@@ -1,9 +1,11 @@
 package com.gestionscolaire.model.enums;
 
-/** Examen national de fin de cycle (Mali) : DEF en fin de 9e année, baccalauréat en Terminale. */
+/** Examen national (Mali) : DEF en fin de 9e année, baccalauréat en Terminale, CAP et BT dans les classes techniques. */
 public enum ExamenNational {
     DEF(Module.EXAMEN_DEF, "DEF"),
-    BAC(Module.EXAMEN_BAC, "baccalauréat");
+    BAC(Module.EXAMEN_BAC, "baccalauréat"),
+    CAP(Module.EXAMEN_BAC, "CAP"),
+    BT(Module.EXAMEN_BAC, "BT");
 
     private final Module module;
     private final String libelle;

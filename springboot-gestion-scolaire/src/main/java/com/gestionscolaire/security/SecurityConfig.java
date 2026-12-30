@@ -205,9 +205,14 @@ public class SecurityConfig {
                 // cf. plan "Soft-delete". Règle déclarée avant le catch-all GET générique plus bas.
                 .requestMatchers(HttpMethod.GET, "/api/eleves/supprimes")
                         .hasAnyRole(ADMIN, SECRETARIAT)
-                .requestMatchers("/api/decisions-fin-annee/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers(HttpMethod.POST, "/api/decisions-fin-annee/*/rouvrir").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/decisions-fin-annee/reglages").hasRole(ADMIN)
+                .requestMatchers("/api/decisions-fin-annee/**", "/api/orientation/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/annees-scolaires/*/rentree").hasRole(ADMIN)
+                .requestMatchers("/api/anciens-eleves", "/api/anciens-eleves/**").hasAnyRole(ADMIN, SECRETARIAT, PEDAGOGIQUE)
+                .requestMatchers("/api/mes-examens", "/api/mes-examens/**").hasRole(ENSEIGNANT)
                 // Examens nationaux (DEF, BAC) : saisie des résultats qui conditionnent les décisions de fin d'année.
-                .requestMatchers("/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
+                .requestMatchers("/api/examens", "/api/examens/**").hasAnyRole(ADMIN, PEDAGOGIQUE)
 
                 // --- Classes, niveaux, filières, matières, salles, emploi du temps : administration + pédagogie ---
                 .requestMatchers(HttpMethod.POST, "/api/classes/**", "/api/niveaux/**", "/api/filieres/**", "/api/matieres/**",

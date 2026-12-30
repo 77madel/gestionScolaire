@@ -175,7 +175,7 @@
     },
     {
       "path": "/ecole/decisions-fin-annee",
-      "title": "Décisions de fin d'année",
+      "title": "Passage et orientation",
       "iconType": "feather",
       "icon": "flag",
       "class": "",
@@ -189,17 +189,13 @@
     },
     {
       "path": "/ecole/examens",
-      "title": "Examens nationaux",
+      "title": "Examens",
       "iconType": "feather",
       "icon": "award",
       "class": "",
       "groupTitle": false,
       "badge": "",
       "badgeClass": "",
-      "modules": [
-        "EXAMEN_DEF",
-        "EXAMEN_BAC"
-      ],
       "submenu": [],
       "droits": [
         "EXAMENS"
@@ -231,6 +227,20 @@
       "submenu": [],
       "droits": [
         "SORTIES_GERER"
+      ]
+    },
+    {
+      "path": "/ecole/anciens-eleves",
+      "title": "Anciens élèves",
+      "iconType": "feather",
+      "icon": "users",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": [],
+      "droits": [
+        "ANCIENS"
       ]
     },
     {

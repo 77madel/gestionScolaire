@@ -42,6 +42,8 @@ export enum TypeDecision {
   PASSAGE = 'PASSAGE',
   REDOUBLEMENT = 'REDOUBLEMENT',
   SORTIE = 'SORTIE',
+  REORIENTATION = 'REORIENTATION',
+  EXCLUSION = 'EXCLUSION',
 }
 
 export enum StatutDecision {

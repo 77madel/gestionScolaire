@@ -47,4 +47,8 @@ public interface EleveTuteurRepository extends JpaRepository<EleveTuteur, UUID> 
 
     @EntityGraph(attributePaths = {"eleve", "tuteur"})
     List<EleveTuteur> findByEleveIdIn(Collection<UUID> eleveIds);
+
+    /** Parmi ces élèves, ceux qui ont au moins un responsable. */
+    @Query("SELECT DISTINCT l.eleve.id FROM EleveTuteur l WHERE l.eleve.id IN :eleves")
+    Set<UUID> avecResponsable(@Param("eleves") Collection<UUID> eleves);
 }

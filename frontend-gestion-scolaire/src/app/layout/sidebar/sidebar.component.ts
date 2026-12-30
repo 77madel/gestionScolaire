@@ -154,6 +154,17 @@ const MENU_ELEVE_PARENT: RouteInfo[] = [
     badgeClass: '',
     submenu: [],
   },
+  {
+    path: '/espace-eleve/examens',
+    title: 'Examens',
+    iconType: 'feather',
+    icon: 'award',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
 ];
 
 /** Certificats et attestations délivrés par l'école. */
@@ -306,6 +317,17 @@ const MENU_ENSEIGNANT: RouteInfo[] = [
     title: 'Devoirs',
     iconType: 'feather',
     icon: 'edit-3',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+  },
+  {
+    path: '/ecole/mes-examens',
+    title: 'Mes examens',
+    iconType: 'feather',
+    icon: 'award',
     class: '',
     groupTitle: false,
     badge: '',

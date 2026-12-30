@@ -4,5 +4,9 @@ package com.gestionscolaire.model.enums;
 public enum TypeDecision {
     PASSAGE,
     REDOUBLEMENT,
+    /** Autre série : décidé par le conseil, jamais proposé. */
+    REORIENTATION,
+    /** Jamais proposée : décidée par la direction après avoir entendu la famille. */
+    EXCLUSION,
     SORTIE
 }

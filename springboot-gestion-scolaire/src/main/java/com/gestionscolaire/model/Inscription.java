@@ -107,4 +107,8 @@ public class Inscription extends EntiteEtablissement {
     /** Motif renseigné quand le dossier est marqué INCOMPLET ou REJETE - cf. INS-06. */
     @Column(name = "motif_statut", length = 255)
     private String motifStatut;
+
+    /** La famille a été prévenue de cette réinscription, préparée par l'école. */
+    @Column(name = "reinscription_annoncee_le")
+    private java.time.LocalDateTime reinscriptionAnnonceeLe;
 }

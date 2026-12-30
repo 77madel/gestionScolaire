@@ -53,6 +53,9 @@ public class ResultatExamenNational extends EntiteEtablissement {
     @Column(nullable = false, length = 10)
     private ResultatExamen resultat;
 
+    @Column(length = 30)
+    private String mention;
+
     @Column(name = "date_saisie", nullable = false)
     private LocalDate dateSaisie;
 }

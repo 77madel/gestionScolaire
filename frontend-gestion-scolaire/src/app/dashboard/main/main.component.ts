@@ -317,6 +317,10 @@ export class MainComponent implements OnInit {
         return 'Redoublement';
       case TypeDecision.SORTIE:
         return 'Sortie';
+      case TypeDecision.REORIENTATION:
+        return 'Réorientation';
+      case TypeDecision.EXCLUSION:
+        return 'Exclusion';
       default:
         return type;
     }

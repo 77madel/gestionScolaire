@@ -78,4 +78,25 @@ public class DecisionFinAnnee extends EntiteEtablissement {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutDecision statut;
+
+    /** Ce que l'application a proposé ; le type peut changer, pas cette ligne. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private com.gestionscolaire.model.enums.PropositionFinAnnee proposition;
+
+    /** Série validée, au lycée. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "filiere_validee_id")
+    private Filiere filiereValidee;
+
+    /** Obligatoire pour une exclusion. */
+    @Column(length = 255)
+    private String motif;
+
+    @Column(name = "famille_entendue_le")
+    private LocalDate familleEntendueLe;
+
+    /** L'élève non admis à l'examen demande à redoubler. */
+    @Column(name = "demande_redoublement", nullable = false)
+    private boolean demandeRedoublement;
 }

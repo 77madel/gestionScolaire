@@ -5,6 +5,7 @@ import com.gestionscolaire.exception.ResourceNotFoundException;
 import com.gestionscolaire.model.CarteEleve;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.SortieEleve;
+import com.gestionscolaire.model.enums.MotifSortie;
 import com.gestionscolaire.model.enums.StatutCarte;
 import com.gestionscolaire.model.enums.StatutScolarite;
 import com.gestionscolaire.repository.CarteEleveRepository;
@@ -50,17 +51,24 @@ public class SortieEleveServiceImpl implements SortieEleveService {
             throw new RegleGestionException("La date de sortie (" + sortieEleve.getDateSortie()
                     + ") ne peut pas précéder l'inscription de l'élève (" + eleve.getDateInscriptionInitiale() + ").");
         }
-        if (sortieEleveRepository.findByEleveId(eleve.getId()).isPresent()) {
-            throw new RegleGestionException(
-                    "Une sortie a déjà été enregistrée pour l'élève " + eleve.getMatricule() + ".");
+        SortieEleve deja = sortieEleveRepository.findByEleveId(eleve.getId()).orElse(null);
+        if (deja != null) {
+            // Admis au DEF, l'élève est déjà parti ; son lycée le demande ensuite comme transfert.
+            if (deja.getMotif() != MotifSortie.ORIENTE_LYCEE || sortieEleve.getMotif() != MotifSortie.TRANSFERT) {
+                throw new RegleGestionException(
+                        "Une sortie a déjà été enregistrée pour l'élève " + eleve.getMatricule() + ".");
+            }
+            deja.setMotif(MotifSortie.TRANSFERT);
+            deja.setValidePar(sortieEleve.getValidePar());
+            sortieEleve = deja;
         }
 
         SortieEleve enregistree = sortieEleveRepository.save(sortieEleve);
 
         eleve.setStatutScolarite(StatutScolarite.SORTI);
-        if (sortieEleve.getMotif() == com.gestionscolaire.model.enums.MotifSortie.TRANSFERT) {
+        if (sortieEleve.getMotif() == MotifSortie.TRANSFERT) {
             eleve.setStatutDossier(com.gestionscolaire.model.enums.StatutDossier.TRANSFERE);
-        } else if (sortieEleve.getMotif() == com.gestionscolaire.model.enums.MotifSortie.DEMISSION) {
+        } else if (sortieEleve.getMotif() == MotifSortie.DEMISSION) {
             eleve.setStatutDossier(com.gestionscolaire.model.enums.StatutDossier.ABANDON);
         }
         eleveRepository.save(eleve);
