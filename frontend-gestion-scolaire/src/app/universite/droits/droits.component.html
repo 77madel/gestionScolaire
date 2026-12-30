@@ -21,11 +21,10 @@
             <div class="col-md-5 mb-3"><label class="form-label" for="nom">Nom du rôle *</label>
               <input id="nom" name="nom" class="form-control" [(ngModel)]="r.nom" required maxlength="60" placeholder="Caissier"></div>
             @if (!r.id) {
-              <div class="col-md-4 mb-3"><label class="form-label" for="base">Partir des droits de *</label>
-                <select id="base" name="base" class="form-select" [ngModel]="r.base" (ngModelChange)="partirDe($event)">
+              <div class="col-md-4 mb-3"><label class="form-label" for="base">Type de compte *</label>
+                <select id="base" name="base" class="form-select" [(ngModel)]="r.base">
                   @for (b of bases; track b) { <option [value]="b">{{ nomRole(b) }}</option> }
                 </select></div>
-              <div class="col-md-3 mb-3 d-flex align-items-end"><button type="button" class="btn btn-outline-secondary" [disabled]="!choix.size" (click)="toutDecocher()">Tout décocher</button></div>
             }
           </div>
         }
@@ -39,12 +38,13 @@
             </fieldset>
           }
         </div>
+        @if (nouveau && !choix.size) { <p>Cochez au moins un droit pour créer ce rôle.</p> }
         @if (r.nom !== null) {
-          <p class="text-muted">Pour donner ce rôle à quelqu'un, choisissez-le dans sa fiche, dans <a routerLink="/ecole/utilisateurs">Utilisateurs</a>, ou plus bas s'il part du même rôle.</p>
+          <p class="text-muted">Pour donner ce rôle à quelqu'un, choisissez-le dans sa fiche, dans <a routerLink="/ecole/utilisateurs">Utilisateurs</a>, ou plus bas s'il a le même type de compte.</p>
         }
         <p class="text-muted">* Porte sur toute l'université : sans effet pour un compte limité à une faculté, un département ou une formation.</p>
         <div class="d-flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-primary" [disabled]="envoi || (!modifie && !nouveau && f.pristine)">Enregistrer</button>
+          <button type="submit" class="btn btn-primary" [disabled]="envoi || (nouveau ? !choix.size : !modifie && f.pristine)">Enregistrer</button>
           @if (r.id) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="supprimer(r)">{{ r.nom === null ? 'Rendre les droits de départ' : 'Supprimer ce rôle' }}</button> }
         </div>
       </form>

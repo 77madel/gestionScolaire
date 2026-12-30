@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import {
-  AnneeScolaireService, AuthService, AvancementDto, BulletinsEcoleService, CalculNiveauDto, FORMULAIRE, NiveauDto, NiveauService, PeriodeDto, PeriodeService, Role, aujourdhui, confirmer, executer,
+  AnneeScolaireService, AuthService, DroitsEcoleService, AvancementDto, BulletinsEcoleService, CalculNiveauDto, FORMULAIRE, NiveauDto, NiveauService, PeriodeDto, PeriodeService, Role, aujourdhui, confirmer, executer,
 } from '@core';
 import { OngletsBulletinsComponent } from './onglets-bulletins.component';
 
@@ -69,6 +69,7 @@ import { OngletsBulletinsComponent } from './onglets-bulletins.component';
   styleUrls: ['../_ui-ecole.scss'],
 })
 export class BulletinsComponent implements OnInit {
+  /** Peut préparer les bulletins : le droit compte, pas le nom du rôle. */
   readonly pedagogie: boolean;
   periodes: PeriodeDto[] | null = null;
   periodeId = '';
@@ -79,8 +80,8 @@ export class BulletinsComponent implements OnInit {
   occupe = false;
   erreur = '';
 
-  constructor(private service: BulletinsEcoleService, private annees: AnneeScolaireService, private periodesService: PeriodeService, private niveauxService: NiveauService, private route: ActivatedRoute, private router: Router, auth: AuthService) {
-    this.pedagogie = [Role.ADMINISTRATEUR, Role.RESPONSABLE_PEDAGOGIQUE].includes(auth.sessionValue?.role as Role);
+  constructor(private service: BulletinsEcoleService, private annees: AnneeScolaireService, private periodesService: PeriodeService, private niveauxService: NiveauService, private route: ActivatedRoute, private router: Router, auth: AuthService, droits: DroitsEcoleService) {
+    this.pedagogie = auth.sessionValue?.role === Role.ADMINISTRATEUR || droits.ouvert('NOTES_GERER');
   }
 
   ngOnInit(): void {

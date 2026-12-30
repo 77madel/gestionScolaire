@@ -26,13 +26,6 @@
             <div class="row">
               <div class="col-md-5 mb-3"><label class="form-label" for="nomRole">Nom du rôle *</label>
                 <input id="nomRole" name="nomRole" class="form-control" [(ngModel)]="role.nom" required maxlength="60" placeholder="Ex. Caissier"></div>
-              @if (nouveau) {
-                <div class="col-md-4 mb-3"><label class="form-label" for="base">Partir des droits de *</label>
-                  <select id="base" name="base" class="form-select" [ngModel]="role.role" (ngModelChange)="partirDe($event)">
-                    @for (b of bases; track b) { <option [value]="b">{{ nomRole[b] }}</option> }
-                  </select></div>
-                <div class="col-md-3 mb-3 d-flex align-items-end"><button type="button" class="btn btn-outline-secondary" [disabled]="!choix.size" (click)="toutDecocher()">Tout décocher</button></div>
-              }
             </div>
           }
           <div class="grille-droits">
@@ -47,11 +40,12 @@
           </div>
           <p class="text-muted">La direction garde tous les droits. Elle seule valide une inscription, accepte l'annulation d'un reçu, publie un bulletin et crée un compte. L'enseignant travaille dans ses propres classes ; vous pouvez lui
             ajouter un droit dans « Par personne ».</p>
+          @if (nouveau && !choix.size) { <p>Cochez au moins un droit pour créer ce rôle.</p> }
           @if (role && role.nom !== null) {
             <p class="text-muted">Pour donner ce rôle à quelqu'un, choisissez-le dans sa fiche, dans <a routerLink="/ecole/utilisateurs">Utilisateurs</a>. Pour l'ajouter à son rôle actuel, allez dans « Par personne ».</p>
           }
           <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-primary" [disabled]="envoi || !modifie">{{ nouveau ? 'Créer ce rôle' : 'Enregistrer' }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="envoi || !modifie || (nouveau && !choix.size)">{{ nouveau ? 'Créer ce rôle' : 'Enregistrer' }}</button>
             @if (role?.id) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="supprimer()">Supprimer ce rôle</button> }
             @if (role?.modifie) { <button type="button" class="btn btn-outline-secondary" [disabled]="envoi" (click)="retablir()">Rendre les droits de départ</button> }
           </div>

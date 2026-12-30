@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { Observable, finalize } from 'rxjs';
-import { AuthService, BulletinResumeDto, BulletinsEcoleService, ClasseBulletinsDto, LigneBulletinDto, Role, STATUTS_BULLETIN, confirmer, demanderTexte, executer } from '@core';
+import { AuthService, DroitsEcoleService, BulletinResumeDto, BulletinsEcoleService, ClasseBulletinsDto, LigneBulletinDto, Role, STATUTS_BULLETIN, confirmer, demanderTexte, executer } from '@core';
 import Swal from 'sweetalert2';
 import { AppreciationsBulletinsComponent } from './appreciations-bulletins.component';
 import { ConseilBulletinsComponent } from './conseil-bulletins.component';
@@ -21,6 +21,7 @@ type Onglet = 'bulletins' | 'appreciations' | 'conseil' | 'envois';
 export class BulletinsClasseComponent implements OnInit {
   readonly statuts = STATUTS_BULLETIN;
   readonly direction: boolean;
+  /** Peut préparer les bulletins : le droit compte, pas le nom du rôle. */
   readonly pedagogie: boolean;
   classeId = '';
   periodeId = '';
@@ -32,9 +33,9 @@ export class BulletinsClasseComponent implements OnInit {
   occupe = false;
   erreur = '';
 
-  constructor(private service: BulletinsEcoleService, private route: ActivatedRoute, auth: AuthService) {
+  constructor(private service: BulletinsEcoleService, private route: ActivatedRoute, auth: AuthService, droits: DroitsEcoleService) {
     this.direction = auth.sessionValue?.role === Role.ADMINISTRATEUR;
-    this.pedagogie = this.direction || auth.sessionValue?.role === Role.RESPONSABLE_PEDAGOGIQUE;
+    this.pedagogie = this.direction || droits.ouvert('NOTES_GERER');
   }
 
   ngOnInit(): void {

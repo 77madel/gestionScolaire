@@ -18,7 +18,6 @@ import {
 export class DroitsEcoleComponent implements OnInit {
   readonly nomRole = LIBELLES_ROLE;
   readonly Role = Role;
-  readonly bases = ROLES_REGLABLES;
   readonly min = new Date().toLocaleDateString('en-CA');
   onglet: 'roles' | 'personnes' = 'roles';
   vue: DroitsEcoleDto | null = null;
@@ -69,23 +68,14 @@ export class DroitsEcoleComponent implements OnInit {
     this.choix = new Set(role.droits);
   }
 
+  /** Aucun droit coché d'avance : la direction choisit elle-même ce que ce rôle peut faire. */
   creerRole(): void {
+    // Dans une école, seuls les droits comptent : le type de compte n'est pas à choisir.
     this.choisirRole({ id: null, nom: '', role: Role.SECRETARIAT, droits: [], modifie: false, personnes: 0 });
-    this.partirDe(Role.SECRETARIAT);
-  }
-
-  /** Un nouveau rôle part des droits d'un rôle connu, que l'on ajuste ensuite. */
-  partirDe(base: Role): void {
-    this.role!.role = base;
-    this.choix = new Set(this.vue!.roles.find((r) => r.id === null && r.role === base)!.droits);
   }
 
   basculer(droit: DroitEcole): void {
     this.choix = basculerDroit(this.choix, droit, this.tous);
-  }
-
-  toutDecocher(): void {
-    this.choix = new Set();
   }
 
   enregistrer(): void {

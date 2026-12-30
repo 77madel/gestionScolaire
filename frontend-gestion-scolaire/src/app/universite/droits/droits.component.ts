@@ -75,23 +75,13 @@ export class DroitsComponent implements OnInit {
     this.choix = new Set(role.droits);
   }
 
+  /** Aucun droit coché d'avance : la direction choisit elle-même ce que ce rôle peut faire. */
   creer(): void {
     this.choisir({ id: null, base: Role.SECRETARIAT, nom: '', droits: [], comptes: 0 });
-    this.partirDe(Role.SECRETARIAT);
-  }
-
-  /** Un nouveau rôle part des droits du rôle de base, que l'on ajuste ensuite. */
-  partirDe(base: Role): void {
-    this.role!.base = base;
-    this.choix = new Set(this.vue!.roles.find((r) => r.nom === null && r.base === base)!.droits);
   }
 
   basculer(droit: DroitDto): void {
     this.choix = basculer(this.choix, droit, this.tous);
-  }
-
-  toutDecocher(): void {
-    this.choix = new Set();
   }
 
   enregistrer(): void {
