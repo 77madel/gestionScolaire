@@ -119,7 +119,6 @@ public class NoteController {
 
     private Note toEntity(NoteDto dto) {
         Note n = new Note();
-        n.setId(dto.id());
         evaluationRepository.findById(dto.evaluationId()).ifPresent(n::setEvaluation);
         eleveRepository.findById(dto.eleveId()).ifPresent(n::setEleve);
         n.setValeur(dto.valeur());

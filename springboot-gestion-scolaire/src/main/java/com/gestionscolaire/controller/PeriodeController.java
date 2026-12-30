@@ -72,7 +72,6 @@ public class PeriodeController {
 
     private Periode toEntity(PeriodeDto dto) {
         Periode p = new Periode();
-        p.setId(dto.id());
         anneeScolaireRepository.findById(dto.anneeScolaireId()).ifPresent(p::setAnneeScolaire);
         p.setLibelle(dto.libelle());
         p.setDateDebut(dto.dateDebut());

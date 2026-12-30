@@ -225,7 +225,6 @@ public class AbsenceController {
 
     private Absence toEntity(AbsenceDto dto) {
         Absence a = new Absence();
-        a.setId(dto.id());
         if (dto.eleveId() != null) {
             eleveRepository.findById(dto.eleveId()).ifPresent(a::setEleve);
         }

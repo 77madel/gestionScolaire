@@ -14,7 +14,6 @@ import com.gestionscolaire.service.DevoirSoumissionService;
 import com.gestionscolaire.service.NotificationInterneService;
 import com.gestionscolaire.storage.StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;

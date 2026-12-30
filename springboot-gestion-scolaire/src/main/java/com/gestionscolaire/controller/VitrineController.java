@@ -268,7 +268,7 @@ public class VitrineController {
     }
 
     private FormationVitrine toEntity(FormationVitrineDto dto) {
-        return FormationVitrine.builder().id(dto.id()).titre(dto.titre()).description(dto.description())
+        return FormationVitrine.builder().titre(dto.titre()).description(dto.description())
                 .ordre(dto.ordre()).build();
     }
 
@@ -277,7 +277,7 @@ public class VitrineController {
     }
 
     private AtoutVitrine toEntity(AtoutVitrineDto dto) {
-        return AtoutVitrine.builder().id(dto.id()).titre(dto.titre()).description(dto.description())
+        return AtoutVitrine.builder().titre(dto.titre()).description(dto.description())
                 .ordre(dto.ordre()).build();
     }
 
@@ -286,7 +286,7 @@ public class VitrineController {
     }
 
     private Campus toEntity(CampusDto dto) {
-        return Campus.builder().id(dto.id()).nom(dto.nom()).adresse(dto.adresse())
+        return Campus.builder().nom(dto.nom()).adresse(dto.adresse())
                 .telephone(dto.telephone()).lienGoogleMaps(dto.lienGoogleMaps()).ordre(dto.ordre()).build();
     }
 
@@ -295,7 +295,7 @@ public class VitrineController {
     }
 
     private ChiffreCleVitrine toEntity(ChiffreCleVitrineDto dto) {
-        return ChiffreCleVitrine.builder().id(dto.id()).libelle(dto.libelle()).valeur(dto.valeur())
+        return ChiffreCleVitrine.builder().libelle(dto.libelle()).valeur(dto.valeur())
                 .suffixe(dto.suffixe()).icone(dto.icone()).ordre(dto.ordre()).build();
     }
 
@@ -304,7 +304,7 @@ public class VitrineController {
     }
 
     private MembreEquipeVitrine toEntity(MembreEquipeVitrineDto dto) {
-        return MembreEquipeVitrine.builder().id(dto.id()).nom(dto.nom()).fonction(dto.fonction())
+        return MembreEquipeVitrine.builder().nom(dto.nom()).fonction(dto.fonction())
                 .photo(dto.photo()).ordre(dto.ordre()).build();
     }
 
@@ -313,7 +313,7 @@ public class VitrineController {
     }
 
     private TemoignageVitrine toEntity(TemoignageVitrineDto dto) {
-        return TemoignageVitrine.builder().id(dto.id()).nom(dto.nom()).promotion(dto.promotion())
+        return TemoignageVitrine.builder().nom(dto.nom()).promotion(dto.promotion())
                 .citation(dto.citation()).photo(dto.photo()).ordre(dto.ordre()).build();
     }
 
@@ -322,7 +322,7 @@ public class VitrineController {
     }
 
     private PartenaireVitrine toEntity(PartenaireVitrineDto dto) {
-        return PartenaireVitrine.builder().id(dto.id()).nom(dto.nom()).logo(dto.logo())
+        return PartenaireVitrine.builder().nom(dto.nom()).logo(dto.logo())
                 .lienSiteWeb(dto.lienSiteWeb()).ordre(dto.ordre()).build();
     }
 

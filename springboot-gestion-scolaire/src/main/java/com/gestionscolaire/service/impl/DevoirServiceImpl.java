@@ -6,7 +6,6 @@ import com.gestionscolaire.model.AnneeScolaire;
 import com.gestionscolaire.model.Devoir;
 import com.gestionscolaire.model.Eleve;
 import com.gestionscolaire.model.Inscription;
-import com.gestionscolaire.model.enums.StatutDossier;
 import com.gestionscolaire.repository.DevoirRepository;
 import com.gestionscolaire.repository.EleveRepository;
 import com.gestionscolaire.repository.InscriptionRepository;

@@ -22,7 +22,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -77,7 +76,6 @@ public class ClasseController {
 
     private Classe toEntity(ClasseDto dto) {
         Classe c = new Classe();
-        c.setId(dto.id());
         c.setNiveau(niveauRepository.findById(dto.niveauId())
                 .orElseThrow(() -> new ResourceNotFoundException("Niveau", dto.niveauId())));
         c.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())

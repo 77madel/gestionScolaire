@@ -60,7 +60,6 @@ public class AnneeScolaireController {
 
     private AnneeScolaire toEntity(AnneeScolaireDto dto) {
         return AnneeScolaire.builder()
-                .id(dto.id())
                 .libelle(dto.libelle())
                 .dateDebut(dto.dateDebut())
                 .dateFin(dto.dateFin())

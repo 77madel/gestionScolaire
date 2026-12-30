@@ -109,8 +109,8 @@ public class GlobalExceptionHandler {
                         "Le paramètre \"" + ex.getParameterName() + "\" est obligatoire."));
     }
 
-    /** En-tête absent, ou liste demandée dans un ordre qui n'existe pas. */
-    @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class, org.springframework.data.mapping.PropertyReferenceException.class,
+    /** En-tête ou fichier absent, ou liste demandée dans un ordre qui n'existe pas. */
+    @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class, org.springframework.web.multipart.MultipartException.class, org.springframework.data.mapping.PropertyReferenceException.class,
             org.springframework.dao.InvalidDataAccessApiUsageException.class})
     public ResponseEntity<ApiError> handleDemandeIncorrecte(Exception ex) {
         log.warn("Demande incorrecte", ex);

@@ -199,7 +199,6 @@ public class EleveController {
 
     private Eleve toEntity(EleveDto dto) {
         Eleve e = new Eleve();
-        e.setId(dto.id());
         e.setNom(dto.nom());
         e.setPrenom(dto.prenom());
         e.setDateNaissance(dto.dateNaissance());

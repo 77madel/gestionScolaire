@@ -84,7 +84,6 @@ public class EnseignantController {
 
     private Enseignant toEntity(EnseignantDto dto) {
         Enseignant e = new Enseignant();
-        e.setId(dto.id());
         if (dto.utilisateurId() != null) {
             utilisateurRepository.findById(dto.utilisateurId()).ifPresent(e::setUtilisateur);
         }

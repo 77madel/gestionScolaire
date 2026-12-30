@@ -68,7 +68,6 @@ public class EvaluationController {
 
     private Evaluation toEntity(EvaluationDto dto) {
         Evaluation e = new Evaluation();
-        e.setId(dto.id());
         matiereRepository.findById(dto.matiereId()).ifPresent(e::setMatiere);
         classeRepository.findById(dto.classeId()).ifPresent(e::setClasse);
         enseignantRepository.findById(dto.enseignantId()).ifPresent(e::setEnseignant);

@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,6 +71,32 @@ class AttaquesEcoleTest extends EcoleNeuveTest {
         assertThat(corps(200, HttpMethod.GET, tout + "&q=' OR '1'='1", direction, null).get("totalElements").asInt()).isZero();
         assertThat(texte(400, HttpMethod.GET, tout + "&sort=(select pg_sleep(5))", direction, null)).doesNotContain("Sort", "select");
         appel(400, HttpMethod.GET, "/api/public/preinscriptions/" + ecole + "/suivi", null, null);
+    }
+
+    /** Une création prend toujours un numéro neuf : celui d'une fiche existante glissé dans la demande ne l'écrase pas. */
+    @Test
+    void creerNEcraseJamaisUneFicheExistante() throws Exception {
+        String collegue = enseignant("Issa", "Keïta"), periode = id(), eleve = eleve(maClasse, "Sow", "Binta", "F"), francais = matiere("Français", 4);
+        affecter(professeur, maClasse, matiere, 4);
+        affecter(collegue, maClasse, francais, 4);
+        jdbc.update("INSERT INTO periode (id, libelle, annee_scolaire_id, date_debut, date_fin, date_limite_saisie_notes, etablissement_id) VALUES (?::uuid, 'T1', ?::uuid, ?, ?, ?, ?::uuid)",
+                periode, annee, debutAnnee, debutAnnee.plusDays(90), debutAnnee.plusDays(90), ecole);
+        String saMatiere = evaluation(matiere, professeur, periode), autreMatiere = evaluation(francais, collegue, periode);
+        String note = corps(201, HttpMethod.POST, "/api/notes", loginDe(professeur), Map.of("evaluationId", saMatiere, "eleveId", eleve, "valeur", 15)).get("id").asText();
+
+        String creee = corps(201, HttpMethod.POST, "/api/notes", loginDe(collegue), Map.of("id", note, "evaluationId", autreMatiere, "eleveId", eleve, "valeur", 2)).get("id").asText();
+        assertThat(creee).isNotEqualTo(note);
+        assertThat(jdbc.queryForObject("SELECT valeur FROM note WHERE id = ?::uuid AND evaluation_id = ?::uuid", Integer.class, note, saMatiere)).isEqualTo(15);
+
+        corps(201, HttpMethod.POST, "/api/matieres", direction, Map.of("id", matiere, "libelle", "Dessin", "code", "DES"));
+        assertThat(jdbc.queryForObject("SELECT libelle FROM matiere WHERE id = ?::uuid", String.class, matiere)).isEqualTo("Mathématiques");
+    }
+
+    private String evaluation(String matiere, String enseignant, String periode) {
+        String id = id();
+        jdbc.update("INSERT INTO evaluation (id, matiere_id, classe_id, enseignant_id, periode_id, type_evaluation, date, bareme, coefficient, etablissement_id) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, 'DEVOIR', ?, 20, 1, ?::uuid)",
+                id, matiere, maClasse, enseignant, periode, debutAnnee.plusDays(5), ecole);
+        return id;
     }
 
     private int lien(String chapitre, String login, String url) throws Exception {

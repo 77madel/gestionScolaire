@@ -92,7 +92,6 @@ public class DepenseController {
 
     private Depense toEntity(DepenseDto dto) {
         Depense d = new Depense();
-        d.setId(dto.id());
         d.setAnneeScolaire(anneeScolaireRepository.findById(dto.anneeScolaireId())
                 .orElseThrow(() -> new ResourceNotFoundException("Année scolaire", dto.anneeScolaireId())));
         d.setCategorie(dto.categorie());

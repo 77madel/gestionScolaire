@@ -194,7 +194,6 @@ public class EtablissementController {
 
     private Etablissement toEntity(EtablissementDto dto) {
         Etablissement e = new Etablissement();
-        e.setId(dto.id());
         e.setNom(dto.nom());
         e.setLogo(dto.logo());
         e.setAdresse(dto.adresse());
