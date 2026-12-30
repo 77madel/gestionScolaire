@@ -72,15 +72,13 @@ describe('Droits réglables', () => {
     http.verify();
   });
 
-  it('un nouveau rôle part des droits du rôle de base', () => {
+  it("un nouveau rôle n'a aucun droit coché d'avance", () => {
     TestBed.configureTestingModule({ imports: [DroitsComponent], providers: [...providersDeTest, { provide: DroitsService, useValue: { vue: () => of(vue()) } }, { provide: UniversiteService, useValue: STRUCTURE }] });
     const fixture = TestBed.createComponent(DroitsComponent);
     fixture.detectChanges();
     const composant = fixture.componentInstance;
     composant.creer();
-    expect([...composant.choix]).toEqual(['FINANCES_VOIR']);
     expect(composant.nouveau).toBeTrue();
-    composant.partirDe(Role.RESPONSABLE_PEDAGOGIQUE);
     expect(composant.choix.size).toBe(0);
     composant.choisir(composant.vue!.roles[2]);
     expect(composant.nouveau).toBeFalse();
